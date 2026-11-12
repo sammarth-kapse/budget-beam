@@ -9,15 +9,40 @@ namespace bb {
 
 namespace {
 bool closer(const Neighbor& a, const Neighbor& b) { return a.dist < b.dist; }
+bool farther(const Neighbor& a, const Neighbor& b) { return a.dist > b.dist; }
+
+// std heaps put the element that compares "largest" on top.
+void push_max(std::vector<Neighbor>& heap, Neighbor x) {
+  heap.push_back(x);
+  std::push_heap(heap.begin(), heap.end(), closer);
+}
+Neighbor pop_max(std::vector<Neighbor>& heap) {
+  std::pop_heap(heap.begin(), heap.end(), closer);
+  const Neighbor x = heap.back();
+  heap.pop_back();
+  return x;
+}
+void push_min(std::vector<Neighbor>& heap, Neighbor x) {
+  heap.push_back(x);
+  std::push_heap(heap.begin(), heap.end(), farther);
+}
+Neighbor pop_min(std::vector<Neighbor>& heap) {
+  std::pop_heap(heap.begin(), heap.end(), farther);
+  const Neighbor x = heap.back();
+  heap.pop_back();
+  return x;
+}
 }  // namespace
 
 Scratch::Scratch(size_t n_nodes, size_t max_list)
-    : visited(n_nodes, 0), beam(max_list + 1) {
+    : visited(n_nodes, 0), expanded(n_nodes, 0) {
+  results.reserve(max_list + 1);
+  candidates.reserve(4096);
   pile.reserve(4096);
 }
 
 Searcher::Searcher(const Graph& graph, Scratch& scratch, size_t k)
-    : graph_(graph), scratch_(scratch), k_(k), beam_(scratch.beam.data()) {
+    : graph_(graph), scratch_(scratch), k_(k) {
   assert(k <= kMaxK);
 }
 
@@ -61,58 +86,69 @@ void Searcher::begin(const float* query, bool keep_pile) {
   query_ = query;
   keep_pile_ = keep_pile;
   stats_ = SearchStats{};
+  scratch_.results.clear();
+  scratch_.candidates.clear();
   scratch_.pile.clear();
+  topk_n_ = 0;
+  capacity_ = 1;
   if (++scratch_.epoch == 0) {  // stamp wrapped around: clear and restart
     std::fill(scratch_.visited.begin(), scratch_.visited.end(), 0);
+    std::fill(scratch_.expanded.begin(), scratch_.expanded.end(), 0);
     scratch_.epoch = 1;
   }
   const NodeId start = descend();
   scratch_.visited[start] = scratch_.epoch;
-  beam_[0] = Neighbor{score(start), start};
-  size_ = 1;
-  capacity_ = 1;
-  cursor_ = 0;
+  offer(score(start), start);
+  stats_.stage_topk_inserts = 0;
 }
 
-// Grows the beam to list_size with the closest pile entries. Every pile entry
-// is at least as far as the beam's worst node, so they append in sorted order.
-void Searcher::widen(size_t list_size) {
-  assert(list_size + 1 <= scratch_.beam.size());
-  capacity_ = std::max(capacity_, list_size);
-  auto& pile = scratch_.pile;
-  const size_t take = std::min(capacity_ - size_, pile.size());
-  if (take == 0) return;
-  std::nth_element(pile.begin(), pile.begin() + (take - 1), pile.end(), closer);
-  std::sort(pile.begin(), pile.begin() + take, closer);
-  for (size_t i = 0; i < take; ++i) {
-    if (cursor_ == size_ && pile[i].expanded()) ++cursor_;
-    beam_[size_++] = pile[i];
-  }
-  pile.erase(pile.begin(), pile.begin() + take);
+// Keeps the k closest nodes in a small sorted array for cheap checkpoints.
+void Searcher::note_topk(float dist, NodeId v) {
+  if (topk_n_ == k_ && dist >= topk_[k_ - 1].dist) return;
+  size_t pos = topk_n_ < k_ ? topk_n_++ : k_ - 1;
+  for (; pos > 0 && topk_[pos - 1].dist > dist; --pos) topk_[pos] = topk_[pos - 1];
+  topk_[pos] = Neighbor{dist, v};
+  ++stats_.stage_topk_inserts;
+  stats_.last_topk_change = stats_.work.ndist;
 }
 
-// Offers a freshly scored node to the beam; overflow goes to the pile.
+// Offers a freshly scored node to the results; overflow goes to the pile.
 void Searcher::offer(float dist, NodeId v) {
+  auto& results = scratch_.results;
   const Neighbor cand{dist, v};
-  const bool full = size_ == capacity_;
-  if (full && dist >= beam_[size_ - 1].dist) {
+  if (results.size() >= capacity_ && dist >= results.front().dist) {
     if (keep_pile_) scratch_.pile.push_back(cand);
     return;
   }
-  if (full) {
-    if (keep_pile_) scratch_.pile.push_back(beam_[size_ - 1]);
-    --size_;
+  push_min(scratch_.candidates, cand);
+  push_max(results, cand);
+  if (results.size() > capacity_) {
+    // The evicted node may still sit in `candidates`; it is farther than every
+    // result, so the stage ends before it is reached.
+    const Neighbor evicted = pop_max(results);
+    if (keep_pile_) scratch_.pile.push_back(evicted);
   }
-  const size_t pos = std::upper_bound(beam_, beam_ + size_, cand, closer) - beam_;
-  std::copy_backward(beam_ + pos, beam_ + size_, beam_ + size_ + 1);
-  beam_[pos] = cand;
-  ++size_;
-  if (pos < cursor_) cursor_ = pos;
-  if (cursor_ > size_) cursor_ = size_;
-  if (pos < k_) {
-    ++stats_.stage_topk_inserts;
-    stats_.last_topk_change = stats_.work.ndist;
+  note_topk(dist, v);
+}
+
+// Raises the list size and refills the results with the closest pile entries.
+void Searcher::widen(size_t list_size) {
+  capacity_ = std::max(capacity_, list_size);
+  auto& pile = scratch_.pile;
+  const size_t n = pile.size();
+  const size_t take = std::min(capacity_ - scratch_.results.size(), n);
+  if (take == 0) return;
+  std::nth_element(pile.begin(), pile.begin() + (take - 1), pile.end(), closer);
+  for (size_t i = 0; i < take; ++i) {
+    push_max(scratch_.results, pile[i]);
+    if (scratch_.expanded[pile[i].id()] != scratch_.epoch) {
+      push_min(scratch_.candidates, pile[i]);  // duplicates are skipped on pop
+    }
   }
+  // Drop the first `take` entries by moving the tail over them.
+  const size_t tail = std::min(take, n - take);
+  std::copy(pile.end() - tail, pile.end(), pile.begin());
+  pile.resize(n - take);
 }
 
 void Searcher::expand(NodeId u) {
@@ -133,13 +169,14 @@ void Searcher::expand(NodeId u) {
 void Searcher::run_stage(size_t list_size) {
   stats_.stage_topk_inserts = 0;
   widen(list_size);
-  while (cursor_ < size_) {
-    const NodeId u = beam_[cursor_].id();
-    beam_[cursor_].tagged |= kExpandedBit;
-    // Advance past expanded entries before inserting: offer() may pull the
-    // cursor back if a closer unexpanded node arrives.
-    while (cursor_ < size_ && beam_[cursor_].expanded()) ++cursor_;
-    expand(u);
+  auto& candidates = scratch_.candidates;
+  while (!candidates.empty()) {
+    const Neighbor next = candidates.front();
+    if (scratch_.results.size() >= capacity_ && next.dist > worst()) break;
+    pop_min(candidates);
+    if (scratch_.expanded[next.id()] == scratch_.epoch) continue;
+    scratch_.expanded[next.id()] = scratch_.epoch;
+    expand(next.id());
   }
 }
 

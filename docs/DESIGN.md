@@ -17,13 +17,17 @@ Consequences:
 
 ## Search kernel (`cpp/src/searcher.cpp`)
 
-- **Beam**: a sorted array of the `L` closest scored nodes with a cursor on the
-  first unexpanded one (the layout DiskANN uses). A stage ends when the cursor
-  reaches the end.
-- **Pile**: scored nodes that did not fit in the beam, appended unsorted.
-  Widening the beam selects the closest pile entries (`nth_element`), so no
-  distance is ever computed twice and nothing is re-sorted.
-- A node's "expanded" flag lives in the top bit of its id and travels with it.
+- **Results**: a max-heap of the `L` closest scored nodes, and **candidates**: a
+  min-heap of nodes waiting to be expanded (the layout hnswlib uses). A stage
+  ends when the closest candidate is farther than the worst result.
+- **Pile**: scored nodes that fell out of the results, appended unsorted.
+  Widening selects the closest pile entries (`nth_element`), so no distance is
+  ever computed twice.
+- A small sorted array of the top `k` is kept on the side, so a checkpoint
+  never has to sort the heap.
+- The first kernel used a sorted array instead of heaps. Inserts shifted
+  kilobytes of memory at large list sizes, which made deep searches far more
+  expensive per distance than shallow ones (seen on MS MARCO 1M).
 - Fixed-`ef` runs skip the pile entirely, so the baseline pays for nothing it
   does not use. On the same graph it runs as fast as hnswlib's own search
   (the `hnswlib_reference` row of the `timed` step checks this every run).

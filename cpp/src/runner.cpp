@@ -13,11 +13,11 @@ int max_list(const std::vector<int>& schedule) {
 }
 
 void copy_topk(const Searcher& s, int32_t* ids, float* dists) {
-  const size_t have = std::min(s.k(), s.beam_size());
+  const size_t have = s.topk_size();
   for (size_t i = 0; i < s.k(); ++i) {
-    if (ids) ids[i] = i < have ? static_cast<int32_t>(s.beam()[i].id()) : -1;
+    if (ids) ids[i] = i < have ? static_cast<int32_t>(s.topk()[i].id()) : -1;
     if (dists) {
-      dists[i] = i < have ? s.beam()[i].dist : std::numeric_limits<float>::infinity();
+      dists[i] = i < have ? s.topk()[i].dist : std::numeric_limits<float>::infinity();
     }
   }
 }

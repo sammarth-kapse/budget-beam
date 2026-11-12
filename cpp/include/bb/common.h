@@ -8,17 +8,12 @@ namespace bb {
 
 using NodeId = uint32_t;
 
-// A scored node. The top bit of `tagged` marks "already expanded", so the
-// flag travels with the node when it moves between the beam and the pile.
-constexpr uint32_t kExpandedBit = 1u << 31;
-constexpr uint32_t kIdMask = kExpandedBit - 1;
-
+// A scored node.
 struct Neighbor {
   float dist;
-  uint32_t tagged;
+  NodeId node;
 
-  NodeId id() const { return tagged & kIdMask; }
-  bool expanded() const { return (tagged & kExpandedBit) != 0; }
+  NodeId id() const { return node; }
 };
 
 // Work done so far by one query.

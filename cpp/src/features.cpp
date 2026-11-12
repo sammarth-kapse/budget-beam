@@ -30,11 +30,11 @@ size_t overlap(const NodeId* a, size_t na, const NodeId* b, size_t nb) {
 // Scored nodes outside the top-k that are still close to the k-th result.
 size_t frontier_close(const Searcher& s, size_t n_top, float dk) {
   const float limit = dk * kFrontierBand;
-  const Neighbor* beam = s.beam();
   size_t count = 0;
-  for (size_t i = n_top; i < s.beam_size() && beam[i].dist <= limit; ++i) ++count;
-  // Pile entries are never closer than the beam's worst node.
-  if (s.beam_size() > 0 && beam[s.beam_size() - 1].dist <= limit) {
+  for (const Neighbor& r : s.results()) count += r.dist <= limit;
+  count -= std::min(count, n_top);  // the top-k themselves are within the band
+  // Pile entries are never closer than the worst result.
+  if (s.worst() <= limit) {
     for (const Neighbor& p : s.pile()) count += p.dist <= limit;
   }
   return count;
@@ -52,8 +52,8 @@ void FeatureExtractor::reset() {
 
 void FeatureExtractor::extract(const Searcher& s, int stage, size_t list_size,
                                float* out) {
-  const Neighbor* beam = s.beam();
-  const size_t n_top = std::min(s.k(), s.beam_size());
+  const Neighbor* beam = s.topk();
+  const size_t n_top = s.topk_size();
   const SearchStats& st = s.stats();
 
   std::array<NodeId, kMaxK> ids;
@@ -94,7 +94,7 @@ void FeatureExtractor::extract(const Searcher& s, int stage, size_t list_size,
   out[kSinceChange] =
       std::log1p(static_cast<float>(st.work.ndist - st.last_topk_change));
   out[kStageInserts] = static_cast<float>(st.stage_topk_inserts);
-  out[kWorstOverDk] = beam[s.beam_size() - 1].dist / std::max(dk, kTiny);
+  out[kWorstOverDk] = s.worst() / std::max(dk, kTiny);
 
   prev_ids_ = ids;
   prev_n_ = n_top;
