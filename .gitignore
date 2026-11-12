@@ -1,0 +1,13 @@
+build/
+data/
+*.npz
+*.so
+__pycache__/
+.pytest_cache/
+.venv/
+*.egg-info/
+.DS_Store
+# rehearsal runs on synthetic data are not results
+results/smoke/
+results/dryrun/
+results/unit/
