@@ -1,5 +1,5 @@
 build/
-data/
+/data/
 *.npz
 *.so
 __pycache__/
