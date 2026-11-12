@@ -1,13 +1,13 @@
 // Resumable best-first graph search.
 //
-// The search keeps a sorted "beam" of the L closest scored nodes. A stage ends
-// when every node in the beam has been expanded, which is exactly where a
-// plain search with ef = L would stop. Raising L and calling run_stage again
-// continues the same search: best-first search expands nodes in the same order
-// for every L, so L only decides where the search stops.
+// The search tracks the L closest scored nodes ("results"). A stage ends when
+// the closest unexpanded node is farther than the worst result, which is
+// exactly where a plain search with ef = L would stop. Raising L and calling
+// run_stage again continues the same search: best-first search expands nodes
+// in the same order for every L, so L only decides where the search stops.
 //
-// Scored nodes that do not fit in the beam go to an unsorted "pile". Widening
-// the beam pulls the closest pile entries back in, so nothing is re-scored.
+// Scored nodes that fall out of the results go to an unsorted "pile". Widening
+// pulls the closest pile entries back in, so nothing is ever re-scored.
 #pragma once
 
 #include <limits>
@@ -22,10 +22,12 @@ namespace bb {
 struct Scratch {
   Scratch(size_t n_nodes, size_t max_list);
 
-  std::vector<uint32_t> visited;  // epoch stamp per node
+  std::vector<uint32_t> visited;   // epoch stamp: node has been scored
+  std::vector<uint32_t> expanded;  // epoch stamp: node has been expanded
   uint32_t epoch = 0;
-  std::vector<Neighbor> beam;
-  std::vector<Neighbor> pile;
+  std::vector<Neighbor> results;     // max-heap on distance, at most L entries
+  std::vector<Neighbor> candidates;  // min-heap of nodes waiting to be expanded
+  std::vector<Neighbor> pile;        // scored nodes outside the results
 };
 
 // Running statistics the stopping policies read at checkpoints.
@@ -48,11 +50,15 @@ class Searcher {
   // keep_pile = false skips pile bookkeeping for single-stage (fixed ef) runs.
   void begin(const float* query, bool keep_pile);
 
-  // Widens the beam to `list_size` and searches until the stage converges.
+  // Raises the list size to `list_size` and searches until the stage converges.
   void run_stage(size_t list_size);
 
-  const Neighbor* beam() const { return beam_; }
-  size_t beam_size() const { return size_; }
+  // The k closest nodes found so far, sorted by distance.
+  const Neighbor* topk() const { return topk_; }
+  size_t topk_size() const { return topk_n_; }
+  // All current results (heap order) and the distance of the worst one.
+  const std::vector<Neighbor>& results() const { return scratch_.results; }
+  float worst() const { return scratch_.results.front().dist; }
   const std::vector<Neighbor>& pile() const { return scratch_.pile; }
   const SearchStats& stats() const { return stats_; }
   size_t k() const { return k_; }
@@ -65,6 +71,7 @@ class Searcher {
   void widen(size_t list_size);
   void expand(NodeId u);
   void offer(float dist, NodeId v);
+  void note_topk(float dist, NodeId v);
   float score(NodeId v);
 
   const Graph& graph_;
@@ -72,11 +79,10 @@ class Searcher {
   const size_t k_;
 
   const float* query_ = nullptr;
-  Neighbor* beam_ = nullptr;
-  size_t size_ = 0;      // entries in the beam
   size_t capacity_ = 0;  // current list size L
-  size_t cursor_ = 0;    // first unexpanded entry; == size_ when converged
   bool keep_pile_ = true;
+  Neighbor topk_[kMaxK];
+  size_t topk_n_ = 0;
   SearchStats stats_;
   std::vector<NodeId>* expansions_ = nullptr;
 };
