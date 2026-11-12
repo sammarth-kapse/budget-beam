@@ -1,0 +1,9 @@
+numpy>=2.0
+scikit-learn>=1.4
+pyyaml>=6.0
+pytest>=8.0
+# optional: preferred tree backend when installed (macOS needs `brew install libomp`)
+# lightgbm>=4.0
+# only for scripts/embed_msmarco.py
+# sentence-transformers>=3.0
+# datasets>=2.19

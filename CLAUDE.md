@@ -1,0 +1,40 @@
+# Budget Beam: working notes for agents
+
+Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) first.
+
+## Commands
+- `make build`: compile the C++ core into `python/budget_beam/_core*.so`
+- `make test`: run the test suite (needs a build)
+- `make smoke`: full pipeline on synthetic data
+- `python -m budget_beam.cli <config.yaml> --steps offline timed loaded model_size`
+- Data and caches live in `$BUDGET_BEAM_DATA` (default `./data`), never in git.
+
+## Invariants (change only with a `docs/DECISIONS.md` entry)
+- One decision code path. Policies decide in C++ (`cpp/src/policy.cpp`). Python never
+  re-implements a decision; it thresholds scores the C++ policy produced.
+- One feature code path. `FeatureExtractor` is used for traces and for serving.
+- Distances are squared L2. Text embeddings are unit length, so this equals `2 - 2 cos`.
+- Recall is tie-aware recall@k against exact ground truth (`metrics.py`).
+- Knobs are calibrated on half A of the test queries with the inner-margin procedure
+  (`calibrate.py`) and reported on half B. Never tune on B.
+- The fixed-ef baseline is tuned on a fine grid of list sizes and checked against
+  hnswlib's own search. Do not weaken it.
+- Every reported number comes from a JSON record under `results/`.
+
+## Tests that must keep passing
+- expansion order is independent of list size
+- a resumed search equals a fresh search at the same list size
+- the live loop stops exactly where the offline replay says, for every policy
+- the flattened forest equals the trained model's predictions
+
+## Conventions
+- C++: Google style, headers in `cpp/include/bb`, one class per header, no file over ~250 lines.
+- Python: type hints, small modules, docstrings say why, not what.
+- Keep comments short and factual. No commented-out code.
+- Timing claims need a quiet machine, `reps >= 3`, and the chip recorded (records do this).
+
+## Known gaps
+- `scripts/embed_msmarco.py` is written but has not been run.
+- The `loaded` step has only been smoke-tested on a 2-core sandbox.
+- Second graph type (NSG or Vamana) is not built yet; `GraphIndex` already accepts any
+  fixed-degree adjacency.

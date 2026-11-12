@@ -1,0 +1,20 @@
+[project]
+name = "budget-beam"
+version = "0.1.0"
+description = "Stop a graph vector search when further work stops paying off"
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.0", "scikit-learn>=1.4", "pyyaml>=6.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.setuptools.package-data]
+budget_beam = ["_core*.so"]
+
+[tool.pytest.ini_options]
+pythonpath = ["python"]
+testpaths = ["tests"]

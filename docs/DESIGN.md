@@ -1,0 +1,83 @@
+# Design
+
+## The property everything rests on
+
+Best-first graph search always expands the closest scored node that has not
+been expanded. If such a node sits in the top `L`, it is also the closest
+unexpanded node overall. So a search with list size `L` makes exactly the first
+moves of a search with any larger list size; `L` only decides where it stops.
+`tests/test_search.py` checks this on every build.
+
+Consequences:
+
+- A search can be **resumed**: stop where `ef = 16` would stop, look around,
+  then continue to where `ef = 20` would stop, and so on.
+- Fixed `ef`, one-shot, recall-target, patience and Budget Beam are all
+  **stopping rules on one trajectory**. One trace per query scores them all.
+
+## Search kernel (`cpp/src/searcher.cpp`)
+
+- **Beam**: a sorted array of the `L` closest scored nodes with a cursor on the
+  first unexpanded one (the layout DiskANN uses). A stage ends when the cursor
+  reaches the end.
+- **Pile**: scored nodes that did not fit in the beam, appended unsorted.
+  Widening the beam selects the closest pile entries (`nth_element`), so no
+  distance is ever computed twice and nothing is re-sorted.
+- A node's "expanded" flag lives in the top bit of its id and travels with it.
+- Fixed-`ef` runs skip the pile entirely, so the baseline pays for nothing it
+  does not use. On the same graph it runs as fast as hnswlib's own search
+  (the `hnswlib_reference` row of the `timed` step checks this every run).
+
+## One code path for features and decisions
+
+- `FeatureExtractor` computes the 21 checkpoint features for both the offline
+  traces and the live loop, so the model never sees features computed two ways.
+- Policies decide in C++. Python sweeps a policy's knob by thresholding the
+  scores the C++ policy produced. A test asserts that the live loop stops
+  exactly where the offline replay says, for every policy.
+
+## Model
+
+- Trained in Python (LightGBM if installed, else scikit-learn), flattened to
+  arrays, evaluated in C++ (`cpp/include/bb/forest.h`).
+- Budget Beam asks one model for the gain at horizons 1, 2, 4 and 8 stages
+  ahead. In step mode it stops evaluating as soon as one horizon is worth the
+  price, which gives the same decision as taking the maximum.
+- **Default size: 30 trees, 15 leaves.** See the rehearsal below.
+
+## Calibration and evaluation
+
+- Test queries are split into half A (calibration) and half B (reporting).
+  Inside A an A1/A2 split measures a safety margin, the same way for every
+  policy (`calibrate.py`).
+- Fixed `ef` is tuned on a fine grid of list sizes (about 6% apart), not only
+  on the checkpoint grid, so it is as strong as it can be.
+- Speedups are paired over queries and come with a bootstrap 95% interval.
+- The oracle row picks each query's stop with knowledge of the true recall;
+  it bounds what any stopping rule on this schedule could reach.
+
+## Server (`cpp/src/server.cpp`)
+
+- Worker threads share one FIFO queue; each has its own scratch memory.
+- The dispatcher releases requests on a fixed timetable (open loop) and
+  latency is measured from the scheduled arrival, so queueing delay counts.
+- Load control: a query's price is scaled by `1 + load_gain * backlog / workers`
+  at dequeue time.
+
+## Rehearsal on synthetic data (not a result)
+
+200K synthetic 384-dimensional vectors, 2-core cloud sandbox, 2,500 reporting
+queries. Counted savings were 1.12x (95% target) and 1.24 to 1.28x (97%).
+
+| Gain model | Cost per call | Timed speedup at 95% | at 97% |
+| --- | --- | --- | --- |
+| 200 trees, 63 leaves (pilot size) | 7.4 us | 0.63x | 0.74x |
+| 60 trees, 15 leaves | 0.76 us | 1.00x | 1.25x |
+| 30 trees, 15 leaves | 0.35 us | 1.08x | 1.27x |
+| 12 trees, 7 leaves | 0.11 us | 1.12x | 1.35x |
+
+The fixed-`ef` query took about 30 to 46 us here, roughly ten times faster
+than the pilot's Numba kernel. At that speed the pilot-size model costs more
+than it saves; a small model keeps the whole counted saving. The pilot's
+replay timing could not have shown this. Rerun `model_size` on real data
+before trusting the default.

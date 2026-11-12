@@ -1,0 +1,8 @@
+# The pilot's dataset: 200K ESCI product titles, bge-small, real shopping queries.
+# Import first: python -m budget_beam.data.esci /path/to/esci_bge-small.npz --name esci200k
+name: esci200k
+dataset: {name: esci200k, source: bundle}
+graph: {m: 16, ef_construction: 200}
+targets: [0.95, 0.97]
+timing: {reps: 3, max_queries: 2500}
+load: {workers: 4, levels: [0.5, 0.8, 0.9, 0.95], requests: 40000, target: 0.97, load_gain: 0.0}
