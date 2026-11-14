@@ -84,6 +84,28 @@ Consequences:
   pruned away later); the library does not repair this, so neither do we.
   `unreachable` in `graph.json` counts such nodes.
 
+## Disk model (G3 tier 1: `ssd.py`, `experiments/disk.py`)
+
+- On a disk index in DiskANN's layout a node's vector and neighbour list sit
+  together, so each expansion is one random read of
+  `ceil((4 d + 4 + 4 R) / 4096)` blocks: one for MS MARCO (384-d, R <= 64),
+  two for GIST1M (960-d).
+- `t_read` is measured by `python -m budget_beam.ssd`: uncached random 4 KB
+  `pread`s at queue depth 1 (C++, `SsdReader`) on a fresh 2 GB file in the data
+  directory, with `F_NOCACHE` on macOS (`O_DIRECT` on Linux). Everything fits in
+  RAM, so without the bypass the reads would come from memory; the probe
+  re-reads blocks it has read and refuses to write its record if those come
+  back at page-cache speed.
+- The `disk` step models each query as `cpu + reads x t_read`: `cpu` is the
+  measured in-memory service time on the live loop, `reads` the counted ones.
+  It times the same knob ladders as `pareto` and reads latency off each curve
+  at exactly the target recall, with paired bootstrap intervals. The disk
+  speedup lies between the time speedup (free reads) and the read speedup
+  (free CPU).
+- Assumptions, which tier 2 would remove: the distances that steer the search
+  are computed in RAM (as from PQ codes in DiskANN), no node is cached, and
+  reads are not overlapped (DiskANN's beam width W issues several at once).
+
 ## One code path for features and decisions
 
 - `FeatureExtractor` computes the 21 checkpoint features for both the offline

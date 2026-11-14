@@ -14,6 +14,7 @@ namespace py = pybind11;
 using namespace bb;
 
 void bind_vamana(py::module_& m);  // bindings/vamana.cpp
+void bind_disk(py::module_& m);    // bindings/disk.cpp
 
 namespace {
 
@@ -303,6 +304,7 @@ PYBIND11_MODULE(_core, m) {
   m.def("expansion_order", &expansion_order);
 
   bind_vamana(m);
+  bind_disk(m);
 
   py::class_<HnswIndex>(m, "HnswIndex")
       .def(py::init<size_t, size_t, size_t, size_t, size_t>(), py::arg("dim"),

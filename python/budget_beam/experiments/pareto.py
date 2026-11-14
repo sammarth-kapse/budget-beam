@@ -69,26 +69,43 @@ def _at_target(curve: dict, fixed: dict, target: float) -> dict:
     return out
 
 
-def run_pareto(ws: Workspace) -> list[dict]:
+def measure_ladders(ws: Workspace):
+    """Times every policy at each knob of its ladder on half B (live loop).
+
+    Returns the picked query indices, {policy: ladder}, {policy: per-knob timed
+    results} and {policy: live loop stopped where the replay said}. Shared by
+    the pareto and disk steps.
+    """
     cfg, specs = ws.config, ws.specs()
     picked = ws.half_b[: cfg.timing["max_queries"]]
     queries, kth = ws.bundle.test[picked], ws.bundle.kth_test[picked]
     traces_a, traces_b = ws.test.subset(ws.half_a), ws.test.subset(picked)
-    folder = cfg.results_dir / "pareto"
 
     ladders = {name: knob_ladder(spec, traces_a) for name, spec in specs.items()}
     runs = {(name, i): (specs[name].schedule(knob), specs[name].build(knob))
             for name, ladder in ladders.items() for i, knob in enumerate(ladder)}
     timed = time_policies(ws.graph, queries, kth, runs, cfg.k, cfg.timing["reps"])
 
-    curves, matches, rows = {}, {}, []
+    results, matches = {}, {}
     for name, ladder in ladders.items():
-        results = [timed[(name, i)] for i in range(len(ladder))]
-        curves[name] = _curve(results)
+        results[name] = [timed[(name, i)] for i in range(len(ladder))]
         # The live loop must stop exactly where the offline replay said.
         matches[name] = name == "fixed" or all(
             bool((r["stop_stage"] == specs[name].stops(traces_b, knob)).all())
-            for r, knob in zip(results, ladder))
+            for r, knob in zip(results[name], ladder))
+    return picked, ladders, results, matches
+
+
+def run_pareto(ws: Workspace) -> list[dict]:
+    cfg, specs = ws.config, ws.specs()
+    folder = cfg.results_dir / "pareto"
+    picked, ladders, timed, matches = measure_ladders(ws)
+    traces_b = ws.test.subset(picked)
+
+    curves, rows = {}, []
+    for name, ladder in ladders.items():
+        results = timed[name]
+        curves[name] = _curve(results)
         points = [dict(policy=name, knob=specs[name].describe(knob),
                        recall_mean=float(r["recall"].mean()),
                        below_80=float((r["recall"] < 0.8 - 1e-6).mean()),

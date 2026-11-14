@@ -37,6 +37,14 @@ Vamana graph over the same bundle (no extra dependency; cached as `msmarco1m_vam
 ```bash
 python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps offline timed pareto loaded
 ```
+
+Disk latency model (G3 tier 1): measure one uncached SSD read once per machine,
+then run the `disk` step on any experiment:
+
+```bash
+python -m budget_beam.ssd
+python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps disk
+```
 Memory: 1M vectors at 384 dimensions is 1.5 GB, and hnswlib holds a second copy
 while building.
 

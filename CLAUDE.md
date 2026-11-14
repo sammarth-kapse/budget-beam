@@ -7,6 +7,7 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - `make test`: run the test suite (needs a build)
 - `make smoke`: full pipeline on synthetic data
 - `python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
+- `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - Data and caches live in `$BUDGET_BEAM_DATA` (default `./data`), never in git.
 
 ## Invariants (change only with a `docs/DECISIONS.md` entry)
