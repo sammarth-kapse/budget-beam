@@ -5,11 +5,13 @@
   "policy": "oracle",
   "recall_mean": 0.9509599804878235,
   "recall_p5": 0.699999988079071,
+  "below_80": 0.0584,
+  "below_target": 0.2512,
   "dist_mean": 718.698,
   "dist_p99": 2705.0999999999976,
   "expansions_mean": 31.9516,
   "machine": "arm64 arm",
   "system": "macOS-27.0.1-arm64-arm-64bit",
-  "git_sha": "47c442d",
-  "date": "2026-11-13"
+  "git_sha": "70b26ef",
+  "date": "2026-11-14"
 }

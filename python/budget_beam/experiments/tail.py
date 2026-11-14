@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..calibrate import calibrate
-from ..evaluate import paired_ratio_ci
+from ..evaluate import paired_ratio_ci, recall_shares
 from ..policies import BudgetBeam, FixedEf
 from ..records import write_record
 from ..timing import time_policies
@@ -56,6 +56,7 @@ def _compare(ws: Workspace, variants: dict, kind: str) -> list[dict]:
                 knob=specs[name].describe(knobs[name].knob), reachable=knobs[name].reachable,
                 recall_mean=float(r["recall"].mean()),
                 recall_p5=float(np.percentile(r["recall"], 5)),
+                **recall_shares(r["recall"], target),
                 svc_ms_mean=float(ms.mean()), svc_ms_p99=float(np.percentile(ms, 99)),
                 svc_ms_p999=float(np.percentile(ms, 99.9)),
                 checks_mean=float(r["n_checks"].mean()),

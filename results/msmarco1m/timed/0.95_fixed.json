@@ -15,14 +15,16 @@
   ],
   "recall_mean": 0.9563200000000001,
   "recall_p5": 0.7,
-  "svc_ms_mean": 0.40588617520000003,
-  "svc_ms_p50": 0.405875,
-  "svc_ms_p99": 0.5845183399999995,
+  "below_80": 0.0584,
+  "below_target": 0.2012,
+  "svc_ms_mean": 0.4063160836,
+  "svc_ms_p50": 0.406167,
+  "svc_ms_p99": 0.5849033299999994,
   "dist_mean": 1785.0516,
   "expansions_mean": 105.4972,
   "checks_mean": 0.0,
   "machine": "arm64 arm",
   "system": "macOS-27.0.1-arm64-arm-64bit",
-  "git_sha": "47c442d",
-  "date": "2026-11-13"
+  "git_sha": "70b26ef",
+  "date": "2026-11-14"
 }

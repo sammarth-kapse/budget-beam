@@ -1,0 +1,30 @@
+{
+  "experiment": "msmarco1m",
+  "kind": "pareto",
+  "target": 0.95,
+  "policy": "patience",
+  "n_queries": 2500,
+  "live_matches_replay": true,
+  "dist_at_target": 1483.6983441296316,
+  "dist_speedup_vs_fixed": [
+    1.0219855534230156,
+    0.9707948287191197,
+    1.0833687732263606
+  ],
+  "exp_speedup_vs_fixed": [
+    1.0681965914496812,
+    1.0013853018061016,
+    1.1468653006849876
+  ],
+  "below_80_at_target": 0.060916129032258286,
+  "ms_at_target": 0.36538234604836756,
+  "time_speedup_vs_fixed": [
+    0.9371839551958687,
+    0.8879499433409839,
+    0.9942251335676522
+  ],
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "70b26ef",
+  "date": "2026-11-14"
+}

@@ -21,11 +21,13 @@
   ],
   "recall_mean": 0.9563199281692505,
   "recall_p5": 0.699999988079071,
+  "below_80": 0.0584,
+  "below_target": 0.2012,
   "dist_mean": 1785.0468,
   "dist_p99": 2558.0099999999998,
   "expansions_mean": 105.4964,
   "machine": "arm64 arm",
   "system": "macOS-27.0.1-arm64-arm-64bit",
-  "git_sha": "47c442d",
-  "date": "2026-11-13"
+  "git_sha": "70b26ef",
+  "date": "2026-11-14"
 }

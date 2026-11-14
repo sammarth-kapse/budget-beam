@@ -27,7 +27,7 @@ def _oracle_summary(traces_b, target: float) -> dict:
         outcome = oracle_outcome(traces_b, price)
         if outcome.recall.mean() >= target:
             break
-    return summarize(outcome)
+    return summarize(outcome, target)
 
 
 def run_offline(ws: Workspace) -> list[dict]:
@@ -47,7 +47,7 @@ def run_offline(ws: Workspace) -> list[dict]:
                           recall_gap_vs_fixed=gap, matched=abs(gap) <= MATCH_TOLERANCE,
                           dist_speedup_vs_fixed=paired_ratio_ci(fixed.ndist, out.ndist),
                           exp_speedup_vs_fixed=paired_ratio_ci(fixed.nexp, out.nexp),
-                          **summarize(out))
+                          **summarize(out, target))
             write_record(cfg.results_dir / "offline", f"{target}_{name}", **record)
             records.append(record)
         oracle = dict(experiment=cfg.name, kind="offline", target=target, policy="oracle",

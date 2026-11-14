@@ -30,7 +30,7 @@ class ExperimentConfig:
     policies: tuple = ("fixed", "one_shot", "recall_target", "patience", "budget_beam")
     backend: str = "auto"
     model: dict = field(default_factory=dict)  # GBDT overrides, e.g. n_estimators
-    cost: str = "time"                         # what the price charges: "time" or "distance"
+    cost: str = "distance"                     # what the price charges: "time" or "distance"
     budget_beam: dict = field(default_factory=dict)  # e.g. {max_list: 256}
     threads: int = 0
     timing: dict = field(default_factory=lambda: {"reps": 3, "max_queries": 2500})

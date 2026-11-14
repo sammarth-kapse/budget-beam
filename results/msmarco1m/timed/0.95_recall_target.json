@@ -9,20 +9,22 @@
   "live_matches_replay": true,
   "recall_gap_vs_fixed": -0.0041999999999999815,
   "time_speedup_vs_fixed": [
-    1.0147180762669983,
-    0.9482578771875816,
-    1.088969771609094
+    1.016891426147661,
+    0.9504231971799056,
+    1.0911159214386652
   ],
   "recall_mean": 0.9521200000000001,
   "recall_p5": 0.8,
-  "svc_ms_mean": 0.39999896,
-  "svc_ms_p50": 0.1216455,
-  "svc_ms_p99": 4.437587829999998,
+  "below_80": 0.0384,
+  "below_target": 0.3084,
+  "svc_ms_mean": 0.39956683,
+  "svc_ms_p50": 0.12175000000000001,
+  "svc_ms_p99": 4.427152259999997,
   "dist_mean": 1608.7268,
   "expansions_mean": 88.3064,
   "checks_mean": 4.2844,
   "machine": "arm64 arm",
   "system": "macOS-27.0.1-arm64-arm-64bit",
-  "git_sha": "47c442d",
-  "date": "2026-11-13"
+  "git_sha": "70b26ef",
+  "date": "2026-11-14"
 }

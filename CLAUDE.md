@@ -6,7 +6,7 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - `make build`: compile the C++ core into `python/budget_beam/_core*.so`
 - `make test`: run the test suite (needs a build)
 - `make smoke`: full pipeline on synthetic data
-- `python -m budget_beam.cli <config.yaml> --steps offline timed loaded model_size`
+- `python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
 - Data and caches live in `$BUDGET_BEAM_DATA` (default `./data`), never in git.
 
 ## Invariants (change only with a `docs/DECISIONS.md` entry)

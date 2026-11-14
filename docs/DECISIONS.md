@@ -11,3 +11,10 @@
 | 7 | 2026-11-12 | Default gain model is 30 trees with 15 leaves | The pilot-size model cost more time than it saved on a fast kernel (see `DESIGN.md`) |
 | 8 | 2026-11-12 | No Faiss dependency | hnswlib builds the graph; NumPy computes exact ground truth |
 | 9 | 2026-11-12 | Results and candidates are heaps, not a sorted array; distance uses 32 partial sums | On MS MARCO 1M deep searches cost far more per distance than shallow ones, and the kernel trailed hnswlib on Apple Silicon |
+| 10 | 2026-11-12 | Timing is cold-cache: each pass runs one policy over all queries; a query's time is its minimum over passes | Repeating one query back to back warms the cache and flattered deep searches |
+| 11 | 2026-11-12 | Server capacity is measured at saturation with all workers; workers poll the queue | Capacity taken from one idle worker mis-scaled the load levels; condition-variable wake-ups added latency unrelated to search |
+| 12 | 2026-11-13 | Budget Beam advances one checkpoint at a time (no jump) | Jumping to the best look-ahead tied on time (1.47x vs 1.48x at 95%, 1.64x vs 1.65x at 97%) and saved under 0.3 model calls per query |
+| 13 | 2026-11-13 | The price charges distance computations, not time | Time pricing tied on MS MARCO 1M; distance counts do not depend on the machine |
+| 14 | 2026-11-13 | No list-size cap by default | A cap of 256 cut p99 from 1.83 to 1.35 ms at 97% but cut the mean speedup from 1.65x to 1.53x; kept as an option (`budget_beam: {max_list: ...}`) |
+| 15 | 2026-11-14 | Headline speedups are read off recall-cost curves at exactly equal recall (`pareto` step) | Calibrated knobs match recall only within 0.5 points, which can move a speedup by several percent |
+| 16 | 2026-11-14 | Tables report the share of queries below 0.8 recall and below the target | Mean recall hides failed queries; DARTH is judged per query |

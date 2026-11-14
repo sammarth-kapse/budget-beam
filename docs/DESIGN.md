@@ -59,6 +59,15 @@ Consequences:
 - Speedups are paired over queries and come with a bootstrap 95% interval.
 - The oracle row picks each query's stop with knowledge of the true recall;
   it bounds what any stopping rule on this schedule could reach.
+- Timing is cold-cache and single-threaded: each pass runs one policy over
+  all queries, and a query's time is its minimum over `reps` passes
+  (`runner.cpp: time_batch`).
+- The `pareto` step runs every policy at a ladder of knobs (picked on A,
+  measured on B) and reads cost at exactly the target recall by interpolating
+  log cost along the curve (`evaluate.py: cost_at`). Calibrated tables show
+  what a frozen knob delivers; curves give the equal-recall comparison.
+- Every table also reports the share of queries below 0.8 recall and below
+  the target, since mean recall hides failed queries.
 
 ## Server (`cpp/src/server.cpp`)
 
@@ -67,6 +76,10 @@ Consequences:
   latency is measured from the scheduled arrival, so queueing delay counts.
 - Load control: a query's price is scaled by `1 + load_gain * backlog / workers`
   at dequeue time.
+- Workers poll the queue instead of sleeping on a condition variable, so
+  wake-up delay is not counted as latency.
+- Load levels are fractions of the capacity measured with all workers
+  saturated (`experiments/loaded.py`), not of one idle worker's speed.
 
 ## Rehearsal on synthetic data (not a result)
 

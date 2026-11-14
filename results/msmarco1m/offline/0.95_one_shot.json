@@ -3,29 +3,31 @@
   "kind": "offline",
   "target": 0.95,
   "policy": "one_shot",
-  "knob": -0.23999999999999755,
-  "margin": 0.004,
+  "knob": -0.3199999999999976,
+  "margin": 0.002,
   "target_reachable": true,
   "n_queries": 2500,
-  "recall_gap_vs_fixed": -0.0007998943328857422,
+  "recall_gap_vs_fixed": -0.004639923572540283,
   "matched": true,
   "dist_speedup_vs_fixed": [
-    1.210730822730051,
-    1.1535370347370757,
-    1.2726492444670419
+    1.253792746539061,
+    1.1951833599939152,
+    1.3194360984736555
   ],
   "exp_speedup_vs_fixed": [
-    1.361553075279031,
-    1.2875903774541981,
-    1.4465717386721606
+    1.4218993449605088,
+    1.3448855380373916,
+    1.5113424353541525
   ],
-  "recall_mean": 0.9555200338363647,
+  "recall_mean": 0.9516800045967102,
   "recall_p5": 0.800000011920929,
-  "dist_mean": 1474.3548,
-  "dist_p99": 9912.099999999973,
-  "expansions_mean": 77.4824,
+  "below_80": 0.04,
+  "below_target": 0.2992,
+  "dist_mean": 1423.7176,
+  "dist_p99": 9887.529999999964,
+  "expansions_mean": 74.194,
   "machine": "arm64 arm",
   "system": "macOS-27.0.1-arm64-arm-64bit",
-  "git_sha": "47c442d",
-  "date": "2026-11-13"
+  "git_sha": "70b26ef",
+  "date": "2026-11-14"
 }

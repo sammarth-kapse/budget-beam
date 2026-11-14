@@ -1,6 +1,6 @@
 """Command line entry point.
 
-    python -m budget_beam.cli configs/smoke.yaml --steps offline timed loaded
+    python -m budget_beam.cli configs/smoke.yaml --steps offline timed pareto loaded
 """
 from __future__ import annotations
 
@@ -9,18 +9,22 @@ import argparse
 from .experiments.loaded import run_loaded
 from .experiments.model_size import run_model_size
 from .experiments.offline import run_offline
+from .experiments.pareto import run_pareto
 from .experiments.tail import run_jump, run_tail
 from .experiments.setup import load_config, open_workspace
 from .experiments.timed import run_timed
 
 STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "model_size": run_model_size, "tail": run_tail,
-         "jump": run_jump}
+         "jump": run_jump, "pareto": run_pareto}
 COLUMNS = {
-    "offline": ("target", "policy", "recall_mean", "recall_p5", "dist_mean",
+    "offline": ("target", "policy", "recall_mean", "below_80", "below_target", "dist_mean",
                 "dist_speedup_vs_fixed", "exp_speedup_vs_fixed", "matched"),
-    "timed": ("target", "policy", "recall_mean", "svc_ms_mean", "svc_ms_p99",
-              "checks_mean", "time_speedup_vs_fixed", "live_matches_replay"),
+    "timed": ("target", "policy", "recall_mean", "below_80", "below_target", "svc_ms_mean",
+              "svc_ms_p99", "checks_mean", "time_speedup_vs_fixed", "live_matches_replay"),
+    "pareto": ("target", "policy", "ms_at_target", "time_speedup_vs_fixed",
+               "dist_at_target", "dist_speedup_vs_fixed", "exp_speedup_vs_fixed",
+               "below_80_at_target", "live_matches_replay"),
     "model_size": ("target", "trees", "leaves", "call_us", "recall_mean", "checks_mean",
                    "dist_speedup_vs_fixed", "time_speedup_vs_fixed"),
     "tail": ("target", "variant", "recall_mean", "svc_ms_mean", "svc_ms_p99", "svc_ms_p999",

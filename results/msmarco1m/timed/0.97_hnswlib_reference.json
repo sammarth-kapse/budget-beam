@@ -6,10 +6,12 @@
   "knob": 195,
   "n_queries": 2500,
   "recall_mean": 0.9736799999999999,
-  "svc_ms_mean": 0.8183689984000001,
-  "svc_ms_p99": 1.1825163399999987,
+  "below_80": 0.0316,
+  "below_target": 0.138,
+  "svc_ms_mean": 0.8014600135999999,
+  "svc_ms_p99": 1.1336254200000002,
   "machine": "arm64 arm",
   "system": "macOS-27.0.1-arm64-arm-64bit",
-  "git_sha": "47c442d",
-  "date": "2026-11-13"
+  "git_sha": "70b26ef",
+  "date": "2026-11-14"
 }
