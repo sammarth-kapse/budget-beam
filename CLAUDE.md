@@ -37,6 +37,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 
 ## Known gaps
 - `scripts/embed_msmarco.py` is written but has not been run.
+- The GIST1M loader (`python -m budget_beam.data.gist`) and `scripts/export_fvecs.py`
+  are tested on small synthetic files only; neither has run on the real GIST1M files.
 - The `loaded` step has only been smoke-tested on a 2-core sandbox.
 - Vamana (`graph: {kind: vamana}`, our port of the DiskANN builder) is tested on
   synthetic data only; it has not been run on MS MARCO 1M.

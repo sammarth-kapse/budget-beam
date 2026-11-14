@@ -48,6 +48,33 @@ python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps disk
 Memory: 1M vectors at 384 dimensions is 1.5 GB, and hnswlib holds a second copy
 while building.
 
+## GIST1M (TEXMEX, 960-d)
+
+Raw GIST descriptors, not unit length; distances are squared L2 as everywhere.
+The official query set has only 1,000 queries, so train (20K) and test (5K)
+queries are disjoint samples (seed 0) of the 500K learn set. The official
+queries only check the import: the loader stops if the official ground truth
+disagrees with our exact search on the first 100 of them.
+
+```bash
+mkdir -p "${BUDGET_BEAM_DATA:-data}/raw" && cd "${BUDGET_BEAM_DATA:-data}/raw"
+curl -O ftp://ftp.irisa.fr/local/texmex/corpus/gist.tar.gz && tar xzf gist.tar.gz && cd -
+PYTHONPATH=python python -m budget_beam.data.gist "${BUDGET_BEAM_DATA:-data}/raw/gist" --name gist1m
+python -m budget_beam.cli configs/gist1m.yaml --steps offline timed pareto loaded
+```
+
+Memory: the base vectors are 3.8 GB; the HNSW build holds a second copy (about
+8 GB peak). Close other apps.
+
+## Export for other codebases (`.fvecs` / `.ivecs`)
+
+DARTH and LAET read the TEXMEX formats. This writes a bundle's base, train and
+test queries and exact top-k ids to `$BUDGET_BEAM_DATA/<name>_fvecs/`:
+
+```bash
+PYTHONPATH=python python scripts/export_fvecs.py gist1m
+```
+
 ## Synthetic
 
 `configs/smoke.yaml` (30K vectors) and `configs/dryrun.yaml` (200K) generate
