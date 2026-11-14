@@ -11,21 +11,23 @@ from ..calibrate import split_ab
 from ..config import DEFAULT_GRID, DEFAULT_HORIZONS, SearchConfig, data_dir
 from ..data import Bundle
 from ..data.synthetic import make_bundle
-from ..index import FaissNsgReference, GraphIndex, HnswReference, build_hnsw, build_nsg
+from ..index import (FaissNsgReference, GraphIndex, HnswReference, build_hnsw, build_nsg,
+                     build_vamana)
 from ..model import Models, train_models
 from ..policies import BudgetBeam, FixedEf, OneShot, Patience, PolicySpec, RecallTarget
 from ..traces import Traces, collect
 
 # kind -> (builder, the library's own search used as the reference row, or None)
 GRAPH_KINDS = {"hnsw": (build_hnsw, HnswReference),
-               "nsg": (build_nsg, FaissNsgReference)}
+               "nsg": (build_nsg, FaissNsgReference),
+               "vamana": (build_vamana, None)}
 
 
 @dataclass
 class ExperimentConfig:
     name: str
     dataset: dict                       # {"name": ..., "source": "synthetic" | "bundle", ...}
-    # {"kind": "hnsw" | "nsg", builder parameters...}; kind defaults to hnsw.
+    # {"kind": "hnsw" | "nsg" | "vamana", builder parameters...}; kind defaults to hnsw.
     # Give each graph its own experiment name so caches stay apart.
     graph: dict = field(default_factory=lambda: {"m": 16, "ef_construction": 200})
     k: int = 10

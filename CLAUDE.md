@@ -18,7 +18,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - Knobs are calibrated on half A of the test queries with the inner-margin procedure
   (`calibrate.py`) and reported on half B. Never tune on B.
 - The fixed-ef baseline is tuned on a fine grid of list sizes and checked against
-  the graph library's own search (hnswlib for HNSW, Faiss for NSG). Do not weaken it.
+  the graph library's own search (hnswlib for HNSW, Faiss for NSG; none runs on
+  macOS for Vamana). Do not weaken it.
 - Every reported number comes from a JSON record under `results/`.
 
 ## Tests that must keep passing
@@ -36,5 +37,5 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 ## Known gaps
 - `scripts/embed_msmarco.py` is written but has not been run.
 - The `loaded` step has only been smoke-tested on a 2-core sandbox.
-- NSG (`graph: {kind: nsg}`, Faiss builder) is wired in and tested on synthetic data,
-  but has not been run on MS MARCO 1M. Vamana is not built yet.
+- Vamana (`graph: {kind: vamana}`, our port of the DiskANN builder) is tested on
+  synthetic data only; it has not been run on MS MARCO 1M.

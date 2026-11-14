@@ -31,6 +31,12 @@ its own name, `msmarco1m_nsg`:
 ```bash
 python -m budget_beam.cli configs/msmarco1m_nsg.yaml --steps offline timed pareto loaded
 ```
+
+Vamana graph over the same bundle (no extra dependency; cached as `msmarco1m_vamana`):
+
+```bash
+python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps offline timed pareto loaded
+```
 Memory: 1M vectors at 384 dimensions is 1.5 GB, and hnswlib holds a second copy
 while building.
 

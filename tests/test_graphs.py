@@ -1,14 +1,15 @@
-"""Graph kinds: NSG export, builder dispatch, cache separation, reference rows."""
+"""Graph kinds: NSG and Vamana export, builder dispatch, cache separation, reference rows."""
 import numpy as np
 import pytest
 
+from budget_beam import _core
 from budget_beam.experiments.setup import ExperimentConfig, open_workspace
 from budget_beam.experiments.timed import run_timed
 from budget_beam.index import GraphIndex
 from budget_beam.index.faiss_nsg import compact_rows
 from budget_beam.index.graph import unreachable_count
 
-REFERENCE_ROW = {"hnsw": "hnswlib_reference", "nsg": "faiss_nsg_reference"}
+REFERENCE_ROW = {"hnsw": "hnswlib_reference", "nsg": "faiss_nsg_reference", "vamana": None}
 
 
 def test_compact_rows_moves_padding_to_the_end():
@@ -60,8 +61,12 @@ def test_timed_step_writes_the_kind_s_reference_row(any_workspace, tmp_path, mon
     kind = any_workspace.graph.kind
     records = run_timed(any_workspace)
     assert all(r["live_matches_replay"] for r in records if "live_matches_replay" in r)
-    refs = [r for r in records if r["policy"] == REFERENCE_ROW[kind]]
-    assert len(refs) == len(any_workspace.config.targets)
+    refs = [r for r in records if r["policy"].endswith("_reference")]
+    if REFERENCE_ROW[kind] is None:  # a kind without a library search has no row
+        assert not refs
+        assert {r["policy"] for r in records} == set(any_workspace.config.policies)
+        return
+    assert [r["policy"] for r in refs] == [REFERENCE_ROW[kind]] * len(any_workspace.config.targets)
     fixed = {r["target"]: r for r in records if r["policy"] == "fixed"}
     for ref in refs:
         assert ref["svc_ms_mean"] > 0
@@ -71,10 +76,38 @@ def test_timed_step_writes_the_kind_s_reference_row(any_workspace, tmp_path, mon
     assert (folder / f"{refs[0]['target']}_{REFERENCE_ROW[kind]}.json").exists()
 
 
-def test_timed_step_skips_the_row_for_a_kind_without_reference(nsg_workspace, tmp_path,
-                                                               monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(type(nsg_workspace), "reference", lambda self: None)
-    records = run_timed(nsg_workspace)
-    assert not any(r["policy"].endswith("_reference") for r in records)
-    assert {r["policy"] for r in records} == set(nsg_workspace.config.policies)
+def test_vamana_export_is_a_valid_single_layer_graph(vamana_workspace, tmp_path):
+    g, base = vamana_workspace.graph, vamana_workspace.bundle.base
+    n = len(base)
+    assert g.kind == "vamana" and g.max_level == 0
+    assert g.entry == int(((base - base.mean(0)) ** 2).sum(1).argmin())  # the medoid
+    assert g.adj.shape == (n, 64) and g.adj.dtype == np.int32
+    assert not np.any((g.adj[:, :-1] < 0) & (g.adj[:, 1:] >= 0))  # padding trails
+    assert not np.any(g.adj == np.arange(n)[:, None])               # no self loops
+    rows = np.sort(np.where(g.adj < 0, n + np.arange(64), g.adj), axis=1)
+    assert not np.any(rows[:, 1:] == rows[:, :-1])                   # no repeated edges
+    assert g.meta["unreachable"] == unreachable_count(g.adj, g.entry) <= n // 1000
+    g.save(tmp_path, "g")
+    again = GraphIndex.load(tmp_path, "g", base)
+    assert again.kind == "vamana" and again.meta == g.meta and np.array_equal(again.adj, g.adj)
+
+
+def test_robust_prune_follows_alpha_degree_and_candidate_cap():
+    # From node 0: a = 1 is closest; b = 2 has d(0,b) / d(a,b) = 1.3025 / 1.2025
+    # in squared L2, so alpha = 1 occludes it and alpha = 1.2 keeps it; c = 3
+    # sits behind a on the same line and stays occluded.
+    x = np.array([[0, 0], [1, 0], [0.55, 1], [2, 0]], np.float32)
+    assert _core.vamana_prune(x, 0, [3, 2, 1], 1.0, 8, 750) == [1]
+    assert _core.vamana_prune(x, 0, [3, 2, 1], 1.2, 8, 750) == [1, 2]
+    assert _core.vamana_prune(x, 0, [3, 2, 1, 0], 1.2, 1, 750) == [1]  # degree bound, no self
+    assert _core.vamana_prune(x, 0, [3, 2], 1.2, 8, 1) == [2]          # only the closest candidate
+
+
+def test_vamana_alpha_adds_long_edges_and_build_is_reproducible(vamana_workspace):
+    base = vamana_workspace.bundle.base[:2000]
+    tight = _core.build_vamana(base, r=32, build_l=64, alpha=1.0, threads=1)["adj"]
+    loose = _core.build_vamana(base, r=32, build_l=64, alpha=1.2, threads=1)["adj"]
+    assert (loose >= 0).sum() > (tight >= 0).sum() and (loose >= 0).sum(1).max() <= 32
+    again = _core.build_vamana(base, r=32, build_l=64, alpha=1.2, threads=1)["adj"]
+    other = _core.build_vamana(base, r=32, build_l=64, alpha=1.2, seed=7, threads=1)["adj"]
+    assert np.array_equal(again, loose) and not np.array_equal(other, loose)

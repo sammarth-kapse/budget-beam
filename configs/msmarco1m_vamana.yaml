@@ -1,0 +1,11 @@
+# MS MARCO 1M on a Vamana graph (DiskANN's in-memory index): task G2 in docs/PLAN.md.
+# Built by our port of the DiskANN library builder (diskannpy has no macOS wheel).
+# R, L and alpha are the library's defaults; the paper's own runs differ (docs/DESIGN.md).
+# Same bundle as msmarco1m; its own name keeps graph, traces and models apart.
+# Default configuration from docs/PLAN.md: distance pricing, no budget_beam overrides.
+name: msmarco1m_vamana
+dataset: {name: msmarco1m, source: bundle}
+graph: {kind: vamana, r: 64, build_l: 100, alpha: 1.2}
+targets: [0.95, 0.97]
+timing: {reps: 3, max_queries: 2500}
+load: {workers: 7, levels: [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], seconds: 15, seeds: 3, target: 0.97, load_gain: 0.5}

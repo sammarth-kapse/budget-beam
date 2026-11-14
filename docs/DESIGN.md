@@ -37,7 +37,8 @@ Consequences:
 ## Graphs (`index/`, `experiments/setup.py`)
 
 - The config picks the graph: `graph: {kind: hnsw, m: 16, ef_construction: 200}`
-  (the default) or `graph: {kind: nsg, r: 32}`. `GRAPH_KINDS` in `setup.py` maps
+  (the default), `graph: {kind: nsg, r: 32}` or
+  `graph: {kind: vamana, r: 64, build_l: 100, alpha: 1.2}`. `GRAPH_KINDS` in `setup.py` maps
   each kind to its builder and its reference search.
 - Each graph gets its own experiment name (`msmarco1m_nsg`), so graph, traces
   and models are cached apart while the dataset bundle is shared. A cached
@@ -50,14 +51,38 @@ Consequences:
 - **Reference rows.** Each kind's library search runs at the fixed baseline's
   list size: hnswlib for HNSW (timed per query), Faiss for NSG (timed per
   whole pass, since a Python call per query would cost more than a fast search,
-  so that row has a mean but no p99). A kind without a library search has no
-  row; a kind with one must have it on disk.
+  so that row has a mean but no p99). Vamana has no row: the authors' Python
+  package has no macOS build. A kind with a library search must have it on disk.
 - Faiss's NSG search seeds its list with the entry's neighbours plus random
   nodes, our kernel only with the entry (random seeding would break the
   order property). In a check on MS MARCO 200K (not a record) the two agreed
   closely at every list size; on synthetic data made of many tight clusters,
   where NSG keeps few edges, the single entry was stranded. The reference row
   reports Faiss's recall, so such a gap shows up in every `timed` run.
+- **Vamana** (DiskANN's graph, in memory) is built by `cpp/src/vamana_builder.cpp`,
+  a port of the authors' library builder (microsoft/DiskANN, `cpp_main` @ 78256bb,
+  `src/index.cpp`), because `diskannpy` ships wheels only for x86-64 Linux and
+  Windows. It follows the library, not the paper's pseudocode, where they differ:
+  - empty start graph and the medoid (point nearest the centroid) as entry;
+    the paper starts from a random R-regular graph;
+  - one insertion pass; RobustPrune runs at alpha 1, then 1.2 times higher up
+    to the given alpha, which is how the library folds in the paper's two
+    passes (alpha = 1, then alpha);
+  - alpha applies to squared L2, as the library's L2 has no square root (the
+    paper's `d` is Euclidean, so 1.2 here is about 1.1 on the paper's scale);
+  - at most 750 pruning candidates; back-edges append freely up to 1.3 R, then
+    the receiving node is pruned; a final pass prunes every node to R;
+  - one difference from the library: points are inserted in a seeded random
+    order (the paper's permutation), not in data order.
+- Vamana parameters are the library defaults (`apps/build_memory_index.cpp`:
+  R = 64, L = 100, alpha = 1.2). The paper's own 1M in-memory runs differ, and
+  its two versions disagree: the NeurIPS proceedings PDF, Section 4.1, page 8,
+  says "L = 125, R = 70, C = 3000, alpha = 2"; the authors' copy
+  (suhasjs.github.io) says "R = 70, L = 75, alpha = 1.2". Both are one config
+  change away.
+- A Vamana node can end up with no in-edges (an outlier whose back-edges are
+  pruned away later); the library does not repair this, so neither do we.
+  `unreachable` in `graph.json` counts such nodes.
 
 ## One code path for features and decisions
 

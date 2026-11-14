@@ -34,7 +34,21 @@ def nsg_workspace(data_root):
     return open_workspace(config)
 
 
-@pytest.fixture(params=["hnsw", "nsg"])
+@pytest.fixture(scope="session")
+def vamana_workspace(data_root):
+    config = ExperimentConfig(
+        name="unit_vamana",
+        dataset=dict(name="synth_unit", source="synthetic", n_base=6000, n_train=1200,
+                     n_test=600, dim=32),
+        graph=dict(kind="vamana", r=64, build_l=100, alpha=1.2),
+        timing=dict(reps=1, max_queries=300), threads=2)
+    return open_workspace(config)
+
+
+WORKSPACES = {"hnsw": "workspace", "nsg": "nsg_workspace", "vamana": "vamana_workspace"}
+
+
+@pytest.fixture(params=list(WORKSPACES))
 def any_workspace(request):
     """The kernel invariants must hold on every graph kind."""
-    return request.getfixturevalue("workspace" if request.param == "hnsw" else "nsg_workspace")
+    return request.getfixturevalue(WORKSPACES[request.param])

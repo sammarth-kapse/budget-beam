@@ -13,6 +13,8 @@
 namespace py = pybind11;
 using namespace bb;
 
+void bind_vamana(py::module_& m);  // bindings/vamana.cpp
+
 namespace {
 
 template <typename T>
@@ -299,6 +301,8 @@ PYBIND11_MODULE(_core, m) {
         py::arg("policy"), py::arg("k"), py::arg("workers"),
         py::arg("load_gain") = 0.f);
   m.def("expansion_order", &expansion_order);
+
+  bind_vamana(m);
 
   py::class_<HnswIndex>(m, "HnswIndex")
       .def(py::init<size_t, size_t, size_t, size_t, size_t>(), py::arg("dim"),
