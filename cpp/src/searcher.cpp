@@ -8,8 +8,13 @@
 namespace bb {
 
 namespace {
-bool closer(const Neighbor& a, const Neighbor& b) { return a.dist < b.dist; }
-bool farther(const Neighbor& a, const Neighbor& b) { return a.dist > b.dist; }
+// A strict total order: distance, then node id. Float distances do tie, and
+// the order property (L only decides where a search stops) needs every
+// comparison below to break ties the same way.
+bool closer(const Neighbor& a, const Neighbor& b) {
+  return a.dist < b.dist || (a.dist == b.dist && a.node < b.node);
+}
+bool farther(const Neighbor& a, const Neighbor& b) { return closer(b, a); }
 
 // std heaps put the element that compares "largest" on top.
 void push_max(std::vector<Neighbor>& heap, Neighbor x) {
@@ -104,10 +109,11 @@ void Searcher::begin(const float* query, bool keep_pile) {
 
 // Keeps the k closest nodes in a small sorted array for cheap checkpoints.
 void Searcher::note_topk(float dist, NodeId v) {
-  if (topk_n_ == k_ && dist >= topk_[k_ - 1].dist) return;
+  const Neighbor cand{dist, v};
+  if (topk_n_ == k_ && !closer(cand, topk_[k_ - 1])) return;
   size_t pos = topk_n_ < k_ ? topk_n_++ : k_ - 1;
-  for (; pos > 0 && topk_[pos - 1].dist > dist; --pos) topk_[pos] = topk_[pos - 1];
-  topk_[pos] = Neighbor{dist, v};
+  for (; pos > 0 && closer(cand, topk_[pos - 1]); --pos) topk_[pos] = topk_[pos - 1];
+  topk_[pos] = cand;
   ++stats_.stage_topk_inserts;
   stats_.last_topk_change = stats_.work.ndist;
 }
@@ -116,7 +122,7 @@ void Searcher::note_topk(float dist, NodeId v) {
 void Searcher::offer(float dist, NodeId v) {
   auto& results = scratch_.results;
   const Neighbor cand{dist, v};
-  if (results.size() >= capacity_ && dist >= results.front().dist) {
+  if (results.size() >= capacity_ && !closer(cand, results.front())) {
     if (keep_pile_) scratch_.pile.push_back(cand);
     return;
   }
@@ -172,7 +178,7 @@ void Searcher::run_stage(size_t list_size) {
   auto& candidates = scratch_.candidates;
   while (!candidates.empty()) {
     const Neighbor next = candidates.front();
-    if (scratch_.results.size() >= capacity_ && next.dist > worst()) break;
+    if (scratch_.results.size() >= capacity_ && closer(scratch_.results.front(), next)) break;
     pop_min(candidates);
     if (scratch_.expanded[next.id()] == scratch_.epoch) continue;
     scratch_.expanded[next.id()] = scratch_.epoch;

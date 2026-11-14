@@ -42,3 +42,26 @@ def test_fixed_search_matches_hnswlib(workspace):
     ours_recall = tie_aware_recall(ours["dists"], kth).mean()
     ref_recall = tie_aware_recall(ref["dists"], kth).mean()
     assert abs(ours_recall - ref_recall) < 0.005
+
+
+def test_order_and_resume_hold_with_exact_distance_ties():
+    """Integer coordinates make squared distances integers, so ties are everywhere.
+
+    The order property must not depend on how ties happen to fall: the kernel
+    breaks them by node id everywhere.
+    """
+    from budget_beam.index import build_hnsw
+    grid = np.stack(np.meshgrid(*[[-1, 0, 1]] * 8, indexing="ij"), -1).reshape(-1, 8)
+    base = grid.astype(np.float32)
+    queries = np.random.default_rng(0).integers(-2, 3, (150, 8)).astype(np.float32)
+    graph = build_hnsw(base, m=8, ef_construction=64, threads=1).core
+    sizes = [16, 20, 32, 48, 64, 128, 256]
+    for q in queries[:60]:
+        orders = [_core.expansion_order(graph, q, size, 10) for size in sizes]
+        for small, large in zip(orders, orders[1:]):
+            assert large[: len(small)] == small
+    staged = _core.trace(graph, queries, sizes, 10, 1)
+    for stage, size in enumerate(sizes):
+        fresh = _core.search(graph, queries, [size], None, 10, 1)
+        assert np.array_equal(fresh["ids"], staged["ids"][:, stage])
+        assert np.array_equal(fresh["work"], staged["work"][:, stage])

@@ -4,7 +4,9 @@
 
 Best-first graph search always expands the closest scored node that has not
 been expanded. If such a node sits in the top `L`, it is also the closest
-unexpanded node overall. So a search with list size `L` makes exactly the first
+unexpanded node overall. "Closest" is a strict order: equal distances are
+broken by node id in every comparison, since float distances do tie and an
+arbitrary tie-break at the list boundary breaks the property. So a search with list size `L` makes exactly the first
 moves of a search with any larger list size; `L` only decides where it stops.
 `tests/test_search.py` checks this on every build.
 
