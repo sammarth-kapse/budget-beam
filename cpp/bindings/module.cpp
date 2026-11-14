@@ -94,14 +94,16 @@ py::dict trace(const PyGraph& pg, Array<float> queries, std::vector<int> schedul
   auto ids = zeros<int32_t>({n, S, k});
   auto dists = zeros<float>({n, S, k});
   auto work = zeros<uint32_t>({n, S, 2});
+  auto secs = zeros<float>({n, S});
   {
     py::gil_scoped_release release;
     trace_batch(pg.g, queries.data(), n, schedule, k, default_threads(threads),
                 feats.mutable_data(), ids.mutable_data(), dists.mutable_data(),
-                work.mutable_data());
+                work.mutable_data(), secs.mutable_data());
   }
   return py::dict(py::arg("feats") = feats, py::arg("ids") = ids,
-                  py::arg("dists") = dists, py::arg("work") = work);
+                  py::arg("dists") = dists, py::arg("work") = work,
+                  py::arg("secs") = secs);
 }
 
 py::dict search(const PyGraph& pg, Array<float> queries, std::vector<int> schedule,
@@ -265,13 +267,16 @@ PYBIND11_MODULE(_core, m) {
   py::class_<BudgetBeamPolicy, Policy, std::shared_ptr<BudgetBeamPolicy>>(
       m, "BudgetBeamPolicy")
       .def(py::init([](std::shared_ptr<Forest> model, std::vector<int> horizons,
-                       Array<float> work_mult, float lam, bool jump) {
+                       Array<float> work_mult, float lam, bool jump,
+                       float price_growth, int max_stage) {
              std::vector<float> mult(work_mult.data(),
                                      work_mult.data() + work_mult.size());
-             return std::make_shared<BudgetBeamPolicy>(model, horizons, mult, lam, jump);
+             return std::make_shared<BudgetBeamPolicy>(model, horizons, mult, lam, jump,
+                                                       price_growth, max_stage);
            }),
            py::arg("gain_model"), py::arg("horizons"), py::arg("work_mult"),
-           py::arg("lam"), py::arg("jump") = false);
+           py::arg("lam"), py::arg("jump") = false, py::arg("price_growth") = 1.f,
+           py::arg("max_stage") = -1);
   py::class_<RecallTargetPolicy, Policy, std::shared_ptr<RecallTargetPolicy>>(
       m, "RecallTargetPolicy")
       .def(py::init<std::shared_ptr<Forest>, float>());

@@ -47,3 +47,29 @@ def test_calibration_reaches_target_on_its_own_data(workspace):
     assert ok and spec.outcome(traces, knob).recall.mean() >= 0.9
     cal = calibrate(spec, traces, 0.9)
     assert cal.margin >= 0 and cal.knob <= knob  # a margin can only lower the price
+
+
+def test_tail_controls_match_live_loop(workspace):
+    """Rising price and list-size cap: replay and live loop still agree."""
+    from budget_beam.policies import BudgetBeam
+    spec = BudgetBeam(workspace.config.search, workspace.models, price_growth=1.3,
+                      max_list=256)
+    knob = spec.knobs()[200]
+    live = _core.search(workspace.graph.core, workspace.bundle.test, spec.schedule(knob),
+                        spec.build(knob), workspace.config.k, 2)
+    stops = spec.stops(workspace.test, knob)
+    assert np.array_equal(live["stop_stage"], stops)
+    assert stops.max() <= workspace.config.grid.index(256)
+
+
+@pytest.mark.parametrize("cap", [None, 256])
+def test_jump_matches_live_loop(workspace, cap):
+    """Jumping skips policy calls but must stop exactly where replay says."""
+    from budget_beam.policies import BudgetBeam
+    spec = BudgetBeam(workspace.config.search, workspace.models, jump=True, max_list=cap)
+    knob = spec.knobs()[200]
+    live = _core.search(workspace.graph.core, workspace.bundle.test, spec.schedule(knob),
+                        spec.build(knob), workspace.config.k, 2)
+    assert np.array_equal(live["stop_stage"], spec.stops(workspace.test, knob))
+    rows = np.arange(len(workspace.test))
+    assert np.array_equal(live["ids"], workspace.test.ids[rows, live["stop_stage"]])

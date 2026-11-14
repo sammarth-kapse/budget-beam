@@ -87,24 +87,26 @@ void HnswIndex::search(const float* queries, size_t n_queries, size_t k, size_t 
   using Clock = std::chrono::steady_clock;
   auto& index = *impl_->index;
   index.setEf(ef);
-  for (size_t i = 0; i < n_queries; ++i) {
-    double best = std::numeric_limits<double>::infinity();
-    for (int rep = 0; rep < reps; ++rep) {
+  if (seconds) {
+    std::fill(seconds, seconds + n_queries, std::numeric_limits<double>::infinity());
+  }
+  // Whole passes over the queries, so every search starts with a cold cache.
+  for (int rep = 0; rep < reps; ++rep) {
+    for (size_t i = 0; i < n_queries; ++i) {
       const auto t0 = Clock::now();
       auto found = index.searchKnn(queries + i * impl_->dim, k);
-      best = std::min(best, std::chrono::duration<double>(Clock::now() - t0).count());
-      // Results pop farthest-first; fill from the back.
+      const double dt = std::chrono::duration<double>(Clock::now() - t0).count();
+      if (seconds) seconds[i] = std::min(seconds[i], dt);
       for (size_t j = 0; j < k; ++j) {
         ids[i * k + j] = -1;
         dists[i * k + j] = std::numeric_limits<float>::infinity();
       }
-      for (size_t j = found.size(); j-- > 0;) {
+      for (size_t j = found.size(); j-- > 0;) {  // results pop farthest-first
         ids[i * k + j] = static_cast<int32_t>(found.top().second);
         dists[i * k + j] = found.top().first;
         found.pop();
       }
     }
-    if (seconds) seconds[i] = best;
   }
 }
 

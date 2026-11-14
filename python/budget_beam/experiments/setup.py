@@ -30,11 +30,14 @@ class ExperimentConfig:
     policies: tuple = ("fixed", "one_shot", "recall_target", "patience", "budget_beam")
     backend: str = "auto"
     model: dict = field(default_factory=dict)  # GBDT overrides, e.g. n_estimators
+    cost: str = "time"                         # what the price charges: "time" or "distance"
+    budget_beam: dict = field(default_factory=dict)  # e.g. {max_list: 256}
     threads: int = 0
     timing: dict = field(default_factory=lambda: {"reps": 3, "max_queries": 2500})
+    # workers: use (performance cores - 1); one core drives the arrivals.
     load: dict = field(default_factory=lambda: {
-        "workers": 4, "levels": [0.5, 0.8, 0.9, 0.95], "requests": 20000,
-        "target": 0.97, "load_gain": 0.0})
+        "workers": 4, "levels": [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], "seconds": 15,
+        "seeds": 3, "target": 0.97, "load_gain": 0.0})
 
     @property
     def search(self) -> SearchConfig:
@@ -65,7 +68,7 @@ class Workspace:
         s, m = self.config.search, self.models
         available = {"fixed": FixedEf(s), "one_shot": OneShot(s, m),
                      "recall_target": RecallTarget(s, m), "patience": Patience(s),
-                     "budget_beam": BudgetBeam(s, m)}
+                     "budget_beam": BudgetBeam(s, m, **self.config.budget_beam)}
         return {name: available[name] for name in self.config.policies}
 
     def hnsw_reference(self):
@@ -114,12 +117,12 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
                                     fixed_curves=split == "test")
             traces[split].save(path)
 
-    tag = "_".join(f"{key}{value}" for key, value in sorted(cfg.model.items())) or "default"
+    tag = "_".join([cfg.cost] + [f"{key}{value}" for key, value in sorted(cfg.model.items())])
     model_path = folder / f"models_{tag}.npz"
     if model_path.exists():
         models = Models.load(model_path)
     else:
-        models = train_models(traces["train"], cfg.search, cfg.backend, **cfg.model)
+        models = train_models(traces["train"], cfg.search, cfg.backend, cfg.cost, **cfg.model)
         models.save(model_path)
 
     half_a, half_b = split_ab(len(traces["test"]))

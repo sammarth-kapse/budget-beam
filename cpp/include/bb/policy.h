@@ -39,7 +39,8 @@ class BudgetBeamPolicy final : public Policy {
   // work_mult[s * n_horizons + h] = expected work(s + horizon h) / work(s).
   BudgetBeamPolicy(std::shared_ptr<const Forest> gain_model,
                    std::vector<int> horizons, std::vector<float> work_mult,
-                   float lambda, bool jump);
+                   float lambda, bool jump, float price_growth = 1.f,
+                   int max_stage = -1);
   int next_stage(const Checkpoint& cp) const override;
   float score(const Checkpoint& cp) const override;  // best gain per work
 
@@ -51,6 +52,10 @@ class BudgetBeamPolicy final : public Policy {
   std::vector<float> work_mult_;
   float lambda_;
   bool jump_;  // true: jump straight to the best horizon; false: one step
+  // Tail controls: the price is multiplied by price_growth at every
+  // checkpoint, and the search never continues past max_stage (-1 = no cap).
+  std::vector<float> stage_price_;
+  int max_stage_;
 };
 
 // DARTH-style: stop once the predicted recall reaches a per-query target.

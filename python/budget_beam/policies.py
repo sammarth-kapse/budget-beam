@@ -103,24 +103,40 @@ class FixedEf(PolicySpec):
 
 
 class BudgetBeam(PolicySpec):
-    """Continue while predicted gain per unit of work is at least lambda."""
+    """Continue while predicted gain per unit of work is at least lambda.
+
+    Tail controls (both off by default):
+      price_growth - the price is multiplied by this at every checkpoint, so
+                     long searches must keep earning more to continue
+      max_list     - no query searches past this list size
+    """
     name = "budget_beam"
 
-    def __init__(self, config, models: Models, jump: bool = False):
+    def __init__(self, config, models: Models, jump: bool = False,
+                 price_growth: float = 1.0, max_list: int | None = None):
         super().__init__(config)
-        self.models, self.jump = models, jump
+        self.models, self.jump, self.price_growth = models, jump, price_growth
+        self.max_stage = -1 if max_list is None else config.grid.index(max_list)
+        # float32 running product, exactly as the C++ policy computes it
+        self._scale = np.cumprod(np.r_[1.0, np.full(config.n_stages - 1, price_growth)]
+                                 .astype(np.float32), dtype=np.float32)
 
     def knobs(self):
         return np.logspace(-2, -7, 300)  # high price (cheap) to low price
 
     def build(self, knob):
         return _core.BudgetBeamPolicy(self.models.gain.core, list(self.config.horizons),
-                                      self.models.work_mult, float(knob), self.jump)
+                                      self.models.work_mult, float(knob), self.jump,
+                                      self.price_growth, self.max_stage)
 
     def stops(self, traces, knob):
         if self.jump:  # path-dependent: must be replayed step by step
             return _core.replay(self.build(knob), traces.feats, traces.work)
-        return _first_true(self._scores(traces, self.build(1.0)) < np.float32(knob))
+        price = np.float32(knob) * self._scale
+        stop = self._scores(traces, self.build(1.0)) < price[None, :]
+        if self.max_stage >= 0:
+            stop[:, self.max_stage:] = True
+        return _first_true(stop)
 
 
 class RecallTarget(PolicySpec):

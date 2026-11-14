@@ -1,0 +1,14 @@
+== offline ==
+target  policy         recall_mean  recall_p5  dist_mean  dist_speedup_vs_fixed  exp_speedup_vs_fixed  matched
+0.95    fixed          0.9563       0.7        1785       1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    True   
+0.95    one_shot       0.9555       0.8        1474       1.21x [1.15, 1.27]     1.36x [1.29, 1.45]    True   
+0.95    recall_target  0.9525       0.8        1667       1.07x [1.00, 1.15]     1.14x [1.06, 1.23]    True   
+0.95    patience       0.954        0.7        1583       1.13x [1.07, 1.19]     1.20x [1.13, 1.28]    True   
+0.95    budget_beam    0.9553       0.8        1173       1.52x [1.48, 1.56]     1.75x [1.70, 1.80]    True   
+0.95    oracle         0.951        0.7        718.7                                                          
+0.97    fixed          0.9737       0.8        3010       1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    True   
+0.97    one_shot       0.9698       0.8        2014       1.49x [1.42, 1.57]     1.73x [1.64, 1.84]    True   
+0.97    recall_target  0.9665       0.8        2386       1.26x [1.19, 1.35]     1.37x [1.27, 1.48]    False  
+0.97    patience       0.9739       0.8        2821       1.07x [1.02, 1.12]     1.13x [1.07, 1.19]    True   
+0.97    budget_beam    0.9701       0.8        1665       1.81x [1.75, 1.87]     2.12x [2.04, 2.20]    True   
+0.97    oracle         0.9704       0.8        880.9                                                          

@@ -46,6 +46,7 @@ QueryResult run_query(Searcher& searcher, FeatureExtractor& features,
   QueryResult result;
   float feats[kNumFeatures];
 
+  const auto started = std::chrono::steady_clock::now();
   searcher.begin(query, /*keep_pile=*/n_stages > 1);
   features.reset();
   int stage = 0;
@@ -53,6 +54,10 @@ QueryResult run_query(Searcher& searcher, FeatureExtractor& features,
     searcher.run_stage(static_cast<size_t>(schedule[stage]));
     if (watch) features.extract(searcher, stage, schedule[stage], feats);
     if (sink) record_stage(searcher, feats, stage, *sink);
+    if (sink && sink->secs) {
+      sink->secs[stage] = std::chrono::duration<float>(
+          std::chrono::steady_clock::now() - started).count();
+    }
     if (stage == n_stages - 1) break;
 
     int next = stage + 1;
@@ -63,6 +68,13 @@ QueryResult run_query(Searcher& searcher, FeatureExtractor& features,
       ++result.n_checks;
     }
     if (next == kStop) break;
+    // A policy may skip checkpoints. The stages in between still run (the
+    // search ends in the same state either way) so features stay identical
+    // to the traces the model was trained on; only the policy call is skipped.
+    for (int s = stage + 1; s < next; ++s) {
+      searcher.run_stage(static_cast<size_t>(schedule[s]));
+      if (watch) features.extract(searcher, s, schedule[s], feats);
+    }
     stage = next;
   }
   result.stop_stage = stage;
@@ -73,7 +85,8 @@ QueryResult run_query(Searcher& searcher, FeatureExtractor& features,
 
 void trace_batch(const Graph& graph, const float* queries, size_t n_queries,
                  const std::vector<int>& schedule, size_t k, int threads,
-                 float* feats, int32_t* ids, float* dists, uint32_t* work) {
+                 float* feats, int32_t* ids, float* dists, uint32_t* work,
+                 float* secs) {
   const size_t S = schedule.size();
   std::vector<Scratch> scratch(std::max(threads, 1),
                                Scratch(graph.n, max_list(schedule)));
@@ -81,7 +94,7 @@ void trace_batch(const Graph& graph, const float* queries, size_t n_queries,
     Searcher searcher(graph, scratch[w], k);
     FeatureExtractor fx;
     TraceSink sink{feats + i * S * kNumFeatures, ids + i * S * k,
-                   dists + i * S * k, work + i * S * 2};
+                   dists + i * S * k, work + i * S * 2, secs + i * S};
     run_query(searcher, fx, schedule, nullptr, queries + i * graph.dim, nullptr,
               nullptr, &sink);
   });
@@ -116,24 +129,26 @@ void time_batch(const Graph& graph, const float* queries, size_t n_queries,
   Searcher searcher(graph, scratch, k);
   FeatureExtractor fx;
 
-  for (size_t i = 0; i < n_queries; ++i) {
-    const float* q = queries + i * graph.dim;
+  // Each pass runs one policy over all queries, so a query's vectors have
+  // left the CPU cache before it is searched again. Repeating a query back to
+  // back would time a warm cache that a server never sees.
+  std::fill(seconds, seconds + runs.size() * n_queries,
+            std::numeric_limits<double>::infinity());
+  for (int rep = 0; rep < reps; ++rep) {
     for (size_t p = 0; p < runs.size(); ++p) {
-      const size_t at = p * n_queries + i;
-      double best = std::numeric_limits<double>::infinity();
-      QueryResult r;
-      for (int rep = 0; rep < reps; ++rep) {
+      for (size_t i = 0; i < n_queries; ++i) {
+        const size_t at = p * n_queries + i;
         const auto t0 = Clock::now();
-        r = run_query(searcher, fx, runs[p].schedule, runs[p].policy, q,
-                      ids + at * k, dists + at * k);
+        const QueryResult r =
+            run_query(searcher, fx, runs[p].schedule, runs[p].policy,
+                      queries + i * graph.dim, ids + at * k, dists + at * k);
         const std::chrono::duration<double> dt = Clock::now() - t0;
-        best = std::min(best, dt.count());
+        seconds[at] = std::min(seconds[at], dt.count());
+        stop_stage[at] = r.stop_stage;
+        n_checks[at] = r.n_checks;
+        work[2 * at] = r.work.ndist;
+        work[2 * at + 1] = r.work.nexp;
       }
-      seconds[at] = best;
-      stop_stage[at] = r.stop_stage;
-      n_checks[at] = r.n_checks;
-      work[2 * at] = r.work.ndist;
-      work[2 * at + 1] = r.work.nexp;
     }
   }
 }

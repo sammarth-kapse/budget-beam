@@ -26,6 +26,7 @@ struct TraceSink {
   int32_t* ids = nullptr;    // (n_stages, k)
   float* dists = nullptr;    // (n_stages, k)
   uint32_t* work = nullptr;  // (n_stages, 2): ndist, nexp
+  float* secs = nullptr;     // (n_stages): seconds since the query started
 };
 
 // A policy of nullptr means "never stop": run the whole schedule.
@@ -36,7 +37,8 @@ QueryResult run_query(Searcher& searcher, FeatureExtractor& features,
 
 void trace_batch(const Graph& graph, const float* queries, size_t n_queries,
                  const std::vector<int>& schedule, size_t k, int threads,
-                 float* feats, int32_t* ids, float* dists, uint32_t* work);
+                 float* feats, int32_t* ids, float* dists, uint32_t* work,
+                 float* secs);
 
 void search_batch(const Graph& graph, const float* queries, size_t n_queries,
                   const std::vector<int>& schedule, const Policy* policy, size_t k,
@@ -48,8 +50,8 @@ struct TimedRun {
   const Policy* policy = nullptr;
 };
 
-// For each query, runs every entry of `runs` `reps` times back to back and
-// keeps the fastest time. Interleaving the policies cancels machine drift.
+// Makes `reps` passes; each pass runs every entry of `runs` over all queries.
+// Keeps each query's fastest time. Timings are cold-cache, as on a server.
 // Outputs are indexed [run][query].
 void time_batch(const Graph& graph, const float* queries, size_t n_queries,
                 const std::vector<TimedRun>& runs, size_t k, int reps,

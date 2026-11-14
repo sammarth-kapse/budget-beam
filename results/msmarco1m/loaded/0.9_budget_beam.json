@@ -1,0 +1,22 @@
+{
+  "experiment": "msmarco1m",
+  "kind": "loaded",
+  "target": 0.97,
+  "policy": "budget_beam",
+  "load": 0.9,
+  "workers": 4,
+  "seconds": 15,
+  "seeds": 3,
+  "rate_per_s": 4420.421786309612,
+  "fixed_capacity_per_s": 4911.579762566235,
+  "recall_mean": 0.9701359272003174,
+  "service_ms_mean": 0.4884960305315375,
+  "latency_ms_mean": 0.5607227259319139,
+  "latency_ms_p50": 0.3616033226880866,
+  "latency_ms_p99": 2.3389552128016966,
+  "p99_spread": "2.32-2.37",
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "47c442d",
+  "date": "2026-11-13"
+}

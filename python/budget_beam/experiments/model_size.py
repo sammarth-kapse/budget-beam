@@ -31,7 +31,7 @@ def run_model_size(ws: Workspace) -> list[dict]:
     n_features = ws.train.feats.shape[-1] + 2
     records = []
     for trees, leaves in SIZES:
-        ws.models = train_models(ws.train, cfg.search, cfg.backend,
+        ws.models = train_models(ws.train, cfg.search, cfg.backend, cfg.cost,
                                  n_estimators=trees, num_leaves=leaves)
         cost = _call_cost_us(ws.models.gain, n_features)
         counted = {(r["target"], r["policy"]): r for r in run_offline(ws)}

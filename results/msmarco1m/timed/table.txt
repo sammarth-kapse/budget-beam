@@ -1,0 +1,14 @@
+== timed ==
+target  policy             recall_mean  svc_ms_mean  svc_ms_p99  checks_mean  time_speedup_vs_fixed  live_matches_replay
+0.95    fixed              0.9563       0.4059       0.5845      0            1.00x [1.00, 1.00]     True               
+0.95    one_shot           0.9517       0.3494       2.555       1.63         1.16x [1.10, 1.23]     True               
+0.95    recall_target      0.9521       0.4          4.438       4.284        1.01x [0.95, 1.09]     True               
+0.95    patience           0.954        0.3931       3.603       6.702        1.03x [0.98, 1.09]     True               
+0.95    budget_beam        0.9538       0.2788       1.004       5.362        1.46x [1.42, 1.49]     True               
+0.95    hnswlib_reference  0.9563       0.4659       0.6777                                                             
+0.97    fixed              0.9737       0.6945       0.9702      0            1.00x [1.00, 1.00]     True               
+0.97    one_shot           0.9697       0.5085       3.796       1.99         1.37x [1.30, 1.44]     True               
+0.97    recall_target      0.9675       0.6298       4.721       5.731        1.10x [1.03, 1.18]     True               
+0.97    patience           0.9739       0.7193       4.696       9.288        0.97x [0.92, 1.01]     True               
+0.97    budget_beam        0.972        0.4532       1.346       7.621        1.53x [1.49, 1.57]     True               
+0.97    hnswlib_reference  0.9737       0.8184       1.183                                                              

@@ -24,6 +24,7 @@ class Traces:
     dists: np.ndarray    # (n, S, k) float32
     work: np.ndarray     # (n, S, 2) uint32: distance computations, expansions
     recall: np.ndarray   # (n, S) float32 tie-aware recall at each stage
+    secs: np.ndarray | None = None   # (n, S) float32 seconds since the query started
     # Fresh single-stage searches at each of config.fixed_efs (baseline only).
     fixed_recall: np.ndarray | None = None   # (n, E) float32
     fixed_work: np.ndarray | None = None     # (n, E, 2) uint32
@@ -66,7 +67,8 @@ def collect(graph: GraphIndex, queries: np.ndarray, kth_true: np.ndarray,
     queries = np.ascontiguousarray(queries, np.float32)
     out = _core.trace(graph.core, queries, list(config.grid), config.k, threads)
     recall = tie_aware_recall(out["dists"], kth_true).astype(np.float32)
-    traces = Traces(out["feats"], out["ids"], out["dists"], out["work"], recall)
+    traces = Traces(out["feats"], out["ids"], out["dists"], out["work"], recall,
+                    out["secs"])
     if fixed_curves:
         runs = [_core.search(graph.core, queries, [ef], None, config.k, threads)
                 for ef in config.fixed_efs]

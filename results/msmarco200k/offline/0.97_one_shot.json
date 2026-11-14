@@ -1,0 +1,31 @@
+{
+  "experiment": "msmarco200k",
+  "kind": "offline",
+  "target": 0.97,
+  "policy": "one_shot",
+  "knob": 0.2800000000000029,
+  "margin": 0.0,
+  "target_reachable": true,
+  "n_queries": 2500,
+  "recall_gap_vs_fixed": -0.00887984037399292,
+  "matched": false,
+  "dist_speedup_vs_fixed": [
+    1.5216978130112515,
+    1.479271111480959,
+    1.565332180600063
+  ],
+  "exp_speedup_vs_fixed": [
+    1.7242510444439778,
+    1.6665845208923555,
+    1.7835270523085793
+  ],
+  "recall_mean": 0.9676800966262817,
+  "recall_p5": 0.800000011920929,
+  "dist_mean": 1387.7712,
+  "dist_p99": 5822.429999999989,
+  "expansions_mean": 76.2128,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "6fb4031",
+  "date": "2026-11-12"
+}

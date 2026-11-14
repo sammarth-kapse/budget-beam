@@ -1,0 +1,24 @@
+{
+  "experiment": "msmarco200k",
+  "kind": "model_size",
+  "target": 0.97,
+  "trees": 30,
+  "leaves": 7,
+  "call_us": 0.10881460038945079,
+  "recall_mean": 0.97064,
+  "checks_mean": 6.8608,
+  "dist_speedup_vs_fixed": [
+    1.5228131173585986,
+    1.4893235677190197,
+    1.5578292308825037
+  ],
+  "time_speedup_vs_fixed": [
+    1.352655897461959,
+    1.3055708950740377,
+    1.3994004079284326
+  ],
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "6fb4031",
+  "date": "2026-11-12"
+}

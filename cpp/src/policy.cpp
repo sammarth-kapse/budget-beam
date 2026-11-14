@@ -11,12 +11,19 @@ namespace bb {
 BudgetBeamPolicy::BudgetBeamPolicy(std::shared_ptr<const Forest> gain_model,
                                    std::vector<int> horizons,
                                    std::vector<float> work_mult, float lambda,
-                                   bool jump)
+                                   bool jump, float price_growth, int max_stage)
     : model_(std::move(gain_model)),
       horizons_(std::move(horizons)),
       work_mult_(std::move(work_mult)),
       lambda_(lambda),
-      jump_(jump) {}
+      jump_(jump),
+      max_stage_(max_stage) {
+  const size_t n_stages = work_mult_.size() / horizons_.size();
+  float scale = 1.f;
+  for (size_t s = 0; s < n_stages; ++s, scale *= price_growth) {
+    stage_price_.push_back(lambda_ * scale);
+  }
+}
 
 float BudgetBeamPolicy::ratio_at(const Checkpoint& cp, size_t h) const {
   // Model input = search features + log2(horizon) + log(expected work ratio).
@@ -37,7 +44,8 @@ float BudgetBeamPolicy::score(const Checkpoint& cp) const {
 }
 
 int BudgetBeamPolicy::next_stage(const Checkpoint& cp) const {
-  const float price = lambda_ * cp.price_scale;
+  if (max_stage_ >= 0 && cp.stage >= max_stage_) return kStop;
+  const float price = stage_price_[cp.stage] * cp.price_scale;
   if (!jump_) {
     // One horizon worth its price is enough to continue, so stop evaluating
     // as soon as one passes. Same decision as comparing the maximum.
@@ -56,7 +64,9 @@ int BudgetBeamPolicy::next_stage(const Checkpoint& cp) const {
     }
   }
   if (best < price) return kStop;
-  return std::min(cp.stage + horizon, cp.n_stages - 1);
+  const int last = max_stage_ >= 0 ? std::min(max_stage_, cp.n_stages - 1)
+                                   : cp.n_stages - 1;
+  return std::min(cp.stage + horizon, last);
 }
 
 // ---- DARTH-style recall target --------------------------------------------

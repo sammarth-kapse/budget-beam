@@ -1,0 +1,15 @@
+{
+  "experiment": "msmarco200k",
+  "kind": "timed",
+  "target": 0.95,
+  "policy": "hnswlib_reference",
+  "knob": 81,
+  "n_queries": 2500,
+  "recall_mean": 0.9598,
+  "svc_ms_mean": 0.07838163079999999,
+  "svc_ms_p99": 0.11175249999999995,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "6fb4031",
+  "date": "2026-11-12"
+}

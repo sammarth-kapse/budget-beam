@@ -1,0 +1,15 @@
+{
+  "experiment": "msmarco200k",
+  "kind": "offline",
+  "target": 0.97,
+  "policy": "oracle",
+  "recall_mean": 0.9703200459480286,
+  "recall_p5": 0.800000011920929,
+  "dist_mean": 799.1984,
+  "dist_p99": 2902.0,
+  "expansions_mean": 38.4828,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "6fb4031",
+  "date": "2026-11-12"
+}

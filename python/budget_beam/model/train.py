@@ -38,14 +38,30 @@ class Models:
             return cls(work_mult=z["work_mult"], **forests)
 
 
-def work_multipliers(ndist: np.ndarray, horizons) -> np.ndarray:
-    """Average growth in distance computations from stage s to stage s + h."""
-    n_stages = ndist.shape[1]
+def work_multipliers(traces: Traces, horizons, cost: str = "distance") -> np.ndarray:
+    """Expected cost of searching from stage s to stage s + h, as a multiple of
+    the work done so far: the policy charges ndist * (mult - 1).
+
+    cost="distance" counts distance computations. cost="time" uses measured
+    stage times instead, expressed in first-stage distance-equivalents, because
+    a distance in a deep search costs more than one in a shallow search.
+    """
+    ndist, n_stages = traces.ndist, traces.recall.shape[1]
+    if cost == "time":
+        if traces.secs is None:
+            raise ValueError("these traces have no stage times; delete the cached "
+                             "traces_train.npz so they are collected again")
+        secs = traces.secs.astype(np.float64)
+        per_distance = np.mean(secs[:, 0] / ndist[:, 0])
     mult = np.ones((n_stages, len(horizons)), np.float32)
     for s in range(n_stages):
         for j, h in enumerate(horizons):
             later = min(s + h, n_stages - 1)
-            mult[s, j] = np.mean(ndist[:, later] / ndist[:, s])
+            if cost == "time":
+                extra = (secs[:, later] - secs[:, s]) / per_distance
+                mult[s, j] = 1.0 + np.mean(extra / ndist[:, s])
+            else:
+                mult[s, j] = np.mean(ndist[:, later] / ndist[:, s])
     return mult
 
 
@@ -73,8 +89,8 @@ def needed_log2_list(traces: Traces, grid) -> np.ndarray:
 
 
 def train_models(traces: Traces, config: SearchConfig, backend: str = "auto",
-                 **gbdt_params) -> Models:
-    mult = work_multipliers(traces.ndist, config.horizons)
+                 cost: str = "distance", **gbdt_params) -> Models:
+    mult = work_multipliers(traces, config.horizons, cost)
     x_gain, y_gain = gain_table(traces, config.horizons, mult)
     n_feats = traces.feats.shape[-1]
     return Models(

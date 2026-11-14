@@ -9,11 +9,13 @@ import argparse
 from .experiments.loaded import run_loaded
 from .experiments.model_size import run_model_size
 from .experiments.offline import run_offline
+from .experiments.tail import run_jump, run_tail
 from .experiments.setup import load_config, open_workspace
 from .experiments.timed import run_timed
 
 STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
-         "model_size": run_model_size}
+         "model_size": run_model_size, "tail": run_tail,
+         "jump": run_jump}
 COLUMNS = {
     "offline": ("target", "policy", "recall_mean", "recall_p5", "dist_mean",
                 "dist_speedup_vs_fixed", "exp_speedup_vs_fixed", "matched"),
@@ -21,7 +23,12 @@ COLUMNS = {
               "checks_mean", "time_speedup_vs_fixed", "live_matches_replay"),
     "model_size": ("target", "trees", "leaves", "call_us", "recall_mean", "checks_mean",
                    "dist_speedup_vs_fixed", "time_speedup_vs_fixed"),
-    "loaded": ("load", "policy", "recall_mean", "latency_ms_mean", "latency_ms_p99"),
+    "tail": ("target", "variant", "recall_mean", "svc_ms_mean", "svc_ms_p99", "svc_ms_p999",
+             "time_speedup_vs_fixed", "p99_vs_fixed", "live_matches_replay"),
+    "jump": ("target", "variant", "recall_mean", "svc_ms_mean", "svc_ms_p99", "checks_mean",
+             "time_speedup_vs_fixed", "live_matches_replay"),
+    "loaded": ("load", "policy", "recall_mean", "service_ms_mean", "latency_ms_mean",
+               "latency_ms_p99", "p99_spread"),
 }
 
 
@@ -33,14 +40,13 @@ def _cell(value) -> str:
     return "" if value is None else str(value)
 
 
-def print_table(step: str, records: list[dict]) -> None:
+def format_table(step: str, records: list[dict]) -> str:
     cols = COLUMNS[step]
     rows = [[_cell(r.get(c)) for c in cols] for r in records]
     widths = [max(len(c), *(len(row[i]) for row in rows)) for i, c in enumerate(cols)]
-    print(f"\n== {step} ==")
-    print("  ".join(c.ljust(w) for c, w in zip(cols, widths)))
-    for row in rows:
-        print("  ".join(v.ljust(w) for v, w in zip(row, widths)))
+    lines = [f"== {step} ==", "  ".join(c.ljust(w) for c, w in zip(cols, widths))]
+    lines += ["  ".join(v.ljust(w) for v, w in zip(row, widths)) for row in rows]
+    return "\n".join(lines)
 
 
 def main() -> None:
@@ -51,7 +57,12 @@ def main() -> None:
 
     workspace = open_workspace(load_config(args.config))
     for step in args.steps:
-        print_table(step, STEPS[step](workspace))
+        table = format_table(step, STEPS[step](workspace))
+        print("\n" + table)
+        # Keep the latest table of each step next to its JSON records.
+        folder = workspace.config.results_dir / step
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "table.txt").write_text(table + "\n")
 
 
 if __name__ == "__main__":

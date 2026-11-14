@@ -1,0 +1,18 @@
+{
+  "experiment": "msmarco200k",
+  "kind": "loaded",
+  "target": 0.97,
+  "policy": "budget_beam",
+  "load": 0.95,
+  "workers": 4,
+  "requests": 40000,
+  "rate_per_s": 2271.314225930704,
+  "recall_mean": 0.9727610945701599,
+  "latency_ms_mean": 0.4796761093216359,
+  "latency_ms_p50": 0.39000171371483816,
+  "latency_ms_p99": 1.5913513902637093,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "6fb4031",
+  "date": "2026-11-12"
+}

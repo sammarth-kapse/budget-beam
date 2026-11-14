@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
-#include <condition_variable>
+#include <atomic>
 #include <deque>
 #include <mutex>
 #include <thread>
@@ -20,40 +20,38 @@ double seconds_since(Clock::time_point start) {
 }
 
 // FIFO of request indices shared by the dispatcher and the workers.
+// Workers poll instead of sleeping: waking a sleeping thread takes tens of
+// microseconds, which is as long as a whole query.
 class RequestQueue {
  public:
   void push(size_t request) {
-    {
-      std::lock_guard<std::mutex> lock(mutex_);
-      items_.push_back(request);
-    }
-    ready_.notify_one();
+    std::lock_guard<std::mutex> lock(mutex_);
+    items_.push_back(request);
   }
 
-  void close() {
-    {
-      std::lock_guard<std::mutex> lock(mutex_);
-      closed_ = true;
-    }
-    ready_.notify_all();
-  }
+  void close() { closed_.store(true); }
 
-  // Blocks for the next request. Returns false once closed and drained.
+  // Spins until a request is available. Returns false once closed and drained.
   bool pop(size_t* request, size_t* backlog) {
-    std::unique_lock<std::mutex> lock(mutex_);
-    ready_.wait(lock, [&] { return closed_ || !items_.empty(); });
-    if (items_.empty()) return false;
-    *request = items_.front();
-    items_.pop_front();
-    *backlog = items_.size();
-    return true;
+    for (size_t spins = 0;; ++spins) {
+      {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!items_.empty()) {
+          *request = items_.front();
+          items_.pop_front();
+          *backlog = items_.size();
+          return true;
+        }
+      }
+      if (closed_.load()) return false;
+      if (spins % 4096 == 4095) std::this_thread::yield();
+    }
   }
 
  private:
   std::mutex mutex_;
-  std::condition_variable ready_;
   std::deque<size_t> items_;
-  bool closed_ = false;
+  std::atomic<bool> closed_{false};
 };
 
 // Sleeps for most of the wait, then spins, to hit the arrival time closely.

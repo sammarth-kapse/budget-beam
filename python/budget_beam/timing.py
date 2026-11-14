@@ -13,8 +13,9 @@ def time_policies(graph: GraphIndex, queries: np.ndarray, kth_true: np.ndarray,
                   reps: int = 3, warmup: int = 50) -> dict[str, dict]:
     """Times each (schedule, policy) on every query, single-threaded.
 
-    Policies are interleaved per query and the fastest of `reps` is kept.
-    Model calls and feature extraction happen inside the timed loop.
+    Each pass runs one policy over all queries (cold cache per query); the
+    fastest of `reps` passes is kept per query. Model calls and feature
+    extraction happen inside the timed loop.
     """
     queries = np.ascontiguousarray(queries, np.float32)
     specs = list(runs.values())
