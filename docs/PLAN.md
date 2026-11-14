@@ -1,3 +1,87 @@
+# Budget Beam: plan from Nov 13, 2026
+
+Self-contained plan for whoever executes next (a person, or Claude in a fresh
+session). Read `CLAUDE.md`, `docs/SCOPE.md`, `docs/DESIGN.md` first. Tasks are
+small and ordered; each ends with a run on Sammarth's Mac and a results table.
+Deadlines: presentation Dec 1-8, report and code Dec 9.
+
+## State (Nov 13, measured on MS MARCO 1M, HNSW M=16, cold cache, Mac, 8 P-cores)
+
+- Budget Beam vs fixed ef at matched mean recall: 1.43x (95%), 1.67x (97%). Fixed ef is as fast as hnswlib.
+- Our implementations of other rules on the same kernel: one-shot (LAET-style) 1.22x / 1.49x, recall-target (DARTH-style) 0.98x / 1.14x, patience ~1.0x.
+- Counted work at 97%: 1.81x fewer distances, 2.12x fewer expansions; oracle would need 881 distances vs our 1665.
+- Server, 7 workers: Budget Beam serves about 1.6x the fixed server's capacity. With load control (`load_gain: 0.5`) it stays near 1 ms at 1.8x load for 0.3 recall points.
+- Tested and settled: step beats or ties jump (keep step); time pricing ties distance pricing (keep distance); a 256 cap cuts p99 from 1.83 to 1.35 ms but costs mean speed (1.65x to 1.53x), so it is an option, not the default.
+
+## Default configuration (use everywhere unless a task says otherwise)
+
+`cost: distance`, no `budget_beam:` overrides (no cap, no rising price, step mode),
+model 30 trees x 15 leaves, horizons 1/2/4/8, 19-stage grid, k = 10,
+targets 0.95 and 0.97, `load: {workers: 7, levels: [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], seconds: 15, seeds: 3, target: 0.97, load_gain: 0.5}`.
+
+## Phase 0: housekeeping (30 min)
+
+- **H1** Set the default configuration in `configs/msmarco1m.yaml`; commit and push everything on the Mac (results included).
+- **H2** Add `docs/DECISIONS.md` rows: cold-cache timing; capacity measured at saturation; step over jump; distance over time pricing; cap is optional. Update `docs/DESIGN.md` server and timing sections to match the code.
+
+## Phase 1: fair evaluation (do before any new comparison)
+
+- **F1 Pareto step.** New step `pareto`: for every policy, sweep about 12 knob values covering recall 0.90-0.99; write recall, distances, expansions (offline, half B) and timed mean/p99 at each knob; also write `results/<exp>/pareto/curves.csv`. Report speedup at exactly 0.95 and 0.97 by interpolating each curve. This replaces "matched within 0.5 points".
+- **F2 Per-query metrics.** Add to every table: share of queries with recall below 0.8 and below the target. DARTH optimizes per-query recall, so a fair comparison must show this beside the mean.
+- Acceptance: tables on MS MARCO 1M; all `live_matches_replay` True.
+
+## Phase 2: more graphs, one at a time
+
+- **G0 Plumbing.** `graph: {kind: hnsw|nsg|vamana, ...}` in the config, builder dispatch in `experiments/setup.py`, one experiment name per graph (e.g. `msmarco1m_nsg`) so caches stay separate. `GraphIndex` already takes any fixed-degree adjacency with `max_level = 0`. The hnswlib reference row applies to HNSW only; make the reference optional.
+- **G1 NSG (first: smallest, proves the plumbing).** `index/faiss_nsg.py`: `faiss.IndexNSGFlat(d, R)`, `add`, export `idx.nsg.get_final_graph()` (N x R int array, negative = empty), entry `idx.nsg.enterpoint`. R = 32 (pilot's value); try 64 if time. Needs `pip install faiss-cpu`. Reference row: Faiss's own NSG search at the same list size.
+- **G2 Vamana (DiskANN's graph), in memory.** Parameters from the DiskANN paper/library defaults: R = 64, L_build = 100, alpha = 1.2; verify against the paper before running. Route A (preferred, authors' builder): `pip install diskannpy`, `build_memory_index`, parse the saved graph file into an adjacency array (check the header layout against the file size). Route B if no Apple Silicon wheel: implement Vamana in `cpp/src/vamana_builder.cpp` (random R-regular start, medoid entry, two passes with alpha 1 then 1.2, GreedySearch + RobustPrune, back-edges with per-node locks).
+- For G1 and G2 run: `offline timed loaded` (+ `pareto` once F1 exists) on MS MARCO 1M. Expansions are the number to watch: on Vamana each expansion is one SSD read.
+- **G3 Disk mode (decision gate after G2).** Tier 1: report I/O counts and a latency model `cpu + reads x t_read`, with `t_read` measured by random 4 KB reads on the Mac's SSD. Tier 2 (about 2 days, only if G2 looks strong): real file-backed search: PQ codes in RAM for navigation (Faiss ProductQuantizer), one `pread` per expansion with `F_NOCACHE`, exact rerank from the read vectors, beam width 2-4 as in DiskANN.
+
+## Phase 3: authors' code (real benchmark comparison)
+
+Within one codebase compare each method to plain HNSW in that same codebase, at the same recall, and report the ratio. Milliseconds are not comparable across codebases.
+
+- **B0** `scripts/export_fvecs.py`: write base, train and test queries and ground truth of a bundle as `.fvecs` / `.ivecs`.
+- **B1 DARTH official code** (linked from https://mchatzakis.github.io/declarative-recall/). Build its Faiss fork; index with M = 16, efConstruction = 200; train its predictor on our train queries; run at recall targets 0.95 and 0.97 on our test queries; record recall (mean, and share below target), distance computations, time, and the same for its plain-HNSW baseline. Try the Mac first; if the build fights Apple Silicon for more than an hour, use a Linux cloud VM (8 vCPU, 32 GB).
+- **B2 LAET.** First check whether DARTH's repository already contains LAET as a competitor (the paper compares against it); if so, use that. Otherwise try the original (https://github.com/efficient/faiss-learned-termination, 2018 Faiss) on Linux; if it takes more than half a day, port its search-loop change to current Faiss and say so in the report.
+- **D1 Second dataset on the authors' home turf: GIST1M** (960-d; DARTH reports on it). Loader for `.fvecs`; train and test queries sampled from its learn set (20K / 5K, disjoint), since the official query set has only 1,000. Run our pipeline and B1 on it.
+- These are build-and-run jobs with little project context: good for Claude Code on the Mac or the VM.
+
+## Phase 4: making Budget Beam better
+
+- **M0 Diagnose first (offline, an hour).** From traces: where does the gap to the oracle come from? Split queries into stopped too late / too early / right; plot predicted vs actual gain; feature importance. Pick M1-M3 by what this shows.
+- **M1 Oracle imitation (most promising).** For a price lambda the oracle stops at `argmax_t (recall_t - lambda * work_t)`. Train a classifier on "would the oracle continue past this checkpoint?", using each query's own future work (removes the population-average work estimate). Features: the 21 + `log10(lambda)`, trained over about 12 prices so one model serves every price, including load control. Policy: continue iff the raw score is at least 0; knob = lambda. One model call per checkpoint. Compare offline against Budget Beam and the oracle, then timed.
+- **M2 Local-scale feature.** Precompute per node the mean distance to its graph neighbours; at a checkpoint use `d1 / scale(top-1 node)` and `dk / scale`. A cheap hardness signal the model lacks.
+- **M3 Checkpoint grid.** Finer stages below 32 (where most queries stop), coarser above 256. Needs re-tracing.
+- **M4 Lambda without ground truth.** Shadow sampling: re-run a small sample of live queries at ef = 1024 off the hot path, estimate live recall, and adjust lambda with a slow feedback loop to hold the recall target. Test with a query stream that shifts toward hard queries. Also covers the mid-term claim that shadow labels can replace exact labels (train once on shadow labels and compare).
+- Dropped: cheap gate before the model (a model call is 0.15 us; nothing to save), jump mode, time pricing.
+
+## Phase 5: what the mid-term promised and what is left
+
+| Mid-term item | Status | Task |
+| --- | --- | --- |
+| Speedup at matched recall, 2 datasets, 2 graph types | 1 dataset, 1 graph | G1, G2, D1, F1 |
+| Beat one-shot baseline | Yes, our implementation | B2 for the official one |
+| Flat latency under load, real server | Done | - |
+| Load control | Done | - |
+| Tail control within 1.5x of fixed p99 | Done as an option (cap 256: 1.39x) | - |
+| Shadow labels as good as exact labels | Not tested | M4 |
+| Gain grows with corpus size | 200K (old kernel) and 1M only | **E3**: 250K / 500K / 1M subsets on current code; larger if RAM allows |
+| Ablations (horizons, grid, features, training size, recall floor) | Only model size | **E8**: one offline `ablate` step |
+| Disk I/O | Not done | G2, G3 |
+| Official DARTH / Ada-ef code | Not done | B1 (Ada-ef only if time) |
+| Report, slides | Not started | **W1**: figures from `pareto`, `loaded`, E3, E8; then writing |
+
+## Order and who does what
+
+1. H1, H2, F1, F2 (execution)
+2. G0, G1, then G2 (execution)
+3. B0, B1, B2, D1 (execution, Claude Code)
+4. M0, then M1 design review (planning), M1-M2 (execution)
+5. E3, E8, M4, G3 as time allows; W1 from Nov 24
+
+Rules for every task: keep `make test` green; add a test when behaviour changes; every number from a record in `results/`; timing runs on a quiet, plugged-in Mac.
 
 ## Machine limits (MacBook Pro, 16 GB RAM, 8 P-cores)
 
