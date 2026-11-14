@@ -1,0 +1,83 @@
+{
+  "experiment": "msmarco1m_vamana",
+  "kind": "pareto_curve",
+  "policy": "patience",
+  "n_queries": 2500,
+  "live_matches_replay": true,
+  "points": [
+    {
+      "policy": "patience",
+      "knob": 1.0,
+      "recall_mean": 0.9325600000000001,
+      "below_80": 0.094,
+      "svc_ms_mean": 0.2393110476,
+      "svc_ms_p99": 0.4898085099999996,
+      "dist_mean": 1076.0448,
+      "expansions_mean": 26.2528
+    },
+    {
+      "policy": "patience",
+      "knob": 2.0,
+      "recall_mean": 0.9472799999999999,
+      "below_80": 0.068,
+      "svc_ms_mean": 0.30190904399999996,
+      "svc_ms_p99": 0.9218874099999979,
+      "dist_mean": 1291.9968,
+      "expansions_mean": 32.6592
+    },
+    {
+      "policy": "patience",
+      "knob": 3.0,
+      "recall_mean": 0.96244,
+      "below_80": 0.0444,
+      "svc_ms_mean": 0.42499093000000004,
+      "svc_ms_p99": 2.340492409999983,
+      "dist_mean": 1751.3072,
+      "expansions_mean": 46.8456
+    },
+    {
+      "policy": "patience",
+      "knob": 4.0,
+      "recall_mean": 0.97172,
+      "below_80": 0.0296,
+      "svc_ms_mean": 0.5780510756,
+      "svc_ms_p99": 3.932197749999938,
+      "dist_mean": 2311.9528,
+      "expansions_mean": 65.032
+    },
+    {
+      "policy": "patience",
+      "knob": 5.0,
+      "recall_mean": 0.9773200000000001,
+      "below_80": 0.0228,
+      "svc_ms_mean": 0.7414571708000001,
+      "svc_ms_p99": 5.937397079999946,
+      "dist_mean": 2910.2336,
+      "expansions_mean": 85.9628
+    },
+    {
+      "policy": "patience",
+      "knob": 6.0,
+      "recall_mean": 0.9826800000000001,
+      "below_80": 0.0176,
+      "svc_ms_mean": 0.9810668268,
+      "svc_ms_p99": 8.258291419999997,
+      "dist_mean": 3806.9944,
+      "expansions_mean": 119.2872
+    },
+    {
+      "policy": "patience",
+      "knob": 8.0,
+      "recall_mean": 0.98792,
+      "below_80": 0.0104,
+      "svc_ms_mean": 1.4598683764,
+      "svc_ms_p99": 9.606465419999974,
+      "dist_mean": 5555.5676,
+      "expansions_mean": 188.5828
+    }
+  ],
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "36f9fbb",
+  "date": "2026-11-14"
+}

@@ -1,0 +1,33 @@
+{
+  "experiment": "msmarco1m_vamana",
+  "kind": "offline",
+  "target": 0.97,
+  "policy": "budget_beam",
+  "knob": 2.659188744512691e-05,
+  "margin": 0.001,
+  "target_reachable": true,
+  "n_queries": 2500,
+  "recall_gap_vs_fixed": -0.0014799833297729492,
+  "matched": true,
+  "dist_speedup_vs_fixed": [
+    1.5490441475621228,
+    1.5089847360953965,
+    1.588996466335079
+  ],
+  "exp_speedup_vs_fixed": [
+    1.8229058945191314,
+    1.7707186753897328,
+    1.8782656041758823
+  ],
+  "recall_mean": 0.9722400307655334,
+  "recall_p5": 0.800000011920929,
+  "below_80": 0.0256,
+  "below_target": 0.1644,
+  "dist_mean": 1716.6248,
+  "dist_p99": 7559.289999999994,
+  "expansions_mean": 44.8688,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "36f9fbb",
+  "date": "2026-11-14"
+}

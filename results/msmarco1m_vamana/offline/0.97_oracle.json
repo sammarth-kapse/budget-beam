@@ -1,0 +1,17 @@
+{
+  "experiment": "msmarco1m_vamana",
+  "kind": "offline",
+  "target": 0.97,
+  "policy": "oracle",
+  "recall_mean": 0.9703599810600281,
+  "recall_p5": 0.800000011920929,
+  "below_80": 0.0296,
+  "below_target": 0.17,
+  "dist_mean": 1124.5968,
+  "dist_p99": 3957.129999999997,
+  "expansions_mean": 27.1476,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "36f9fbb",
+  "date": "2026-11-14"
+}
