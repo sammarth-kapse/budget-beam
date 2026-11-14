@@ -24,6 +24,13 @@ python -m budget_beam.cli configs/msmarco1m.yaml --steps offline timed loaded
 ```
 
 The embedding script has not been run yet; see the note at its top.
+
+NSG graph over the same bundle (needs `pip install faiss-cpu`). It caches under
+its own name, `msmarco1m_nsg`:
+
+```bash
+python -m budget_beam.cli configs/msmarco1m_nsg.yaml --steps offline timed pareto loaded
+```
 Memory: 1M vectors at 384 dimensions is 1.5 GB, and hnswlib holds a second copy
 while building.
 

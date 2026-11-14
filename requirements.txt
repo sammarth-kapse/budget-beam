@@ -2,6 +2,8 @@ numpy>=2.0
 scikit-learn>=1.4
 pyyaml>=6.0
 pytest>=8.0
+# optional: NSG graphs (graph: {kind: nsg})
+# faiss-cpu>=1.8
 # optional: preferred tree backend when installed (macOS needs `brew install libomp`)
 # lightgbm>=4.0
 # only for scripts/embed_msmarco.py

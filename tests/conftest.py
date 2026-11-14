@@ -1,4 +1,4 @@
-"""A tiny end-to-end workspace shared by the tests (built once per session)."""
+"""Tiny end-to-end workspaces shared by the tests (built once per session)."""
 import os
 
 import pytest
@@ -7,11 +7,34 @@ from budget_beam.experiments.setup import ExperimentConfig, open_workspace
 
 
 @pytest.fixture(scope="session")
-def workspace(tmp_path_factory):
+def data_root(tmp_path_factory):
     os.environ["BUDGET_BEAM_DATA"] = str(tmp_path_factory.mktemp("data"))
+    return os.environ["BUDGET_BEAM_DATA"]
+
+
+@pytest.fixture(scope="session")
+def workspace(data_root):
     config = ExperimentConfig(
         name="unit",
         dataset=dict(name="synth_unit", source="synthetic", n_base=6000, n_train=1200,
                      n_test=600, dim=32),
         timing=dict(reps=1, max_queries=300), threads=2)
     return open_workspace(config)
+
+
+@pytest.fixture(scope="session")
+def nsg_workspace(data_root):
+    # Two clusters: NSG's sparse edges strand a single-entry search between the
+    # many tight clusters of synth_unit, which real text embeddings do not do.
+    config = ExperimentConfig(
+        name="unit_nsg",
+        dataset=dict(name="synth_unit_nsg", source="synthetic", n_base=6000, n_train=1200,
+                     n_test=600, dim=32, n_clusters=2),
+        graph=dict(kind="nsg", r=32), timing=dict(reps=1, max_queries=300), threads=2)
+    return open_workspace(config)
+
+
+@pytest.fixture(params=["hnsw", "nsg"])
+def any_workspace(request):
+    """The kernel invariants must hold on every graph kind."""
+    return request.getfixturevalue("workspace" if request.param == "hnsw" else "nsg_workspace")

@@ -32,6 +32,31 @@ Consequences:
   does not use. On the same graph it runs as fast as hnswlib's own search
   (the `hnswlib_reference` row of the `timed` step checks this every run).
 
+## Graphs (`index/`, `experiments/setup.py`)
+
+- The config picks the graph: `graph: {kind: hnsw, m: 16, ef_construction: 200}`
+  (the default) or `graph: {kind: nsg, r: 32}`. `GRAPH_KINDS` in `setup.py` maps
+  each kind to its builder and its reference search.
+- Each graph gets its own experiment name (`msmarco1m_nsg`), so graph, traces
+  and models are cached apart while the dataset bundle is shared. A cached
+  graph whose kind or parameters differ from the config is refused.
+- **NSG** is built by Faiss (`IndexNSGFlat`, squared L2, Faiss's defaults apart
+  from `r`) and exported as an `N x R` adjacency with `max_level = 0`; the search
+  starts at NSG's navigating node. Rows are compacted so padding trails,
+  because the kernel stops reading a row at the first `-1`. The build records
+  how many nodes the entry cannot reach (`unreachable` in `graph.json`).
+- **Reference rows.** Each kind's library search runs at the fixed baseline's
+  list size: hnswlib for HNSW (timed per query), Faiss for NSG (timed per
+  whole pass, since a Python call per query would cost more than a fast search,
+  so that row has a mean but no p99). A kind without a library search has no
+  row; a kind with one must have it on disk.
+- Faiss's NSG search seeds its list with the entry's neighbours plus random
+  nodes, our kernel only with the entry (random seeding would break the
+  order property). In a check on MS MARCO 200K (not a record) the two agreed
+  closely at every list size; on synthetic data made of many tight clusters,
+  where NSG keeps few edges, the single entry was stranded. The reference row
+  reports Faiss's recall, so such a gap shows up in every `timed` run.
+
 ## One code path for features and decisions
 
 - `FeatureExtractor` computes the 21 checkpoint features for both the offline

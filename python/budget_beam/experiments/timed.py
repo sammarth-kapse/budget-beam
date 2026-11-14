@@ -23,12 +23,25 @@ def _summary(r: dict, target: float) -> dict:
             "checks_mean": float(r["n_checks"].mean())}
 
 
+def _reference_record(ws: Workspace, reference, queries, kth, ef: int, target: float) -> dict:
+    """The graph library's own search at the fixed baseline's list size."""
+    cfg = ws.config
+    out = reference.search(queries, cfg.k, ef, cfg.timing["reps"])
+    recall = tie_aware_recall(out["dists"], kth)
+    record = dict(experiment=cfg.name, kind="timed", target=target, policy=reference.name,
+                  knob=ef, n_queries=len(queries), recall_mean=float(recall.mean()),
+                  **recall_shares(recall, target), svc_ms_mean=out["svc_ms_mean"],
+                  svc_ms_p99=out["svc_ms_p99"], timing=out["timing"])
+    write_record(cfg.results_dir / "timed", f"{target}_{reference.name}", **record)
+    return record
+
+
 def run_timed(ws: Workspace) -> list[dict]:
     cfg = ws.config
     picked = ws.half_b[: cfg.timing["max_queries"]]
     queries, kth = ws.bundle.test[picked], ws.bundle.kth_test[picked]
     traces_b = ws.test.subset(picked)
-    reference = ws.hnsw_reference()
+    reference = ws.reference()  # None only for a graph kind without a library search
     records = []
     for target in cfg.targets:
         knobs = calibrate_all(ws, target)
@@ -51,15 +64,7 @@ def run_timed(ws: Workspace) -> list[dict]:
             write_record(cfg.results_dir / "timed", f"{target}_{name}", **record)
             records.append(record)
 
-        # Reference: hnswlib's own search at the same fixed ef.
-        ef = runs["fixed"][0][0]
-        _, dists, seconds = reference.search(queries, cfg.k, ef, cfg.timing["reps"])
-        ref = dict(experiment=cfg.name, kind="timed", target=target,
-                   policy="hnswlib_reference", knob=ef, n_queries=len(picked),
-                   recall_mean=float(tie_aware_recall(dists, kth).mean()),
-                   **recall_shares(tie_aware_recall(dists, kth), target),
-                   svc_ms_mean=float(seconds.mean() * 1e3),
-                   svc_ms_p99=float(np.percentile(seconds, 99) * 1e3))
-        write_record(cfg.results_dir / "timed", f"{target}_hnswlib_reference", **ref)
-        records.append(ref)
+        if reference is not None:
+            ef = runs["fixed"][0][0]
+            records.append(_reference_record(ws, reference, queries, kth, ef, target))
     return records

@@ -14,7 +14,8 @@ def _mid_knob(spec):
 
 
 @pytest.mark.parametrize("name", POLICIES)
-def test_live_loop_matches_replay(workspace, name):
+def test_live_loop_matches_replay(any_workspace, name):
+    workspace = any_workspace
     spec = workspace.specs()[name]
     knob = _mid_knob(spec)
     live = _core.search(workspace.graph.core, workspace.bundle.test,

@@ -8,6 +8,6 @@ __pycache__/
 *.egg-info/
 .DS_Store
 # rehearsal runs on synthetic data are not results
-results/smoke/
+results/smoke*/
 results/dryrun/
 results/unit/

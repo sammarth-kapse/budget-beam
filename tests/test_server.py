@@ -5,7 +5,8 @@ from budget_beam import _core
 from budget_beam.server import poisson_arrivals, run_load, simulate_fcfs
 
 
-def test_server_matches_direct_search(workspace):
+def test_server_matches_direct_search(any_workspace):
+    workspace = any_workspace
     spec = workspace.specs()["budget_beam"]
     knob = spec.knobs()[150]
     schedule, policy = spec.schedule(knob), spec.build(knob)

@@ -1,4 +1,4 @@
-"""Proximity graphs as flat arrays, plus the HNSW builder."""
+"""Proximity graphs as flat arrays, plus the HNSW builder and its reference search."""
 from __future__ import annotations
 
 import json
@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import breadth_first_order
 
 from .. import _core
 
@@ -53,12 +55,43 @@ class GraphIndex:
                    **{key: info[key] for key in core_keys}, **arrays)
 
 
+def unreachable_count(adj: np.ndarray, entry: int) -> int:
+    """Nodes no search from `entry` can ever reach: a recall ceiling for the graph."""
+    valid = adj >= 0  # rows are compacted, so each row's valid ids come first
+    indptr = np.concatenate([[0], np.cumsum(valid.sum(1))])
+    m = csr_matrix((np.ones(int(indptr[-1]), np.int8), adj[valid], indptr),
+                   shape=(len(adj), len(adj)))
+    return len(adj) - len(breadth_first_order(m, entry, return_predecessors=False))
+
+
+class HnswReference:
+    """hnswlib's own search over the same graph: the fixed-ef speed reference."""
+    name = "hnswlib_reference"
+    file = "hnswlib.bin"
+
+    def __init__(self, index) -> None:
+        self._index = index
+
+    @classmethod
+    def load(cls, folder: Path, dim: int) -> "HnswReference":
+        return cls(_core.HnswIndex.load(dim, str(folder / cls.file)))
+
+    def save(self, folder: Path) -> None:
+        self._index.save(str(folder / self.file))
+
+    def search(self, queries: np.ndarray, k: int, list_size: int, reps: int) -> dict:
+        ids, dists, seconds = self._index.search(queries, k, list_size, reps)
+        return {"ids": ids, "dists": dists, "svc_ms_mean": float(seconds.mean() * 1e3),
+                "svc_ms_p99": float(np.percentile(seconds, 99) * 1e3),
+                "timing": "per query, fastest of reps whole passes"}
+
+
 def build_hnsw(vectors: np.ndarray, m: int = 16, ef_construction: int = 200,
                threads: int = 0, seed: int = 100, return_reference: bool = False):
     """Builds an HNSW graph with hnswlib and exports it.
 
-    With return_reference=True also returns the live hnswlib index, whose own
-    search is the reference fixed-ef baseline.
+    With return_reference=True also returns hnswlib's live index, wrapped as the
+    reference fixed-ef baseline.
     """
     vectors = np.ascontiguousarray(vectors, dtype=np.float32)
     started = time.time()
@@ -69,4 +102,4 @@ def build_hnsw(vectors: np.ndarray, m: int = 16, ef_construction: int = 200,
             "build_seconds": round(time.time() - started, 1)}
     graph = GraphIndex("hnsw", vectors, g["adj"], g["entry"], g["up_ptr"], g["up_nb"],
                        g["up_m"], g["max_level"], meta)
-    return (graph, index) if return_reference else graph
+    return (graph, HnswReference(index)) if return_reference else graph

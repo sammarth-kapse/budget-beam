@@ -7,21 +7,26 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from .. import _core
 from ..calibrate import split_ab
 from ..config import DEFAULT_GRID, DEFAULT_HORIZONS, SearchConfig, data_dir
 from ..data import Bundle
 from ..data.synthetic import make_bundle
-from ..index import GraphIndex, build_hnsw
+from ..index import FaissNsgReference, GraphIndex, HnswReference, build_hnsw, build_nsg
 from ..model import Models, train_models
 from ..policies import BudgetBeam, FixedEf, OneShot, Patience, PolicySpec, RecallTarget
 from ..traces import Traces, collect
+
+# kind -> (builder, the library's own search used as the reference row, or None)
+GRAPH_KINDS = {"hnsw": (build_hnsw, HnswReference),
+               "nsg": (build_nsg, FaissNsgReference)}
 
 
 @dataclass
 class ExperimentConfig:
     name: str
     dataset: dict                       # {"name": ..., "source": "synthetic" | "bundle", ...}
+    # {"kind": "hnsw" | "nsg", builder parameters...}; kind defaults to hnsw.
+    # Give each graph its own experiment name so caches stay apart.
     graph: dict = field(default_factory=lambda: {"m": 16, "ef_construction": 200})
     k: int = 10
     grid: tuple = DEFAULT_GRID
@@ -47,6 +52,15 @@ class ExperimentConfig:
     def results_dir(self) -> Path:
         return Path("results") / self.name
 
+    @property
+    def graph_spec(self) -> tuple[str, dict]:
+        """(kind, builder parameters) from the graph section."""
+        params = dict(self.graph)
+        kind = params.pop("kind", "hnsw")
+        if kind not in GRAPH_KINDS:
+            raise ValueError(f"unknown graph kind {kind!r}; choose from {sorted(GRAPH_KINDS)}")
+        return kind, params
+
 
 def load_config(path: str | Path) -> ExperimentConfig:
     return ExperimentConfig(**yaml.safe_load(Path(path).read_text()))
@@ -71,13 +85,43 @@ class Workspace:
                      "budget_beam": BudgetBeam(s, m, **self.config.budget_beam)}
         return {name: available[name] for name in self.config.policies}
 
-    def hnsw_reference(self):
-        """hnswlib's own index over the same graph, for the reference baseline."""
-        return _core.HnswIndex.load(self.bundle.base.shape[1], str(_hnsw_path(self.config)))
+    def reference(self):
+        """The graph library's own search over this graph, or None if the kind has none.
+
+        A kind that has a reference must have it on disk: a missing file is an
+        error, not a skipped check.
+        """
+        kind, _ = self.config.graph_spec
+        ref_cls = GRAPH_KINDS[kind][1]
+        if ref_cls is None:
+            return None
+        return ref_cls.load(data_dir() / self.config.name, self.bundle.base.shape[1])
 
 
-def _hnsw_path(cfg: ExperimentConfig) -> Path:
-    return data_dir() / cfg.name / "hnswlib.bin"
+def _build_graph(cfg: ExperimentConfig, vectors: np.ndarray, folder: Path) -> GraphIndex:
+    """Builds the configured graph and saves it with its reference.
+
+    The library's index (a second copy of the vectors) is dropped on return,
+    so it is not held in memory while traces are collected.
+    """
+    kind, params = cfg.graph_spec
+    builder = GRAPH_KINDS[kind][0]
+    graph, reference = builder(vectors, threads=cfg.threads, return_reference=True, **params)
+    graph.save(folder, "graph")
+    if reference is not None:
+        reference.save(folder)
+    return graph
+
+
+def _check_cached_graph(cfg: ExperimentConfig, graph: GraphIndex, folder: Path) -> None:
+    """Refuses a cached graph built with other settings than the config asks for."""
+    kind, params = cfg.graph_spec
+    saved = {"kind": graph.kind, **graph.meta}
+    wrong = {key: {"cached": saved.get(key), "config": value}
+             for key, value in {"kind": kind, **params}.items() if saved.get(key) != value}
+    if wrong:
+        raise ValueError(f"{folder} holds a graph built with other settings {wrong}; "
+                         "give each graph its own experiment name (e.g. msmarco1m_nsg)")
 
 
 def _load_or_make_bundle(cfg: ExperimentConfig) -> Bundle:
@@ -100,11 +144,9 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
 
     if (folder / "graph.npz").exists():
         graph = GraphIndex.load(folder, "graph", bundle.base)
+        _check_cached_graph(cfg, graph, folder)
     else:
-        graph, reference = build_hnsw(bundle.base, threads=cfg.threads,
-                                      return_reference=True, **cfg.graph)
-        graph.save(folder, "graph")
-        reference.save(str(_hnsw_path(cfg)))
+        graph = _build_graph(cfg, bundle.base, folder)
 
     traces = {}
     for split in ("train", "test"):
