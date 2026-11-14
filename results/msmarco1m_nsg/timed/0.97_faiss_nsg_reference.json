@@ -1,0 +1,18 @@
+{
+  "experiment": "msmarco1m_nsg",
+  "kind": "timed",
+  "target": 0.97,
+  "policy": "faiss_nsg_reference",
+  "knob": 261,
+  "n_queries": 2500,
+  "recall_mean": 0.9737600000000001,
+  "below_80": 0.03,
+  "below_target": 0.1348,
+  "svc_ms_mean": 1.0170024000108242,
+  "svc_ms_p99": null,
+  "timing": "whole pass, fastest of reps passes, divided by queries",
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "e05f565",
+  "date": "2026-11-14"
+}

@@ -1,0 +1,24 @@
+{
+  "experiment": "msmarco1m_nsg",
+  "kind": "pareto",
+  "target": 0.95,
+  "policy": "oracle",
+  "n_queries": 2500,
+  "live_matches_replay": null,
+  "dist_at_target": 699.6792897014071,
+  "dist_speedup_vs_fixed": [
+    2.2153688604269486,
+    2.104849249156409,
+    2.4431338397076052
+  ],
+  "exp_speedup_vs_fixed": [
+    2.711482428792661,
+    2.5503524848401415,
+    3.0282780465341026
+  ],
+  "below_80_at_target": 0.061514281563248036,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "e05f565",
+  "date": "2026-11-14"
+}

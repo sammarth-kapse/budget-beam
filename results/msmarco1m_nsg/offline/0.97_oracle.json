@@ -1,0 +1,17 @@
+{
+  "experiment": "msmarco1m_nsg",
+  "kind": "offline",
+  "target": 0.97,
+  "policy": "oracle",
+  "recall_mean": 0.9702000021934509,
+  "recall_p5": 0.800000011920929,
+  "below_80": 0.0308,
+  "below_target": 0.1676,
+  "dist_mean": 893.0764,
+  "dist_p99": 4570.349999999991,
+  "expansions_mean": 48.1056,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "e05f565",
+  "date": "2026-11-14"
+}

@@ -1,0 +1,33 @@
+{
+  "experiment": "msmarco1m_nsg",
+  "kind": "offline",
+  "target": 0.95,
+  "policy": "fixed",
+  "knob": 109.0,
+  "margin": 0.0,
+  "target_reachable": true,
+  "n_queries": 2500,
+  "recall_gap_vs_fixed": 0.0,
+  "matched": true,
+  "dist_speedup_vs_fixed": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "exp_speedup_vs_fixed": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "recall_mean": 0.9546799659729004,
+  "recall_p5": 0.699999988079071,
+  "below_80": 0.06,
+  "below_target": 0.1964,
+  "dist_mean": 1785.464,
+  "dist_p99": 2826.1899999999955,
+  "expansions_mean": 115.9792,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "e05f565",
+  "date": "2026-11-14"
+}
