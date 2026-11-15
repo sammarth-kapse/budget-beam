@@ -1,12 +1,44 @@
 == timed ==
-target  policy         recall_mean  below_80  below_target  svc_ms_mean  svc_ms_p99  checks_mean  time_speedup_vs_fixed  live_matches_replay
-0.95    fixed          0.9607       0.05      0.1864        0.4078       0.6767      0            1.00x [1.00, 1.00]     True               
-0.95    one_shot       0.9577       0.0388    0.2424        0.3317       2.419       1.282        1.23x [1.18, 1.28]     True               
-0.95    recall_target  0.9537       0.0452    0.264         0.3245       2.654       1.998        1.26x [1.19, 1.33]     True               
-0.95    patience       0.9624       0.0444    0.19          0.43         2.37        4.593        0.95x [0.90, 0.99]     True               
-0.95    budget_beam    0.955        0.0504    0.234         0.2933       0.9574      2.581        1.39x [1.37, 1.42]     True               
-0.97    fixed          0.9737       0.0296    0.136         0.6134       0.9845      0            1.00x [1.00, 1.00]     True               
-0.97    one_shot       0.9712       0.0228    0.178         0.4619       3.779       1.582        1.33x [1.27, 1.40]     True               
-0.97    recall_target  0.9724       0.0204    0.1812        0.5703       6.931       3.209        1.08x [1.00, 1.17]     True               
-0.97    patience       0.9773       0.0228    0.1272        0.7462       6.011       7.03         0.82x [0.78, 0.86]     True               
-0.97    budget_beam    0.9722       0.0256    0.1644        0.4187       1.962       3.902        1.46x [1.42, 1.51]     True               
+target  policy           recall_mean  recall_gap_vs_fixed  below_80  below_target  svc_ms_mean  svc_ms_p99  svc_ms_pass_spread  checks_mean  time_speedup_vs_fixed  time_speedup_vs_fixed_per_pass  live_matches_replay
+0.95    fixed            0.9607       0                    0.05      0.1864        0.404        0.6727      0.005948            0            1.00x [1.00, 1.00]     1.00-1.00                       True               
+0.95    one_shot         0.9572       -0.00356             0.0392    0.2464        0.3088       2.038       0.0009516           1            1.31x [1.26, 1.36]     1.30-1.31                       True               
+0.95    one_shot_staged  0.9577       -0.00304             0.0388    0.2424        0.3294       2.405       0.003481            1.282        1.23x [1.18, 1.28]     1.22-1.23                       True               
+0.95    recall_target    0.9537       -0.00704             0.0452    0.264         0.3223       2.648       0.00114             1.998        1.25x [1.19, 1.33]     1.25-1.26                       True               
+0.95    patience         0.9616       0.00088              0.046     0.1948        0.4072       2.355       0.001777            4.303        0.99x [0.94, 1.04]     0.99-0.99                       True               
+0.95    budget_beam      0.955        -0.00568             0.0504    0.234         0.2913       0.9565      0.005034            2.581        1.39x [1.36, 1.41]     1.39-1.39                       True               
+0.97    fixed            0.9737       0                    0.0296    0.136         0.6084       0.9724      0.001436            0            1.00x [1.00, 1.00]     1.00-1.00                       True               
+0.97    one_shot         0.972        -0.00172             0.022     0.1748        0.437        3.378       0.0004133           1            1.39x [1.33, 1.46]     1.39-1.39                       True               
+0.97    one_shot_staged  0.9712       -0.00248             0.0228    0.178         0.4586       3.76        0.0006797           1.582        1.33x [1.27, 1.40]     1.33-1.33                       True               
+0.97    recall_target    0.9724       -0.00136             0.0204    0.1812        0.5651       6.863       0.000947            3.209        1.08x [1.00, 1.17]     1.08-1.08                       True               
+0.97    patience         0.9734       -0.00028             0.0268    0.148         0.6134       4.368       0.001307            6.075        0.99x [0.94, 1.04]     0.99-0.99                       True               
+0.97    budget_beam      0.9722       -0.00148             0.0256    0.1644        0.4154       1.958       0.0003377           3.902        1.46x [1.42, 1.51]     1.46-1.47                       True               
+
+== timed: recall and latency distribution ==
+target  policy           recall_mean  recall_p1  recall_p5  recall_p10  svc_ms_mean  svc_ms_p50  svc_ms_p95  svc_ms_p99  svc_ms_p999
+0.95    fixed            0.9607       0.5        0.795      0.9         0.404        0.3983      0.5723      0.6727      0.8101     
+0.95    one_shot         0.9572       0.5        0.8        0.9         0.3088       0.1996      0.9018      2.038       2.992      
+0.95    one_shot_staged  0.9577       0.5        0.8        0.9         0.3294       0.1988      1.016       2.405       3.309      
+0.95    recall_target    0.9537       0.5        0.8        0.8         0.3223       0.1975      0.962       2.648       5.682      
+0.95    patience         0.9616       0.5        0.8        0.9         0.4072       0.3092      0.8067      2.355       8.338      
+0.95    budget_beam      0.955        0.5        0.7        0.8         0.2913       0.225       0.6486      0.9565      1.336      
+0.97    fixed            0.9737       0.599      0.8        0.9         0.6084       0.6007      0.8656      0.9724      1.081      
+0.97    one_shot         0.972        0.6        0.8        0.9         0.437        0.2398      1.443       3.378       4.91       
+0.97    one_shot_staged  0.9712       0.6        0.8        0.9         0.4586       0.2313      1.584       3.76        5.59       
+0.97    recall_target    0.9724       0.6        0.8        0.9         0.5651       0.2023      2.333       6.863       10.74      
+0.97    patience         0.9734       0.6        0.8        0.9         0.6134       0.4095      1.591       4.368       10.58      
+0.97    budget_beam      0.9722       0.6        0.8        0.9         0.4154       0.2609      1.154       1.958       2.514      
+
+== timed: overhead (instrumented pass; times in us per query) ==
+target  policy           checks_mean  model_calls_mean  instrumented_us_mean  features_us_mean  policy_us_mean  features_share  policy_share  instrumented_matches_timed  model_calls_match_replay
+0.95    fixed            0            0                 407.4                 0                 0               0               0             True                        True                    
+0.95    one_shot         1            1                 310.8                 0.296             0.5537          0.0009523       0.001781      True                        True                    
+0.95    one_shot_staged  1.282        1                 331.6                 0.8613            0.4723          0.002598        0.001424      True                        True                    
+0.95    recall_target    1.998        1.998             324.1                 0.7749            0.9224          0.002391        0.002846      True                        True                    
+0.95    patience         4.303        0                 409.7                 1.258             0.09236         0.003071        0.0002254     True                        True                    
+0.95    budget_beam      2.581        5.584             295.2                 0.8949            1.431           0.003031        0.004848      True                        True                    
+0.97    fixed            0            0                 612.5                 0                 0               0               0             True                        True                    
+0.97    one_shot         1            1                 439.3                 0.3148            0.6159          0.0007166       0.001402      True                        True                    
+0.97    one_shot_staged  1.582        1                 461.1                 1.243             0.521           0.002697        0.00113       True                        True                    
+0.97    recall_target    3.209        3.209             568.3                 1.205             1.463           0.00212         0.002574      True                        True                    
+0.97    patience         6.075        0                 616.7                 1.642             0.1261          0.002663        0.0002045     True                        True                    
+0.97    budget_beam      3.902        6.906             419.6                 1.376             1.692           0.00328         0.004032      True                        True                    

@@ -1,0 +1,169 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_nsg",
+  "kind": "cost",
+  "n_train_queries": 20000,
+  "n_calibration_queries": 2500,
+  "n_reporting_queries": 2500,
+  "n_base": 1000000,
+  "dim": 384,
+  "threads": 0,
+  "seconds": {
+    "ground_truth_train": 170.33794858295005,
+    "ground_truth_calibration": 21.24182458402356,
+    "trace_train": 10.445283834007569,
+    "trace_calibration": 1.3261257919948548,
+    "fixed_calibration": 1.2787513330113143,
+    "train_gain": 0.6651757499785163,
+    "train_recall": 0.413433084031567,
+    "train_need": 0.10632741602603346
+  },
+  "reproduces_cache": {
+    "ground_truth_train": true,
+    "ground_truth_calibration": true,
+    "trace_train": true,
+    "trace_calibration": true,
+    "fixed_calibration": true
+  },
+  "needed_by": {
+    "ground_truth_train": "budget_beam, recall_target, one_shot, one_shot_staged",
+    "ground_truth_calibration": "every policy, fixed ef included",
+    "trace_train": "budget_beam, recall_target, one_shot, one_shot_staged",
+    "trace_calibration": "every staged rule and one_shot",
+    "fixed_calibration": "fixed",
+    "train_gain": "budget_beam",
+    "train_recall": "recall_target",
+    "train_need": "one_shot, one_shot_staged"
+  },
+  "models": {
+    "gain": {
+      "trees": 30,
+      "nodes": 870,
+      "leaves": 450,
+      "bytes": 25350,
+      "used_by": "budget_beam"
+    },
+    "recall": {
+      "trees": 30,
+      "nodes": 870,
+      "leaves": 450,
+      "bytes": 25350,
+      "used_by": "recall_target"
+    },
+    "need": {
+      "trees": 30,
+      "nodes": 870,
+      "leaves": 450,
+      "bytes": 25350,
+      "used_by": "one_shot, one_shot_staged"
+    }
+  },
+  "config": {
+    "name": "msmarco1m_nsg",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "nsg",
+      "r": 32
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "91680df",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-15"
+}

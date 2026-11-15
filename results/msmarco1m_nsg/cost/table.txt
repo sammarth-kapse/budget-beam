@@ -1,0 +1,20 @@
+== cost of the method (wall clock, this machine) ==
+item                      seconds  needed_by                                              reproduces_cache
+ground_truth_train        170.3    budget_beam, recall_target, one_shot, one_shot_staged  True            
+ground_truth_calibration  21.24    every policy, fixed ef included                        True            
+trace_train               10.45    budget_beam, recall_target, one_shot, one_shot_staged  True            
+trace_calibration         1.326    every staged rule and one_shot                         True            
+fixed_calibration         1.279    fixed                                                  True            
+train_gain                0.6652   budget_beam                                                            
+train_recall              0.4134   recall_target                                                          
+train_need                0.1063   one_shot, one_shot_staged                                              
+
+== cost: model size ==
+model   trees  leaves  nodes  bytes
+gain    30     450     870    25350
+recall  30     450     870    25350
+need    30     450     870    25350
+
+== cost: labelled queries ==
+n_train_queries  n_calibration_queries  n_reporting_queries
+20000            2500                   2500               
