@@ -7,6 +7,7 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - `make test`: run the test suite (needs a build)
 - `make smoke`: full pipeline on synthetic data
 - `python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
+  (also `disk`, `cost`, `tail`, `jump`)
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - Data and caches live in `$BUDGET_BEAM_DATA` (default `./data`), never in git.
 
@@ -25,9 +26,14 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   a target in pareto) and checked against the graph libraries' own searches
   (hnswlib and Faiss HNSW for HNSW, Faiss for NSG; none runs on macOS for Vamana),
   timed in the same passes. Do not weaken it.
-- Pareto and disk brackets: a point within 0.3 recall points on each side of every
-  target, or the step fails. Timing: 5 passes, rotated order, intervals over passes
-  and queries.
+- Pareto and disk read curves at 0.90, 0.92, 0.95, 0.97, 0.98, 0.99 (`curve_targets`);
+  every other step uses `targets` (0.95, 0.97). Brackets: a point within 0.3 recall
+  points on each side of every target, or the step fails; a target outside a policy's
+  knob range (out of range) or between two candidate knobs already more than 0.3 apart
+  (knob limit) is reported instead (DECISIONS 34). Timing: 5 passes,
+  rotated order, intervals over passes and queries.
+- Overhead (feature and policy time) comes from a separate instrumented pass
+  (`cpp/src/probed_query.cpp`); never put clocks or counters in the timed loop.
 - Train, half A and half B queries are disjoint by content (checked at bundle load).
 - Every reported number comes from a JSON record under `results/`; records carry the
   resolved config, commit, dirty flag and chip.
@@ -38,6 +44,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - the live loop stops exactly where the offline replay says, for every policy
 - the flattened forest equals the trained model's predictions
 - list curves equal fresh searches at every list size, on every graph kind
+- the instrumented pass stops where the timed pass does, with the same work and model
+  calls, for every policy and graph kind
 
 ## Conventions
 - C++: Google style, headers in `cpp/include/bb`, one class per header, no file over ~250 lines.
@@ -47,14 +55,19 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 
 ## Known gaps
 - `scripts/embed_msmarco.py` is written but has not been run.
-- The GIST1M loader (`python -m budget_beam.data.gist`) and `scripts/export_fvecs.py`
-  are tested on small synthetic files only; neither has run on the real GIST1M files.
-- The `loaded` step has only been smoke-tested on a 2-core sandbox.
-- Vamana (`graph: {kind: vamana}`, our port of the DiskANN builder) is tested on
-  synthetic data only; it has not been run on MS MARCO 1M.
+- The GIST1M loader and `scripts/export_fvecs.py` have run once on the real GIST1M
+  files (Nov 14; the import matched the official ground truth on 100 queries). No test
+  reads the exported `.fvecs` back against the bundle.
+- The `loaded` step has run on the Mac (7 workers) for gist1m and the old msmarco1m
+  records, on a machine that was not quiet; its recall-matched form (A2a) has not run
+  on real data.
+- Vamana (our port of the DiskANN builder) has run on MS MARCO 1M (offline, timed,
+  pareto, disk, before A2a); the port is not checked against the authors' code.
 - The A2a protocol (dense ladders, rotated 5-pass timing, Faiss HNSW reference,
-  recall-matched `loaded`, content check of the query split) is tested on synthetic
-  data only; no record under `results/` was made with it yet.
+  recall-matched `loaded`, content check of the query split) and the A2b views (six
+  curve targets, Budget Beam vs the best other rule, equal tail, oracle shares per
+  unit, instrumented overhead pass, `cost` step) are tested on synthetic data only;
+  no record under `results/` was made with them yet.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

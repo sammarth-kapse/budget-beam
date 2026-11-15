@@ -2,7 +2,8 @@
 import numpy as np
 import pytest
 
-from budget_beam import _core
+from budget_beam import _core, cli
+from budget_beam.experiments.offline import run_offline
 from budget_beam.experiments.setup import ExperimentConfig, open_workspace
 from budget_beam.experiments.timed import run_timed
 from budget_beam.index import GraphIndex
@@ -83,6 +84,32 @@ def test_timed_step_writes_the_kind_s_reference_rows(any_workspace, tmp_path, mo
     folder = any_workspace.config.results_dir / "timed"
     for name in REFERENCE_ROWS[kind]:
         assert (folder / f"{targets[0]}_{name}.json").exists()
+    for r in records:
+        if "recall_p1" in r:
+            assert r["recall_p1"] <= r["recall_p5"] <= r["recall_p10"]
+        if r.get("svc_ms_p50") is not None:
+            p = [r[f"svc_ms_{q}"] for q in ("p50", "p95", "p99", "p999")]
+            assert p == sorted(p)
+        if r["policy"] in any_workspace.config.policies:  # overhead from the instrumented pass
+            assert r["instrumented_matches_timed"] and r["model_calls_match_replay"]
+            assert 0 <= r["features_share"] + r["policy_share"] < 1
+            assert (r["model_calls_mean"] == 0) == (r["policy"] in ("fixed", "patience"))
+    table = cli.format_table("timed", records)
+    assert "timed: overhead" in table and "timed: recall and latency distribution" in table
+
+
+def test_offline_step_counts_model_calls_and_prices_two_oracles(workspace, tmp_path,
+                                                                monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    records = run_offline(workspace)
+    for target in workspace.config.targets:
+        rows = {r["policy"]: r for r in records if r["target"] == target}
+        assert set(rows) == set(workspace.config.policies) | {"oracle", "oracle_expansions"}
+        assert rows["oracle"]["priced_in"] == "ndist"
+        assert rows["oracle_expansions"]["priced_in"] == "nexp"
+        assert all(rows[o]["recall_mean"] >= target for o in ("oracle", "oracle_expansions"))
+        assert rows["fixed"]["model_calls_mean"] == 0 < rows["budget_beam"]["model_calls_mean"]
+        assert rows["budget_beam"]["recall_p1"] <= rows["budget_beam"]["recall_p10"]
 
 
 def test_vamana_export_is_a_valid_single_layer_graph(vamana_workspace, tmp_path):

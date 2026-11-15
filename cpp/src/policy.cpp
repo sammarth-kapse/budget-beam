@@ -69,6 +69,18 @@ int BudgetBeamPolicy::next_stage(const Checkpoint& cp) const {
   return std::min(cp.stage + horizon, last);
 }
 
+int BudgetBeamPolicy::model_calls(const Checkpoint& cp) const {
+  const int n_horizons = static_cast<int>(horizons_.size());
+  if (max_stage_ >= 0 && cp.stage >= max_stage_) return 0;
+  if (jump_) return n_horizons;
+  // Step mode stops evaluating at the first horizon worth its price.
+  const float price = stage_price_[cp.stage] * cp.price_scale;
+  for (int h = 0; h < n_horizons; ++h) {
+    if (ratio_at(cp, static_cast<size_t>(h)) >= price) return h + 1;
+  }
+  return n_horizons;
+}
+
 // ---- DARTH-style recall target --------------------------------------------
 
 RecallTargetPolicy::RecallTargetPolicy(std::shared_ptr<const Forest> recall_model,

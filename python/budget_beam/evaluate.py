@@ -16,6 +16,8 @@ import numpy as np
 from .policies import Outcome
 
 BRACKET_MAX = 0.003  # a curve point within 0.3 recall points on each side of a target
+RECALL_PERCENTILES = (1, 5, 10)
+LATENCY_PERCENTILES = {"p50": 50, "p95": 95, "p99": 99, "p999": 99.9}
 
 
 def recall_shares(recall: np.ndarray, target: float | None = None) -> dict:
@@ -30,11 +32,43 @@ def recall_shares(recall: np.ndarray, target: float | None = None) -> dict:
     return shares
 
 
+def recall_percentiles(recall: np.ndarray) -> dict:
+    """Low percentiles of per-query recall (NumPy's linear interpolation)."""
+    return {f"recall_p{q}": float(np.percentile(recall, q)) for q in RECALL_PERCENTILES}
+
+
+def latency_percentiles(seconds: np.ndarray, prefix: str = "svc_ms") -> dict:
+    """p50, p95, p99 and p99.9 in milliseconds. With 2,500 queries p99.9 is the
+    third-slowest query, so it is a noisy number."""
+    ms = np.asarray(seconds, np.float64) * 1e3
+    return {f"{prefix}_{name}": float(np.percentile(ms, q))
+            for name, q in LATENCY_PERCENTILES.items()}
+
+
+def verdict(ratio: tuple | None) -> str | None:
+    """'win' or 'loss' for a cost ratio (theirs / ours) whose 95% interval
+    excludes 1, 'tie' when it includes 1."""
+    if ratio is None:
+        return None
+    _, lo, hi = ratio
+    return "tie" if lo <= 1.0 <= hi else ("win" if lo > 1.0 else "loss")
+
+
+def value_at(recall_means: np.ndarray, values: np.ndarray, target: float) -> float | None:
+    """A per-point statistic at exactly `target` mean recall, linear between
+    the neighbouring points; None when the curve does not span the target."""
+    recall_means, values = np.asarray(recall_means, np.float64), np.asarray(values, np.float64)
+    if not len(recall_means) or not recall_means.min() <= target <= recall_means.max():
+        return None
+    order = np.argsort(recall_means, kind="stable")
+    return float(np.interp(target, recall_means[order], values[order]))
+
+
 def summarize(outcome: Outcome, target: float | None = None) -> dict:
     """Recall and counted work of one policy over a set of queries."""
     return {
         "recall_mean": float(outcome.recall.mean()),
-        "recall_p5": float(np.percentile(outcome.recall, 5)),
+        **recall_percentiles(outcome.recall),
         **recall_shares(outcome.recall, target),
         "dist_mean": float(outcome.ndist.mean()),
         "dist_p99": float(np.percentile(outcome.ndist, 99)),
@@ -187,6 +221,12 @@ def bracket(recall: np.ndarray, target: float) -> dict | None:
 
 def bracket_ok(b: dict | None, limit: float = BRACKET_MAX) -> bool:
     return b is not None and max(b["below"], b["above"]) <= limit + 1e-12
+
+
+def in_range(span, target: float) -> bool:
+    """Whether a policy's knob range reaches `target` at all: `span` is the
+    (lowest, highest) mean recall over every candidate knob, on half B."""
+    return span is not None and span[0] - 1e-12 <= target <= span[1] + 1e-12
 
 
 def at_target(curve: Curve, target: float, cost: str, rs: Resamples | None = None):

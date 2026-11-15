@@ -71,6 +71,14 @@ class PolicySpec(ABC):
         """The knob as it should appear in result records."""
         return float(knob)
 
+    def model_calls(self, traces: Traces, knob) -> np.ndarray:
+        """Forest evaluations per traced query under this knob, counted by the
+        C++ policy along the path the live loop takes (`Policy::model_calls`)."""
+        policy = self.build(knob)
+        if policy is None:
+            return np.zeros(len(traces), np.int32)
+        return _core.model_calls(policy, traces.feats, traces.work)
+
     def _scores(self, traces: Traces, make_policy) -> np.ndarray:
         """Per-(query, stage) scores of the C++ policy `make_policy()` builds,
         computed once per trace set."""
@@ -274,12 +282,23 @@ class Patience(StagedPolicy):
         return _first_true(self._scores(traces, lambda: self.build(1.0)) >= np.float32(knob))
 
 
-def oracle_outcome(traces: Traces, price: float) -> Outcome:
+ORACLE_UNITS = ("ndist", "nexp")  # what an oracle's price charges
+# The oracle rows of every step: priced in distances, and in expansions (on a
+# disk index the latter is also the cheapest allocation in reads).
+ORACLES = {"oracle": "ndist", "oracle_expansions": "nexp"}
+
+
+def oracle_outcome(traces: Traces, price: float, unit: str = "ndist") -> Outcome:
     """Best possible stop per query for a given price: max recall - price * work.
 
     Not a real policy (it sees the true recall); it bounds what any stopping
-    rule on this schedule could achieve.
+    rule on this schedule could achieve. `unit` is the work it is priced in:
+    an oracle priced in distances is not the cheapest allocation in
+    expansions (or SSD reads, which are expansions times a constant).
     """
-    rows, stops = np.arange(len(traces)), (traces.recall - price * traces.ndist).argmax(1)
+    if unit not in ORACLE_UNITS:
+        raise ValueError(f"unit must be one of {ORACLE_UNITS}")
+    work = traces.ndist if unit == "ndist" else traces.nexp
+    rows, stops = np.arange(len(traces)), (traces.recall - price * work).argmax(1)
     return Outcome(traces.recall[rows, stops], traces.ndist[rows, stops],
                    traces.nexp[rows, stops])

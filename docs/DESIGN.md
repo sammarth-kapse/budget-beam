@@ -115,11 +115,14 @@ Consequences:
   back at page-cache speed.
 - The `disk` step models each query as `cpu + reads x t_read`: `cpu` is the
   measured in-memory service time on the live loop, `reads` the counted ones.
-  It times the same knob ladders as `pareto`, with the same bracket check,
-  and reads latency off each curve at exactly the target recall, with paired
-  bootstrap intervals. Speedups are against fixed ef, the only plain search
-  with counted reads. The disk speedup lies between the time speedup (free
-  reads) and the read speedup (free CPU).
+  It times the same knob ladders as `pareto`, at the same six targets with the
+  same bracket check, and reads latency off each curve at exactly the target
+  recall, with paired bootstrap intervals. Speedups are against fixed ef, the
+  only plain search with counted reads. The disk speedup lies between the time
+  speedup (free reads) and the read speedup (free CPU). Each record also gives
+  the share of the read oracle's saving captured (`oracle_expansions`: reads are
+  expansions times a constant), and `vs_rule_*` records compare Budget Beam with
+  the best other rule in modelled time, CPU time and reads.
 - Assumptions, which tier 2 would remove: the distances that steer the search
   are computed in RAM (as from PQ codes in DiskANN), no node is cached, and
   reads are not overlapped (DiskANN's beam width W issues several at once).
@@ -158,8 +161,13 @@ Consequences:
   `patience` scores the count of checkpoints with an unchanged top-k plus the
   share of the work since it last changed (below 1), so its knob is as dense
   as the others' and whole numbers are the classic rule.
-- The oracle row picks each query's stop with knowledge of the true recall;
-  it bounds what any stopping rule on this schedule could reach.
+- The oracle rows pick each query's stop with knowledge of the true recall
+  (per query, the stage maximizing recall minus price times work); they bound
+  what any stopping rule on this schedule could reach. `oracle` prices
+  distances, `oracle_expansions` prices expansions, since the cheapest
+  allocation in one unit is not the cheapest in the other. Shares of the
+  oracle's saving over fixed ef (`oracle_share_dist`, `_exp`, `_reads`) always
+  use the oracle priced in that unit.
 - **Timing** (`timing.py`, `cpp/include/bb/timed_search.h`) is cold-cache and
   single-threaded. A pass runs one run (a policy at one knob, or a library
   search at one list size) over all queries. Each run gets `reps` passes (5 by
@@ -177,19 +185,67 @@ Consequences:
   from each pass alone.
 - The `pareto` step runs every policy at a ladder of knobs on half B and
   reads cost at exactly the target recall by interpolating log cost along the
-  curve (`evaluate.py: cost_at`). The ladder is a coarse part (the cheapest
-  knob reaching each of 13 levels from 0.90 to 0.99 on half A), plus, near
-  each target, the knob closest on each side by its recall on half B, at most
-  0.3 recall points away. Fixed ef runs at every integer ef in that window. If
-  a curve has no point within 0.3 points on some side of a target, the step
-  fails: before timing (offline recall equals live recall) and again on the
-  live curves, after writing the records. Tables print each bracket. Time
-  speedups are against the fastest plain search at the target (fixed ef or a
-  library's own search); counted work is against fixed ef on the same graph.
-  Calibrated tables show what a frozen knob delivers; curves give the
-  equal-recall comparison.
-- Every table also reports the share of queries below 0.8 recall and below
-  the target, since mean recall hides failed queries.
+  curve (`evaluate.py: cost_at`), at 0.90, 0.92, 0.95, 0.97, 0.98 and 0.99
+  (`curve_targets`; the calibrated steps keep 0.95 and 0.97). The ladder is a
+  coarse part (the cheapest knob reaching each of 13 levels from 0.90 to 0.99
+  on half A), plus, near each target, the knob closest on each side by its
+  recall on half B (compared in float64). Fixed ef also runs at every integer
+  ef within 0.3 recall points of the target. If a curve has no point within
+  0.3 points on some side of a target, the step fails: before timing (offline
+  recall equals live recall) and again on the live curves, after writing the
+  records. Two cases are limits, not gaps, and are reported instead: a target
+  outside a policy's knob range (below its cheapest knob's recall on half B or
+  above its most thorough one's; no search starts below the first checkpoint
+  or goes past L = 1024), printed "out of range" with no cost; and a target
+  whose two nearest candidate knobs are themselves more than 0.3 points apart
+  (one integer ef at small ef), printed with its width and "(knob)". Across a
+  knob limit, log-linear interpolation is a little below what mixing the two
+  knobs would cost. Tables print each bracket. Time speedups are against the fastest plain search at the target
+  (fixed ef or a library's own search); counted work is against fixed ef on
+  the same graph. Calibrated tables show what a frozen knob delivers; curves
+  give the equal-recall comparison.
+- Views read off the same curves (`views.py`), each in its own records:
+  - Budget Beam against the best other rule (`vs_rule_<target>_<cost>`): per
+    target and cost (time, distances, expansions), the other stopping rule
+    with the lowest cost there, a paired ratio and its interval; "tie" when
+    the interval holds 1. Every rival's ratio is kept.
+  - Equal tail (`tail_<target>_<metric>_<policy>`): the level is fixed ef's
+    share of queries below 0.8 recall, or its 5th-percentile recall, at the
+    target mean recall; each curve's time, distances and expansions are read
+    at that level, and the level is re-read in every bootstrap draw. With
+    k = 10 a query's recall moves in steps of 0.1, so the 5th percentile is a
+    step function of the knob and this view is coarse.
+  - Distribution at the target: recall percentiles (1st, 5th, 10th), shares
+    below 0.8 and below the target, latency percentiles (p50, p95, p99,
+    p99.9) and model calls, read linearly between the two curve points around
+    the target.
+- Every calibrated table (`offline`, `timed`) reports the share of queries
+  below 0.8 recall and below the target and the 1st, 5th and 10th percentile
+  of per-query recall, since mean recall hides failed queries; `timed` adds
+  latency p50, p95, p99 and p99.9.
+
+## Overhead and cost of the method
+
+- **Model calls** are counted by `Policy::model_calls` (reporting only; the
+  live loop never calls it): Budget Beam counts the horizons it evaluates
+  before one is worth the price (four when it stops), the recall-target rule
+  one per checkpoint, the one-shot rules one per query, patience and fixed ef
+  none. `offline` and `pareto` count them along the replayed path.
+- **Feature and policy time** come from one instrumented pass per kernel run
+  in `timed`, after the timed passes (`timing.instrumented_pass`). It runs
+  `run_query_probed` (`cpp/src/probed_query.cpp`), a copy of the timed loop
+  with clocks around `FeatureExtractor::extract` and the policy calls. The
+  copy is kept in its own file: clocks in the timed loop would add to every
+  staged rule's time, and a template over one loop changed the timed code's
+  register allocation. Records give each part as a share of the instrumented
+  pass's own total (its clocks make it slower), the counts, and whether the
+  pass took the same path as the timed one (`instrumented_matches_timed`).
+- **Cost of the method** (`cost` step): wall-clock time on this machine of
+  exact ground truth for training and half-A queries, traces of both, fixed
+  ef's own calibration (list curves on half A), and training each model; the
+  query counts; and each forest's trees, leaves, nodes and bytes. Each piece
+  is recomputed and checked against the cache, so the numbers do not depend
+  on when the cache was built.
 
 ## Server (`cpp/src/server.cpp`)
 

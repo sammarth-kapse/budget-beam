@@ -32,6 +32,14 @@ class TimedSearch {
                 double* seconds, int32_t* ids, float* dists, int32_t* stop_stage,
                 int32_t* final_list, uint32_t* work, int32_t* n_checks);
 
+  // One instrumented pass: as run_pass, plus each query's time in features
+  // and in policy calls, and its model calls (bb/runner.h: QueryProbe). The
+  // extra clocks make it slower, so its times are never the reported ones.
+  void run_instrumented_pass(const float* queries, size_t n_queries, const TimedRun& run,
+                             double* seconds, double* feature_s, double* policy_s,
+                             int32_t* model_calls, int32_t* final_list, uint32_t* work,
+                             int32_t* n_checks);
+
  private:
   const Graph& graph_;
   const size_t k_;

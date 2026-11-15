@@ -34,6 +34,10 @@ class Policy {
   // with one plain stage to that size, with no checkpoints after it (a size at
   // or below the current one stops at once); 0 follows the schedule.
   virtual int finish_list(const Checkpoint&) const { return 0; }
+  // Forest evaluations the runner's calls at this checkpoint make (finish_list
+  // at the first checkpoint, then next_stage unless it finished). Reporting
+  // only: the live loop never calls it.
+  virtual int model_calls(const Checkpoint&) const { return 0; }
 };
 
 // Budget Beam: continue while the best predicted recall gain per unit of
@@ -47,6 +51,7 @@ class BudgetBeamPolicy final : public Policy {
                    int max_stage = -1);
   int next_stage(const Checkpoint& cp) const override;
   float score(const Checkpoint& cp) const override;  // best gain per work
+  int model_calls(const Checkpoint& cp) const override;
 
  private:
   float ratio_at(const Checkpoint& cp, size_t h) const;  // gain per work, horizon h
@@ -68,6 +73,7 @@ class RecallTargetPolicy final : public Policy {
   RecallTargetPolicy(std::shared_ptr<const Forest> recall_model, float target);
   int next_stage(const Checkpoint& cp) const override;
   float score(const Checkpoint& cp) const override;  // predicted recall
+  int model_calls(const Checkpoint&) const override { return 1; }
 
  private:
   std::shared_ptr<const Forest> model_;
@@ -88,6 +94,9 @@ class OneShotPolicy final : public Policy {
   int next_stage(const Checkpoint& cp) const override;
   int finish_list(const Checkpoint& cp) const override;
   float score(const Checkpoint& cp) const override;  // predicted log2(need)
+  // One prediction at the first checkpoint, in finish_list (plain) or
+  // next_stage (staged); none after it.
+  int model_calls(const Checkpoint& cp) const override { return cp.stage == 0 ? 1 : 0; }
 
  private:
   size_t choose(const Checkpoint& cp) const;  // index into lists_

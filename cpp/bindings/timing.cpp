@@ -46,6 +46,31 @@ py::dict run_pass(PyTimedSearch& ts, Array<float> queries, std::vector<int> sche
                   py::arg("n_checks") = checks);
 }
 
+py::dict run_instrumented(PyTimedSearch& ts, Array<float> queries, std::vector<int> schedule,
+                          std::shared_ptr<Policy> policy) {
+  check_queries(*ts.graph, queries);
+  const size_t n = queries.shape(0);
+  auto seconds = zeros<double>({n});
+  auto feature_s = zeros<double>({n});
+  auto policy_s = zeros<double>({n});
+  auto calls = zeros<int32_t>({n});
+  auto final_list = zeros<int32_t>({n});
+  auto work = zeros<uint32_t>({n, 2});
+  auto checks = zeros<int32_t>({n});
+  {
+    py::gil_scoped_release release;
+    ts.search.run_instrumented_pass(queries.data(), n, TimedRun{schedule, policy.get()},
+                                    seconds.mutable_data(), feature_s.mutable_data(),
+                                    policy_s.mutable_data(), calls.mutable_data(),
+                                    final_list.mutable_data(), work.mutable_data(),
+                                    checks.mutable_data());
+  }
+  return py::dict(py::arg("seconds") = seconds, py::arg("feature_s") = feature_s,
+                  py::arg("policy_s") = policy_s, py::arg("model_calls") = calls,
+                  py::arg("final_list") = final_list, py::arg("work") = work,
+                  py::arg("n_checks") = checks);
+}
+
 py::dict curves(const PyGraph& pg, Array<float> queries, Array<float> limits, size_t k,
                 size_t max_list, int threads) {
   check_queries(pg, queries);
@@ -76,7 +101,9 @@ void bind_timing(py::module_& m) {
       .def(py::init<std::shared_ptr<PyGraph>, size_t, size_t>(), py::arg("graph"),
            py::arg("k"), py::arg("max_list"))
       .def("run_pass", &run_pass, py::arg("queries"), py::arg("schedule"),
-           py::arg("policy"));
+           py::arg("policy"))
+      .def("run_instrumented_pass", &run_instrumented, py::arg("queries"),
+           py::arg("schedule"), py::arg("policy"));
   m.def("list_curves", &curves, py::arg("graph"), py::arg("queries"), py::arg("limits"),
         py::arg("k"), py::arg("max_list"), py::arg("threads") = 0);
 }

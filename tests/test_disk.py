@@ -84,9 +84,13 @@ def test_disk_step_runs_and_matches_replay(any_workspace, unit_targets, tmp_path
     RECORD.parent.mkdir(parents=True)
     RECORD.write_text(json.dumps({"t_read_ms_mean": 0.08, "cache_bypassed": True}))
     records = run_disk(any_workspace, bracket_max=UNIT_BRACKET)
-    assert all(r["live_matches_replay"] for r in records if r["policy"] != "oracle")
-    assert all(r["bracket_ok"] for r in records)
-    for r in records:
+    policies = any_workspace.config.policies
+    disk = [r for r in records if r["kind"] == "disk"]
+    assert all(r["live_matches_replay"] for r in disk if r["policy"] in policies)
+    assert all(r["bracket_ok"] or not r["target_in_range"] or r["bracket_knob_limit"]
+               for r in disk)
+    assert {r["policy"] for r in disk} == set(policies) | {"oracle", "oracle_expansions"}
+    for r in disk:
         assert r["sectors_per_node"] == 1 and r["t_read_ms"] == 0.08
         if r["policy"] == "fixed" and r["disk_speedup_vs_fixed"] is not None:
             assert np.isclose(r["disk_speedup_vs_fixed"][0], 1.0)

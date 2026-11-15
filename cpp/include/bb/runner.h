@@ -30,11 +30,24 @@ struct TraceSink {
   float* secs = nullptr;     // (n_stages): seconds since the query started
 };
 
+// Where an instrumented pass's time went, per query (bb/timed_search.h).
+struct QueryProbe {
+  double feature_s = 0;  // inside FeatureExtractor::extract
+  double policy_s = 0;   // inside the policy's decisions, model calls included
+  int model_calls = 0;   // forest evaluations (Policy::model_calls)
+};
+
 // A policy of nullptr means "never stop": run the whole schedule.
 QueryResult run_query(Searcher& searcher, FeatureExtractor& features,
                       const std::vector<int>& schedule, const Policy* policy,
                       const float* query, int32_t* out_ids, float* out_dists,
                       TraceSink* sink = nullptr, float price_scale = 1.f);
+
+// run_query (no trace sink, no load scaling) with clocks around features and
+// policy calls (cpp/src/probed_query.cpp). Used only by instrumented passes.
+QueryResult run_query_probed(Searcher& searcher, FeatureExtractor& features,
+                             const std::vector<int>& schedule, const Policy* policy,
+                             const float* query, QueryProbe& out);
 
 void trace_batch(const Graph& graph, const float* queries, size_t n_queries,
                  const std::vector<int>& schedule, size_t k, int threads,
@@ -50,6 +63,11 @@ void search_batch(const Graph& graph, const float* queries, size_t n_queries,
 // offline decisions match what the live loop does.
 void replay_batch(const Policy& policy, const float* feats, const uint32_t* work,
                   size_t n_queries, int n_stages, int32_t* stop_stage);
+
+// Forest evaluations per query along the replayed path (the live loop's
+// path, including a one-shot finish at the first checkpoint).
+void model_call_batch(const Policy& policy, const float* feats, const uint32_t* work,
+                      size_t n_queries, int n_stages, int32_t* calls);
 
 // Raw policy scores at every (query, stage) of a trace, for knob sweeps.
 void score_batch(const Policy& policy, const float* feats, const uint32_t* work,

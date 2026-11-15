@@ -45,6 +45,7 @@ add_library(bb_core STATIC
   cpp/src/features.cpp
   cpp/src/policy.cpp
   cpp/src/runner.cpp
+  cpp/src/probed_query.cpp
   cpp/src/server.cpp
   cpp/src/hnsw_builder.cpp
   cpp/src/vamana_builder.cpp

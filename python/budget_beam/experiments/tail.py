@@ -59,7 +59,6 @@ def _compare(ws: Workspace, variants: dict, kind: str) -> list[dict]:
                 n_passes=cfg.timing["reps"], recall_mean=float(r["recall"].mean()),
                 recall_p5=float(np.percentile(r["recall"], 5)),
                 **recall_shares(r["recall"], target), **time_summary(r),
-                svc_ms_p999=float(np.percentile(ms, 99.9)),
                 checks_mean=float(r["n_checks"].mean()),
                 time_speedup_vs_fixed=paired_time_ci(fixed, r, rs),
                 time_speedup_vs_fixed_per_pass=time_ratio_per_pass(fixed, r),

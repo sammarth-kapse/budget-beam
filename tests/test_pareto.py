@@ -4,11 +4,13 @@ import pytest
 
 from budget_beam import cli
 from budget_beam.evaluate import (BRACKET_MAX, Curve, Resamples, bracket, bracket_ok, cost_at,
-                                  frontier, recall_shares, speedup_at, speedup_per_pass)
+                                  frontier, recall_shares, speedup_at, speedup_per_pass,
+                                  verdict)
 from budget_beam.experiments import ladders
 from budget_beam.experiments.ladders import (BracketError, coarse_ladder, knob_ladder,
                                              near_targets)
 from budget_beam.experiments.pareto import run_pareto
+from budget_beam.policies import ORACLES
 from conftest import UNIT_BRACKET
 
 
@@ -85,6 +87,11 @@ def test_brackets_and_ladder_points():
     assert bracket(recall, 0.99) is None               # not spanned
     assert near_targets(recall, [0.95]) == [2, 3]      # nearest on each side
     assert near_targets(recall, [0.95], every=True) == [1, 2, 3]
+    assert near_targets(recall, [0.97]) == [4, 5]      # however far, when nothing is close
+    assert near_targets(recall, [0.995]) == [5]        # out of range: the nearest point
+    # float32(0.95) is just below 0.95: the ladder must also hold the point above it
+    f32 = np.array([0.94, 0.95, 0.952], np.float32)
+    assert near_targets(f32, [0.95]) == [1, 2] and bracket_ok(bracket(f32[[1, 2]], 0.95))
     assert coarse_ladder(np.array([0.85, 0.91, 0.95, 0.995])) == [1, 2, 3]
     assert BRACKET_MAX == 0.003
 
@@ -94,8 +101,9 @@ def test_fixed_ladder_uses_every_integer_ef_near_a_target(workspace, unit_target
     spec = workspace.specs()["fixed"]
     traces_a, traces_b = workspace.test.subset(workspace.half_a), workspace.test.subset(
         workspace.half_b)
-    ladder, recall_b = knob_ladder(spec, traces_a, traces_b, workspace.config.targets,
-                                   UNIT_BRACKET)
+    ladder, recall_b, candidates = knob_ladder(spec, traces_a, traces_b,
+                                               workspace.config.targets, UNIT_BRACKET)
+    assert len(candidates) == len(spec.ladder_knobs()) and set(recall_b) <= set(candidates)
     for t in workspace.config.targets:
         every = [ef for ef in spec.ladder_knobs()
                  if abs(spec.outcome(traces_b, ef).recall.mean() - t) <= UNIT_BRACKET]
@@ -103,11 +111,14 @@ def test_fixed_ladder_uses_every_integer_ef_near_a_target(workspace, unit_target
         assert every == list(range(every[0], every[-1] + 1))  # a contiguous run of integers
 
 
-def test_pareto_refuses_wide_brackets_before_timing(workspace, monkeypatch):
-    """The default 0.3-point guard cannot hold on the tiny unit graph: fail, time nothing."""
+def test_pareto_refuses_wide_brackets_before_timing(workspace, unit_targets, monkeypatch):
+    """A ladder without its near-target points (a coarse ladder) leaves gaps that
+    closer knobs could fill: fail, time nothing."""
+    unit_targets(workspace)
     monkeypatch.setattr(ladders, "time_runs", lambda *a, **k: pytest.fail("timed anyway"))
+    monkeypatch.setattr(ladders, "near_targets", lambda *a, **k: [])
     with pytest.raises(BracketError, match="nothing timed") as err:
-        run_pareto(workspace)
+        run_pareto(workspace, bracket_max=0.0005)
     assert err.value.records == []
 
 
@@ -115,16 +126,33 @@ def test_pareto_step_runs_and_matches_replay(any_workspace, unit_targets, tmp_pa
                                              monkeypatch):
     monkeypatch.chdir(tmp_path)
     ws = unit_targets(any_workspace)
+    # 0.5 is below every curve's cheapest point: reported out of range, not a failure
+    monkeypatch.setattr(ws.config, "curve_targets", tuple(ws.config.curve_targets) + (0.5,))
     records = run_pareto(ws, bracket_max=UNIT_BRACKET)
     refs = [ref.name for ref in ws.references()]
-    names = {r["policy"] for r in records}
-    assert names == set(ws.config.policies) | set(refs) | {"oracle"}
-    assert all(r["live_matches_replay"] for r in records if r["policy"] in ws.config.policies)
-    assert all(r["bracket_ok"] for r in records)
-    for r in records:
+    rules = [p for p in ws.config.policies if p not in ("fixed", "budget_beam")]
+    pareto = [r for r in records if r["kind"] == "pareto"]
+    names = {r["policy"] for r in pareto}
+    assert names == set(ws.config.policies) | set(refs) | {"oracle", "oracle_expansions"}
+    assert all(r["live_matches_replay"] for r in pareto if r["policy"] in ws.config.policies)
+    assert all(r["bracket_ok"] or not r["target_in_range"] or r["bracket_knob_limit"]
+               for r in pareto)
+    for r in pareto:  # a knob limit is the bracket of every candidate knob, not of a sparse ladder
+        if r["bracket_knob_limit"]:
+            assert np.allclose(list(r["bracket"].values()), list(r["knob_bracket"].values()),
+                               atol=1e-6)
+    low = [r for r in pareto if r["target"] == 0.5]
+    assert low and not any(r["target_in_range"] for r in low)
+    assert all(r["recall_range"][0] > 0.5 for r in low)
+    for r in pareto:
         assert r["n_passes"] == ws.config.timing["reps"]
-        if r["policy"] == "oracle":
+        if not r["target_in_range"]:
+            continue
+        assert r["recall_p1_at_target"] <= r["recall_p5_at_target"] <= r["recall_p10_at_target"]
+        if r["policy"] in ORACLES:
             assert "time_speedup" not in r and r["dist_speedup_vs_fixed"] is not None
+            own = "oracle_share_dist" if r["policy"] == "oracle" else "oracle_share_exp"
+            assert np.isclose(r[own][0], 1.0)  # the oracle captures all of its own saving
             continue
         assert r["baseline"] in ["fixed"] + refs
         assert set(r["time_speedup_vs_plain"]) == {"fixed", *refs}
@@ -133,10 +161,54 @@ def test_pareto_step_runs_and_matches_replay(any_workspace, unit_targets, tmp_pa
             assert np.isclose(r["time_speedup"][0], 1.0)
         if r["policy"] == "fixed":
             assert np.isclose(r["time_speedup_vs_fixed"][0], 1.0)
+            assert np.isclose(r["oracle_share_dist"][0], 0.0) and r["model_calls_mean_at_target"] == 0
         if r["policy"] in refs:
             assert np.isfinite(r["ms_at_target"]) and "dist_speedup_vs_fixed" not in r
+            assert "oracle_share_dist" not in r
+        if "svc_ms_p50_at_target" in r:
+            p = [r[f"svc_ms_{q}_at_target"] for q in ("p50", "p95", "p99", "p999")]
+            assert p == sorted(p)
+        if r["policy"] == "budget_beam":
+            assert r["model_calls_mean_at_target"] > 0
+        if r["policy"] == "patience":
+            assert r["model_calls_mean_at_target"] == 0
+
+    vs = [r for r in records if r["kind"] == "pareto_vs_rule"]
+    assert {(r["target"], r["cost"]) for r in vs} == {
+        (t, c) for t in ws.config.curve_targets for c in ("seconds", "ndist", "nexp")}
+    for r in vs:
+        assert set(r["vs_each_rule"]) == set(rules)
+        if r["ratio"] is not None:
+            assert r["rival"] in rules
+            each = r["vs_each_rule"][r["rival"]]
+            assert each == r["ratio"]
+            assert r["verdict"] == verdict(r["ratio"])
+            # the rival is the cheapest other rule at the target: no other rule's ratio is lower
+            assert all(v is None or v[0] >= r["ratio"][0] - 1e-12
+                       for v in r["vs_each_rule"].values())
+    assert all(r["ratio"] is None and r["verdict"] is None for r in vs if r["target"] == 0.5)
+
+    tail = [r for r in records if r["kind"] == "pareto_tail"]
+    assert {(r["target"], r["matched_on"]) for r in tail} == {
+        (t, m) for t in ws.config.curve_targets for m in ("below_80", "recall_p5")}
+    assert {r["policy"] for r in tail} == set(ws.config.policies) | set(refs)
+    for r in tail:
+        if r["policy"] == "fixed" and r.get("time_speedup_vs_fixed") is not None:
+            assert np.isclose(r["time_speedup_vs_fixed"][0], 1.0)
+            assert np.isclose(r["dist_speedup_vs_fixed"][0], 1.0)
+    assert all(r["level"] is None for r in tail if r["target"] == 0.5)
+
     folder = ws.config.results_dir / "pareto"
     assert (folder / "curves.csv").exists() and (folder / "curve_oracle.json").exists()
+    assert (folder / "curve_oracle_expansions.json").exists()
+    t = ws.config.curve_targets[0]
+    assert (folder / f"vs_rule_{t}_seconds.json").exists()
+    assert (folder / f"tail_{t}_below_80_budget_beam.json").exists()
+    table = cli.format_table("pareto", records)
+    for title in ("best other rule", "equal tail", "distribution at the target",
+                  "share of the oracle"):
+        assert title in table
+    assert "out of range" in table
 
 
 def test_cli_saves_the_table_then_fails_on_a_wide_bracket(workspace, tmp_path, monkeypatch):

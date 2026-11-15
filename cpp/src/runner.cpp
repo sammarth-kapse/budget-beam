@@ -141,6 +141,23 @@ void replay_batch(const Policy& policy, const float* feats, const uint32_t* work
   }
 }
 
+void model_call_batch(const Policy& policy, const float* feats, const uint32_t* work,
+                      size_t n_queries, int n_stages, int32_t* calls) {
+  for (size_t i = 0; i < n_queries; ++i) {
+    int stage = 0, total = 0;
+    while (stage < n_stages - 1) {
+      const size_t row = i * n_stages + stage;
+      const Checkpoint cp{feats + row * kNumFeatures, stage, n_stages, work[2 * row]};
+      total += policy.model_calls(cp);
+      if (stage == 0 && policy.finish_list(cp) > 0) break;
+      const int next = policy.next_stage(cp);
+      if (next == kStop) break;
+      stage = next;
+    }
+    calls[i] = total;
+  }
+}
+
 void score_batch(const Policy& policy, const float* feats, const uint32_t* work,
                  size_t n_queries, int n_stages, float* scores) {
   const int threads = static_cast<int>(std::thread::hardware_concurrency());

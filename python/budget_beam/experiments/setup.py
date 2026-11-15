@@ -29,6 +29,8 @@ GRAPH_KINDS = {"hnsw": (build_hnsw, (HnswReference, FaissHnswReference)),
                "vamana": (build_vamana, ())}
 
 DEFAULT_TIMING = {"reps": DEFAULT_REPS, "max_queries": 2500}
+# Targets of the equal-recall views (pareto, disk); the calibrated views use `targets`.
+CURVE_TARGETS = (0.90, 0.92, 0.95, 0.97, 0.98, 0.99)
 # workers: use (performance cores - 1); one core drives the arrivals.
 DEFAULT_LOAD = {"workers": 4, "levels": [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], "seconds": 15,
                 "seeds": 3, "target": 0.97, "load_gain": 0.0}
@@ -45,6 +47,7 @@ class ExperimentConfig:
     grid: tuple = DEFAULT_GRID
     horizons: tuple = DEFAULT_HORIZONS
     targets: tuple = (0.95, 0.97)
+    curve_targets: tuple = CURVE_TARGETS
     policies: tuple = ("fixed", "one_shot", "one_shot_staged", "recall_target", "patience",
                        "budget_beam")
     backend: str = "auto"

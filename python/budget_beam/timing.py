@@ -87,6 +87,26 @@ def time_runs(graph: GraphIndex, queries: np.ndarray, kth_true: np.ndarray,
     return {name: _summarize(passes[name], kth_true) for name in runs}
 
 
+def instrumented_pass(graph: GraphIndex, queries: np.ndarray, run: KernelRun, k: int,
+                      warmup: int = WARMUP) -> dict:
+    """One extra pass of `run` with clocks around feature extraction and policy
+    calls, and a count of model calls (`cpp/src/probed_query.cpp`).
+
+    The timed passes are untouched: this pass runs after them, on its own
+    search memory, and its clocks make it slower, so only its split of the
+    time (and its counts) are reported. Per query: "seconds", "feature_s",
+    "policy_s" (decisions, model calls included), "model_calls",
+    "final_list", "ndist", "nexp", "n_checks".
+    """
+    queries = np.ascontiguousarray(queries, np.float32)
+    session = _core.TimedSearch(graph.core, k, max(max(run.schedule), k))
+    session.run_instrumented_pass(queries[:warmup], run.schedule, run.policy)
+    out = session.run_instrumented_pass(queries, run.schedule, run.policy)
+    out["ndist"] = out["work"][:, 0].astype(np.float64)
+    out["nexp"] = out["work"][:, 1].astype(np.float64)
+    return out
+
+
 def _summarize(passes: list[dict], kth_true) -> dict:
     last = passes[-1]
     result = {key: value for key, value in last.items()

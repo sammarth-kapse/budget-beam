@@ -136,6 +136,18 @@ py::array_t<float> scores(const Policy& policy, Array<float> feats,
   return out;
 }
 
+py::array_t<int32_t> model_calls(const Policy& policy, Array<float> feats,
+                                 Array<uint32_t> work) {
+  check_trace(feats, work);
+  auto calls = zeros<int32_t>({size_t(feats.shape(0))});
+  {
+    py::gil_scoped_release release;
+    model_call_batch(policy, feats.data(), work.data(), feats.shape(0),
+                     static_cast<int>(feats.shape(1)), calls.mutable_data());
+  }
+  return calls;
+}
+
 py::dict serve_requests(const PyGraph& pg, Array<float> queries,
                         Array<int32_t> query_index, Array<double> arrival,
                         std::vector<int> schedule, std::shared_ptr<Policy> policy,
@@ -230,6 +242,7 @@ PYBIND11_MODULE(_core, m) {
         py::arg("policy"), py::arg("k"), py::arg("threads") = 0);
   m.def("replay", &replay);
   m.def("scores", &scores);
+  m.def("model_calls", &model_calls);
   m.def("serve", &serve_requests, py::arg("graph"), py::arg("queries"),
         py::arg("query_index"), py::arg("arrival"), py::arg("schedule"),
         py::arg("policy"), py::arg("k"), py::arg("workers"),

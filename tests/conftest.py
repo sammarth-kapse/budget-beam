@@ -1,4 +1,9 @@
-"""Tiny end-to-end workspaces shared by the tests (built once per session)."""
+"""Tiny end-to-end workspaces shared by the tests (built once per session).
+
+Built on one thread, so every session gets the same graphs, traces and models:
+a multi-threaded build gave a different tiny graph each session, and on some of
+them one knob step jumped by more than the loosened bracket (flaky tests).
+"""
 import os
 
 import pytest
@@ -18,7 +23,7 @@ def workspace(data_root):
         name="unit",
         dataset=dict(name="synth_unit", source="synthetic", n_base=6000, n_train=1200,
                      n_test=600, dim=32),
-        timing=dict(reps=2, max_queries=300), threads=2)
+        timing=dict(reps=2, max_queries=300), threads=1)
     return open_workspace(config)
 
 
@@ -30,7 +35,7 @@ def nsg_workspace(data_root):
         name="unit_nsg",
         dataset=dict(name="synth_unit_nsg", source="synthetic", n_base=6000, n_train=1200,
                      n_test=600, dim=32, n_clusters=2),
-        graph=dict(kind="nsg", r=32), timing=dict(reps=2, max_queries=300), threads=2)
+        graph=dict(kind="nsg", r=32), timing=dict(reps=2, max_queries=300), threads=1)
     return open_workspace(config)
 
 
@@ -41,7 +46,7 @@ def vamana_workspace(data_root):
         dataset=dict(name="synth_unit", source="synthetic", n_base=6000, n_train=1200,
                      n_test=600, dim=32),
         graph=dict(kind="vamana", r=64, build_l=100, alpha=1.2),
-        timing=dict(reps=2, max_queries=300), threads=2)
+        timing=dict(reps=2, max_queries=300), threads=1)
     return open_workspace(config)
 
 
@@ -65,8 +70,11 @@ UNIT_BRACKET = 0.01
 
 @pytest.fixture
 def unit_targets(monkeypatch):
-    """Sets a workspace's targets to the ones its unit curves can bracket."""
+    """Sets a workspace's targets (calibrated and curve views) to the ones its
+    unit curves can bracket."""
     def apply(workspace):
-        monkeypatch.setattr(workspace.config, "targets", UNIT_TARGETS[workspace.graph.kind])
+        targets = UNIT_TARGETS[workspace.graph.kind]
+        monkeypatch.setattr(workspace.config, "targets", targets)
+        monkeypatch.setattr(workspace.config, "curve_targets", targets)
         return workspace
     return apply

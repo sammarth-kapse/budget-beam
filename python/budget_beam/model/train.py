@@ -6,6 +6,7 @@ need model   : LAET-style baseline. Predicts log2 of the list size a query needs
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -89,14 +90,27 @@ def needed_log2_list(traces: Traces, grid) -> np.ndarray:
 
 
 def train_models(traces: Traces, config: SearchConfig, backend: str = "auto",
-                 cost: str = "distance", **gbdt_params) -> Models:
-    mult = work_multipliers(traces, config.horizons, cost)
-    x_gain, y_gain = gain_table(traces, config.horizons, mult)
+                 cost: str = "distance", timings: dict | None = None,
+                 **gbdt_params) -> Models:
+    """Fits the three models. If `timings` is given, it receives the seconds
+    each model took, table building included (the method-cost record)."""
+    timings = {} if timings is None else timings
     n_feats = traces.feats.shape[-1]
-    return Models(
-        gain=fit_forest(x_gain, y_gain, backend, **gbdt_params),
-        recall=fit_forest(traces.feats.reshape(-1, n_feats), traces.recall.reshape(-1),
-                          backend, **gbdt_params),
-        need=fit_forest(traces.feats[:, 0], needed_log2_list(traces, config.grid),
-                        backend, **gbdt_params),
-        work_mult=mult)
+
+    def timed(name, fit):
+        start = time.perf_counter()
+        out = fit()
+        timings[name] = time.perf_counter() - start
+        return out
+
+    def fit_gain():
+        mult = work_multipliers(traces, config.horizons, cost)
+        x_gain, y_gain = gain_table(traces, config.horizons, mult)
+        return fit_forest(x_gain, y_gain, backend, **gbdt_params), mult
+
+    gain, mult = timed("gain", fit_gain)
+    recall = timed("recall", lambda: fit_forest(
+        traces.feats.reshape(-1, n_feats), traces.recall.reshape(-1), backend, **gbdt_params))
+    need = timed("need", lambda: fit_forest(
+        traces.feats[:, 0], needed_log2_list(traces, config.grid), backend, **gbdt_params))
+    return Models(gain=gain, recall=recall, need=need, work_mult=mult)
