@@ -25,6 +25,7 @@
     "above": 0.0024400000000001087
   },
   "bracket_ok": false,
+  "draws_reaching_target": 0.997,
   "recall_range": [
     0.8792400360107422,
     0.9968400597572327
@@ -40,10 +41,10 @@
   "recall_p1_at_target": 0.0,
   "recall_p5_at_target": 0.4982058823529412,
   "recall_p10_at_target": 0.7,
-  "svc_ms_p50_at_target": 0.0749524764705882,
-  "svc_ms_p95_at_target": 0.11103410676470582,
-  "svc_ms_p99_at_target": 0.1347311718823527,
-  "svc_ms_p999_at_target": 0.16098471498235342,
+  "svc_ms_p50_at_target": 0.07275978529411763,
+  "svc_ms_p95_at_target": 0.10747874970588225,
+  "svc_ms_p99_at_target": 0.1304402935294116,
+  "svc_ms_p999_at_target": 0.15637472775294156,
   "model_calls_mean_at_target": 0.0,
   "dist_at_target": 827.903608887054,
   "exp_at_target": 18.698996612889935,
@@ -59,7 +60,7 @@
   ],
   "oracle_share_dist": null,
   "oracle_share_exp": null,
-  "ms_at_target": 0.07764635992953603,
+  "ms_at_target": 0.07526161098836552,
   "baseline": "fixed",
   "time_speedup": [
     1.0,
@@ -171,7 +172,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

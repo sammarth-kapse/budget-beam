@@ -25,6 +25,7 @@
     "above": 4.002332687380594e-05
   },
   "bracket_ok": true,
+  "draws_reaching_target": 1.0,
   "recall_range": [
     0.8359200358390808,
     0.9926400184631348
@@ -44,7 +45,7 @@
   "exp_at_target": 41.331198370595494,
   "dist_speedup_vs_fixed": [
     3.0127513814287825,
-    2.7473129247563897,
+    2.7473129247564536,
     3.2808707501033214
   ],
   "exp_speedup_vs_fixed": [
@@ -146,7 +147,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

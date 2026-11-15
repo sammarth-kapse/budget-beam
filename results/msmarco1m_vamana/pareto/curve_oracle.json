@@ -262,6 +262,18 @@
       "below_80": 0.0048,
       "dist_mean": 1551.0012,
       "expansions_mean": 40.0264
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 2.7992339665283025e-06,
+      "recall_mean": 0.9968400597572327,
+      "recall_p1": 0.8999999761581421,
+      "recall_p5": 1.0,
+      "recall_p10": 1.0,
+      "below_80": 0.0012,
+      "dist_mean": 2214.3844,
+      "expansions_mean": 61.9668
     }
   ],
   "config": {
@@ -350,7 +362,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

@@ -20,13 +20,28 @@
   "level": 0.5,
   "policy": "recall_target",
   "target": 0.9,
-  "tail_bracket": null,
-  "time_at_level": NaN,
-  "time_speedup_vs_fixed": null,
-  "dist_at_level": NaN,
-  "dist_speedup_vs_fixed": null,
-  "exp_at_level": NaN,
-  "exp_speedup_vs_fixed": null,
+  "tail_bracket": {
+    "below": 0.0,
+    "above": 0.0
+  },
+  "time_at_level": 0.06720990640000005,
+  "time_speedup_vs_fixed": [
+    1.0611718393941985,
+    null,
+    null
+  ],
+  "dist_at_level": 688.0091999999997,
+  "dist_speedup_vs_fixed": [
+    1.088928462003125,
+    null,
+    null
+  ],
+  "exp_at_level": 29.641200000000005,
+  "exp_speedup_vs_fixed": [
+    1.17501315736205,
+    null,
+    null
+  ],
   "config": {
     "name": "msmarco1m",
     "dataset": {
@@ -111,7 +126,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

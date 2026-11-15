@@ -26,6 +26,18 @@
     {
       "policy": "oracle_expansions",
       "priced_in": "nexp",
+      "knob": 0.0015416700038165365,
+      "recall_mean": 0.8890801072120667,
+      "recall_p1": 0.4000000059604645,
+      "recall_p5": 0.6000000238418579,
+      "recall_p10": 0.699999988079071,
+      "below_80": 0.1484,
+      "dist_mean": 1999.8648,
+      "expansions_mean": 95.5204
+    },
+    {
+      "policy": "oracle_expansions",
+      "priced_in": "nexp",
       "knob": 0.001267449501025605,
       "recall_mean": 0.8996800780296326,
       "recall_p1": 0.5,
@@ -363,7 +375,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

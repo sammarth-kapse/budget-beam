@@ -26,6 +26,18 @@
     {
       "policy": "oracle",
       "priced_in": "ndist",
+      "knob": 0.0008205311619332302,
+      "recall_mean": 0.8896400332450867,
+      "recall_p1": 0.10000000149011612,
+      "recall_p5": 0.4000000059604645,
+      "recall_p10": 0.6000000238418579,
+      "below_80": 0.1532,
+      "dist_mean": 551.0112,
+      "expansions_mean": 22.3296
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
       "knob": 0.0006591979476228409,
       "recall_mean": 0.8999199271202087,
       "recall_p1": 0.10000000149011612,
@@ -298,6 +310,18 @@
       "below_80": 0.0052,
       "dist_mean": 1434.146,
       "expansions_mean": 77.5252
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 6.2709178178063365e-06,
+      "recall_mean": 0.9926400184631348,
+      "recall_p1": 0.800000011920929,
+      "recall_p5": 0.8999999761581421,
+      "recall_p10": 1.0,
+      "below_80": 0.0048,
+      "dist_mean": 1680.1408,
+      "expansions_mean": 94.6948
     }
   ],
   "config": {
@@ -384,7 +408,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

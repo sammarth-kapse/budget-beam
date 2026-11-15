@@ -20,13 +20,28 @@
   "level": 0.14198750000000004,
   "policy": "one_shot",
   "target": 0.9,
-  "tail_bracket": null,
-  "time_at_level": NaN,
-  "time_speedup_vs_fixed": null,
-  "dist_at_level": NaN,
-  "dist_speedup_vs_fixed": null,
-  "exp_at_level": NaN,
-  "exp_speedup_vs_fixed": null,
+  "tail_bracket": {
+    "below": 0.021212499999999967,
+    "above": 0.000787500000000052
+  },
+  "time_at_level": 0.07008232471010034,
+  "time_speedup_vs_fixed": [
+    1.0679063392965715,
+    1.0171221899088358,
+    1.1209139014985894
+  ],
+  "dist_at_level": 699.2106419720874,
+  "dist_speedup_vs_fixed": [
+    1.0527921000153784,
+    1.0074333197863286,
+    1.0992986914347809
+  ],
+  "exp_at_level": 35.00858383737665,
+  "exp_speedup_vs_fixed": [
+    1.1424672657605353,
+    1.0831637992771748,
+    1.203908580839751
+  ],
   "config": {
     "name": "msmarco1m_nsg",
     "dataset": {
@@ -111,7 +126,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

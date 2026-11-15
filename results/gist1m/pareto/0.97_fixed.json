@@ -25,6 +25,7 @@
     "above": 0.0
   },
   "bracket_ok": true,
+  "draws_reaching_target": 1.0,
   "recall_range": [
     0.3962399959564209,
     0.9816400408744812
@@ -40,10 +41,10 @@
   "recall_p1_at_target": 0.7,
   "recall_p5_at_target": 0.8,
   "recall_p10_at_target": 0.9,
-  "svc_ms_p50_at_target": 2.278167,
-  "svc_ms_p95_at_target": 2.771074649999999,
-  "svc_ms_p99_at_target": 2.88608634,
-  "svc_ms_p999_at_target": 2.9428559580000004,
+  "svc_ms_p50_at_target": 2.2719795,
+  "svc_ms_p95_at_target": 2.7593305999999997,
+  "svc_ms_p99_at_target": 2.87094325,
+  "svc_ms_p999_at_target": 2.927888916000003,
   "model_calls_mean_at_target": 0.0,
   "dist_at_target": 9404.6952,
   "exp_at_target": 636.6263999999998,
@@ -67,7 +68,7 @@
     0.0,
     0.0
   ],
-  "ms_at_target": 2.1821498996,
+  "ms_at_target": 2.1749808436,
   "baseline": "fixed",
   "time_speedup": [
     1.0,
@@ -93,9 +94,9 @@
       1.0
     ],
     "faiss_hnsw_reference": [
-      1.5542840236368884,
-      1.4364123169092444,
-      1.6880863269347322
+      1.5625574101039632,
+      1.4468189589272202,
+      1.6922721774763296
     ]
   },
   "config": {
@@ -185,7 +186,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

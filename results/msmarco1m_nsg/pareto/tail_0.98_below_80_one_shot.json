@@ -24,11 +24,11 @@
     "below": 0.003866666666666605,
     "above": 0.003733333333333394
   },
-  "time_at_level": 0.315191854359765,
+  "time_at_level": 0.3077859483864918,
   "time_speedup_vs_fixed": [
-    1.7128239834765544,
-    1.4997774830270998,
-    2.0832805289347838
+    1.7147270709746771,
+    1.5041036203710092,
+    2.086345636439473
   ],
   "dist_at_level": 2865.092460583813,
   "dist_speedup_vs_fixed": [
@@ -126,7 +126,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

@@ -25,6 +25,7 @@
     "above": 7.999999999996898e-05
   },
   "bracket_ok": true,
+  "draws_reaching_target": 0.944,
   "recall_range": [
     0.6627200245857239,
     0.9816400408744812
@@ -40,37 +41,37 @@
   "t_read_date": "2026-11-15",
   "sectors_per_node": 1,
   "timings_from": "pareto",
-  "timings_id": "f7f991b7f289420ca576cbeaf534b42e",
-  "timings_git_sha": "cedd3e7",
+  "timings_id": "eb90ff08c76e40b9a46507de3080ba0d",
+  "timings_git_sha": "282d174",
   "reads_at_target": 791.8506864614543,
   "reads_speedup_vs_fixed": [
     1.2179589113066296,
-    1.038808329365806,
-    1.2491293874862026
+    null,
+    null
   ],
   "oracle_share_reads": [
     0.24821046715556078,
-    0.0516799104638138,
-    0.2763144632562951
+    null,
+    null
   ],
-  "cpu_ms_at_target": 2.7591287020137636,
-  "disk_ms_at_target": 54.40241013832807,
+  "cpu_ms_at_target": 2.754432785000533,
+  "disk_ms_at_target": 54.39771317933678,
   "time_speedup_vs_fixed": [
-    1.1065172068891667,
-    0.9967378749501651,
-    1.1308387407447644
+    1.1091896028239472,
+    null,
+    null
   ],
   "disk_speedup_vs_fixed": [
-    1.2123068935680208,
-    1.0367394634723415,
-    1.2430818385793094
+    1.2124513661442493,
+    null,
+    null
   ],
   "disk_speedup_per_pass": [
-    1.212394919107754,
-    1.2125604971883923,
-    1.2120302075108382,
-    1.2124118577609566,
-    1.2122217370715334
+    1.2123697668058655,
+    1.2120050097065784,
+    1.2124361116611144,
+    1.212468218737057,
+    1.2115133067318227
   ],
   "config": {
     "name": "gist1m",
@@ -159,7 +160,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

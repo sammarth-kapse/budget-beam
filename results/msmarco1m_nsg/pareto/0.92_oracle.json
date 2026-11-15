@@ -25,6 +25,7 @@
     "above": 0.00043995857238765534
   },
   "bracket_ok": true,
+  "draws_reaching_target": 1.0,
   "recall_range": [
     0.8428400158882141,
     0.9900799989700317
@@ -146,7 +147,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

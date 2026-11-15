@@ -24,23 +24,23 @@
     "below": 0.08541666666666636,
     "above": 0.014583333333333615
   },
-  "time_at_level": 0.09194317157946791,
+  "time_at_level": 0.08933042949253783,
   "time_speedup_vs_fixed": [
-    0.9864962817093341,
-    0.8297984650884166,
-    1.023019063229246
+    0.987762495436798,
+    null,
+    null
   ],
   "dist_at_level": 945.4984140275767,
   "dist_speedup_vs_fixed": [
     1.002647031954438,
-    0.8605831383949674,
-    1.035058071220566
+    null,
+    null
   ],
   "exp_at_level": 22.172069146035913,
   "exp_speedup_vs_fixed": [
     1.00654551629289,
-    0.8220861771176436,
-    1.0546274119110413
+    null,
+    null
   ],
   "config": {
     "name": "msmarco1m_vamana",
@@ -128,7 +128,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

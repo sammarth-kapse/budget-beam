@@ -24,23 +24,23 @@
     "below": 0.00040000000000000105,
     "above": 0.001599999999999999
   },
-  "time_at_level": 2.2446660962956146,
+  "time_at_level": 2.2440771382454168,
   "time_speedup_vs_fixed": [
-    1.3498593490588193,
-    1.0431360300108619,
-    1.4712612390176392
+    1.350551478978862,
+    null,
+    null
   ],
   "dist_at_level": 9420.031661552772,
   "dist_speedup_vs_fixed": [
     1.380012644018773,
-    1.0747906396101676,
-    1.4961005069062765
+    null,
+    null
   ],
   "exp_at_level": 620.1039090384801,
   "exp_speedup_vs_fixed": [
     1.5408030590897464,
-    1.1090252031172767,
-    1.7068746721713273
+    null,
+    null
   ],
   "config": {
     "name": "gist1m",
@@ -129,7 +129,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

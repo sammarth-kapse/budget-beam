@@ -25,6 +25,7 @@
     "above": 7.995843887331766e-05
   },
   "bracket_ok": true,
+  "draws_reaching_target": 1.0,
   "recall_range": [
     0.8428400158882141,
     0.9900799989700317
@@ -49,13 +50,13 @@
   ],
   "exp_speedup_vs_fixed": [
     4.6021527140268645,
-    4.173505842968452,
+    4.173505842968466,
     5.017969097958045
   ],
   "oracle_share_dist": [
     0.9975155579165287,
     0.9963354699470116,
-    0.9986519186974615
+    0.9986519186974434
   ],
   "oracle_share_exp": [
     1.0,
@@ -146,7 +147,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

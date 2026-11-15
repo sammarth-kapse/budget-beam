@@ -22,14 +22,14 @@
   "rival": "one_shot",
   "ratio": [
     1.02824194348021,
-    0.9709407863432292,
+    0.9709407863430101,
     1.099432932370771
   ],
   "verdict": "tie",
   "vs_each_rule": {
     "one_shot": [
       1.02824194348021,
-      0.9709407863432292,
+      0.9709407863430101,
       1.099432932370771
     ],
     "one_shot_staged": [
@@ -132,7 +132,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

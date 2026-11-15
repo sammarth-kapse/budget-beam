@@ -25,6 +25,7 @@
     "above": 1.907348634588857e-08
   },
   "bracket_ok": true,
+  "draws_reaching_target": 1.0,
   "recall_range": [
     0.8359200358390808,
     0.9926400184631348
@@ -40,8 +41,8 @@
   "t_read_date": "2026-11-15",
   "sectors_per_node": 1,
   "timings_from": "pareto",
-  "timings_id": "8a6aa6be8bac46e589b305788bb21cd0",
-  "timings_git_sha": "cedd3e7",
+  "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+  "timings_git_sha": "282d174",
   "reads_at_target": 51.620372730326935,
   "reads_speedup_vs_fixed": [
     5.627537823440279,
@@ -137,7 +138,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

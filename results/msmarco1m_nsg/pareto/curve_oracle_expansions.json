@@ -26,6 +26,18 @@
     {
       "policy": "oracle_expansions",
       "priced_in": "nexp",
+      "knob": 0.015621034541256861,
+      "recall_mean": 0.8895599842071533,
+      "recall_p1": 0.0,
+      "recall_p5": 0.4000000059604645,
+      "recall_p10": 0.6000000238418579,
+      "below_80": 0.1544,
+      "dist_mean": 532.8204,
+      "expansions_mean": 26.2964
+    },
+    {
+      "policy": "oracle_expansions",
+      "priced_in": "nexp",
       "knob": 0.012549946864798598,
       "recall_mean": 0.8979200124740601,
       "recall_p1": 0.10000000149011612,
@@ -384,7 +396,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

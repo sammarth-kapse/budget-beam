@@ -24,11 +24,11 @@
     "below": 0.0,
     "above": 0.0
   },
-  "time_at_level": 0.7966903999913485,
+  "time_at_level": 0.7776409163605421,
   "time_speedup_vs_fixed": [
-    0.4220773866531487,
-    0.3781713043033886,
-    0.44275376249894405
+    0.42288499830882353,
+    0.379004694052496,
+    0.44308364214004625
   ],
   "config": {
     "name": "msmarco1m_nsg",
@@ -114,7 +114,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

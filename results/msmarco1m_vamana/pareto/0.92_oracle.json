@@ -25,6 +25,7 @@
     "above": 0.0004000234603881436
   },
   "bracket_ok": true,
+  "draws_reaching_target": 0.817,
   "recall_range": [
     0.916719913482666,
     0.9968400597572327
@@ -44,23 +45,23 @@
   "exp_at_target": 22.022982386490806,
   "dist_speedup_vs_fixed": [
     1.0267429373006682,
-    1.002313850065587,
-    1.0790016260678843
+    null,
+    null
   ],
   "exp_speedup_vs_fixed": [
     1.0344280260643144,
-    1.0029787878652763,
-    1.105257890275965
+    null,
+    null
   ],
   "oracle_share_dist": [
     1.0,
-    1.0,
-    1.0
+    null,
+    null
   ],
   "oracle_share_exp": [
     0.9892587344111259,
-    0.982358238891093,
-    0.9982828133625946
+    null,
+    null
   ],
   "config": {
     "name": "msmarco1m_vamana",
@@ -148,7 +149,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

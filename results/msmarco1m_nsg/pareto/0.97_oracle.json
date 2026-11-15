@@ -25,6 +25,7 @@
     "above": 0.00011989355087282938
   },
   "bracket_ok": true,
+  "draws_reaching_target": 1.0,
   "recall_range": [
     0.8428400158882141,
     0.9900799989700317
@@ -49,7 +50,7 @@
   ],
   "exp_speedup_vs_fixed": [
     4.553718235552516,
-    4.136257006811036,
+    4.136257006811049,
     4.956885345873314
   ],
   "oracle_share_dist": [
@@ -60,7 +61,7 @@
   "oracle_share_exp": [
     0.9970472522173922,
     0.9956570230720605,
-    0.9984381332551487
+    0.9984381332551495
   ],
   "config": {
     "name": "msmarco1m_nsg",
@@ -146,7 +147,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

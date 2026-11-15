@@ -25,6 +25,7 @@
     "above": 0.0004000234603881436
   },
   "bracket_ok": true,
+  "draws_reaching_target": 0.817,
   "recall_range": [
     0.916719913482666,
     0.9968400597572327
@@ -40,18 +41,18 @@
   "t_read_date": "2026-11-15",
   "sectors_per_node": 1,
   "timings_from": "pareto",
-  "timings_id": "c218f22743224f09b6268d12dafd3749",
-  "timings_git_sha": "cedd3e7",
+  "timings_id": "4cba561e8d2646d1998b81606ff9a7b0",
+  "timings_git_sha": "282d174",
   "reads_at_target": 22.022982386490806,
   "reads_speedup_vs_fixed": [
     1.0344280260643144,
-    1.0029787878652763,
-    1.105257890275965
+    null,
+    null
   ],
   "oracle_share_reads": [
     0.9892587344111259,
-    0.982358238891093,
-    0.9982828133625946
+    null,
+    null
   ],
   "config": {
     "name": "msmarco1m_vamana",
@@ -139,7 +140,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

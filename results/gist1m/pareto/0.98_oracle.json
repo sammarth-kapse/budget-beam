@@ -25,6 +25,7 @@
     "above": 3.995418548585761e-05
   },
   "bracket_ok": true,
+  "draws_reaching_target": 0.942,
   "recall_range": [
     0.492279976606369,
     0.9816400408744812
@@ -44,23 +45,23 @@
   "exp_at_target": 269.49021668099607,
   "dist_speedup_vs_fixed": [
     2.7846288183374144,
-    2.645052671655304,
-    2.850532229188514
+    null,
+    null
   ],
   "exp_speedup_vs_fixed": [
     3.5787629394414697,
-    3.349403802472059,
-    3.685636667097663
+    null,
+    null
   ],
   "oracle_share_dist": [
     1.0,
-    1.0,
-    1.0
+    null,
+    null
   ],
   "oracle_share_exp": [
     0.9994396806149876,
-    0.998622824115274,
-    0.9999380284896152
+    null,
+    null
   ],
   "config": {
     "name": "gist1m",
@@ -149,7 +150,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

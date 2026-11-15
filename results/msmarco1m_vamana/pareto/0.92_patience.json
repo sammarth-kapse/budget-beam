@@ -22,6 +22,7 @@
   "live_matches_replay": true,
   "bracket": null,
   "bracket_ok": false,
+  "draws_reaching_target": 0.0,
   "recall_range": [
     0.9325599670410156,
     0.9968400597572327
@@ -145,7 +146,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

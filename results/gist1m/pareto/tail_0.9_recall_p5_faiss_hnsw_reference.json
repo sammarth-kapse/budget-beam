@@ -24,11 +24,11 @@
     "below": 0.0,
     "above": 0.0
   },
-  "time_at_level": 0.9670937831979243,
+  "time_at_level": 0.8782928664237261,
   "time_speedup_vs_fixed": [
-    0.8353202719685663,
-    0.8314249818059684,
-    0.8462967388593515
+    0.8409177287381964,
+    0.7636219636689515,
+    0.8484430322020767
   ],
   "config": {
     "name": "gist1m",
@@ -117,7 +117,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

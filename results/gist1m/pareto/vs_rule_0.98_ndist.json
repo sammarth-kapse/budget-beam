@@ -22,30 +22,30 @@
   "rival": "one_shot",
   "ratio": [
     1.0008432650547903,
-    0.9668791468194484,
-    1.039787253510745
+    null,
+    null
   ],
-  "verdict": "tie",
+  "verdict": "unknown",
   "vs_each_rule": {
     "one_shot": [
       1.0008432650547903,
-      0.9668791468194484,
-      1.039787253510745
+      null,
+      null
     ],
     "one_shot_staged": [
       1.0081706583239498,
-      0.9697893578566572,
-      1.047264786306638
+      null,
+      null
     ],
     "recall_target": [
       1.024916016510185,
-      0.9813862632590825,
-      1.0591733186984311
+      null,
+      null
     ],
     "patience": [
       1.0491634838627082,
-      0.9854269669759333,
-      1.0920628073320364
+      null,
+      null
     ]
   },
   "config": {
@@ -135,7 +135,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

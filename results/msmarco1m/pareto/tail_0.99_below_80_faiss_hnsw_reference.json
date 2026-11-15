@@ -20,9 +20,16 @@
   "level": 0.0068,
   "policy": "faiss_hnsw_reference",
   "target": 0.99,
-  "tail_bracket": null,
-  "time_at_level": NaN,
-  "time_speedup_vs_fixed": null,
+  "tail_bracket": {
+    "below": 0.0012000000000000005,
+    "above": 0.0031999999999999997
+  },
+  "time_at_level": 1.769466092828184,
+  "time_speedup_vs_fixed": [
+    0.5226781889455533,
+    0.3736710728549754,
+    0.7585901554285936
+  ],
   "config": {
     "name": "msmarco1m",
     "dataset": {
@@ -107,7 +114,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

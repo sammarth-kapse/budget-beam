@@ -25,6 +25,7 @@
     "above": 7.999897003174716e-05
   },
   "bracket_ok": true,
+  "draws_reaching_target": 0.551,
   "recall_range": [
     0.8428400158882141,
     0.9900799989700317
@@ -44,23 +45,23 @@
   "exp_at_target": 102.75402009508674,
   "dist_speedup_vs_fixed": [
     6.909830763416764,
-    6.39690482895436,
-    7.1545305097191205
+    null,
+    null
   ],
   "exp_speedup_vs_fixed": [
     9.89114390910918,
-    9.077317995065437,
-    10.324795185570498
+    null,
+    null
   ],
   "oracle_share_dist": [
     0.999866135760554,
-    0.9992159849490405,
-    1.0007889258042524
+    null,
+    null
   ],
   "oracle_share_exp": [
     1.0,
-    1.0,
-    1.0
+    null,
+    null
   ],
   "config": {
     "name": "msmarco1m_nsg",
@@ -146,7 +147,7 @@
     },
     "references": null
   },
-  "git_sha": "cedd3e7",
+  "git_sha": "282d174",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
