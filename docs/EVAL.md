@@ -46,16 +46,18 @@ project (`claude/budget-beam-eval-protocol.md`). Written Nov 14, 2026.
 | Risk | Guard |
 | --- | --- |
 | The baseline sits at higher recall than ours. Seen on Vamana at 95%: 1.39x in the calibrated view, 1.16x at equal recall | Headline from the equal-recall view only; the calibrated view prints both recalls |
-| Coarse knob ladder: a straight line between far-apart knobs overstates the work needed at the target. Seen: fixed ef bracket 65 to 97 at 0.97 on Vamana | Every policy needs ladder points within 0.3 recall points on each side of every target; fixed ef uses every integer ef near a target; bracket widths are printed |
-| Weak baseline kernel | Library reference row at the same recall (hnswlib, Faiss NSG). Vamana has none: a stated limitation |
+| Coarse knob ladder: a straight line between far-apart knobs overstates the work needed at the target. Seen: fixed ef bracket 65 to 97 at 0.97 on Vamana | Every policy and reference has ladder points within 0.3 recall points on each side of every target, measured on half B; fixed ef uses every integer ef in that window; bracket widths are printed in the pareto and disk tables, and a wider bracket fails the step |
+| Weak baseline kernel | Library reference rows (hnswlib and Faiss HNSW on HNSW, Faiss NSG on NSG), timed in the same passes; in the pareto view they are read at exactly the target, and time speedups are against the fastest plain search there. Vamana has none: a stated limitation |
 | Weak re-implementation of a competitor | The authors' code is run too; the stronger of the two is the bar |
-| Competitors tuned less than ours | Same training queries, same model budget, same knob density; official code run with the authors' recommended settings |
-| Leakage between training, calibration and reporting queries | The three sets are disjoint and a test asserts it; ground truth is exact |
+| Competitors tuned less than ours | Same training queries, same model budget, same knob density (patience's knob is continuous); `one_shot` runs a plain search after its prediction, at any list size; official code run with the authors' recommended settings |
+| Leakage between training, calibration and reporting queries | The three sets are compared by content at every bundle load; a bundle that shares a vector is refused, the check is in every record, and a test asserts the check works; ground truth is exact |
 | Knobs picked using the reporting queries | Allowed only if every policy gets the same treatment, and said so; the calibrated view shows the drift from calibration half to reporting half |
 | Defaults chosen while looking at MS MARCO HNSW results | New graphs and datasets run with frozen defaults |
 | Overhead left out of the time | Timed service time includes features and model; `live_matches_replay` is True |
-| Timing order, thermal drift, background load | Policies interleaved, runs repeated, quiet machine |
+| Timing order, thermal drift, background load | 5 passes; the run order rotates every pass; references in the same passes; intervals resample passes as well as queries; per-pass means and their spread are recorded; quiet machine |
 | Closed-loop load test hides queueing | Open-loop arrivals; latency includes queue wait |
+| Load comparison at unequal recall | Budget Beam's price is lowered from its half-A knob until its recall on the served requests is at least fixed ef's at every load level |
+| A record that cannot be traced to its code | Every record stores the resolved config, the commit, a dirty flag and the chip; a dirty tree prints a warning |
 | Tail metrics from few queries (2,500 test queries: p99 is 25 queries) | Intervals on tail metrics; a larger test set if they are too wide |
 | Milliseconds compared across codebases | Only ratios within one codebase; distance counts compared directly |
 | Disk numbers are modelled | Labelled; assumptions listed (no cache, no overlapped reads, exact distances for steering) |
@@ -72,6 +74,11 @@ project (`claude/budget-beam-eval-protocol.md`). Written Nov 14, 2026.
 - Needs labelled training queries, and ground truth to set the price lambda.
 - No library reference for Vamana on macOS. Disk results are modelled, not measured.
 - So far one dataset, one embedding model, one machine (Apple Silicon).
+- Placing near-target ladder points, and matching recall under load, use half B (stated in the code and `docs/DECISIONS.md` rows 24 and 29). In `loaded` this can only add work to Budget Beam.
+- Faiss rows are timed per whole pass, so their intervals vary with the drawn passes and the recall at each point, not with each query's time.
+- Fixed ef's every-integer window gives it many more points near a target than the other rules. Its frontier then takes the cheapest of more noisy times, which can only favour fixed ef.
+- The dense ladders make `pareto` slow: about 3 hours on GIST1M, mostly fixed ef's 179 integer list sizes (estimated from the committed curves).
+- Still missing: a paired interval for Budget Beam against the best other rule (rule 3).
 
 ## Open audit questions (task A1 answers each from the code)
 

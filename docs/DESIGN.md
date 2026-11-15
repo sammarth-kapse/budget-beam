@@ -33,6 +33,15 @@ Consequences:
 - Fixed-`ef` runs skip the pile entirely, so the baseline pays for nothing it
   does not use. On the same graph it runs as fast as hnswlib's own search
   (the `hnswlib_reference` row of the `timed` step checks this every run).
+- A stage known to be the last (`Searcher::finish`) adds nothing to the pile.
+  The one-shot rule uses it after its prediction.
+- **List curves** (`cpp/include/bb/list_curves.h`). By the order property a
+  plain search at list size L continues past a step only while the next node
+  to expand ranks within the top L of everything scored so far. One search at
+  L = 1024 per test query therefore gives the work and the top-k of a plain
+  search at every list size. Fixed ef at any integer ef, and the one-shot rule
+  at any list size, are scored offline from them. `tests/test_list_curves.py`
+  checks them against fresh searches at every list size on every graph kind.
 
 ## Graphs (`index/`, `experiments/setup.py`)
 
@@ -48,11 +57,19 @@ Consequences:
   starts at NSG's navigating node. Rows are compacted so padding trails,
   because the kernel stops reading a row at the first `-1`. The build records
   how many nodes the entry cannot reach (`unreachable` in `graph.json`).
-- **Reference rows.** Each kind's library search runs at the fixed baseline's
-  list size: hnswlib for HNSW (timed per query), Faiss for NSG (timed per
-  whole pass, since a Python call per query would cost more than a fast search,
-  so that row has a mean but no p99). Vamana has no row: the authors' Python
-  package has no macOS build. A kind with a library search must have it on disk.
+- **Reference rows.** Each kind's library searches: hnswlib (timed per query)
+  and Faiss HNSW for HNSW, Faiss NSG for NSG. Faiss is timed per whole pass,
+  since a Python call per query would cost more than a fast search, so its
+  rows have pass means but no per-query times or p99. hnswlib has no NEON
+  distances on arm64, so Faiss HNSW (NEON) is the stronger check there. It
+  builds its own graph with the same M and efConstruction, is built from the
+  vectors the first time it is needed, and is cached as `faiss_hnsw.index`.
+  Vamana has no row: the authors' Python package has no macOS build. The
+  builder's own index (hnswlib, Faiss NSG) must be on disk. `references:` in a
+  config can restrict the rows to the named ones (default: all of them).
+- In `timed` the references run at fixed ef's calibrated list size; Faiss HNSW
+  then sits at another recall, which its record shows. In `pareto` every
+  reference has its own ladder and is read at exactly the target, like a policy.
 - Faiss's NSG search seeds its list with the entry's neighbours plus random
   nodes, our kernel only with the entry (random seeding would break the
   order property). In a check on MS MARCO 200K (not a record) the two agreed
@@ -98,10 +115,11 @@ Consequences:
   back at page-cache speed.
 - The `disk` step models each query as `cpu + reads x t_read`: `cpu` is the
   measured in-memory service time on the live loop, `reads` the counted ones.
-  It times the same knob ladders as `pareto` and reads latency off each curve
-  at exactly the target recall, with paired bootstrap intervals. The disk
-  speedup lies between the time speedup (free reads) and the read speedup
-  (free CPU).
+  It times the same knob ladders as `pareto`, with the same bracket check,
+  and reads latency off each curve at exactly the target recall, with paired
+  bootstrap intervals. Speedups are against fixed ef, the only plain search
+  with counted reads. The disk speedup lies between the time speedup (free
+  reads) and the read speedup (free CPU).
 - Assumptions, which tier 2 would remove: the distances that steer the search
   are computed in RAM (as from PQ codes in DiskANN), no node is cached, and
   reads are not overlapped (DiskANN's beam width W issues several at once).
@@ -130,16 +148,46 @@ Consequences:
   policy (`calibrate.py`).
 - Fixed `ef` is tuned on a fine grid of list sizes (about 6% apart), not only
   on the checkpoint grid, so it is as strong as it can be.
-- Speedups are paired over queries and come with a bootstrap 95% interval.
+- Before anything is built, train, half A and half B queries are compared by
+  content (`data/checks.py`). A bundle that shares a vector between them is
+  refused, and the check is stored in every record.
+- The rival rules: `one_shot` (LAET-style) makes one prediction after the first
+  stage, then finishes with one plain stage to any integer list size, with no
+  pile, features or checkpoints after the prediction. `one_shot_staged` is the
+  earlier variant: rounded up to a checkpoint, stepping through every stage.
+  `patience` scores the count of checkpoints with an unchanged top-k plus the
+  share of the work since it last changed (below 1), so its knob is as dense
+  as the others' and whole numbers are the classic rule.
 - The oracle row picks each query's stop with knowledge of the true recall;
   it bounds what any stopping rule on this schedule could reach.
-- Timing is cold-cache and single-threaded: each pass runs one policy over
-  all queries, and a query's time is its minimum over `reps` passes
-  (`runner.cpp: time_batch`).
-- The `pareto` step runs every policy at a ladder of knobs (picked on A,
-  measured on B) and reads cost at exactly the target recall by interpolating
-  log cost along the curve (`evaluate.py: cost_at`). Calibrated tables show
-  what a frozen knob delivers; curves give the equal-recall comparison.
+- **Timing** (`timing.py`, `cpp/include/bb/timed_search.h`) is cold-cache and
+  single-threaded. A pass runs one run (a policy at one knob, or a library
+  search at one list size) over all queries. Each run gets `reps` passes (5 by
+  default), and pass r visits the runs in an order rotated by r × runs / reps.
+  Library references are timed in the same passes. A query's time is its
+  fastest pass, and a run's time is the mean of those minima (a row timed per
+  whole pass uses its fastest pass). Every pass's mean is recorded, with the
+  spread from the slowest to the fastest pass.
+- **Intervals.** Counted work does not change between passes, so its
+  intervals resample queries. Time intervals resample passes and queries
+  together: each draw picks passes and queries with replacement, a query's
+  time is its fastest drawn pass, and the same draw serves every run, so the
+  comparison stays paired (`evaluate.py: Resamples`). Rows timed per whole
+  pass vary only with the drawn passes. Records also give the speedup measured
+  from each pass alone.
+- The `pareto` step runs every policy at a ladder of knobs on half B and
+  reads cost at exactly the target recall by interpolating log cost along the
+  curve (`evaluate.py: cost_at`). The ladder is a coarse part (the cheapest
+  knob reaching each of 13 levels from 0.90 to 0.99 on half A), plus, near
+  each target, the knob closest on each side by its recall on half B, at most
+  0.3 recall points away. Fixed ef runs at every integer ef in that window. If
+  a curve has no point within 0.3 points on some side of a target, the step
+  fails: before timing (offline recall equals live recall) and again on the
+  live curves, after writing the records. Tables print each bracket. Time
+  speedups are against the fastest plain search at the target (fixed ef or a
+  library's own search); counted work is against fixed ef on the same graph.
+  Calibrated tables show what a frozen knob delivers; curves give the
+  equal-recall comparison.
 - Every table also reports the share of queries below 0.8 recall and below
   the target, since mean recall hides failed queries.
 
@@ -154,6 +202,14 @@ Consequences:
   wake-up delay is not counted as latency.
 - Load levels are fractions of the capacity measured with all workers
   saturated (`experiments/loaded.py`), not of one idle worker's speed.
+- Equal recall under load: fixed ef keeps its knob from half A. Budget Beam
+  starts from its own knob from half A, and its price is lowered (never
+  raised) until its recall on the requests served at every load level and
+  seed is at least fixed ef's on the same requests. The seed fixes which
+  queries a run serves, and without load control a stop does not depend on
+  load, so this is known before the runs. The step fails if a level still
+  comes out below. The load-control row starts from the same knob and gives
+  up recall under load by design; its gap is reported.
 
 ## Rehearsal on synthetic data (not a result)
 

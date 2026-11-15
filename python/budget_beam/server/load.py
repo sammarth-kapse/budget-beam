@@ -19,12 +19,18 @@ def poisson_arrivals(rate_per_s: float, n: int, seed: int = 0) -> np.ndarray:
     return np.cumsum(rng.exponential(1.0 / rate_per_s, n))
 
 
+def request_plan(n_queries: int, n_requests: int, seed: int = 0) -> np.ndarray:
+    """Which query each request runs: drawn with replacement, fixed by the seed,
+    so every policy at a load level and seed serves the same requests."""
+    rng = np.random.default_rng(seed)
+    return rng.integers(0, n_queries, n_requests).astype(np.int32)
+
+
 def run_load(graph: GraphIndex, queries: np.ndarray, schedule: list[int], policy,
              k: int, rate_per_s: float, n_requests: int, workers: int,
              seed: int = 0, load_gain: float = 0.0) -> dict:
     """Serves n_requests randomly chosen queries at the given open-loop rate."""
-    rng = np.random.default_rng(seed)
-    which = rng.integers(0, len(queries), n_requests).astype(np.int32)
+    which = request_plan(len(queries), n_requests, seed)
     arrival = poisson_arrivals(rate_per_s, n_requests, seed + 1)
     out = _core.serve(graph.core, np.ascontiguousarray(queries, np.float32), which,
                       arrival, schedule, policy, k, workers, load_gain)

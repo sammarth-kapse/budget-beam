@@ -45,4 +45,15 @@ def test_round_trips(workspace, tmp_path):
 
     workspace.test.save(tmp_path / "t.npz")
     traces = Traces.load(tmp_path / "t.npz")
-    assert np.array_equal(traces.fixed_recall, workspace.test.fixed_recall)
+    assert np.array_equal(traces.list_work, workspace.test.list_work)
+    assert np.array_equal(traces.list_recall, workspace.test.list_recall, equal_nan=True)
+    assert not (tmp_path / "t.tmp.npz").exists()
+
+
+def test_traces_from_older_caches_load(workspace, tmp_path):
+    """Caches written before list curves carried fixed_* arrays; they still load."""
+    old = {name: getattr(workspace.test, name) for name in ("feats", "ids", "dists", "work",
+                                                           "recall")}
+    np.savez(tmp_path / "old.npz", fixed_recall=np.zeros((3, 2)), **old)
+    traces = Traces.load(tmp_path / "old.npz")
+    assert traces.list_recall is None and np.array_equal(traces.ids, workspace.test.ids)

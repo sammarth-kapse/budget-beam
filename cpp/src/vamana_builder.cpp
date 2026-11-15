@@ -11,10 +11,6 @@
 namespace bb {
 
 namespace {
-bool closer(const Neighbor& a, const Neighbor& b) {
-  return a.dist < b.dist || (a.dist == b.dist && a.node < b.node);
-}
-
 // One entry of the build-time search list.
 struct Candidate {
   float dist;

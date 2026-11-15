@@ -1,10 +1,13 @@
 """Stopping policies, each with one knob.
 
 Every policy offers two views that must agree:
-  stops(traces, knob) - offline: where each traced query would stop
-  build(knob)         - online: the C++ policy the live search loop calls
-Knob candidates are ordered from cheapest to most thorough, so calibration is
-"take the first candidate that reaches the recall target".
+  outcome(traces, knob) - offline: recall and work of every traced query
+  build(knob)           - online: the C++ policy the live search loop calls
+and `stop_lists(traces, knob)`, the list size each query must end at, which
+is what the live loop is checked against. Knob candidates are ordered from
+cheapest to most thorough, so calibration is "take the first candidate that
+reaches the recall target". `ladder_knobs` is a denser candidate set the
+pareto step samples curves from.
 """
 from __future__ import annotations
 
@@ -44,65 +47,84 @@ class PolicySpec(ABC):
     def knobs(self) -> np.ndarray:
         """Candidate knob values, cheapest first."""
 
-    @abstractmethod
-    def stops(self, traces: Traces, knob) -> np.ndarray:
-        """Stop stage of every traced query under this knob."""
+    def ladder_knobs(self) -> np.ndarray:
+        """Candidates for the pareto ladder, cheapest first (denser where it helps)."""
+        return self.knobs()
 
     @abstractmethod
     def build(self, knob):
         """The C++ policy (None for policies without checkpoints)."""
 
+    @abstractmethod
+    def outcome(self, traces: Traces, knob) -> Outcome:
+        """Recall and work of every traced query under this knob."""
+
+    @abstractmethod
+    def stop_lists(self, traces: Traces, knob) -> np.ndarray:
+        """List size each traced query ends at (the live loop must match it)."""
+
     def schedule(self, knob) -> list[int]:
         """List sizes the live search steps through."""
         return list(self.config.grid)
-
-    def outcome(self, traces: Traces, knob) -> Outcome:
-        """Recall and work of every traced query at its stop stage."""
-        rows, stops = np.arange(len(traces)), self.stops(traces, knob)
-        return Outcome(traces.recall[rows, stops], traces.ndist[rows, stops],
-                       traces.nexp[rows, stops])
 
     def describe(self, knob) -> float:
         """The knob as it should appear in result records."""
         return float(knob)
 
-    def _scores(self, traces: Traces, policy) -> np.ndarray:
-        """Per-(query, stage) policy scores, computed once per trace set."""
+    def _scores(self, traces: Traces, make_policy) -> np.ndarray:
+        """Per-(query, stage) scores of the C++ policy `make_policy()` builds,
+        computed once per trace set."""
         cache = traces.__dict__.setdefault("_score_cache", {})
         if self not in cache:  # keyed by the spec object, stored on the traces
-            cache[self] = _core.scores(policy, traces.feats, traces.work)
+            cache[self] = _core.scores(make_policy(), traces.feats, traces.work)
         return cache[self]
 
 
-class FixedEf(PolicySpec):
-    """Baseline: one list size for every query, tuned on a fine grid.
+class StagedPolicy(PolicySpec):
+    """A rule that stops at one of the grid's checkpoints."""
 
-    Knob = index into config.fixed_efs. It has no checkpoints, so its results
-    come from plain single-stage searches stored with the traces.
+    @abstractmethod
+    def stops(self, traces: Traces, knob) -> np.ndarray:
+        """Stop stage of every traced query under this knob."""
+
+    def outcome(self, traces, knob):
+        rows, stops = np.arange(len(traces)), self.stops(traces, knob)
+        return Outcome(traces.recall[rows, stops], traces.ndist[rows, stops],
+                       traces.nexp[rows, stops])
+
+    def stop_lists(self, traces, knob):
+        return np.asarray(self.config.grid)[self.stops(traces, knob)]
+
+
+class FixedEf(PolicySpec):
+    """Baseline: one list size (ef) for every query.
+
+    Knob = the list size. Calibration picks from a fine grid (`fixed_efs`,
+    about 6% apart); the pareto ladder may use every integer ef. Results come
+    from the list curves of the test traces.
     """
     name = "fixed"
 
     def knobs(self):
-        return np.arange(len(self.config.fixed_efs))
+        return np.asarray(self.config.fixed_efs)
 
-    def stops(self, traces, knob):
-        return np.zeros(len(traces), np.int64)  # a single stage
+    def ladder_knobs(self):
+        return np.arange(self.config.k, self.config.grid[-1] + 1)
 
     def build(self, knob):
         return None
 
     def schedule(self, knob):
-        return [self.config.fixed_efs[int(knob)]]
+        return [int(knob)]
 
     def outcome(self, traces, knob):
-        work = traces.fixed_work[:, int(knob)].astype(np.float64)
-        return Outcome(traces.fixed_recall[:, int(knob)], work[:, 0], work[:, 1])
+        return Outcome(*traces.at_lists(np.full(len(traces), int(knob))))
 
-    def describe(self, knob):
-        return float(self.config.fixed_efs[int(knob)])
+    def stop_lists(self, traces, knob):
+        return np.full(len(traces), int(knob))
 
 
-class BudgetBeam(PolicySpec):
+class BudgetBeam(StagedPolicy):
     """Continue while predicted gain per unit of work is at least lambda.
 
     Tail controls (both off by default):
@@ -124,6 +146,9 @@ class BudgetBeam(PolicySpec):
     def knobs(self):
         return np.logspace(-2, -7, 300)  # high price (cheap) to low price
 
+    def ladder_knobs(self):
+        return np.logspace(-2, -7, 1200)
+
     def build(self, knob):
         return _core.BudgetBeamPolicy(self.models.gain.core, list(self.config.horizons),
                                       self.models.work_mult, float(knob), self.jump,
@@ -133,13 +158,13 @@ class BudgetBeam(PolicySpec):
         if self.jump:  # path-dependent: must be replayed step by step
             return _core.replay(self.build(knob), traces.feats, traces.work)
         price = np.float32(knob) * self._scale
-        stop = self._scores(traces, self.build(1.0)) < price[None, :]
+        stop = self._scores(traces, lambda: self.build(1.0)) < price[None, :]
         if self.max_stage >= 0:
             stop[:, self.max_stage:] = True
         return _first_true(stop)
 
 
-class RecallTarget(PolicySpec):
+class RecallTarget(StagedPolicy):
     """DARTH-style: stop when predicted recall reaches a per-query target."""
     name = "recall_target"
 
@@ -150,47 +175,103 @@ class RecallTarget(PolicySpec):
     def knobs(self):
         return np.linspace(0.5, 1.05, 221)
 
+    def ladder_knobs(self):
+        return np.linspace(0.5, 1.05, 881)
+
     def build(self, knob):
         return _core.RecallTargetPolicy(self.models.recall.core, float(knob))
 
     def stops(self, traces, knob):
-        return _first_true(self._scores(traces, self.build(1.0)) >= np.float32(knob))
+        return _first_true(self._scores(traces, lambda: self.build(1.0)) >= np.float32(knob))
 
 
-class OneShot(PolicySpec):
-    """LAET-style: predict the needed list size once, after the first stage."""
-    name = "one_shot"
+class _OneShotBase(PolicySpec):
+    """Shared by both one-shot rules: one prediction of log2(needed list size)
+    after the first stage; the knob is an offset added to it."""
 
-    def __init__(self, config, models: Models):
+    def __init__(self, config, models: Models, lists):
         super().__init__(config)
         self.models = models
-        self._log2_grid = np.log2(np.asarray(config.grid, np.float32))
+        self._lists = np.asarray(lists, np.int64)
+        self._log2_lists = np.log2(self._lists.astype(np.float32))
 
     def knobs(self):
         return np.arange(-3.0, 5.0, 0.02)
 
+    def ladder_knobs(self):
+        return np.arange(-3.0, 5.0, 0.005)
+
+    def _policy(self, offset, plain: bool):
+        return _core.OneShotPolicy(self.models.need.core, list(self._log2_lists),
+                                   [int(x) for x in self._lists], float(offset), plain)
+
+    def _choice(self, traces, knob) -> np.ndarray:
+        """Index into the candidate lists, as the C++ policy picks it."""
+        want = self._scores(traces, lambda: self.build(0.0))[:, 0] + np.float32(knob)
+        return np.minimum(np.searchsorted(self._log2_lists, want, side="left"),
+                          len(self._lists) - 1)
+
+
+class OneShot(_OneShotBase):
+    """LAET-style: one prediction after the first stage, then a plain search.
+
+    The prediction picks any list size from the first grid size to the last;
+    the search then finishes in one plain stage to that size, with no features,
+    checkpoints or pile after the prediction.
+    """
+    name = "one_shot"
+
+    def __init__(self, config, models: Models):
+        super().__init__(config, models, np.arange(config.grid[0], config.grid[-1] + 1))
+
     def build(self, knob):
-        return _core.OneShotPolicy(self.models.need.core, list(self._log2_grid),
-                                   float(knob))
+        return self._policy(knob, plain=True)
+
+    def schedule(self, knob):
+        return [self.config.grid[0], self.config.grid[-1]]
+
+    def stop_lists(self, traces, knob):
+        return self._lists[self._choice(traces, knob)]
+
+    def outcome(self, traces, knob):
+        return Outcome(*traces.at_lists(self.stop_lists(traces, knob)))
+
+
+class OneShotStaged(_OneShotBase, StagedPolicy):
+    """The first one-shot rule, kept for comparison: the prediction is rounded
+    up to a checkpoint of the grid, and the search steps through every stage
+    up to it, paying the staged search and features on the way."""
+    name = "one_shot_staged"
+
+    def __init__(self, config, models: Models):
+        super().__init__(config, models, config.grid)
+
+    def build(self, knob):
+        return self._policy(knob, plain=False)
 
     def stops(self, traces, knob):
-        want = self._scores(traces, self.build(0.0))[:, 0] + np.float32(knob)
-        target = np.searchsorted(self._log2_grid, want, side="left")
-        return np.minimum(target, self.config.n_stages - 1)
+        return self._choice(traces, knob)
 
 
-class Patience(PolicySpec):
-    """Stop after the top-k has been unchanged for `knob` checkpoints."""
+class Patience(StagedPolicy):
+    """Stop after the top-k has been unchanged for `knob` checkpoints.
+
+    A whole-number knob is the classic rule. The C++ score adds the share of
+    the work done since the top-k last changed (below 1), so a fractional knob
+    stops, among queries stable for the same number of checkpoints, those
+    stable for the larger share of their work: the knob is as dense as the
+    other rules' knobs.
+    """
     name = "patience"
 
     def knobs(self):
-        return np.arange(1, self.config.n_stages)
+        return np.arange(100, 100 * (self.config.n_stages - 1) + 1) / 100.0
 
     def build(self, knob):
-        return _core.PatiencePolicy(int(knob))
+        return _core.PatiencePolicy(float(knob))
 
     def stops(self, traces, knob):
-        return _first_true(self._scores(traces, self.build(1)) >= knob)
+        return _first_true(self._scores(traces, lambda: self.build(1.0)) >= np.float32(knob))
 
 
 def oracle_outcome(traces: Traces, price: float) -> Outcome:

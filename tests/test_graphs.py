@@ -9,7 +9,10 @@ from budget_beam.index import GraphIndex
 from budget_beam.index.faiss_nsg import compact_rows
 from budget_beam.index.graph import unreachable_count
 
-REFERENCE_ROW = {"hnsw": "hnswlib_reference", "nsg": "faiss_nsg_reference", "vamana": None}
+# Library searches per kind; the first runs on our exact graph, Faiss HNSW on its own.
+REFERENCE_ROWS = {"hnsw": ["hnswlib_reference", "faiss_hnsw_reference"],
+                  "nsg": ["faiss_nsg_reference"], "vamana": []}
+SAME_GRAPH = {"hnswlib_reference", "faiss_nsg_reference"}
 
 
 def test_compact_rows_moves_padding_to_the_end():
@@ -56,24 +59,30 @@ def test_unknown_graph_kind_is_refused():
         ExperimentConfig(name="x", dataset={}, graph={"kind": "ivf"}).graph_spec
 
 
-def test_timed_step_writes_the_kind_s_reference_row(any_workspace, tmp_path, monkeypatch):
+def test_timed_step_writes_the_kind_s_reference_rows(any_workspace, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     kind = any_workspace.graph.kind
     records = run_timed(any_workspace)
     assert all(r["live_matches_replay"] for r in records if "live_matches_replay" in r)
     refs = [r for r in records if r["policy"].endswith("_reference")]
-    if REFERENCE_ROW[kind] is None:  # a kind without a library search has no row
-        assert not refs
-        assert {r["policy"] for r in records} == set(any_workspace.config.policies)
-        return
-    assert [r["policy"] for r in refs] == [REFERENCE_ROW[kind]] * len(any_workspace.config.targets)
+    targets = any_workspace.config.targets
+    assert [r["policy"] for r in refs] == REFERENCE_ROWS[kind] * len(targets)
+    assert {r["policy"] for r in records} - set(REFERENCE_ROWS[kind]) == \
+        set(any_workspace.config.policies)
     fixed = {r["target"]: r for r in records if r["policy"] == "fixed"}
     for ref in refs:
-        assert ref["svc_ms_mean"] > 0
-        # same graph, same list size: the library finds what our kernel finds
-        assert abs(ref["recall_mean"] - fixed[ref["target"]]["recall_mean"]) < 0.01
+        assert ref["svc_ms_mean"] > 0 and len(ref["svc_ms_pass_means"]) == ref["n_passes"]
+        assert ref["knob"] == fixed[ref["target"]]["knob"]  # at fixed ef's list size
+        assert np.isclose(ref["recall_gap_vs_fixed"],
+                          ref["recall_mean"] - fixed[ref["target"]]["recall_mean"])
+        if ref["policy"] in SAME_GRAPH:
+            # same graph, same list size: the library finds what our kernel finds
+            assert abs(ref["recall_gap_vs_fixed"]) < 0.01
+        else:
+            assert ref["recall_mean"] > 0.8 and ref["dist_mean"] > 0
     folder = any_workspace.config.results_dir / "timed"
-    assert (folder / f"{refs[0]['target']}_{REFERENCE_ROW[kind]}.json").exists()
+    for name in REFERENCE_ROWS[kind]:
+        assert (folder / f"{targets[0]}_{name}.json").exists()
 
 
 def test_vamana_export_is_a_valid_single_layer_graph(vamana_workspace, tmp_path):
@@ -111,3 +120,16 @@ def test_vamana_alpha_adds_long_edges_and_build_is_reproducible(vamana_workspace
     again = _core.build_vamana(base, r=32, build_l=64, alpha=1.2, threads=1)["adj"]
     other = _core.build_vamana(base, r=32, build_l=64, alpha=1.2, seed=7, threads=1)["adj"]
     assert np.array_equal(again, loose) and not np.array_equal(other, loose)
+
+
+def test_faiss_hnsw_reference_is_cached_with_its_parameters(tmp_path):
+    from budget_beam.index import FaissHnswReference
+    x = np.random.default_rng(0).standard_normal((2000, 16)).astype(np.float32)
+    built = FaissHnswReference.load_or_build(tmp_path, x, 16, 200)
+    cached = FaissHnswReference.load_or_build(tmp_path, x, 16, 200)
+    assert built.params == cached.params == {"m": 16, "ef_construction": 200}
+    _, a = built.search(x[:50], 10, 64)
+    _, b = cached.search(x[:50], 10, 64)
+    assert np.array_equal(a, b)
+    with pytest.raises(ValueError, match="delete it to rebuild"):
+        FaissHnswReference.load_or_build(tmp_path, x, 24, 200)

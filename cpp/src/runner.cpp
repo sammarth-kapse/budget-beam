@@ -64,8 +64,14 @@ QueryResult run_query(Searcher& searcher, FeatureExtractor& features,
     if (policy) {
       const Checkpoint cp{feats, stage, n_stages, searcher.stats().work.ndist,
                           price_scale};
-      next = policy->next_stage(cp);
       ++result.n_checks;
+      const int finish = stage == 0 ? policy->finish_list(cp) : 0;
+      if (finish > 0) {
+        if (finish > schedule[stage]) searcher.finish(static_cast<size_t>(finish));
+        result.final_list = std::max(finish, schedule[stage]);
+        break;
+      }
+      next = policy->next_stage(cp);
     }
     if (next == kStop) break;
     // A policy may skip checkpoints. The stages in between still run (the
@@ -78,6 +84,7 @@ QueryResult run_query(Searcher& searcher, FeatureExtractor& features,
     stage = next;
   }
   result.stop_stage = stage;
+  if (result.final_list == 0) result.final_list = schedule[stage];
   result.work = searcher.stats().work;
   copy_topk(searcher, out_ids, out_dists);
   return result;
@@ -103,7 +110,7 @@ void trace_batch(const Graph& graph, const float* queries, size_t n_queries,
 void search_batch(const Graph& graph, const float* queries, size_t n_queries,
                   const std::vector<int>& schedule, const Policy* policy, size_t k,
                   int threads, int32_t* ids, float* dists, int32_t* stop_stage,
-                  uint32_t* work) {
+                  int32_t* final_list, uint32_t* work) {
   std::vector<Scratch> scratch(std::max(threads, 1),
                                Scratch(graph.n, max_list(schedule)));
   parallel_for(n_queries, threads, [&](size_t i, int w) {
@@ -113,44 +120,10 @@ void search_batch(const Graph& graph, const float* queries, size_t n_queries,
                                     queries + i * graph.dim, ids + i * k,
                                     dists + i * k);
     stop_stage[i] = r.stop_stage;
+    final_list[i] = r.final_list;
     work[2 * i] = r.work.ndist;
     work[2 * i + 1] = r.work.nexp;
   });
-}
-
-void time_batch(const Graph& graph, const float* queries, size_t n_queries,
-                const std::vector<TimedRun>& runs, size_t k, int reps,
-                double* seconds, int32_t* ids, float* dists, int32_t* stop_stage,
-                uint32_t* work, int32_t* n_checks) {
-  using Clock = std::chrono::steady_clock;
-  int widest = 1;
-  for (const TimedRun& r : runs) widest = std::max(widest, max_list(r.schedule));
-  Scratch scratch(graph.n, widest);
-  Searcher searcher(graph, scratch, k);
-  FeatureExtractor fx;
-
-  // Each pass runs one policy over all queries, so a query's vectors have
-  // left the CPU cache before it is searched again. Repeating a query back to
-  // back would time a warm cache that a server never sees.
-  std::fill(seconds, seconds + runs.size() * n_queries,
-            std::numeric_limits<double>::infinity());
-  for (int rep = 0; rep < reps; ++rep) {
-    for (size_t p = 0; p < runs.size(); ++p) {
-      for (size_t i = 0; i < n_queries; ++i) {
-        const size_t at = p * n_queries + i;
-        const auto t0 = Clock::now();
-        const QueryResult r =
-            run_query(searcher, fx, runs[p].schedule, runs[p].policy,
-                      queries + i * graph.dim, ids + at * k, dists + at * k);
-        const std::chrono::duration<double> dt = Clock::now() - t0;
-        seconds[at] = std::min(seconds[at], dt.count());
-        stop_stage[at] = r.stop_stage;
-        n_checks[at] = r.n_checks;
-        work[2 * at] = r.work.ndist;
-        work[2 * at + 1] = r.work.nexp;
-      }
-    }
-  }
 }
 
 void replay_batch(const Policy& policy, const float* feats, const uint32_t* work,

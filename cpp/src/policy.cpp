@@ -86,30 +86,48 @@ int RecallTargetPolicy::next_stage(const Checkpoint& cp) const {
 // ---- LAET-style one-shot ----------------------------------------------------
 
 OneShotPolicy::OneShotPolicy(std::shared_ptr<const Forest> need_model,
-                             std::vector<float> log2_grid, float offset)
+                             std::vector<float> log2_lists, std::vector<int> lists,
+                             float offset, bool plain)
     : model_(std::move(need_model)),
-      log2_grid_(std::move(log2_grid)),
-      offset_(offset) {}
+      log2_lists_(std::move(log2_lists)),
+      lists_(std::move(lists)),
+      offset_(offset),
+      plain_(plain) {}
 
 float OneShotPolicy::score(const Checkpoint& cp) const {
   return static_cast<float>(model_->predict(cp.feats));
 }
 
-int OneShotPolicy::next_stage(const Checkpoint& cp) const {
-  if (cp.stage != 0) return kStop;  // the single prediction was already used
+size_t OneShotPolicy::choose(const Checkpoint& cp) const {
   const float want = score(cp) + offset_;
-  const auto it = std::lower_bound(log2_grid_.begin(), log2_grid_.end(), want);
-  const int target = std::min(static_cast<int>(it - log2_grid_.begin()),
-                              cp.n_stages - 1);
+  const auto it = std::lower_bound(log2_lists_.begin(), log2_lists_.end(), want);
+  return std::min(static_cast<size_t>(it - log2_lists_.begin()), log2_lists_.size() - 1);
+}
+
+int OneShotPolicy::next_stage(const Checkpoint& cp) const {
+  if (plain_ || cp.stage != 0) return kStop;  // the single prediction was already used
+  const int target = std::min(static_cast<int>(choose(cp)), cp.n_stages - 1);
   return target > 0 ? target : kStop;
+}
+
+int OneShotPolicy::finish_list(const Checkpoint& cp) const {
+  return plain_ && cp.stage == 0 ? lists_[choose(cp)] : 0;
 }
 
 // ---- Patience ---------------------------------------------------------------
 
-float PatiencePolicy::score(const Checkpoint& cp) const { return cp.feats[kStable]; }
+namespace {
+constexpr float kMaxShare = 0.99f;  // keeps the fractional part below the next count
+}  // namespace
+
+float PatiencePolicy::score(const Checkpoint& cp) const {
+  const float since = std::expm1(cp.feats[kSinceChange]);
+  const float share = since / static_cast<float>(std::max(cp.ndist, 1u));
+  return cp.feats[kStable] + std::min(std::max(share, 0.f), kMaxShare);
+}
 
 int PatiencePolicy::next_stage(const Checkpoint& cp) const {
-  return score(cp) >= static_cast<float>(patience_) ? kStop : cp.stage + 1;
+  return score(cp) >= patience_ ? kStop : cp.stage + 1;
 }
 
 }  // namespace bb

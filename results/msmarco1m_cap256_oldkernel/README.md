@@ -1,0 +1,1 @@
+Not the default configuration: MS MARCO 1M HNSW records from before the tie-break kernel (358a11f); offline, timed and pareto ran with `budget_beam: {max_list: 256}` at 70b26ef, and jump, tail, loaded and model_size are at older commits still (docs/AUDIT.md 12a).

@@ -8,12 +8,7 @@
 namespace bb {
 
 namespace {
-// A strict total order: distance, then node id. Float distances do tie, and
-// the order property (L only decides where a search stops) needs every
-// comparison below to break ties the same way.
-bool closer(const Neighbor& a, const Neighbor& b) {
-  return a.dist < b.dist || (a.dist == b.dist && a.node < b.node);
-}
+// Every comparison uses the strict order `closer` (common.h).
 bool farther(const Neighbor& a, const Neighbor& b) { return closer(b, a); }
 
 // std heaps put the element that compares "largest" on top.
@@ -105,6 +100,15 @@ void Searcher::begin(const float* query, bool keep_pile) {
   scratch_.visited[start] = scratch_.epoch;
   offer(score(start), start);
   stats_.stage_topk_inserts = 0;
+  if (steps_) log_step(nullptr);
+}
+
+void Searcher::log_step(const Neighbor* expanded) {
+  if (expanded) steps_->expanded.push_back(*expanded);
+  uint8_t hits = 0;
+  for (size_t i = 0; i < topk_n_; ++i) hits += topk_[i].dist <= steps_->limit;
+  steps_->ndist.push_back(stats_.work.ndist);
+  steps_->hits.push_back(hits);
 }
 
 // Keeps the k closest nodes in a small sorted array for cheap checkpoints.
@@ -159,7 +163,6 @@ void Searcher::widen(size_t list_size) {
 
 void Searcher::expand(NodeId u) {
   ++stats_.work.nexp;
-  if (expansions_) expansions_->push_back(u);
   const int32_t* nb = graph_.nbrs(u);
   for (size_t j = 0; j < graph_.degree && nb[j] >= 0; ++j) {
     __builtin_prefetch(graph_.vec(nb[j]));
@@ -183,7 +186,13 @@ void Searcher::run_stage(size_t list_size) {
     if (scratch_.expanded[next.id()] == scratch_.epoch) continue;
     scratch_.expanded[next.id()] = scratch_.epoch;
     expand(next.id());
+    if (steps_) log_step(&next);
   }
+}
+
+void Searcher::finish(size_t list_size) {
+  keep_pile_ = false;
+  run_stage(list_size);
 }
 
 }  // namespace bb

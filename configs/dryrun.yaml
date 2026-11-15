@@ -5,5 +5,5 @@ dataset: {name: synth_dryrun, source: synthetic, n_base: 200000, n_train: 12000,
           dim: 384, latent_dim: 24, n_clusters: 400}
 graph: {m: 16, ef_construction: 200}
 targets: [0.95, 0.97]
-timing: {reps: 3, max_queries: 2500}
+timing: {reps: 5, max_queries: 2500}
 load: {workers: 2, levels: [0.5, 0.9], seconds: 2, seeds: 2, target: 0.97}

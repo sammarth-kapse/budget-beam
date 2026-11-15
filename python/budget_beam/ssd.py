@@ -95,7 +95,8 @@ def main() -> None:
     print(result)
     if not result["cache_bypassed"]:
         raise SystemExit("re-reads came from the page cache; no record written")
-    write_record(RECORD.parent, RECORD.stem, kind="ssd_read", **result)
+    write_record(RECORD.parent, RECORD.stem, kind="ssd_read",
+                 config={"size_gb": args.size_gb, "reads": args.reads}, **result)
     print(f"wrote {RECORD}")
 
 

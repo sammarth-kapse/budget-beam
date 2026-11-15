@@ -38,10 +38,14 @@ def test_fixed_search_matches_hnswlib(workspace):
     """Same graph, same ef: our kernel and hnswlib's search find the same quality."""
     queries, kth = workspace.bundle.test, workspace.bundle.kth_test
     ours = _core.search(workspace.graph.core, queries, [64], None, 10, 2)
-    ref = workspace.reference().search(queries, 10, 64, 1)
+    hnswlib = workspace.references()[0]
+    assert hnswlib.name == "hnswlib_reference"
+    _, dists = hnswlib.search(queries, 10, 64)
     ours_recall = tie_aware_recall(ours["dists"], kth).mean()
-    ref_recall = tie_aware_recall(ref["dists"], kth).mean()
+    ref_recall = tie_aware_recall(dists, kth).mean()
     assert abs(ours_recall - ref_recall) < 0.005
+    timed = hnswlib.time_pass(queries, 10, 64)  # the timed pass returns the same answers
+    assert np.array_equal(timed["dists"], dists) and np.all(timed["seconds"] > 0)
 
 
 def test_order_and_resume_hold_with_exact_distance_ties():

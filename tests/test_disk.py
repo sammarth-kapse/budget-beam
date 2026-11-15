@@ -5,9 +5,11 @@ import numpy as np
 import pytest
 
 from budget_beam import _core
+from budget_beam.evaluate import Curve, Resamples
 from budget_beam.experiments.disk import (add_disk_costs, disk_at_target, run_disk,
                                           sectors_per_node)
 from budget_beam.ssd import RECORD, load_read_latency, measure_read_latency
+from conftest import UNIT_BRACKET
 
 
 def test_sectors_per_node():
@@ -52,30 +54,38 @@ def test_read_record_must_exist_and_bypass_the_cache(tmp_path):
 def _curve(rng, scale):
     recall = np.clip(np.linspace(0.90, 0.99, 6)[:, None] + rng.normal(0, 0.02, (6, 300)), 0, 1)
     nexp = np.linspace(20, 120, 6)[:, None] * rng.uniform(0.5, 1.5, (6, 300)) * scale
-    return {"recall": recall, "nexp": nexp, "seconds": nexp * 4e-6 + 1e-5}
+    seconds = nexp * 4e-6 + 1e-5
+    passes = seconds[:, None, :] * rng.uniform(1.0, 1.1, (6, 3, 300))
+    return Curve(recall, {"nexp": nexp}, pass_seconds=passes)
 
 
 def test_disk_model_runs_between_cpu_and_read_limits():
     """Free reads give the time speedup; free CPU gives the read speedup."""
     rng = np.random.default_rng(0)
     fixed, ours = _curve(rng, 1.0), _curve(rng, 0.5)
+    rs = Resamples(300, 3, n_boot=50)
     free_reads = disk_at_target(add_disk_costs(ours, 1, 0.0),
-                                add_disk_costs(fixed, 1, 0.0), 0.95)
+                                add_disk_costs(fixed, 1, 0.0), 0.95, rs)
     assert np.isclose(free_reads["disk_speedup_vs_fixed"][0],
                       free_reads["time_speedup_vs_fixed"][0])
-    no_cpu = [dict(c, seconds=np.full_like(c["seconds"], 1e-12)) for c in (fixed, ours)]
+    no_cpu = [Curve(c.recall, c.counts, pass_seconds=np.full_like(c.pass_seconds, 1e-12))
+              for c in (fixed, ours)]
     free_cpu = disk_at_target(add_disk_costs(no_cpu[1], 2, 1e-4),
-                              add_disk_costs(no_cpu[0], 2, 1e-4), 0.95)
+                              add_disk_costs(no_cpu[0], 2, 1e-4), 0.95, rs)
     assert np.isclose(free_cpu["disk_speedup_vs_fixed"][0],
                       free_cpu["reads_speedup_vs_fixed"][0])
+    assert len(free_cpu["disk_speedup_per_pass"]) == 3
 
 
-def test_disk_step_runs_and_matches_replay(any_workspace, tmp_path, monkeypatch):
+def test_disk_step_runs_and_matches_replay(any_workspace, unit_targets, tmp_path,
+                                           monkeypatch):
     monkeypatch.chdir(tmp_path)
+    unit_targets(any_workspace)
     RECORD.parent.mkdir(parents=True)
     RECORD.write_text(json.dumps({"t_read_ms_mean": 0.08, "cache_bypassed": True}))
-    records = run_disk(any_workspace)
+    records = run_disk(any_workspace, bracket_max=UNIT_BRACKET)
     assert all(r["live_matches_replay"] for r in records if r["policy"] != "oracle")
+    assert all(r["bracket_ok"] for r in records)
     for r in records:
         assert r["sectors_per_node"] == 1 and r["t_read_ms"] == 0.08
         if r["policy"] == "fixed" and r["disk_speedup_vs_fixed"] is not None:

@@ -3,5 +3,5 @@ name: smoke_vamana
 dataset: {name: synth_smoke, source: synthetic, n_base: 30000, n_train: 4000, n_test: 2000, dim: 48}
 graph: {kind: vamana, r: 64, build_l: 100, alpha: 1.2}
 targets: [0.95, 0.97]
-timing: {reps: 3, max_queries: 1000}
+timing: {reps: 5, max_queries: 1000}
 load: {workers: 2, levels: [0.5, 0.9], seconds: 2, seeds: 2, target: 0.97}

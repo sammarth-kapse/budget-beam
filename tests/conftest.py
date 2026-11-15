@@ -18,7 +18,7 @@ def workspace(data_root):
         name="unit",
         dataset=dict(name="synth_unit", source="synthetic", n_base=6000, n_train=1200,
                      n_test=600, dim=32),
-        timing=dict(reps=1, max_queries=300), threads=2)
+        timing=dict(reps=2, max_queries=300), threads=2)
     return open_workspace(config)
 
 
@@ -30,7 +30,7 @@ def nsg_workspace(data_root):
         name="unit_nsg",
         dataset=dict(name="synth_unit_nsg", source="synthetic", n_base=6000, n_train=1200,
                      n_test=600, dim=32, n_clusters=2),
-        graph=dict(kind="nsg", r=32), timing=dict(reps=1, max_queries=300), threads=2)
+        graph=dict(kind="nsg", r=32), timing=dict(reps=2, max_queries=300), threads=2)
     return open_workspace(config)
 
 
@@ -41,7 +41,7 @@ def vamana_workspace(data_root):
         dataset=dict(name="synth_unit", source="synthetic", n_base=6000, n_train=1200,
                      n_test=600, dim=32),
         graph=dict(kind="vamana", r=64, build_l=100, alpha=1.2),
-        timing=dict(reps=1, max_queries=300), threads=2)
+        timing=dict(reps=2, max_queries=300), threads=2)
     return open_workspace(config)
 
 
@@ -52,3 +52,21 @@ WORKSPACES = {"hnsw": "workspace", "nsg": "nsg_workspace", "vamana": "vamana_wor
 def any_workspace(request):
     """The kernel invariants must hold on every graph kind."""
     return request.getfixturevalue(WORKSPACES[request.param])
+
+
+# Per graph kind, targets every unit curve spans on the steep part of fixed
+# ef's curve (so the every-integer-ef window stays small), and a looser
+# bracket guard: on these tiny synthetic graphs one knob step can move mean
+# recall by up to a point. Real runs keep the 0.3-point guard
+# (tests/test_pareto.py checks that it fires).
+UNIT_TARGETS = {"hnsw": (0.962,), "nsg": (0.95, 0.97), "vamana": (0.98,)}
+UNIT_BRACKET = 0.01
+
+
+@pytest.fixture
+def unit_targets(monkeypatch):
+    """Sets a workspace's targets to the ones its unit curves can bracket."""
+    def apply(workspace):
+        monkeypatch.setattr(workspace.config, "targets", UNIT_TARGETS[workspace.graph.kind])
+        return workspace
+    return apply

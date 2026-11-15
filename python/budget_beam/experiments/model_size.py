@@ -11,7 +11,6 @@ import time
 import numpy as np
 
 from ..model import train_models
-from ..records import write_record
 from .offline import run_offline
 from .setup import Workspace
 from .timed import run_timed
@@ -43,7 +42,7 @@ def run_model_size(ws: Workspace) -> list[dict]:
                           recall_mean=t["recall_mean"], checks_mean=t["checks_mean"],
                           dist_speedup_vs_fixed=c["dist_speedup_vs_fixed"],
                           time_speedup_vs_fixed=t["time_speedup_vs_fixed"])
-            write_record(cfg.results_dir / "model_size", f"{target}_{trees}x{leaves}", **record)
+            ws.record(cfg.results_dir / "model_size", f"{target}_{trees}x{leaves}", **record)
             records.append(record)
     ws.models = original
     return records

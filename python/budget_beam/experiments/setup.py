@@ -10,17 +10,28 @@ import yaml
 from ..calibrate import split_ab
 from ..config import DEFAULT_GRID, DEFAULT_HORIZONS, SearchConfig, data_dir
 from ..data import Bundle
+from ..data.checks import query_split_check, require_disjoint
 from ..data.synthetic import make_bundle
-from ..index import (FaissNsgReference, GraphIndex, HnswReference, build_hnsw, build_nsg,
-                     build_vamana)
+from ..index import (FaissHnswReference, FaissNsgReference, GraphIndex, HnswReference,
+                     build_hnsw, build_nsg, build_vamana)
 from ..model import Models, train_models
-from ..policies import BudgetBeam, FixedEf, OneShot, Patience, PolicySpec, RecallTarget
-from ..traces import Traces, collect
+from ..policies import (BudgetBeam, FixedEf, OneShot, OneShotStaged, Patience, PolicySpec,
+                        RecallTarget)
+from ..records import write_record
+from ..timing import DEFAULT_REPS
+from ..traces import Traces, collect, list_curves
 
-# kind -> (builder, the library's own search used as the reference row, or None)
-GRAPH_KINDS = {"hnsw": (build_hnsw, HnswReference),
-               "nsg": (build_nsg, FaissNsgReference),
-               "vamana": (build_vamana, None)}
+# kind -> (builder, the libraries' own searches used as reference rows). The
+# first reference is the graph builder's own index, saved with the graph; any
+# other is built from the vectors when first needed.
+GRAPH_KINDS = {"hnsw": (build_hnsw, (HnswReference, FaissHnswReference)),
+               "nsg": (build_nsg, (FaissNsgReference,)),
+               "vamana": (build_vamana, ())}
+
+DEFAULT_TIMING = {"reps": DEFAULT_REPS, "max_queries": 2500}
+# workers: use (performance cores - 1); one core drives the arrivals.
+DEFAULT_LOAD = {"workers": 4, "levels": [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], "seconds": 15,
+                "seeds": 3, "target": 0.97, "load_gain": 0.0}
 
 
 @dataclass
@@ -34,17 +45,21 @@ class ExperimentConfig:
     grid: tuple = DEFAULT_GRID
     horizons: tuple = DEFAULT_HORIZONS
     targets: tuple = (0.95, 0.97)
-    policies: tuple = ("fixed", "one_shot", "recall_target", "patience", "budget_beam")
+    policies: tuple = ("fixed", "one_shot", "one_shot_staged", "recall_target", "patience",
+                       "budget_beam")
     backend: str = "auto"
     model: dict = field(default_factory=dict)  # GBDT overrides, e.g. n_estimators
     cost: str = "distance"                     # what the price charges: "time" or "distance"
     budget_beam: dict = field(default_factory=dict)  # e.g. {max_list: 256}
     threads: int = 0
-    timing: dict = field(default_factory=lambda: {"reps": 3, "max_queries": 2500})
-    # workers: use (performance cores - 1); one core drives the arrivals.
-    load: dict = field(default_factory=lambda: {
-        "workers": 4, "levels": [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], "seconds": 15,
-        "seeds": 3, "target": 0.97, "load_gain": 0.0})
+    timing: dict = field(default_factory=dict)  # merged over DEFAULT_TIMING
+    load: dict = field(default_factory=dict)    # merged over DEFAULT_LOAD
+    # Reference rows to time, by name; None = every one the graph kind has.
+    references: tuple | None = None
+
+    def __post_init__(self):
+        self.timing = {**DEFAULT_TIMING, **self.timing}
+        self.load = {**DEFAULT_LOAD, **self.load}
 
     @property
     def search(self) -> SearchConfig:
@@ -79,25 +94,45 @@ class Workspace:
     models: Models
     half_a: np.ndarray   # test-query indices used for calibration
     half_b: np.ndarray   # test-query indices used for reporting
+    split_check: dict = field(default_factory=dict)  # train / A / B disjoint by content
+    _references: list | None = field(default=None, repr=False)
 
     def specs(self) -> dict[str, PolicySpec]:
         s, m = self.config.search, self.models
         available = {"fixed": FixedEf(s), "one_shot": OneShot(s, m),
+                     "one_shot_staged": OneShotStaged(s, m),
                      "recall_target": RecallTarget(s, m), "patience": Patience(s),
                      "budget_beam": BudgetBeam(s, m, **self.config.budget_beam)}
         return {name: available[name] for name in self.config.policies}
 
-    def reference(self):
-        """The graph library's own search over this graph, or None if the kind has none.
+    def references(self) -> list:
+        """The graph libraries' own searches for this graph kind (loaded once).
 
-        A kind that has a reference must have it on disk: a missing file is an
-        error, not a skipped check.
+        The builder's own index must be on disk: a missing file is an error,
+        not a skipped check. Faiss HNSW is built from the vectors if missing.
         """
-        kind, _ = self.config.graph_spec
-        ref_cls = GRAPH_KINDS[kind][1]
-        if ref_cls is None:
-            return None
-        return ref_cls.load(data_dir() / self.config.name, self.bundle.base.shape[1])
+        if self._references is None:
+            kind, params = self.config.graph_spec
+            wanted = self.config.references
+            folder = data_dir() / self.config.name
+            refs = []
+            for cls in GRAPH_KINDS[kind][1]:
+                if wanted is not None and cls.name not in wanted:
+                    continue
+                if cls is FaissHnswReference:
+                    refs.append(cls.load_or_build(folder, self.bundle.base,
+                                                  params.get("m", 16),
+                                                  params.get("ef_construction", 200),
+                                                  self.config.threads))
+                else:
+                    refs.append(cls.load(folder, self.bundle.base.shape[1]))
+            self._references = refs
+        return self._references
+
+    def record(self, folder: Path, name: str, **fields) -> Path:
+        """Writes a result record with this run's resolved config and data checks."""
+        return write_record(folder, name, config=self.config, query_split=self.split_check,
+                            **fields)
 
 
 def _build_graph(cfg: ExperimentConfig, vectors: np.ndarray, folder: Path) -> GraphIndex:
@@ -139,10 +174,24 @@ def _load_or_make_bundle(cfg: ExperimentConfig) -> Bundle:
     return bundle
 
 
+def _check_split(bundle: Bundle, half_a: np.ndarray, half_b: np.ndarray) -> dict:
+    """Train, half A and half B must share no query vector; refuses the bundle if they do."""
+    check = query_split_check({"train": bundle.train, "half_a": bundle.test[half_a],
+                               "half_b": bundle.test[half_b]})
+    rows = check["rows"]
+    print(f"{bundle.name}: train / half A / half B queries "
+          f"({rows['train']} / {rows['half_a']} / {rows['half_b']}) are "
+          f"{'disjoint' if check['disjoint'] else 'NOT disjoint'} by content")
+    require_disjoint(check, bundle.name)
+    return check
+
+
 def open_workspace(cfg: ExperimentConfig) -> Workspace:
     """Builds whatever is missing (graph, traces, models) and caches it on disk."""
     folder = data_dir() / cfg.name
     bundle = _load_or_make_bundle(cfg)
+    half_a, half_b = split_ab(len(bundle.test))
+    split_check = _check_split(bundle, half_a, half_b)
 
     if (folder / "graph.npz").exists():
         graph = GraphIndex.load(folder, "graph", bundle.base)
@@ -157,9 +206,14 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
             traces[split] = Traces.load(path)
         else:
             traces[split] = collect(graph, bundle.queries(split), bundle.kth(split),
-                                    cfg.search, cfg.threads,
-                                    fixed_curves=split == "test")
+                                    cfg.search, cfg.threads, with_lists=split == "test")
             traces[split].save(path)
+    test = traces["test"]
+    if test.list_recall is None or test.list_recall.shape[1] != cfg.grid[-1] + 1:
+        # Older caches lack list curves; they come from one search per query.
+        test.list_recall, test.list_work = list_curves(
+            graph, bundle.test, bundle.kth_test, cfg.k, cfg.grid[-1], cfg.threads)
+        test.save(folder / "traces_test.npz")
 
     tag = "_".join([cfg.cost] + [f"{key}{value}" for key, value in sorted(cfg.model.items())])
     model_path = folder / f"models_{tag}.npz"
@@ -169,6 +223,5 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
         models = train_models(traces["train"], cfg.search, cfg.backend, cfg.cost, **cfg.model)
         models.save(model_path)
 
-    half_a, half_b = split_ab(len(traces["test"]))
-    return Workspace(cfg, bundle, graph, traces["train"], traces["test"], models,
-                     half_a, half_b)
+    return Workspace(cfg, bundle, graph, traces["train"], test, models, half_a, half_b,
+                     split_check)

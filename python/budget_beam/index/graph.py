@@ -79,11 +79,17 @@ class HnswReference:
     def save(self, folder: Path) -> None:
         self._index.save(str(folder / self.file))
 
-    def search(self, queries: np.ndarray, k: int, list_size: int, reps: int) -> dict:
-        ids, dists, seconds = self._index.search(queries, k, list_size, reps)
-        return {"ids": ids, "dists": dists, "svc_ms_mean": float(seconds.mean() * 1e3),
-                "svc_ms_p99": float(np.percentile(seconds, 99) * 1e3),
-                "timing": "per query, fastest of reps whole passes"}
+    def search(self, queries: np.ndarray, k: int, list_size: int,
+               threads: int = 0) -> tuple[np.ndarray, np.ndarray]:
+        """Untimed, on all threads: (ids, dists)."""
+        return self._index.search_untimed(np.ascontiguousarray(queries, np.float32), k,
+                                          list_size, threads)
+
+    def time_pass(self, queries: np.ndarray, k: int, list_size: int) -> dict:
+        """One single-threaded pass, every query timed on its own."""
+        ids, dists, seconds = self._index.search(np.ascontiguousarray(queries, np.float32),
+                                                 k, list_size, 1)
+        return {"ids": ids, "dists": dists, "seconds": seconds}
 
 
 def build_hnsw(vectors: np.ndarray, m: int = 16, ef_construction: int = 200,

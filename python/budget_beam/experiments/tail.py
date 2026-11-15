@@ -9,11 +9,11 @@ from __future__ import annotations
 import numpy as np
 
 from ..calibrate import calibrate
-from ..evaluate import paired_ratio_ci, recall_shares
+from ..evaluate import Resamples, paired_time_ci, recall_shares, time_ratio_per_pass
 from ..policies import BudgetBeam, FixedEf
-from ..records import write_record
-from ..timing import time_policies
+from ..timing import KernelRun, time_runs
 from .setup import Workspace
+from .timed import time_summary
 
 TAIL_VARIANTS = {
     "budget_beam": {},
@@ -41,29 +41,31 @@ def _compare(ws: Workspace, variants: dict, kind: str) -> list[dict]:
     specs = {"fixed": FixedEf(cfg.search)}
     specs.update({name: BudgetBeam(cfg.search, ws.models, **kw)
                   for name, kw in variants.items()})
+    rs = Resamples(len(picked), cfg.timing["reps"], n_boot=2000)
     records = []
     for target in cfg.targets:
         knobs = {name: calibrate(spec, traces_a, target) for name, spec in specs.items()}
-        runs = {name: (spec.schedule(knobs[name].knob), spec.build(knobs[name].knob))
+        runs = {name: KernelRun(spec.schedule(knobs[name].knob), spec.build(knobs[name].knob))
                 for name, spec in specs.items()}
-        timed = time_policies(ws.graph, queries, kth, runs, cfg.k, cfg.timing["reps"])
-        fixed_ms = timed["fixed"]["seconds"] * 1e3
+        timed = time_runs(ws.graph, queries, kth, runs, cfg.k, cfg.timing["reps"])
+        fixed = timed["fixed"]
+        fixed_ms = fixed["seconds"] * 1e3
         for name, r in timed.items():
             ms = r["seconds"] * 1e3
-            expected = specs[name].stops(traces_b, knobs[name].knob)
+            expected = specs[name].stop_lists(traces_b, knobs[name].knob)
             record = dict(
                 experiment=cfg.name, kind=kind, target=target, variant=name,
                 knob=specs[name].describe(knobs[name].knob), reachable=knobs[name].reachable,
-                recall_mean=float(r["recall"].mean()),
+                n_passes=cfg.timing["reps"], recall_mean=float(r["recall"].mean()),
                 recall_p5=float(np.percentile(r["recall"], 5)),
-                **recall_shares(r["recall"], target),
-                svc_ms_mean=float(ms.mean()), svc_ms_p99=float(np.percentile(ms, 99)),
+                **recall_shares(r["recall"], target), **time_summary(r),
                 svc_ms_p999=float(np.percentile(ms, 99.9)),
                 checks_mean=float(r["n_checks"].mean()),
-                time_speedup_vs_fixed=paired_ratio_ci(fixed_ms, ms),
+                time_speedup_vs_fixed=paired_time_ci(fixed, r, rs),
+                time_speedup_vs_fixed_per_pass=time_ratio_per_pass(fixed, r),
                 p99_vs_fixed=float(np.percentile(ms, 99) / np.percentile(fixed_ms, 99)),
-                live_matches_replay=name == "fixed" or bool((r["stop_stage"] == expected).all()))
-            write_record(cfg.results_dir / kind, f"{target}_{name}", **record)
+                live_matches_replay=bool(np.array_equal(r["final_list"], expected)))
+            ws.record(cfg.results_dir / kind, f"{target}_{name}", **record)
             records.append(record)
     return records
 

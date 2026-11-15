@@ -10,7 +10,6 @@ import numpy as np
 from ..calibrate import Calibration, calibrate
 from ..evaluate import paired_ratio_ci, summarize
 from ..policies import oracle_outcome
-from ..records import write_record
 from .setup import Workspace
 
 MATCH_TOLERANCE = 0.005  # recall must be this close to fixed ef to call it matched
@@ -48,10 +47,10 @@ def run_offline(ws: Workspace) -> list[dict]:
                           dist_speedup_vs_fixed=paired_ratio_ci(fixed.ndist, out.ndist),
                           exp_speedup_vs_fixed=paired_ratio_ci(fixed.nexp, out.nexp),
                           **summarize(out, target))
-            write_record(cfg.results_dir / "offline", f"{target}_{name}", **record)
+            ws.record(cfg.results_dir / "offline", f"{target}_{name}", **record)
             records.append(record)
         oracle = dict(experiment=cfg.name, kind="offline", target=target, policy="oracle",
                       **_oracle_summary(traces_b, target))
-        write_record(cfg.results_dir / "offline", f"{target}_oracle", **oracle)
+        ws.record(cfg.results_dir / "offline", f"{target}_oracle", **oracle)
         records.append(oracle)
     return records

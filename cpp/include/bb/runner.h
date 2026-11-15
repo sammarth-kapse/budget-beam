@@ -1,9 +1,9 @@
 // Runs queries through a stage schedule under a stopping policy.
 //
-// Three entry points share one per-query loop:
+// Entry points that share one per-query loop:
 //   trace_batch  - run every stage, record features and results (training data)
 //   search_batch - run under a policy, in parallel, untimed
-//   time_batch   - run several policies per query, single thread, timed
+//   TimedSearch  - timed passes, one run at a time (bb/timed_search.h)
 #pragma once
 
 #include <vector>
@@ -16,7 +16,8 @@ namespace bb {
 
 struct QueryResult {
   int stop_stage = 0;
-  int n_checks = 0;  // policy calls made
+  int final_list = 0;  // list size the search ended at
+  int n_checks = 0;    // policy calls made
   Work work;
 };
 
@@ -43,20 +44,7 @@ void trace_batch(const Graph& graph, const float* queries, size_t n_queries,
 void search_batch(const Graph& graph, const float* queries, size_t n_queries,
                   const std::vector<int>& schedule, const Policy* policy, size_t k,
                   int threads, int32_t* ids, float* dists, int32_t* stop_stage,
-                  uint32_t* work);
-
-struct TimedRun {
-  std::vector<int> schedule;
-  const Policy* policy = nullptr;
-};
-
-// Makes `reps` passes; each pass runs every entry of `runs` over all queries.
-// Keeps each query's fastest time. Timings are cold-cache, as on a server.
-// Outputs are indexed [run][query].
-void time_batch(const Graph& graph, const float* queries, size_t n_queries,
-                const std::vector<TimedRun>& runs, size_t k, int reps,
-                double* seconds, int32_t* ids, float* dists, int32_t* stop_stage,
-                uint32_t* work, int32_t* n_checks);
+                  int32_t* final_list, uint32_t* work);
 
 // Re-plays a policy over saved trace features (no search). Used to check that
 // offline decisions match what the live loop does.

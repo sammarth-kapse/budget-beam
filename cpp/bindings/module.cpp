@@ -6,38 +6,23 @@
 
 #include <thread>
 
-#include "bb/hnsw_builder.h"
 #include "bb/runner.h"
 #include "bb/server.h"
+#include "py_common.h"
 
-namespace py = pybind11;
 using namespace bb;
+using namespace bb_py;
 
 void bind_vamana(py::module_& m);  // bindings/vamana.cpp
 void bind_disk(py::module_& m);    // bindings/disk.cpp
+void bind_timing(py::module_& m);  // bindings/timing.cpp
+void bind_hnsw(py::module_& m);    // bindings/hnsw.cpp
 
 namespace {
-
-template <typename T>
-using Array = py::array_t<T, py::array::c_style | py::array::forcecast>;
-
-template <typename T>
-py::array_t<T> zeros(std::initializer_list<size_t> shape) {
-  return py::array_t<T>(std::vector<py::ssize_t>(shape.begin(), shape.end()));
-}
 
 int default_threads(int threads) {
   return threads > 0 ? threads : static_cast<int>(std::thread::hardware_concurrency());
 }
-
-// Keeps the NumPy buffers alive for as long as the C++ view is in use.
-struct PyGraph {
-  Graph g;
-  Array<float> vectors;
-  Array<int32_t> adj;
-  Array<int64_t> up_ptr;
-  Array<int32_t> up_nb;
-};
 
 std::shared_ptr<PyGraph> make_graph(Array<float> vectors, Array<int32_t> adj,
                                     Array<int64_t> up_ptr, Array<int32_t> up_nb,
@@ -83,12 +68,6 @@ std::shared_ptr<Forest> make_forest(std::vector<int32_t> feature,
   return f;
 }
 
-void check_queries(const PyGraph& pg, const Array<float>& q) {
-  if (q.ndim() != 2 || static_cast<size_t>(q.shape(1)) != pg.g.dim) {
-    throw std::invalid_argument("queries must be (n, dim) with the graph's dim");
-  }
-}
-
 py::dict trace(const PyGraph& pg, Array<float> queries, std::vector<int> schedule,
                size_t k, int threads) {
   check_queries(pg, queries);
@@ -116,40 +95,17 @@ py::dict search(const PyGraph& pg, Array<float> queries, std::vector<int> schedu
   auto ids = zeros<int32_t>({n, k});
   auto dists = zeros<float>({n, k});
   auto stop = zeros<int32_t>({n});
+  auto final_list = zeros<int32_t>({n});
   auto work = zeros<uint32_t>({n, 2});
   {
     py::gil_scoped_release release;
     search_batch(pg.g, queries.data(), n, schedule, policy.get(), k,
                  default_threads(threads), ids.mutable_data(), dists.mutable_data(),
-                 stop.mutable_data(), work.mutable_data());
+                 stop.mutable_data(), final_list.mutable_data(), work.mutable_data());
   }
   return py::dict(py::arg("ids") = ids, py::arg("dists") = dists,
-                  py::arg("stop_stage") = stop, py::arg("work") = work);
-}
-
-using RunSpec = std::pair<std::vector<int>, std::shared_ptr<Policy>>;
-
-py::dict time_runs(const PyGraph& pg, Array<float> queries,
-                   const std::vector<RunSpec>& specs, size_t k, int reps) {
-  check_queries(pg, queries);
-  const size_t n = queries.shape(0), P = specs.size();
-  std::vector<TimedRun> runs;
-  for (const auto& s : specs) runs.push_back({s.first, s.second.get()});
-  auto seconds = zeros<double>({P, n});
-  auto ids = zeros<int32_t>({P, n, k});
-  auto dists = zeros<float>({P, n, k});
-  auto stop = zeros<int32_t>({P, n});
-  auto work = zeros<uint32_t>({P, n, 2});
-  auto checks = zeros<int32_t>({P, n});
-  {
-    py::gil_scoped_release release;
-    time_batch(pg.g, queries.data(), n, runs, k, reps, seconds.mutable_data(),
-               ids.mutable_data(), dists.mutable_data(), stop.mutable_data(),
-               work.mutable_data(), checks.mutable_data());
-  }
-  return py::dict(py::arg("seconds") = seconds, py::arg("ids") = ids,
-                  py::arg("dists") = dists, py::arg("stop_stage") = stop,
-                  py::arg("work") = work, py::arg("n_checks") = checks);
+                  py::arg("stop_stage") = stop, py::arg("final_list") = final_list,
+                  py::arg("work") = work);
 }
 
 void check_trace(const Array<float>& feats, const Array<uint32_t>& work) {
@@ -205,37 +161,13 @@ std::vector<NodeId> expansion_order(const PyGraph& pg, Array<float> query,
                                     size_t list_size, size_t k) {
   Scratch scratch(pg.g.n, list_size);
   Searcher searcher(pg.g, scratch, k);
-  std::vector<NodeId> order;
-  searcher.record_expansions(&order);
+  StepLog log;
+  searcher.record_steps(&log);
   searcher.begin(query.data(), false);
   searcher.run_stage(list_size);
+  std::vector<NodeId> order;
+  for (const Neighbor& e : log.expanded) order.push_back(e.id());
   return order;
-}
-
-py::dict export_hnsw(const HnswIndex& index) {
-  ExportedGraph g = index.export_graph();
-  const size_t n = index.size();
-  auto adj = zeros<int32_t>({n, g.degree});
-  std::copy(g.adj.begin(), g.adj.end(), adj.mutable_data());
-  return py::dict(py::arg("adj") = adj,
-                  py::arg("up_ptr") = py::array_t<int64_t>(g.up_ptr.size(), g.up_ptr.data()),
-                  py::arg("up_nb") = py::array_t<int32_t>(g.up_nb.size(), g.up_nb.data()),
-                  py::arg("up_m") = g.up_m, py::arg("entry") = g.entry,
-                  py::arg("max_level") = g.max_level);
-}
-
-py::tuple hnsw_search(HnswIndex& index, Array<float> queries, size_t k, size_t ef,
-                      int reps) {
-  const size_t n = queries.shape(0);
-  auto ids = zeros<int32_t>({n, k});
-  auto dists = zeros<float>({n, k});
-  auto seconds = zeros<double>({n});
-  {
-    py::gil_scoped_release release;
-    index.search(queries.data(), n, k, ef, reps, ids.mutable_data(),
-                 dists.mutable_data(), seconds.mutable_data());
-  }
-  return py::make_tuple(ids, dists, seconds);
 }
 
 }  // namespace
@@ -284,17 +216,18 @@ PYBIND11_MODULE(_core, m) {
       m, "RecallTargetPolicy")
       .def(py::init<std::shared_ptr<Forest>, float>());
   py::class_<OneShotPolicy, Policy, std::shared_ptr<OneShotPolicy>>(m, "OneShotPolicy")
-      .def(py::init<std::shared_ptr<Forest>, std::vector<float>, float>());
+      .def(py::init<std::shared_ptr<Forest>, std::vector<float>, std::vector<int>, float,
+                    bool>(),
+           py::arg("need_model"), py::arg("log2_lists"), py::arg("lists"),
+           py::arg("offset"), py::arg("plain"));
   py::class_<PatiencePolicy, Policy, std::shared_ptr<PatiencePolicy>>(
       m, "PatiencePolicy")
-      .def(py::init<int>());
+      .def(py::init<float>());
 
   m.def("trace", &trace, py::arg("graph"), py::arg("queries"), py::arg("schedule"),
         py::arg("k"), py::arg("threads") = 0);
   m.def("search", &search, py::arg("graph"), py::arg("queries"), py::arg("schedule"),
         py::arg("policy"), py::arg("k"), py::arg("threads") = 0);
-  m.def("time_runs", &time_runs, py::arg("graph"), py::arg("queries"),
-        py::arg("runs"), py::arg("k"), py::arg("reps") = 3);
   m.def("replay", &replay);
   m.def("scores", &scores);
   m.def("serve", &serve_requests, py::arg("graph"), py::arg("queries"),
@@ -305,20 +238,6 @@ PYBIND11_MODULE(_core, m) {
 
   bind_vamana(m);
   bind_disk(m);
-
-  py::class_<HnswIndex>(m, "HnswIndex")
-      .def(py::init<size_t, size_t, size_t, size_t, size_t>(), py::arg("dim"),
-           py::arg("capacity"), py::arg("m") = 16, py::arg("ef_construction") = 200,
-           py::arg("seed") = 100)
-      .def_static("load", [](size_t dim, const std::string& path) {
-        return std::make_unique<HnswIndex>(dim, path);
-      })
-      .def("add", [](HnswIndex& index, Array<float> x, int threads) {
-        py::gil_scoped_release release;
-        index.add(x.data(), x.shape(0), default_threads(threads));
-      }, py::arg("vectors"), py::arg("threads") = 0)
-      .def("save", &HnswIndex::save)
-      .def("export_graph", &export_hnsw)
-      .def("search", &hnsw_search, py::arg("queries"), py::arg("k"), py::arg("ef"),
-           py::arg("reps") = 3);
+  bind_timing(m);
+  bind_hnsw(m);
 }

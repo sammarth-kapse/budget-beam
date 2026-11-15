@@ -3,7 +3,11 @@
 Datasets live in `$BUDGET_BEAM_DATA` as a bundle: `<name>.npz` (base vectors,
 train and test queries, exact top-k, exact k-th distances) plus `<name>.json`.
 Graphs, traces and models are cached in `$BUDGET_BEAM_DATA/<experiment>/` and
-rebuilt only if missing. Delete a file to recompute it.
+rebuilt only if missing. Delete a file to recompute it. Test traces cached before
+list curves existed get them added on first load (one search per test query).
+
+Every load compares train, half A and half B queries by content and refuses a
+bundle that shares a vector between them.
 
 ## ESCI 200K (the pilot's data)
 
@@ -65,6 +69,12 @@ python -m budget_beam.cli configs/gist1m.yaml --steps offline timed pareto loade
 
 Memory: the base vectors are 3.8 GB; the HNSW build holds a second copy (about
 8 GB peak). Close other apps.
+
+The `timed` and `pareto` steps hold hnswlib's index and Faiss's HNSW index (about
+4 GB each on GIST1M) beside the vectors, about 12 GB in all. The Faiss index is
+built the first time a step needs it and cached as `faiss_hnsw.index`. If memory
+pressure shows (Activity Monitor), time one reference at a time with, for example,
+`references: [faiss_hnsw_reference]` in the config. The records show which ones ran.
 
 ## Export for other codebases (`.fvecs` / `.ivecs`)
 

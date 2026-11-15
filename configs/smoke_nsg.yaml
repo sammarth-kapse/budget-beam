@@ -4,5 +4,5 @@ name: smoke_nsg
 dataset: {name: synth_smoke_nsg, source: synthetic, n_base: 30000, n_train: 4000, n_test: 2000, dim: 48, n_clusters: 2}
 graph: {kind: nsg, r: 32}
 targets: [0.95, 0.97]
-timing: {reps: 3, max_queries: 1000}
+timing: {reps: 5, max_queries: 1000}
 load: {workers: 2, levels: [0.5, 0.9], seconds: 2, seeds: 2, target: 0.97}

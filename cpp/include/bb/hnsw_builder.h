@@ -39,6 +39,10 @@ class HnswIndex {
   void search(const float* queries, size_t n_queries, size_t k, size_t ef,
               int reps, int32_t* ids, float* dists, double* seconds);
 
+  // The same search, untimed and on `threads` threads.
+  void search_untimed(const float* queries, size_t n_queries, size_t k, size_t ef,
+                      int threads, int32_t* ids, float* dists);
+
  private:
   struct Impl;
   std::unique_ptr<Impl> impl_;

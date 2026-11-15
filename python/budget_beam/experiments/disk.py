@@ -10,18 +10,19 @@ Per query, latency = cpu + reads * t_read:
 The model assumes the distances that steer the search are computed in RAM (as
 from PQ codes in DiskANN), no node is cached, and reads are not overlapped;
 tier 2 would replace it with a real file-backed search. Costs are read off
-each policy's curve at exactly the target recall, as in the pareto step.
+each policy's curve at exactly the target recall, on the same ladders and
+with the same bracket check as the pareto step. Speedups are against fixed
+ef, the only plain search with counted reads.
 """
 from __future__ import annotations
 
-import csv
-
 import numpy as np
 
-from ..evaluate import cost_at, speedup_at
-from ..records import write_record
+from ..evaluate import (BRACKET_MAX, Curve, Resamples, at_target, bracket, bracket_ok,
+                        speedup_at, speedup_per_pass)
 from ..ssd import BLOCK, RECORD, load_read_latency
-from .pareto import _curve, _oracle_curve, measure_ladders
+from .ladders import check_brackets, measure_ladders
+from .pareto import oracle_curve, timed_curve, write_csv
 from .setup import Workspace
 
 CSV_COLUMNS = ("policy", "knob", "recall_mean", "reads_mean", "reads_p99", "cpu_ms_mean",
@@ -34,28 +35,27 @@ def sectors_per_node(dim: int, degree: int, block: int = BLOCK) -> int:
     return -(-record // block)
 
 
-def add_disk_costs(curve: dict, sectors: int, t_read_s: float) -> dict:
+def add_disk_costs(curve: Curve, sectors: int, t_read_s: float) -> Curve:
     """Adds per-query reads and, when the curve was timed, modelled disk seconds."""
-    curve = dict(curve, reads=curve["nexp"] * sectors)
-    if "seconds" in curve:
-        curve["disk"] = curve["seconds"] + curve["reads"] * t_read_s
-    return curve
+    reads = curve.counts["nexp"] * sectors
+    return Curve(curve.recall, {**curve.counts, "reads": reads}, curve.pass_seconds,
+                 curve.pass_means, {**curve.extra, "disk": reads * t_read_s})
 
 
-def disk_at_target(curve: dict, fixed: dict, target: float) -> dict:
+def disk_at_target(curve: Curve, fixed: Curve, target: float, rs: Resamples) -> dict:
     """Reads, CPU time and modelled disk latency at exactly `target` mean recall."""
-    recall = curve["recall"].mean(1)
-    out = {"reads_at_target": cost_at(recall, curve["reads"].mean(1), target),
-           "reads_speedup_vs_fixed": speedup_at(fixed, curve, target, "reads")}
-    if "disk" in curve:
-        out["cpu_ms_at_target"] = cost_at(recall, curve["seconds"].mean(1), target) * 1e3
-        out["disk_ms_at_target"] = cost_at(recall, curve["disk"].mean(1), target) * 1e3
-        out["time_speedup_vs_fixed"] = speedup_at(fixed, curve, target, "seconds")
-        out["disk_speedup_vs_fixed"] = speedup_at(fixed, curve, target, "disk")
+    out = {"reads_at_target": at_target(curve, target, "reads"),
+           "reads_speedup_vs_fixed": speedup_at(fixed, curve, target, "reads", rs)}
+    if curve.timed:
+        out["cpu_ms_at_target"] = at_target(curve, target, "seconds") * 1e3
+        out["disk_ms_at_target"] = at_target(curve, target, "disk") * 1e3
+        out["time_speedup_vs_fixed"] = speedup_at(fixed, curve, target, "seconds", rs)
+        out["disk_speedup_vs_fixed"] = speedup_at(fixed, curve, target, "disk", rs)
+        out["disk_speedup_per_pass"] = speedup_per_pass(fixed, curve, target, "disk")
     return out
 
 
-def run_disk(ws: Workspace) -> list[dict]:
+def run_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
     cfg, specs = ws.config, ws.specs()
     folder = cfg.results_dir / "disk"
     read = load_read_latency()
@@ -64,36 +64,38 @@ def run_disk(ws: Workspace) -> list[dict]:
     model = dict(t_read_ms=read["t_read_ms_mean"], t_read_record=str(RECORD),
                  t_read_date=read.get("date"), sectors_per_node=sectors)
 
-    picked, ladders, timed, matches = measure_ladders(ws)
+    picked, ladders, timed, matches = measure_ladders(ws, False, bracket_max)
+    rs = Resamples(len(picked), cfg.timing["reps"], n_boot=1000)
     curves, rows = {}, []
     for name, ladder in ladders.items():
-        curves[name] = add_disk_costs(_curve(timed[name]), sectors, t_read_s)
-        c = curves[name]
+        curves[name] = c = add_disk_costs(timed_curve(timed[name]), sectors, t_read_s)
+        cpu = c.pass_seconds.min(1)  # each query's fastest pass
+        disk = cpu + c.extra["disk"]
         rows += [dict(policy=name, knob=specs[name].describe(knob),
-                      recall_mean=float(c["recall"][i].mean()),
-                      reads_mean=float(c["reads"][i].mean()),
-                      reads_p99=float(np.percentile(c["reads"][i], 99)),
-                      cpu_ms_mean=float(c["seconds"][i].mean() * 1e3),
-                      disk_ms_mean=float(c["disk"][i].mean() * 1e3),
-                      disk_ms_p99=float(np.percentile(c["disk"][i], 99) * 1e3))
+                      recall_mean=float(c.recall[i].mean()),
+                      reads_mean=float(c.counts["reads"][i].mean()),
+                      reads_p99=float(np.percentile(c.counts["reads"][i], 99)),
+                      cpu_ms_mean=float(cpu[i].mean() * 1e3),
+                      disk_ms_mean=float(disk[i].mean() * 1e3),
+                      disk_ms_p99=float(np.percentile(disk[i], 99) * 1e3))
                  for i, knob in enumerate(ladder)]
-    oracle = _oracle_curve(ws.test.subset(picked))
+    oracle, _ = oracle_curve(ws.test.subset(picked), cfg.targets, window=bracket_max)
     if oracle is not None:  # counted reads only: the oracle cannot be timed
         curves["oracle"] = add_disk_costs(oracle, sectors, t_read_s)
 
     folder.mkdir(parents=True, exist_ok=True)
-    with open(folder / "disk_curves.csv", "w", newline="") as handle:
-        writer = csv.DictWriter(handle, CSV_COLUMNS)
-        writer.writeheader()
-        writer.writerows({key: f"{value:.6g}" if isinstance(value, float) else value
-                          for key, value in row.items()} for row in rows)
+    write_csv(folder / "disk_curves.csv", rows, CSV_COLUMNS)
 
     records = []
     for target in cfg.targets:
         for name, curve in curves.items():
+            b = bracket(curve.recall.mean(1), target)
             record = dict(experiment=cfg.name, kind="disk", target=target, policy=name,
-                          n_queries=len(picked), live_matches_replay=matches.get(name),
-                          **model, **disk_at_target(curve, curves["fixed"], target))
-            write_record(folder, f"{target}_{name}", **record)
+                          n_queries=len(picked), n_passes=cfg.timing["reps"],
+                          live_matches_replay=matches.get(name), bracket=b,
+                          bracket_ok=bracket_ok(b, bracket_max), **model,
+                          **disk_at_target(curve, curves["fixed"], target, rs))
+            ws.record(folder, f"{target}_{name}", **record)
             records.append(record)
+    check_brackets(records, bracket_max)
     return records

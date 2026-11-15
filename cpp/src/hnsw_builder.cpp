@@ -2,6 +2,8 @@
 
 #include <chrono>
 #include <limits>
+#include <queue>
+#include <utility>
 
 #include "bb/runner.h"
 #include "hnswlib/hnswlib.h"
@@ -82,6 +84,24 @@ ExportedGraph HnswIndex::export_graph() const {
   return g;
 }
 
+namespace {
+
+using Found = std::priority_queue<std::pair<float, hnswlib::labeltype>>;
+
+void copy_found(Found found, size_t k, int32_t* ids, float* dists) {
+  for (size_t j = 0; j < k; ++j) {
+    ids[j] = -1;
+    dists[j] = std::numeric_limits<float>::infinity();
+  }
+  for (size_t j = found.size(); j-- > 0;) {  // results pop farthest-first
+    ids[j] = static_cast<int32_t>(found.top().second);
+    dists[j] = found.top().first;
+    found.pop();
+  }
+}
+
+}  // namespace
+
 void HnswIndex::search(const float* queries, size_t n_queries, size_t k, size_t ef,
                        int reps, int32_t* ids, float* dists, double* seconds) {
   using Clock = std::chrono::steady_clock;
@@ -97,17 +117,18 @@ void HnswIndex::search(const float* queries, size_t n_queries, size_t k, size_t 
       auto found = index.searchKnn(queries + i * impl_->dim, k);
       const double dt = std::chrono::duration<double>(Clock::now() - t0).count();
       if (seconds) seconds[i] = std::min(seconds[i], dt);
-      for (size_t j = 0; j < k; ++j) {
-        ids[i * k + j] = -1;
-        dists[i * k + j] = std::numeric_limits<float>::infinity();
-      }
-      for (size_t j = found.size(); j-- > 0;) {  // results pop farthest-first
-        ids[i * k + j] = static_cast<int32_t>(found.top().second);
-        dists[i * k + j] = found.top().first;
-        found.pop();
-      }
+      copy_found(std::move(found), k, ids + i * k, dists + i * k);
     }
   }
+}
+
+void HnswIndex::search_untimed(const float* queries, size_t n_queries, size_t k,
+                               size_t ef, int threads, int32_t* ids, float* dists) {
+  auto& index = *impl_->index;
+  index.setEf(ef);
+  parallel_for(n_queries, threads, [&](size_t i, int) {
+    copy_found(index.searchKnn(queries + i * impl_->dim, k), k, ids + i * k, dists + i * k);
+  });
 }
 
 }  // namespace bb

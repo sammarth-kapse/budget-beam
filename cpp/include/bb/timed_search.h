@@ -1,0 +1,43 @@
+// Timed passes on the live search loop, one run at a time.
+//
+// Python drives the passes (so policies, library references and their order
+// can be interleaved in one sequence of passes); this object keeps the search
+// memory alive across calls, so no pass times first-touch allocation.
+#pragma once
+
+#include <vector>
+
+#include "bb/features.h"
+#include "bb/graph.h"
+#include "bb/policy.h"
+#include "bb/searcher.h"
+
+namespace bb {
+
+struct TimedRun {
+  std::vector<int> schedule;
+  const Policy* policy = nullptr;
+};
+
+class TimedSearch {
+ public:
+  // max_list: the largest list size any run will reach.
+  TimedSearch(const Graph& graph, size_t k, size_t max_list);
+
+  // One pass: every query once under `run`, single thread, each query timed
+  // on its own (the whole run_query, features and model calls included).
+  // Queries are visited in order, so a query's data has left the CPU cache by
+  // the time it is searched again. Outputs are indexed by query.
+  void run_pass(const float* queries, size_t n_queries, const TimedRun& run,
+                double* seconds, int32_t* ids, float* dists, int32_t* stop_stage,
+                int32_t* final_list, uint32_t* work, int32_t* n_checks);
+
+ private:
+  const Graph& graph_;
+  const size_t k_;
+  Scratch scratch_;
+  Searcher searcher_;
+  FeatureExtractor features_;
+};
+
+}  // namespace bb

@@ -30,6 +30,10 @@ class Policy {
   virtual int next_stage(const Checkpoint& cp) const = 0;
   // The number the decision is based on; meaning depends on the policy.
   virtual float score(const Checkpoint& cp) const = 0;
+  // Asked at the first checkpoint only. A positive list size ends the query
+  // with one plain stage to that size, with no checkpoints after it (a size at
+  // or below the current one stops at once); 0 follows the schedule.
+  virtual int finish_list(const Checkpoint&) const { return 0; }
 };
 
 // Budget Beam: continue while the best predicted recall gain per unit of
@@ -70,30 +74,43 @@ class RecallTargetPolicy final : public Policy {
   float target_;
 };
 
-// LAET-style: one prediction after the first stage picks the final list size.
+// LAET-style: one prediction after the first stage picks the final list
+// size: the first entry of `lists` whose log2 (log2_lists) is at least the
+// predicted log2(need) plus the offset, or the last entry.
+//   plain = true:  `lists` holds every list size the search may end at; the
+//                  search finishes with one plain stage to the chosen size.
+//   plain = false: `lists` is the checkpoint grid, and the search steps
+//                  through the schedule to the chosen stage (staged variant).
 class OneShotPolicy final : public Policy {
  public:
-  // log2_grid[s] = log2(list size of stage s).
-  OneShotPolicy(std::shared_ptr<const Forest> need_model,
-                std::vector<float> log2_grid, float offset);
+  OneShotPolicy(std::shared_ptr<const Forest> need_model, std::vector<float> log2_lists,
+                std::vector<int> lists, float offset, bool plain);
   int next_stage(const Checkpoint& cp) const override;
+  int finish_list(const Checkpoint& cp) const override;
   float score(const Checkpoint& cp) const override;  // predicted log2(need)
 
  private:
+  size_t choose(const Checkpoint& cp) const;  // index into lists_
+
   std::shared_ptr<const Forest> model_;
-  std::vector<float> log2_grid_;
+  std::vector<float> log2_lists_;
+  std::vector<int> lists_;
   float offset_;
+  bool plain_;
 };
 
-// Patience: stop after the top-k has been unchanged for `patience` checkpoints.
+// Patience: stop once the top-k has been unchanged for `patience` checkpoints.
+// The score is the count of such checkpoints plus the share of the work done
+// since the top-k last changed (capped below 1), so a whole-number knob is
+// the classic rule and a fractional one lies between two whole numbers.
 class PatiencePolicy final : public Policy {
  public:
-  explicit PatiencePolicy(int patience) : patience_(patience) {}
+  explicit PatiencePolicy(float patience) : patience_(patience) {}
   int next_stage(const Checkpoint& cp) const override;
-  float score(const Checkpoint& cp) const override;  // stable-checkpoint count
+  float score(const Checkpoint& cp) const override;
 
  private:
-  int patience_;
+  float patience_;
 };
 
 }  // namespace bb

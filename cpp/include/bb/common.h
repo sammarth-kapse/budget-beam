@@ -16,6 +16,13 @@ struct Neighbor {
   NodeId id() const { return node; }
 };
 
+// A strict total order on scored nodes: distance, then node id. Float
+// distances do tie, and the order property (the list size only decides where
+// a search stops) needs every comparison to break ties the same way.
+inline bool closer(const Neighbor& a, const Neighbor& b) {
+  return a.dist < b.dist || (a.dist == b.dist && a.node < b.node);
+}
+
 // Work done so far by one query.
 struct Work {
   uint32_t ndist = 0;  // distance computations (CPU cost)

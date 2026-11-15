@@ -42,6 +42,22 @@ struct SearchStats {
 
 constexpr uint32_t kFirstWindow = 64;
 
+// What a single-stage search did, step by step: entry t of `ndist` and `hits`
+// is the state after t expansions, and expanded[t] is the node expanded next.
+// The caller clears it before each query.
+struct StepLog {
+  float limit = 0;                 // a top-k result this close counts as a hit
+  std::vector<Neighbor> expanded;
+  std::vector<uint32_t> ndist;
+  std::vector<uint8_t> hits;       // top-k entries within `limit`
+
+  void clear() {
+    expanded.clear();
+    ndist.clear();
+    hits.clear();
+  }
+};
+
 class Searcher {
  public:
   Searcher(const Graph& graph, Scratch& scratch, size_t k);
@@ -53,6 +69,9 @@ class Searcher {
   // Raises the list size to `list_size` and searches until the stage converges.
   void run_stage(size_t list_size);
 
+  // A last stage: no stage follows, so nothing is added to the pile.
+  void finish(size_t list_size);
+
   // The k closest nodes found so far, sorted by distance.
   const Neighbor* topk() const { return topk_; }
   size_t topk_size() const { return topk_n_; }
@@ -63,8 +82,8 @@ class Searcher {
   const SearchStats& stats() const { return stats_; }
   size_t k() const { return k_; }
 
-  // Node ids in expansion order; filled only when enabled (used by tests).
-  void record_expansions(std::vector<NodeId>* sink) { expansions_ = sink; }
+  // Logs every step of later searches (list curves, tests); nullptr stops.
+  void record_steps(StepLog* log) { steps_ = log; }
 
  private:
   NodeId descend();
@@ -72,6 +91,7 @@ class Searcher {
   void expand(NodeId u);
   void offer(float dist, NodeId v);
   void note_topk(float dist, NodeId v);
+  void log_step(const Neighbor* expanded);
   float score(NodeId v);
 
   const Graph& graph_;
@@ -84,7 +104,7 @@ class Searcher {
   Neighbor topk_[kMaxK];
   size_t topk_n_ = 0;
   SearchStats stats_;
-  std::vector<NodeId>* expansions_ = nullptr;
+  StepLog* steps_ = nullptr;
 };
 
 }  // namespace bb
