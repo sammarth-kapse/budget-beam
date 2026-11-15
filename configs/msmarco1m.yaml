@@ -6,5 +6,4 @@ graph: {m: 16, ef_construction: 200}
 targets: [0.95, 0.97]
 timing: {reps: 3, max_queries: 2500}
 load: {workers: 7, levels: [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], seconds: 15, seeds: 3, target: 0.97, load_gain: 0.5}
-cost: time
-budget_beam: {max_list: 256}
+cost: distance
