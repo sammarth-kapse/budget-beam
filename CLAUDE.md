@@ -9,6 +9,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - `python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
   (also `disk`, `cost`, `tail`, `jump`)
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
+- `python -m budget_beam.microbench <config.yaml>`: us per distance, single thread, for fixed
+  ef, staged bookkeeping and the library references (a tuning guide: prints only, never
+  writes to `results/`)
 - Data and caches live in `$BUDGET_BEAM_DATA` (default `./data`), never in git.
 
 ## Invariants (change only with a `docs/DECISIONS.md` entry)
@@ -46,6 +49,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - list curves equal fresh searches at every list size, on every graph kind
 - the instrumented pass stops where the timed pass does, with the same work and model
   calls, for every policy and graph kind
+- distances and whole staged traces are bit-identical to the kernel that built the Nov 15
+  caches (`tests/test_kernel.py`, NEON builds); a change that breaks this invalidates
+  every graph, trace and model cache and needs a `docs/DECISIONS.md` entry
 
 ## Conventions
 - C++: Google style, headers in `cpp/include/bb`, one class per header, no file over ~250 lines.
@@ -54,6 +60,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - Timing claims need a quiet machine, `reps >= 3`, and the chip recorded (records do this).
 
 ## Known gaps
+- K1 (faster kernel, DECISIONS 44) changes no distance or count, so `offline` records and
+  all caches stay valid, but every timed number (`timed`, `pareto`, `disk`, `loaded`,
+  `model_size`, `tail`, `jump`, `cost`) predates it; no record was made with it yet.
 - `scripts/embed_msmarco.py` is written but has not been run.
 - The GIST1M loader and `scripts/export_fvecs.py` have run once on the real GIST1M
   files (Nov 14; the import matched the official ground truth on 100 queries). No test

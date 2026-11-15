@@ -8,37 +8,51 @@
 namespace bb {
 
 namespace {
-// Every comparison uses the strict order `closer` (common.h).
-bool farther(const Neighbor& a, const Neighbor& b) { return closer(b, a); }
+// Every comparison uses the strict order `closer` (common.h), passed as a
+// function object so the heap and selection code inline it.
+struct Closer {
+  bool operator()(const Neighbor& a, const Neighbor& b) const { return closer(a, b); }
+};
+struct Farther {
+  bool operator()(const Neighbor& a, const Neighbor& b) const { return closer(b, a); }
+};
 
 // std heaps put the element that compares "largest" on top.
 void push_max(std::vector<Neighbor>& heap, Neighbor x) {
   heap.push_back(x);
-  std::push_heap(heap.begin(), heap.end(), closer);
+  std::push_heap(heap.begin(), heap.end(), Closer{});
 }
 Neighbor pop_max(std::vector<Neighbor>& heap) {
-  std::pop_heap(heap.begin(), heap.end(), closer);
+  std::pop_heap(heap.begin(), heap.end(), Closer{});
   const Neighbor x = heap.back();
   heap.pop_back();
   return x;
 }
 void push_min(std::vector<Neighbor>& heap, Neighbor x) {
   heap.push_back(x);
-  std::push_heap(heap.begin(), heap.end(), farther);
+  std::push_heap(heap.begin(), heap.end(), Farther{});
 }
 Neighbor pop_min(std::vector<Neighbor>& heap) {
-  std::pop_heap(heap.begin(), heap.end(), farther);
+  std::pop_heap(heap.begin(), heap.end(), Farther{});
   const Neighbor x = heap.back();
   heap.pop_back();
   return x;
 }
 }  // namespace
 
-Scratch::Scratch(size_t n_nodes, size_t max_list)
-    : visited(n_nodes, 0), expanded(n_nodes, 0) {
+constexpr uint32_t kMaxEpoch = 0x7fff;  // 2 * epoch + 1 fits in 16 bits
+// Vectors are prefetched this many fresh neighbours ahead of the one scored.
+constexpr size_t kPrefetchAhead = 3;
+#if defined(__APPLE__) && defined(__aarch64__)
+constexpr size_t kLineBytes = 128;
+#else
+constexpr size_t kLineBytes = 64;
+#endif
+
+Scratch::Scratch(size_t n_nodes, size_t max_list) : mark(n_nodes, 0) {
   results.reserve(max_list + 1);
   candidates.reserve(4096);
-  pile.reserve(4096);
+  taken.reserve(max_list + 1);
 }
 
 Searcher::Searcher(const Graph& graph, Scratch& scratch, size_t k)
@@ -68,7 +82,11 @@ NodeId Searcher::descend() {
     while (moved) {
       moved = false;
       const int32_t* nb = graph_.up_nbrs(cur, level);
-      for (size_t j = 0; j < graph_.up_m && nb[j] >= 0; ++j) {
+      size_t m = 0;
+      while (m < graph_.up_m && nb[m] >= 0) ++m;
+      for (size_t j = 0; j < std::min(m, kPrefetchAhead); ++j) prefetch_vec(nb[j]);
+      for (size_t j = 0; j < m; ++j) {
+        if (j + kPrefetchAhead < m) prefetch_vec(nb[j + kPrefetchAhead]);
         const float d = l2sq(query_, graph_.vec(nb[j]), graph_.dim);
         ++stats_.work.ndist;
         if (d < best) {
@@ -91,13 +109,14 @@ void Searcher::begin(const float* query, bool keep_pile) {
   scratch_.pile.clear();
   topk_n_ = 0;
   capacity_ = 1;
-  if (++scratch_.epoch == 0) {  // stamp wrapped around: clear and restart
-    std::fill(scratch_.visited.begin(), scratch_.visited.end(), 0);
-    std::fill(scratch_.expanded.begin(), scratch_.expanded.end(), 0);
+  if (++scratch_.epoch > kMaxEpoch) {  // marks would wrap: clear and restart
+    std::fill(scratch_.mark.begin(), scratch_.mark.end(), 0);
     scratch_.epoch = 1;
   }
+  scored_ = static_cast<uint16_t>(2 * scratch_.epoch);
+  if (scratch_.fresh.size() < graph_.degree) scratch_.fresh.resize(graph_.degree);
   const NodeId start = descend();
-  scratch_.visited[start] = scratch_.epoch;
+  scratch_.mark[start] = scored_;
   offer(score(start), start);
   stats_.stage_topk_inserts = 0;
   if (steps_) log_step(nullptr);
@@ -127,7 +146,7 @@ void Searcher::offer(float dist, NodeId v) {
   auto& results = scratch_.results;
   const Neighbor cand{dist, v};
   if (results.size() >= capacity_ && !closer(cand, results.front())) {
-    if (keep_pile_) scratch_.pile.push_back(cand);
+    if (keep_pile_) scratch_.pile.add(cand);
     return;
   }
   push_min(scratch_.candidates, cand);
@@ -136,7 +155,7 @@ void Searcher::offer(float dist, NodeId v) {
     // The evicted node may still sit in `candidates`; it is farther than every
     // result, so the stage ends before it is reached.
     const Neighbor evicted = pop_max(results);
-    if (keep_pile_) scratch_.pile.push_back(evicted);
+    if (keep_pile_) scratch_.pile.add(evicted);
   }
   note_topk(dist, v);
 }
@@ -144,34 +163,41 @@ void Searcher::offer(float dist, NodeId v) {
 // Raises the list size and refills the results with the closest pile entries.
 void Searcher::widen(size_t list_size) {
   capacity_ = std::max(capacity_, list_size);
-  auto& pile = scratch_.pile;
-  const size_t n = pile.size();
-  const size_t take = std::min(capacity_ - scratch_.results.size(), n);
-  if (take == 0) return;
-  std::nth_element(pile.begin(), pile.begin() + (take - 1), pile.end(), closer);
-  for (size_t i = 0; i < take; ++i) {
-    push_max(scratch_.results, pile[i]);
-    if (scratch_.expanded[pile[i].id()] != scratch_.epoch) {
-      push_min(scratch_.candidates, pile[i]);  // duplicates are skipped on pop
+  auto& taken = scratch_.taken;
+  scratch_.pile.take(capacity_ - scratch_.results.size(), taken);
+  for (const Neighbor& x : taken) {
+    push_max(scratch_.results, x);
+    if (scratch_.mark[x.id()] != expanded_mark()) {
+      push_min(scratch_.candidates, x);  // duplicates are skipped on pop
     }
   }
-  // Drop the first `take` entries by moving the tail over them.
-  const size_t tail = std::min(take, n - take);
-  std::copy(pile.end() - tail, pile.end(), pile.begin());
-  pile.resize(n - take);
 }
 
+void Searcher::prefetch_vec(NodeId v) const {
+  const char* p = reinterpret_cast<const char*>(graph_.vec(v));
+  for (size_t off = 0; off < graph_.dim * sizeof(float); off += kLineBytes) {
+    __builtin_prefetch(p + off);
+  }
+}
+
+// Marks and collects the neighbours not scored yet, then scores them in row
+// order (the order the search has always used), fetching vectors ahead.
 void Searcher::expand(NodeId u) {
   ++stats_.work.nexp;
   const int32_t* nb = graph_.nbrs(u);
-  for (size_t j = 0; j < graph_.degree && nb[j] >= 0; ++j) {
-    __builtin_prefetch(graph_.vec(nb[j]));
-  }
+  auto& mark = scratch_.mark;
+  NodeId* fresh = scratch_.fresh.data();
+  size_t m = 0;
   for (size_t j = 0; j < graph_.degree && nb[j] >= 0; ++j) {
     const NodeId v = static_cast<NodeId>(nb[j]);
-    if (scratch_.visited[v] == scratch_.epoch) continue;
-    scratch_.visited[v] = scratch_.epoch;
-    offer(score(v), v);
+    if (mark[v] >= scored_) continue;
+    mark[v] = scored_;
+    fresh[m++] = v;
+  }
+  for (size_t i = 0; i < std::min(m, kPrefetchAhead); ++i) prefetch_vec(fresh[i]);
+  for (size_t i = 0; i < m; ++i) {
+    if (i + kPrefetchAhead < m) prefetch_vec(fresh[i + kPrefetchAhead]);
+    offer(score(fresh[i]), fresh[i]);
   }
 }
 
@@ -183,8 +209,10 @@ void Searcher::run_stage(size_t list_size) {
     const Neighbor next = candidates.front();
     if (scratch_.results.size() >= capacity_ && closer(scratch_.results.front(), next)) break;
     pop_min(candidates);
-    if (scratch_.expanded[next.id()] == scratch_.epoch) continue;
-    scratch_.expanded[next.id()] = scratch_.epoch;
+    // The next node to expand is most likely the new closest candidate.
+    if (!candidates.empty()) __builtin_prefetch(graph_.nbrs(candidates.front().id()));
+    if (scratch_.mark[next.id()] == expanded_mark()) continue;
+    scratch_.mark[next.id()] = expanded_mark();
     expand(next.id());
     if (steps_) log_step(&next);
   }

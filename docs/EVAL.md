@@ -67,10 +67,10 @@ project (`claude/budget-beam-eval-protocol.md`). Written Nov 14, 2026.
 ## Where we are weaker (known on Nov 15; keep current)
 
 - GIST1M (HNSW, provisional): only 1.06x / 1.05x in time at equal recall (1.15x / 1.13x in distances). Ours captures about a quarter of the oracle's saving there, against more than half on MS MARCO. At 97% it is a tie with the DARTH-style rule.
-- Time speedup is always below the distance speedup: each distance costs us about 7% more than it costs fixed ef (cause not yet known).
+- Time speedup is always below the distance speedup: in every record so far each distance costs the staged rules about 7% more than it costs fixed ef. The cause was the pile (`docs/AUDIT.md` section T); task K1 (Nov 15, DECISIONS 44) made checkpoint work proportional to what changed and sped up the kernel without changing any distance, but no record has been made with it yet. Every timed number below is from the earlier kernel.
 - p99 latency is 1.4x to 2.3x fixed ef's (quiet run below: 1.76x / 1.93x on HNSW, 1.76x / 2.33x on NSG, 1.42x / 2.01x on Vamana at 0.95 / 0.97; the earlier provisional runs gave 1.4x to 2.1x on NSG and Vamana). The mid-term claim is within 1.5x.
 - MS MARCO 1M, quiet run (`results/msmarco1m*/timed`, run at 91680df, committed in 1bcb629; calibrated view, so recalls differ by up to 0.7 points):
-  - Faiss HNSW is 1.3x faster than our fixed ef (1.32x at 0.95 and 1.27x at 0.97, at 0.7 and 0.4 points higher recall): 0.165 vs 0.232 us per distance at 0.95, 0.173 vs 0.235 at 0.97. On HNSW our fixed ef is not the fastest plain search, so time speedups have to be read against Faiss HNSW (the pareto view does this).
+  - Faiss HNSW is 1.3x faster than our fixed ef (1.32x at 0.95 and 1.27x at 0.97, at 0.7 and 0.4 points higher recall): 0.165 vs 0.232 us per distance at 0.95, 0.173 vs 0.235 at 0.97. On HNSW our fixed ef was not the fastest plain search, so time speedups have to be read against Faiss HNSW (the pareto view does this). This is the pre-K1 kernel; which plain search is fastest must be read again from new records.
   - The fair one_shot is close to Budget Beam in time: its service time is 9% / 13% above ours on HNSW, 16% / 0.4% on NSG and 6% / 5% on Vamana (0.95 / 0.97). On NSG at 0.97 it is a tie (1.70x vs 1.71x over fixed ef).
 - Vamana at 95% recall: a tie with one-shot (1.16x vs 1.10x in memory, 1.28x vs 1.24x modelled disk). The oracle itself saves only 1.41x there.
 - The DARTH-style rule has the fewest queries below 0.8 recall; ours has more queries just under the target than fixed ef.

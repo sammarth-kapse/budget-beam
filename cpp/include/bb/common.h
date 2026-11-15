@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace bb {
 
@@ -19,8 +20,24 @@ struct Neighbor {
 // A strict total order on scored nodes: distance, then node id. Float
 // distances do tie, and the order property (the list size only decides where
 // a search stops) needs every comparison to break ties the same way.
+//
+// Distances are squared L2: +0, positive or +inf, never negative or NaN. On
+// those the bits of a float, read as an unsigned integer, sort like its value,
+// so one integer comparison of (bits << 32 | id) gives exactly this order.
+inline uint64_t order_key(const Neighbor& a) {
+  uint32_t bits;
+  std::memcpy(&bits, &a.dist, sizeof bits);
+  return (uint64_t{bits} << 32) | a.node;
+}
 inline bool closer(const Neighbor& a, const Neighbor& b) {
-  return a.dist < b.dist || (a.dist == b.dist && a.node < b.node);
+  return order_key(a) < order_key(b);
+}
+inline Neighbor from_order_key(uint64_t key) {
+  const uint32_t bits = static_cast<uint32_t>(key >> 32);
+  Neighbor x;
+  std::memcpy(&x.dist, &bits, sizeof bits);
+  x.node = static_cast<NodeId>(key);
+  return x;
 }
 
 // Work done so far by one query.

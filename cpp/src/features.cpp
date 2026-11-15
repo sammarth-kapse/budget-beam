@@ -34,9 +34,7 @@ size_t frontier_close(const Searcher& s, size_t n_top, float dk) {
   for (const Neighbor& r : s.results()) count += r.dist <= limit;
   count -= std::min(count, n_top);  // the top-k themselves are within the band
   // Pile entries are never closer than the worst result.
-  if (s.worst() <= limit) {
-    for (const Neighbor& p : s.pile()) count += p.dist <= limit;
-  }
+  if (s.worst() <= limit) count += s.pile().count_within(limit);
   return count;
 }
 

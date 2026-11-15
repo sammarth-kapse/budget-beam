@@ -6,15 +6,18 @@
 // run_stage again continues the same search: best-first search expands nodes
 // in the same order for every L, so L only decides where the search stops.
 //
-// Scored nodes that fall out of the results go to an unsorted "pile". Widening
-// pulls the closest pile entries back in, so nothing is ever re-scored.
+// Scored nodes that fall out of the results go to a "pile" (bb/pile.h).
+// Widening pulls the closest pile entries back in, so nothing is ever
+// re-scored.
 #pragma once
 
+#include <cstdint>
 #include <limits>
 #include <vector>
 
 #include "bb/common.h"
 #include "bb/graph.h"
+#include "bb/pile.h"
 
 namespace bb {
 
@@ -22,12 +25,15 @@ namespace bb {
 struct Scratch {
   Scratch(size_t n_nodes, size_t max_list);
 
-  std::vector<uint32_t> visited;   // epoch stamp: node has been scored
-  std::vector<uint32_t> expanded;  // epoch stamp: node has been expanded
+  // One mark per node (2 bytes, so the array stays in the L2 cache): in query
+  // epoch e, 2e means scored and 2e + 1 expanded; older values mean neither.
+  std::vector<uint16_t> mark;
   uint32_t epoch = 0;
+  std::vector<NodeId> fresh;         // one expansion's not-yet-scored neighbours
   std::vector<Neighbor> results;     // max-heap on distance, at most L entries
   std::vector<Neighbor> candidates;  // min-heap of nodes waiting to be expanded
-  std::vector<Neighbor> pile;        // scored nodes outside the results
+  Pile pile;                         // scored nodes outside the results
+  std::vector<Neighbor> taken;       // pile entries moving back to the results
 };
 
 // Running statistics the stopping policies read at checkpoints.
@@ -78,7 +84,7 @@ class Searcher {
   // All current results (heap order) and the distance of the worst one.
   const std::vector<Neighbor>& results() const { return scratch_.results; }
   float worst() const { return scratch_.results.front().dist; }
-  const std::vector<Neighbor>& pile() const { return scratch_.pile; }
+  const Pile& pile() const { return scratch_.pile; }
   const SearchStats& stats() const { return stats_; }
   size_t k() const { return k_; }
 
@@ -93,6 +99,8 @@ class Searcher {
   void note_topk(float dist, NodeId v);
   void log_step(const Neighbor* expanded);
   float score(NodeId v);
+  void prefetch_vec(NodeId v) const;
+  uint16_t expanded_mark() const { return static_cast<uint16_t>(scored_ + 1); }
 
   const Graph& graph_;
   Scratch& scratch_;
@@ -101,6 +109,7 @@ class Searcher {
   const float* query_ = nullptr;
   size_t capacity_ = 0;  // current list size L
   bool keep_pile_ = true;
+  uint16_t scored_ = 0;  // this query's "scored" mark (Scratch::mark)
   Neighbor topk_[kMaxK];
   size_t topk_n_ = 0;
   SearchStats stats_;

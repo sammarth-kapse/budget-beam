@@ -22,17 +22,42 @@ Consequences:
 - **Results**: a max-heap of the `L` closest scored nodes, and **candidates**: a
   min-heap of nodes waiting to be expanded (the layout hnswlib uses). A stage
   ends when the closest candidate is farther than the worst result.
-- **Pile**: scored nodes that fell out of the results, appended unsorted.
-  Widening selects the closest pile entries (`nth_element`), so no distance is
-  ever computed twice.
+- **Pile** (`cpp/include/bb/pile.h`): scored nodes that fell out of the
+  results, so no distance is ever computed twice. Entries added during a stage
+  are made into one min-heap at the next checkpoint; widening pops the closest
+  entries across those heaps, and the `frontier_close` feature counts pile
+  entries within its band by walking each heap from the top. A checkpoint
+  therefore costs about the entries added since the previous one plus those
+  it takes or counts. Before K1 (Nov 15) widening ran `nth_element` over the
+  whole pile and the feature scanned all of it, so every checkpoint cost about
+  everything scored so far (`docs/AUDIT.md` section T).
 - A small sorted array of the top `k` is kept on the side, so a checkpoint
   never has to sort the heap.
 - The first kernel used a sorted array instead of heaps. Inserts shifted
   kilobytes of memory at large list sizes, which made deep searches far more
   expensive per distance than shallow ones (seen on MS MARCO 1M).
 - Fixed-`ef` runs skip the pile entirely, so the baseline pays for nothing it
-  does not use. On the same graph it runs as fast as hnswlib's own search
-  (the `hnswlib_reference` row of the `timed` step checks this every run).
+  does not use. The reference rows (hnswlib, Faiss) check its speed every run.
+- **Memory** (K1). A search is limited by fetching vectors, not by arithmetic.
+  An expansion first marks and collects its neighbours not scored yet, then
+  scores them in row order while prefetching whole vectors three neighbours
+  ahead; the HNSW descent does the same, and the adjacency row of the next
+  likely expansion is prefetched. Scored and expanded share one 2-byte mark
+  per node (2 MB at 1M nodes, so it stays in L2; cleared every 32,767
+  queries). Scored nodes are compared as one 64-bit integer, the float's bits
+  then the id, which is the same strict order for distances that are never
+  negative or NaN.
+- **Distances** (`cpp/include/bb/distance.h`). On arm64 the squared L2 is
+  explicit NEON with 8 accumulators and fused multiply-add, and its final sums
+  follow the order clang chose for the earlier portable loop, so every
+  distance is bit-identical to the Nov 15 caches (`tests/test_kernel.py` pins
+  distances and whole staged traces against that kernel). Other platforms use
+  the portable loop. The arithmetic is what the compiler already emitted; the
+  speed-up came from the memory and comparison changes above.
+- `python -m budget_beam.microbench <config>` prints microseconds per
+  distance, single thread, for fixed ef, the same list size reached through
+  every checkpoint (`staged`, the cost of staged bookkeeping alone), Budget
+  Beam and the library references. It is a tuning guide and writes no record.
 - A stage known to be the last (`Searcher::finish`) adds nothing to the pile.
   The one-shot rule uses it after its prediction.
 - **List curves** (`cpp/include/bb/list_curves.h`). By the order property a

@@ -42,6 +42,7 @@ find_package(Threads REQUIRED)
 
 add_library(bb_core STATIC
   cpp/src/searcher.cpp
+  cpp/src/pile.cpp
   cpp/src/features.cpp
   cpp/src/policy.cpp
   cpp/src/runner.cpp
@@ -58,7 +59,8 @@ target_link_libraries(bb_core PUBLIC Threads::Threads)
 target_compile_options(bb_core PRIVATE -Wall -Wextra)
 
 pybind11_add_module(_core cpp/bindings/module.cpp cpp/bindings/vamana.cpp
-                    cpp/bindings/disk.cpp cpp/bindings/timing.cpp cpp/bindings/hnsw.cpp)
+                    cpp/bindings/disk.cpp cpp/bindings/timing.cpp cpp/bindings/hnsw.cpp
+                    cpp/bindings/kernel.cpp)
 target_link_libraries(_core PRIVATE bb_core)
 # Build the extension straight into the Python package.
 set_target_properties(_core PROPERTIES

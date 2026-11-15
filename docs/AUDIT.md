@@ -4,7 +4,10 @@
 > `docs/DECISIONS.md` rows 24 to 33 say how. The `results/msmarco1m` records cited below
 > now live in `results/msmarco1m_cap256_oldkernel/`. Follow-up (task A2b): the paired interval
 > against the best other rule (item 7) and items 12e, 12f, 12g and 12j are addressed;
-> `docs/DECISIONS.md` rows 34 to 39 say how. The text below is the audit as written.
+> `docs/DECISIONS.md` rows 34 to 39 say how. Follow-up (task K1): section T's causes (b) and
+> (d) are addressed (the pile is one heap per checkpoint, `bb/pile.h`) and the kernel's memory
+> access is faster, with every distance and feature unchanged; `docs/DECISIONS.md` row 44.
+> The text below is the audit as written.
 
 This is a read-only audit of commit `315528e` (Nov 14, 2026) against "Open audit questions" in
 `docs/EVAL.md`. Each answer cites code as `file:line` or cites committed records under
