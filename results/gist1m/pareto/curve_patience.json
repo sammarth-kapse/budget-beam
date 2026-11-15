@@ -1,0 +1,63 @@
+{
+  "experiment": "gist1m",
+  "kind": "pareto_curve",
+  "policy": "patience",
+  "n_queries": 2500,
+  "live_matches_replay": true,
+  "points": [
+    {
+      "policy": "patience",
+      "knob": 4.0,
+      "recall_mean": 0.9141599999999999,
+      "below_80": 0.102,
+      "svc_ms_mean": 2.2785450784000005,
+      "svc_ms_p99": 7.160684999999999,
+      "dist_mean": 5769.6168,
+      "expansions_mean": 347.284
+    },
+    {
+      "policy": "patience",
+      "knob": 5.0,
+      "recall_mean": 0.9468799999999999,
+      "below_80": 0.0472,
+      "svc_ms_mean": 2.9917286327999997,
+      "svc_ms_p99": 7.3132329999999985,
+      "dist_mean": 7523.6776,
+      "expansions_mean": 475.0124
+    },
+    {
+      "policy": "patience",
+      "knob": 6.0,
+      "recall_mean": 0.9645600000000001,
+      "below_80": 0.0204,
+      "svc_ms_mean": 3.5891431276,
+      "svc_ms_p99": 7.35797441,
+      "dist_mean": 8992.6236,
+      "expansions_mean": 587.6572
+    },
+    {
+      "policy": "patience",
+      "knob": 7.0,
+      "recall_mean": 0.9718400000000001,
+      "below_80": 0.0124,
+      "svc_ms_mean": 3.9973046416,
+      "svc_ms_p99": 7.3735458399999985,
+      "dist_mean": 9983.0148,
+      "expansions_mean": 667.5104
+    },
+    {
+      "policy": "patience",
+      "knob": 8.0,
+      "recall_mean": 0.9763200000000001,
+      "below_80": 0.0096,
+      "svc_ms_mean": 4.3393893052,
+      "svc_ms_p99": 7.37543976,
+      "dist_mean": 10815.0084,
+      "expansions_mean": 738.4148
+    }
+  ],
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "1cadb2f",
+  "date": "2026-11-14"
+}

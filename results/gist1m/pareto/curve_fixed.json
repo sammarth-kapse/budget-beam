@@ -1,0 +1,123 @@
+{
+  "experiment": "gist1m",
+  "kind": "pareto_curve",
+  "policy": "fixed",
+  "n_queries": 2500,
+  "live_matches_replay": true,
+  "points": [
+    {
+      "policy": "fixed",
+      "knob": 195.0,
+      "recall_mean": 0.9004400000000001,
+      "below_80": 0.1412,
+      "svc_ms_mean": 1.2752231988,
+      "svc_ms_p99": 1.6484268399999997,
+      "dist_mean": 3567.1088,
+      "expansions_mean": 196.6412
+    },
+    {
+      "policy": "fixed",
+      "knob": 207.0,
+      "recall_mean": 0.9058,
+      "below_80": 0.1296,
+      "svc_ms_mean": 1.341749222,
+      "svc_ms_p99": 1.7333103299999997,
+      "dist_mean": 3746.6316,
+      "expansions_mean": 208.5452
+    },
+    {
+      "policy": "fixed",
+      "knob": 233.0,
+      "recall_mean": 0.9150799999999999,
+      "below_80": 0.1104,
+      "svc_ms_mean": 1.4841287951999997,
+      "svc_ms_p99": 1.9140012499999999,
+      "dist_mean": 4130.4388,
+      "expansions_mean": 234.4252
+    },
+    {
+      "policy": "fixed",
+      "knob": 247.0,
+      "recall_mean": 0.92012,
+      "below_80": 0.1004,
+      "svc_ms_mean": 1.5587628404,
+      "svc_ms_p99": 2.0166038399999997,
+      "dist_mean": 4333.4948,
+      "expansions_mean": 248.3516
+    },
+    {
+      "policy": "fixed",
+      "knob": 277.0,
+      "recall_mean": 0.9292799999999999,
+      "below_80": 0.0804,
+      "svc_ms_mean": 1.7186906848,
+      "svc_ms_p99": 2.2206740799999998,
+      "dist_mean": 4762.35,
+      "expansions_mean": 278.2484
+    },
+    {
+      "policy": "fixed",
+      "knob": 311.0,
+      "recall_mean": 0.93752,
+      "below_80": 0.0628,
+      "svc_ms_mean": 1.8952129544,
+      "svc_ms_p99": 2.4662649999999995,
+      "dist_mean": 5236.8412,
+      "expansions_mean": 312.142
+    },
+    {
+      "policy": "fixed",
+      "knob": 350.0,
+      "recall_mean": 0.94484,
+      "below_80": 0.0504,
+      "svc_ms_mean": 2.0971834784,
+      "svc_ms_p99": 2.727449749999999,
+      "dist_mean": 5771.0072,
+      "expansions_mean": 351.0636
+    },
+    {
+      "policy": "fixed",
+      "knob": 416.0,
+      "recall_mean": 0.9531200000000001,
+      "below_80": 0.0376,
+      "svc_ms_mean": 2.4276717815999995,
+      "svc_ms_p99": 3.175129829999999,
+      "dist_mean": 6643.0144,
+      "expansions_mean": 416.9116
+    },
+    {
+      "policy": "fixed",
+      "knob": 496.0,
+      "recall_mean": 0.961,
+      "below_80": 0.0292,
+      "svc_ms_mean": 2.8178058987999997,
+      "svc_ms_p99": 3.6957587499999995,
+      "dist_mean": 7665.1816,
+      "expansions_mean": 496.8136
+    },
+    {
+      "policy": "fixed",
+      "knob": 591.0,
+      "recall_mean": 0.9678800000000001,
+      "below_80": 0.0216,
+      "svc_ms_mean": 3.2650888152,
+      "svc_ms_p99": 4.3053479999999995,
+      "dist_mean": 8831.6412,
+      "expansions_mean": 591.6968
+    },
+    {
+      "policy": "fixed",
+      "knob": 746.0,
+      "recall_mean": 0.9746,
+      "below_80": 0.016,
+      "svc_ms_mean": 3.9628511040000003,
+      "svc_ms_p99": 5.247341669999998,
+      "dist_mean": 10643.4524,
+      "expansions_mean": 746.5384
+    }
+  ],
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "1cadb2f",
+  "date": "2026-11-14"
+}

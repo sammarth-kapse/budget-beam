@@ -1,0 +1,20 @@
+== loaded ==
+load  policy                    recall_mean  service_ms_mean  latency_ms_mean  latency_ms_p99  p99_spread       
+0.5   fixed                     0.9744       5.322            5.699            9.014           8.82-51.9        
+0.5   budget_beam               0.9736       4.773            5.103            10.32           10-25            
+0.5   budget_beam+load_control  0.9735       4.629            4.947            9.864           9.86-9.87        
+0.8   fixed                     0.9743       5.932            10.16            61.21           16.3-142         
+0.8   budget_beam               0.9734       4.924            5.506            12.46           12-12.8          
+0.8   budget_beam+load_control  0.973        4.925            5.459            11.6            11.5-11.7        
+0.95  fixed                     0.9744       6.058            14.43            40.27           34.6-92.3        
+0.95  budget_beam               0.9734       5.52             10.86            66.64           31.1-111         
+0.95  budget_beam+load_control  0.9721       5.155            6.51             14.27           13.7-24.2        
+1.2   fixed                     0.9742       6.38             2064             3628            3.56e+03-4.37e+03
+1.2   budget_beam               0.9732       5.393            482              708.7           579-1.41e+03     
+1.2   budget_beam+load_control  0.9696       4.792            7.86             15.75           15.7-15.9        
+1.5   fixed                     0.9742       6.09             3973             7170            7.06e+03-7.2e+03 
+1.5   budget_beam               0.9732       5.321            2458             4370            4.34e+03-4.38e+03
+1.5   budget_beam+load_control  0.9623       4.097            11.92            19.75           19.6-28.6        
+1.8   fixed                     0.9741       6.107            6469             1.158e+04       1.14e+04-1.17e+04
+1.8   budget_beam               0.9732       5.344            4582             8268            8.18e+03-8.3e+03 
+1.8   budget_beam+load_control  0.9535       3.434            15.64            22.52           22.5-22.6        

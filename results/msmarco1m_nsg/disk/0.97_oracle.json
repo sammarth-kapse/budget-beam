@@ -1,0 +1,22 @@
+{
+  "experiment": "msmarco1m_nsg",
+  "kind": "disk",
+  "target": 0.97,
+  "policy": "oracle",
+  "n_queries": 2500,
+  "live_matches_replay": null,
+  "t_read_ms": 0.06741824660000001,
+  "t_read_record": "results/ssd/read_4k.json",
+  "t_read_date": "2026-11-14",
+  "sectors_per_node": 1,
+  "reads_at_target": 47.83862254223182,
+  "reads_speedup_vs_fixed": [
+    4.545653895248738,
+    4.114539295299522,
+    4.957617416641888
+  ],
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "66164ee",
+  "date": "2026-11-14"
+}

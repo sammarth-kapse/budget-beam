@@ -1,0 +1,17 @@
+{
+  "experiment": "gist1m",
+  "kind": "offline",
+  "target": 0.95,
+  "policy": "oracle",
+  "recall_mean": 0.9501200318336487,
+  "recall_p5": 0.800000011920929,
+  "below_80": 0.0348,
+  "below_target": 0.3344,
+  "dist_mean": 3136.5344,
+  "dist_p99": 10549.679999999984,
+  "expansions_mean": 166.81,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "1cadb2f",
+  "date": "2026-11-14"
+}

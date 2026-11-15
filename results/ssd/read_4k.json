@@ -1,0 +1,16 @@
+{
+  "kind": "ssd_read",
+  "t_read_ms_mean": 0.06741824660000001,
+  "t_read_ms_p50": 0.066291,
+  "t_read_ms_p99": 0.081875,
+  "n_reads": 20000,
+  "repeat_ms_p50": 0.06597950000000001,
+  "cache_bypassed": true,
+  "block": 4096,
+  "file_bytes": 2147483648,
+  "method": "pread, queue depth 1, F_NOCACHE (macOS) / O_DIRECT (Linux)",
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "66164ee",
+  "date": "2026-11-14"
+}

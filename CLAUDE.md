@@ -42,3 +42,6 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - The `loaded` step has only been smoke-tested on a 2-core sandbox.
 - Vamana (`graph: {kind: vamana}`, our port of the DiskANN builder) is tested on
   synthetic data only; it has not been run on MS MARCO 1M.
+
+## Evaluation
+Every task follows docs/EVAL.md (true, not inflated results).

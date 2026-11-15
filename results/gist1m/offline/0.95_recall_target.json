@@ -1,0 +1,33 @@
+{
+  "experiment": "gist1m",
+  "kind": "offline",
+  "target": 0.95,
+  "policy": "recall_target",
+  "knob": 0.9425,
+  "margin": 0.003,
+  "target_reachable": true,
+  "n_queries": 2500,
+  "recall_gap_vs_fixed": 0.00023996829986572266,
+  "matched": true,
+  "dist_speedup_vs_fixed": [
+    1.0074353951058654,
+    0.9825057881870665,
+    1.0355830083453559
+  ],
+  "exp_speedup_vs_fixed": [
+    1.039108573961032,
+    1.0068846433430674,
+    1.074918046684919
+  ],
+  "recall_mean": 0.950920045375824,
+  "recall_p5": 0.800000011920929,
+  "below_80": 0.028,
+  "below_target": 0.3512,
+  "dist_mean": 6295.9936,
+  "dist_p99": 17739.839999999956,
+  "expansions_mean": 379.078,
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "1cadb2f",
+  "date": "2026-11-14"
+}

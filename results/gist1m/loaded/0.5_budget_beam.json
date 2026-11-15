@@ -1,0 +1,22 @@
+{
+  "experiment": "gist1m",
+  "kind": "loaded",
+  "target": 0.97,
+  "policy": "budget_beam",
+  "load": 0.5,
+  "workers": 7,
+  "seconds": 15,
+  "seeds": 3,
+  "rate_per_s": 565.6731799555405,
+  "fixed_capacity_per_s": 1131.346359911081,
+  "recall_mean": 0.9735934734344482,
+  "service_ms_mean": 4.772873053555052,
+  "latency_ms_mean": 5.102941436359691,
+  "latency_ms_p50": 5.1530892397266825,
+  "latency_ms_p99": 10.321820734520488,
+  "p99_spread": "10-25",
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "1cadb2f",
+  "date": "2026-11-14"
+}

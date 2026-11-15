@@ -1,0 +1,34 @@
+{
+  "experiment": "msmarco1m_vamana",
+  "kind": "disk",
+  "target": 0.97,
+  "policy": "one_shot",
+  "n_queries": 2500,
+  "live_matches_replay": true,
+  "t_read_ms": 0.06741824660000001,
+  "t_read_record": "results/ssd/read_4k.json",
+  "t_read_date": "2026-11-14",
+  "sectors_per_node": 1,
+  "reads_at_target": 46.23913256648791,
+  "reads_speedup_vs_fixed": [
+    1.5726157358328339,
+    1.436764832514017,
+    1.6951650135941636
+  ],
+  "cpu_ms_at_target": 0.44209959423591355,
+  "disk_ms_at_target": 3.5594675557624247,
+  "time_speedup_vs_fixed": [
+    1.245556066308896,
+    1.1555500781539576,
+    1.324477188678132
+  ],
+  "disk_speedup_vs_fixed": [
+    1.5320121915714688,
+    1.4041642760569513,
+    1.6499384406106024
+  ],
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "66164ee",
+  "date": "2026-11-14"
+}

@@ -1,0 +1,18 @@
+{
+  "experiment": "gist1m",
+  "kind": "timed",
+  "target": 0.97,
+  "policy": "hnswlib_reference",
+  "knob": 746,
+  "n_queries": 2500,
+  "recall_mean": 0.9746,
+  "below_80": 0.016,
+  "below_target": 0.1824,
+  "svc_ms_mean": 4.609500563999999,
+  "svc_ms_p99": 6.153243829999999,
+  "timing": "per query, fastest of reps whole passes",
+  "machine": "arm64 arm",
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "git_sha": "1cadb2f",
+  "date": "2026-11-14"
+}
