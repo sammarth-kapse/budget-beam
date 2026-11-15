@@ -39,6 +39,9 @@ class Outcome:
 
 class PolicySpec(ABC):
     name: str
+    # Ladder points per side of each target in pareto and disk: the nearest
+    # distinct recall levels on half B (`experiments/ladders.py`).
+    side_points: int = 1
 
     def __init__(self, config: SearchConfig):
         self.config = config
@@ -108,10 +111,12 @@ class FixedEf(PolicySpec):
     """Baseline: one list size (ef) for every query.
 
     Knob = the list size. Calibration picks from a fine grid (`fixed_efs`,
-    about 6% apart); the pareto ladder may use every integer ef. Results come
-    from the list curves of the test traces.
+    about 6% apart); the pareto ladder may use any integer ef, and holds two
+    on each side of a target. Results come from the list curves of the test
+    traces.
     """
     name = "fixed"
+    side_points = 2
 
     def knobs(self):
         return np.asarray(self.config.fixed_efs)
@@ -155,7 +160,9 @@ class BudgetBeam(StagedPolicy):
         return np.logspace(-2, -7, 300)  # high price (cheap) to low price
 
     def ladder_knobs(self):
-        return np.logspace(-2, -7, 1200)
+        # Price 0 never stops early (the predicted gain is clipped at 0), so
+        # the curve reaches as far as the grid: every query ends at its end.
+        return np.r_[np.logspace(-2, -7, 1200), 0.0]
 
     def build(self, knob):
         return _core.BudgetBeamPolicy(self.models.gain.core, list(self.config.horizons),
@@ -225,9 +232,11 @@ class OneShot(_OneShotBase):
 
     The prediction picks any list size from the first grid size to the last;
     the search then finishes in one plain stage to that size, with no features,
-    checkpoints or pile after the prediction.
+    checkpoints or pile after the prediction. Its ladder, like fixed ef's,
+    holds two knobs on each side of a target.
     """
     name = "one_shot"
+    side_points = 2
 
     def __init__(self, config, models: Models):
         super().__init__(config, models, np.arange(config.grid[0], config.grid[-1] + 1))

@@ -4,8 +4,10 @@ Each policy runs at
 - a coarse ladder: the cheapest knob reaching each of 13 recall levels from
   0.90 to 0.99 on half A, which draws the whole curve;
 - near each target: the knob closest to the target on each side, by its
-  recall on half B. Fixed ef also runs at every integer ef within 0.3 points
-  of a target.
+  recall on half B. Fixed ef and one_shot, whose stops are integer list
+  sizes, also run at the next knob out on each side (`PolicySpec.side_points`
+  = 2): the two list sizes that bracket the target plus one more each way,
+  not every integer within 0.3 points (docs/DECISIONS.md row 40).
 Placing the near-target points on B only decides where B's curve is
 sampled, as reading the cost at exactly the target on B already does, and
 every policy gets the same treatment. The offline recall on B equals the live
@@ -27,6 +29,8 @@ failing (docs/DECISIONS.md row 34), since no ladder could do better:
   ladder holds those two knobs, and the record gives the width.
 """
 from __future__ import annotations
+
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -54,22 +58,29 @@ def coarse_ladder(recall_a: np.ndarray) -> list[int]:
     return sorted({int(hit[0]) for hit in hits if len(hit)})
 
 
-def near_targets(recall_b: np.ndarray, targets, every: bool = False,
-                 window: float = BRACKET_MAX) -> list[int]:
-    """For each target on half B: the nearest candidate on each side (the
-    cheapest among equals), however far; with `every`, also every candidate
-    within `window`. Compared in float64, as `bracket` does: in float32 a mean
-    recall of float32(0.95) would count as reaching 0.95."""
+def _cheapest_of_levels(recall_b: np.ndarray, side: np.ndarray, levels: np.ndarray) -> set:
+    """The cheapest candidate (lowest index) of `side` at each recall level."""
+    return {int(side[np.flatnonzero(recall_b[side] == level)[0]]) for level in levels}
+
+
+def near_targets(recall_b: np.ndarray, targets, per_side: int = 1) -> list[int]:
+    """For each target on half B: the `per_side` nearest distinct recall levels
+    on each side, however far, and the cheapest candidate at each level.
+
+    Distinct levels, so a run of knobs with the same outcome (one_shot offsets
+    that pick the same list sizes) counts once. Compared in float64, as
+    `bracket` does: in float32 a mean recall of float32(0.95) would count as
+    reaching 0.95."""
     recall_b = np.asarray(recall_b, np.float64)
     picks = set()
     for t in targets:
-        if every:
-            picks.update(int(i) for i in np.flatnonzero(np.abs(recall_b - t) <= window + 1e-12))
         below, above = np.flatnonzero(recall_b < t), np.flatnonzero(recall_b >= t)
         if len(below):
-            picks.add(int(below[np.argmax(recall_b[below])]))
+            levels = np.unique(recall_b[below])[::-1][:per_side]
+            picks |= _cheapest_of_levels(recall_b, below, levels)
         if len(above):
-            picks.add(int(above[np.argmin(recall_b[above])]))
+            levels = np.unique(recall_b[above])[:per_side]
+            picks |= _cheapest_of_levels(recall_b, above, levels)
     return sorted(picks)
 
 
@@ -78,20 +89,20 @@ def span(recall: np.ndarray) -> tuple[float, float]:
     return float(np.min(recall)), float(np.max(recall))
 
 
-def knob_ladder(spec: PolicySpec, traces_a: Traces, traces_b: Traces, targets,
-                window: float = BRACKET_MAX) -> tuple[list, np.ndarray, np.ndarray]:
+def knob_ladder(spec: PolicySpec, traces_a: Traces, traces_b: Traces,
+                targets) -> tuple[list, np.ndarray, np.ndarray]:
     """A policy's ladder (cheapest first), each ladder knob's offline recall on
     B, and the recall on B of every candidate knob."""
     knobs = spec.ladder_knobs()
     recall_a = np.array([spec.outcome(traces_a, knob).recall.mean() for knob in knobs])
     recall_b = np.array([spec.outcome(traces_b, knob).recall.mean() for knob in knobs])
     picks = sorted(set(coarse_ladder(recall_a)) |
-                   set(near_targets(recall_b, targets, spec.name == "fixed", window)))
+                   set(near_targets(recall_b, targets, spec.side_points)))
     return [knobs[i] for i in picks], recall_b[picks], recall_b
 
 
-def reference_ladder(ref, queries, kth, targets, grid, k: int,
-                     window: float = BRACKET_MAX) -> tuple[list, np.ndarray, np.ndarray]:
+def reference_ladder(ref, queries, kth, targets, grid,
+                     k: int) -> tuple[list, np.ndarray, np.ndarray]:
     """List sizes for a library's own search, placed on B by untimed searches,
     their recall, and the recall of every list size searched (the candidates).
 
@@ -121,7 +132,7 @@ def reference_ladder(ref, queries, kth, targets, grid, k: int,
     efs = np.array(sorted(seen))
     rec = np.array([seen[ef] for ef in efs])
     picks = sorted({int(np.searchsorted(efs, grid[i])) for i in coarse} |
-                   set(near_targets(rec, targets, window=window)))
+                   set(near_targets(rec, targets)))
     return [int(efs[i]) for i in picks], rec[picks], rec
 
 
@@ -167,14 +178,27 @@ def check_brackets(records: list[dict], limit: float) -> None:
                            "recall points (records written): " + "; ".join(problems), records)
 
 
-def measure_ladders(ws: Workspace, with_references: bool = False,
-                    bracket_max: float = BRACKET_MAX):
-    """Times every policy (and, if asked, every library reference) at each
-    point of its ladder on half B, all in the same passes.
+@dataclass
+class LadderPlan:
+    """What a step will time: the queries of half B and every run's ladder."""
+    picked: np.ndarray          # test-query indices (half B, up to max_queries)
+    queries: np.ndarray
+    kth: np.ndarray
+    traces_b: Traces
+    ladders: dict               # {name: knobs, cheapest first}
+    candidates: dict            # {name: recall on B of every candidate knob}
+    runs: dict = field(repr=False)  # {name: knob -> KernelRun | ReferenceRun}
 
-    Returns the picked query indices, {name: ladder}, {name: per-point timed
-    results}, {name: live loop stopped where the replay said} (None for
-    references) and {name: recall on B of every candidate knob}.
+    @property
+    def n_points(self) -> int:
+        return sum(len(ladder) for ladder in self.ladders.values())
+
+
+def plan_ladders(ws: Workspace, with_references: bool = False,
+                 bracket_max: float = BRACKET_MAX) -> LadderPlan:
+    """Places every policy's (and, if asked, every library reference's) ladder
+    on half B and checks the brackets before anything is timed.
+
     Shared by the pareto and disk steps, at the targets `cfg.curve_targets`.
     `bracket_max` is the guard; only tests on tiny synthetic graphs loosen it.
     """
@@ -187,11 +211,11 @@ def measure_ladders(ws: Workspace, with_references: bool = False,
     ladders, planned, candidates, kinds = {}, {}, {}, {}
     for name, spec in specs.items():
         ladders[name], planned[name], candidates[name] = knob_ladder(
-            spec, traces_a, traces_b, targets, bracket_max)
+            spec, traces_a, traces_b, targets)
         kinds[name] = lambda knob, spec=spec: KernelRun(spec.schedule(knob), spec.build(knob))
     for ref in ws.references() if with_references else []:
         ladders[ref.name], planned[ref.name], candidates[ref.name] = reference_ladder(
-            ref, queries, kth, targets, cfg.search.fixed_efs, cfg.k, bracket_max)
+            ref, queries, kth, targets, cfg.search.fixed_efs, cfg.k)
         kinds[ref.name] = lambda ef, ref=ref: ReferenceRun(ref, ef)
     problems = _bracket_problems(planned, candidates, targets, bracket_max)
     if problems:
@@ -206,20 +230,28 @@ def measure_ladders(ws: Workspace, with_references: bool = False,
         print(f"{name}: {len(ladder)} ladder points; recall on B spans {lo:.4f} to {hi:.4f}"
               + (f"; out of range at {out}" if out else "")
               + (f"; knob limit at {limit}" if limit else ""))
+    return LadderPlan(picked, queries, kth, traces_b, ladders, candidates, kinds)
 
+
+def time_ladders(ws: Workspace, plan: LadderPlan) -> dict:
+    """Times every run at each point of its ladder, all in the same passes:
+    {name: per-point timed results}."""
+    ladders = plan.ladders
     # Round robin over the ladders, so each policy's points are spread over a pass.
-    runs = {(name, i): kinds[name](ladders[name][i])
+    runs = {(name, i): plan.runs[name](ladders[name][i])
             for i in range(max(len(ladder) for ladder in ladders.values()))
             for name in ladders if i < len(ladders[name])}
-    timed = time_runs(ws.graph, queries, kth, runs, cfg.k, cfg.timing["reps"])
+    timed = time_runs(ws.graph, plan.queries, plan.kth, runs, ws.config.k,
+                      ws.config.timing["reps"])
+    return {name: [timed[(name, i)] for i in range(len(ladder))]
+            for name, ladder in ladders.items()}
 
-    results, matches = {}, {}
-    for name, ladder in ladders.items():
-        results[name] = [timed[(name, i)] for i in range(len(ladder))]
-        if name in specs:  # the live loop must stop exactly where the offline replay said
-            matches[name] = all(
-                bool(np.array_equal(r["final_list"], specs[name].stop_lists(traces_b, knob)))
-                for r, knob in zip(results[name], ladder))
-        else:
-            matches[name] = None
-    return picked, ladders, results, matches, candidates
+
+def replay_matches(ws: Workspace, plan: LadderPlan, results: dict) -> dict:
+    """{name: the live loop stopped exactly where the offline replay said at
+    every ladder point} (None for library references)."""
+    specs = ws.specs()
+    return {name: all(bool(np.array_equal(r["final_list"],
+                                          specs[name].stop_lists(plan.traces_b, knob)))
+                      for r, knob in zip(results[name], ladder)) if name in specs else None
+            for name, ladder in plan.ladders.items()}

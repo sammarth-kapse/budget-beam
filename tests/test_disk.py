@@ -4,10 +4,15 @@ import json
 import numpy as np
 import pytest
 
-from budget_beam import _core
+import dataclasses
+
+from budget_beam import _core, records
 from budget_beam.evaluate import Curve, Resamples
+from budget_beam.experiments import estimate, ladders
 from budget_beam.experiments.disk import (add_disk_costs, disk_at_target, run_disk,
                                           sectors_per_node)
+from budget_beam.experiments.pareto import run_pareto
+from budget_beam.experiments.saved_timings import load_timings
 from budget_beam.ssd import RECORD, load_read_latency, measure_read_latency
 from conftest import UNIT_BRACKET
 
@@ -97,3 +102,51 @@ def test_disk_step_runs_and_matches_replay(any_workspace, unit_targets, tmp_path
         if r.get("disk_ms_at_target") is not None and np.isfinite(r["disk_ms_at_target"]):
             assert r["disk_ms_at_target"] > r["cpu_ms_at_target"]
     assert (any_workspace.config.results_dir / "disk" / "disk_curves.csv").exists()
+
+
+def _clean(sha):
+    return lambda: {"git_sha": sha, "git_dirty": False, "git_dirty_paths": []}
+
+
+def test_disk_reuses_pareto_timings_only_for_the_same_commit_and_config(
+        workspace, unit_targets, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    ws = unit_targets(workspace)
+    RECORD.parent.mkdir(parents=True)
+    RECORD.write_text(json.dumps({"t_read_ms_mean": 0.08, "cache_bypassed": True}))
+    monkeypatch.setattr(records, "code_state", _clean("abc1234"))
+    pareto = run_pareto(ws, bracket_max=UNIT_BRACKET)
+    curve = json.loads((ws.config.results_dir / "pareto" / "curve_fixed.json").read_text())
+    assert curve["git_sha"] == "abc1234" and len(curve["timings_id"]) == 32
+
+    timed = []
+    for module in (ladders, estimate):
+        real = module.time_runs
+        monkeypatch.setattr(module, "time_runs",
+                            lambda *a, real=real, **k: timed.append(1) or real(*a, **k))
+    disk = [r for r in run_disk(ws, bracket_max=UNIT_BRACKET) if r["kind"] == "disk"]
+    assert timed == []  # nothing timed: pareto's timings were reused
+    assert all(r["timings_from"] == "pareto" and r["timings_id"] == curve["timings_id"]
+               and r["timings_git_sha"] == "abc1234" for r in disk)
+    assert all(r["live_matches_replay"] for r in disk if r["policy"] in ws.config.policies)
+    at = {(r["target"], r["policy"]): r for r in pareto if r["kind"] == "pareto"}
+    for r in disk:  # the same timings give the same CPU time at the target
+        if r.get("cpu_ms_at_target") is not None and np.isfinite(r["cpu_ms_at_target"]):
+            assert np.isclose(r["cpu_ms_at_target"], at[r["target"], r["policy"]]["ms_at_target"])
+
+    picked = ws.half_b[: ws.config.timing["max_queries"]]
+    plan = ladders.plan_ladders(ws, False, UNIT_BRACKET)
+    names = list(ws.specs())
+    other = dataclasses.replace(ws.config, threads=ws.config.threads + 1)
+    assert "config" in load_timings(other, picked, plan.ladders, names)[1]
+    moved = {**plan.ladders, "fixed": plan.ladders["fixed"][1:]}
+    assert "ladder for fixed" in load_timings(ws.config, picked, moved, names)[1]
+    assert "other queries" in load_timings(ws.config, picked[1:], plan.ladders, names)[1]
+    monkeypatch.setattr(records, "code_state",
+                        lambda: {"git_sha": "abc1234", "git_dirty": True, "git_dirty_paths": []})
+    assert "uncommitted" in load_timings(ws.config, picked, plan.ladders, names)[1]
+
+    monkeypatch.setattr(records, "code_state", _clean("def5678"))  # another commit: time again
+    disk = [r for r in run_disk(ws, bracket_max=UNIT_BRACKET) if r["kind"] == "disk"]
+    assert timed and all(r["timings_from"] == "disk" for r in disk)
+    assert all(r["live_matches_replay"] for r in disk if r["policy"] in ws.config.policies)

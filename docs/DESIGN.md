@@ -116,8 +116,12 @@ Consequences:
 - The `disk` step models each query as `cpu + reads x t_read`: `cpu` is the
   measured in-memory service time on the live loop, `reads` the counted ones.
   It times the same knob ladders as `pareto`, at the same six targets with the
-  same bracket check, and reads latency off each curve at exactly the target
-  recall, with paired bootstrap intervals. Speedups are against fixed ef, the
+  same bracket check, or reuses pareto's per-query timings of those ladders when
+  pareto's records and saved timings come from the same commit on a clean tree,
+  the same resolved config and the same chip, with the same queries and ladders
+  (`experiments/saved_timings.py`; the timings live in the data directory, and
+  each disk record says which it used in `timings_from`). It reads latency off
+  each curve at exactly the target recall, with paired bootstrap intervals. Speedups are against fixed ef, the
   only plain search with counted reads. The disk speedup lies between the time
   speedup (free reads) and the read speedup (free CPU). Each record also gives
   the share of the read oracle's saving captured (`oracle_expansions`: reads are
@@ -189,8 +193,15 @@ Consequences:
   (`curve_targets`; the calibrated steps keep 0.95 and 0.97). The ladder is a
   coarse part (the cheapest knob reaching each of 13 levels from 0.90 to 0.99
   on half A), plus, near each target, the knob closest on each side by its
-  recall on half B (compared in float64). Fixed ef also runs at every integer
-  ef within 0.3 recall points of the target. If a curve has no point within
+  recall on half B (compared in float64). Fixed ef and `one_shot`, whose stops
+  are integer list sizes, also run at the next point out on each side: the two
+  list sizes that bracket the target plus one more each way (the nearest
+  distinct recall levels, the cheapest knob of each). Budget Beam's ladder ends
+  at price 0, which never stops early (the predicted gain is clipped at 0), so
+  its curve reaches the end of the grid. Before timing, the step prints its
+  number of ladder points and an estimated run time (`experiments/estimate.py`:
+  a short pass of each run at its ladder's middle point gives a time per
+  distance, applied to the counted distances on B). If a curve has no point within
   0.3 points on some side of a target, the step fails: before timing (offline
   recall equals live recall) and again on the live curves, after writing the
   records. Two cases are limits, not gaps, and are reported instead: a target

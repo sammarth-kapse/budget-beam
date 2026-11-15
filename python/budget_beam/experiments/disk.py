@@ -13,6 +13,9 @@ tier 2 would replace it with a real file-backed search. Costs are read off
 each policy's curve at exactly the target recall, on the same ladders and
 with the same bracket check as the pareto step, at the same six targets.
 Speedups are against fixed ef, the only plain search with counted reads.
+The step reuses pareto's timings of the same ladders when they come from the
+same commit (clean tree), resolved config and chip (`saved_timings.py`);
+otherwise it prints its plan and estimate and times its own.
 
 Each record also gives the share of the oracle's read saving captured, against
 an oracle priced in expansions (`oracle_expansions`: reads are expansions
@@ -29,8 +32,10 @@ from ..evaluate import (BRACKET_MAX, Curve, Resamples, at_target, bracket, brack
 from ..policies import ORACLES
 from ..ssd import BLOCK, RECORD, load_read_latency
 from ..views import oracle_share
-from .ladders import bracket_fields, check_brackets, measure_ladders
+from .estimate import plan_summary, print_plan
+from .ladders import bracket_fields, check_brackets, plan_ladders, replay_matches, time_ladders
 from .pareto import oracle_curve, timed_curve, vs_rule_records, write_csv
+from .saved_timings import load_timings
 from .setup import Workspace
 
 CSV_COLUMNS = ("policy", "knob", "recall_mean", "reads_mean", "reads_p99", "cpu_ms_mean",
@@ -80,7 +85,17 @@ def run_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
                  t_read_date=read.get("date"), sectors_per_node=sectors)
 
     targets = cfg.curve_targets
-    picked, ladders, timed, matches, candidates = measure_ladders(ws, False, bracket_max)
+    plan = plan_ladders(ws, False, bracket_max)
+    picked, ladders, candidates = plan.picked, plan.ladders, plan.candidates
+    timed, source = load_timings(cfg, picked, ladders, list(specs))
+    if timed is None:
+        print(f"disk: timing its own ladders ({source})")
+        print_plan(ws, "disk", plan)
+        timed, source = time_ladders(ws, plan), {"timings_from": "disk"}
+    else:
+        print(plan_summary("disk", plan, cfg.timing["reps"], None)
+              + f"; reusing pareto's timings (run {source['timings_id'][:8]}), nothing timed")
+    matches = replay_matches(ws, plan, timed)
     rs = Resamples(len(picked), cfg.timing["reps"], n_boot=1000)
     curves, rows = {}, []
     for name, ladder in ladders.items():
@@ -96,8 +111,7 @@ def run_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
                       disk_ms_p99=float(np.percentile(disk[i], 99) * 1e3))
                  for i, knob in enumerate(ladder)]
     for name, unit in ORACLES.items():  # counted reads only: an oracle cannot be timed
-        oracle, _, candidates[name] = oracle_curve(ws.test.subset(picked), targets,
-                                                   bracket_max, unit, name)
+        oracle, _, candidates[name] = oracle_curve(ws.test.subset(picked), targets, unit, name)
         if oracle is not None:
             curves[name] = add_disk_costs(oracle, sectors, t_read_s)
 
@@ -113,7 +127,7 @@ def run_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
                           live_matches_replay=matches.get(name), bracket=b,
                           bracket_ok=bracket_ok(b, bracket_max),
                           **bracket_fields(candidates.get(name), target, bracket_max),
-                          **model,
+                          **model, **source,
                           **disk_at_target(curve, curves["fixed"], target, rs,
                                            curves.get("oracle_expansions")))
             ws.record(folder, f"{target}_{name}", **record)

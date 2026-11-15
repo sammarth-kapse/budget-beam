@@ -134,3 +134,17 @@ def test_jump_matches_live_loop(workspace, cap):
     assert np.array_equal(live["stop_stage"], spec.stops(workspace.test, knob))
     rows = np.arange(len(workspace.test))
     assert np.array_equal(live["ids"], workspace.test.ids[rows, live["stop_stage"]])
+
+
+def test_budget_beam_ladder_ends_at_price_zero_which_never_stops_early(workspace):
+    """Its curve reaches as far as the grid: every query ends at the last list size."""
+    spec = workspace.specs()["budget_beam"]
+    knobs = spec.ladder_knobs()
+    assert knobs[-1] == 0.0 and knobs[-2] > 0 and 0.0 not in spec.knobs()
+    stops = spec.stops(workspace.test, 0.0)
+    assert np.all(stops == workspace.config.search.n_stages - 1)
+    live = _core.search(workspace.graph.core, workspace.bundle.test, spec.schedule(0.0),
+                        spec.build(0.0), workspace.config.k, 2)
+    assert np.array_equal(live["stop_stage"], stops)
+    plain = workspace.specs()["fixed"].outcome(workspace.test, workspace.config.grid[-1])
+    assert np.array_equal(spec.outcome(workspace.test, 0.0).recall, plain.recall)

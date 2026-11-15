@@ -9,6 +9,9 @@ and its cost is read off the curve at exactly the target recall.
 Speedups in time are against the fastest plain search at the target: fixed
 ef or a library's own search, whichever costs least there. Counted work is
 against fixed ef on the same graph. Intervals resample passes and queries.
+Before timing, the step prints its number of ladder points and an estimate
+of the time its passes take (`estimate.py`); after timing, it saves the
+policies' per-query timings for the disk step (`saved_timings.py`).
 
 Beside each at-target record the step writes (`views.py`):
 - `vs_rule_<target>_<cost>`: Budget Beam against the cheapest other stopping
@@ -35,8 +38,10 @@ from ..evaluate import (BRACKET_MAX, LATENCY_PERCENTILES, RECALL_PERCENTILES, Cu
 from ..policies import ORACLES, oracle_outcome
 from ..traces import Traces
 from ..views import TAIL_METRICS, best_rule, oracle_share, tail_record
-from .ladders import (bracket_fields, check_brackets, coarse_ladder, measure_ladders,
-                      near_targets, span)
+from .estimate import print_plan
+from .ladders import (bracket_fields, check_brackets, coarse_ladder, near_targets, plan_ladders,
+                      replay_matches, span, time_ladders)
+from .saved_timings import save_timings
 from .setup import Workspace
 
 CSV_COLUMNS = ("policy", "knob", "recall_mean", "recall_p1", "recall_p5", "recall_p10",
@@ -59,8 +64,7 @@ def timed_curve(results: list[dict]) -> Curve:
     return Curve(stack("recall"), counts, pass_means=stack("pass_means"))
 
 
-def oracle_curve(traces_b: Traces, targets, window: float = BRACKET_MAX, unit: str = "ndist",
-                 name: str = "oracle"):
+def oracle_curve(traces_b: Traces, targets, unit: str = "ndist", name: str = "oracle"):
     """The oracle's curve in counted work (it cannot be timed), its points, and
     the recall of every price (its candidates).
 
@@ -70,8 +74,7 @@ def oracle_curve(traces_b: Traces, targets, window: float = BRACKET_MAX, unit: s
     prices = ORACLE_PRICES[unit]
     outcomes = [oracle_outcome(traces_b, price, unit) for price in prices]
     recall = np.array([o.recall.mean() for o in outcomes])
-    picks = sorted(set(coarse_ladder(recall)) | set(near_targets(recall, targets,
-                                                                 window=window)))
+    picks = sorted(set(coarse_ladder(recall)) | set(near_targets(recall, targets)))
     if not picks:
         return None, [], None
     chosen = [outcomes[i] for i in picks]
@@ -159,8 +162,14 @@ def run_pareto(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
     cfg, specs = ws.config, ws.specs()
     targets = cfg.curve_targets
     folder = cfg.results_dir / "pareto"
-    picked, ladders, timed, matches, candidates = measure_ladders(ws, True, bracket_max)
-    traces_b = ws.test.subset(picked)
+    plan = plan_ladders(ws, True, bracket_max)
+    print_plan(ws, "pareto", plan)
+    timed = time_ladders(ws, plan)
+    matches = replay_matches(ws, plan, timed)
+    picked, ladders, candidates = plan.picked, plan.ladders, plan.candidates
+    traces_b = plan.traces_b
+    # The disk step reuses these timings when it runs on the same code and config.
+    timings_id = save_timings(cfg, picked, ladders, timed, list(specs))
     rs = Resamples(len(picked), cfg.timing["reps"], n_boot=1000)
     plain = ["fixed"] + [ref.name for ref in ws.references()]
 
@@ -173,12 +182,11 @@ def run_pareto(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
         points[name] = point_rows(name, describe, ladder, timed[name], calls)
         ws.record(folder, f"curve_{name}", experiment=cfg.name, kind="pareto_curve",
                   policy=name, n_queries=len(picked), n_passes=cfg.timing["reps"],
-                  live_matches_replay=matches[name],
+                  live_matches_replay=matches[name], timings_id=timings_id,
                   recall_range=list(span(candidates[name])), points=points[name])
         rows += points[name]
     for oracle, unit in ORACLES.items():
-        curve, oracle_points, candidates[oracle] = oracle_curve(traces_b, targets, bracket_max,
-                                                                unit, oracle)
+        curve, oracle_points, candidates[oracle] = oracle_curve(traces_b, targets, unit, oracle)
         if curve is not None:
             curves[oracle], points[oracle] = curve, oracle_points
             ws.record(folder, f"curve_{oracle}", experiment=cfg.name, kind="pareto_curve",

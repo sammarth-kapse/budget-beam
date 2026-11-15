@@ -56,7 +56,9 @@ while building.
 
 Raw GIST descriptors, not unit length; distances are squared L2 as everywhere.
 The official query set has only 1,000 queries, so train (20K) and test (5K)
-queries are disjoint samples (seed 0) of the 500K learn set. The official
+queries are disjoint samples (seed 0) of the 500K learn set, drawn only from
+learn vectors that occur once: every vector the learn set repeats is dropped
+(all its copies), since repeats put one vector in two query sets. The official
 queries only check the import: the loader stops if the official ground truth
 disagrees with our exact search on the first 100 of them.
 

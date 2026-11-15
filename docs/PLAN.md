@@ -5,13 +5,14 @@ session). Read `CLAUDE.md`, `docs/SCOPE.md`, `docs/DESIGN.md` first. Tasks are
 small and ordered; each ends with a run on Sammarth's Mac and a results table.
 Deadlines: presentation Dec 1-8, report and code Dec 9.
 
-## State (Nov 13, measured on MS MARCO 1M, HNSW M=16, cold cache, Mac, 8 P-cores)
+## State
 
-- Budget Beam vs fixed ef at matched mean recall: 1.43x (95%), 1.67x (97%). Fixed ef is as fast as hnswlib.
-- Our implementations of other rules on the same kernel: one-shot (LAET-style) 1.22x / 1.49x, recall-target (DARTH-style) 0.98x / 1.14x, patience ~1.0x.
-- Counted work at 97%: 1.81x fewer distances, 2.12x fewer expansions; oracle would need 881 distances vs our 1665.
-- Server, 7 workers: Budget Beam serves about 1.6x the fixed server's capacity. With load control (`load_gain: 0.5`) it stays near 1 ms at 1.8x load for 0.3 recall points.
-- Tested and settled: step beats or ties jump (keep step); time pricing ties distance pricing (keep distance); a 256 cap cuts p99 from 1.83 to 1.35 ms but costs mean speed (1.65x to 1.53x), so it is an option, not the default.
+Numbers are not copied here, where they go stale. Every result is a record under
+`results/<experiment>/<step>/` (with a `table.txt` beside the JSON records, and
+the commit, config and chip in each record). `docs/AUDIT.md` says what those
+records can and cannot support, `docs/EVAL.md` "Where we are weaker" lists the
+known weaknesses, and `docs/DECISIONS.md` the settled choices (step over jump,
+distance pricing, cap optional: rows 12 to 14).
 
 ## Default configuration (use everywhere unless a task says otherwise)
 

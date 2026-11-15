@@ -22,10 +22,10 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   (DECISIONS 24, 29): pareto/disk place near-target ladder points by B's recall
   (sampling only, every policy alike), and `loaded` may lower Budget Beam's price
   (never raise it) to match fixed ef's recall on the served requests.
-- The fixed-ef baseline is tuned on a fine grid of list sizes (every integer ef near
-  a target in pareto) and checked against the graph libraries' own searches
-  (hnswlib and Faiss HNSW for HNSW, Faiss for NSG; none runs on macOS for Vamana),
-  timed in the same passes. Do not weaken it.
+- The fixed-ef baseline is tuned on a fine grid of list sizes (in pareto and disk: the
+  two integer list sizes on each side of every target, DECISIONS 40) and checked
+  against the graph libraries' own searches (hnswlib and Faiss HNSW for HNSW, Faiss
+  for NSG; none runs on macOS for Vamana), timed in the same passes. Do not weaken it.
 - Pareto and disk read curves at 0.90, 0.92, 0.95, 0.97, 0.98, 0.99 (`curve_targets`);
   every other step uses `targets` (0.95, 0.97). Brackets: a point within 0.3 recall
   points on each side of every target, or the step fails; a target outside a policy's
@@ -57,7 +57,10 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - `scripts/embed_msmarco.py` is written but has not been run.
 - The GIST1M loader and `scripts/export_fvecs.py` have run once on the real GIST1M
   files (Nov 14; the import matched the official ground truth on 100 queries). No test
-  reads the exported `.fvecs` back against the bundle.
+  reads the exported `.fvecs` back against the bundle. The loader now drops repeated
+  learn vectors (DECISIONS 43); the Nov 14 bundle predates that, fails the content
+  check, and must be re-imported, which redraws the queries (every gist1m cache and
+  record is then stale).
 - The `loaded` step has run on the Mac (7 workers) for gist1m and the old msmarco1m
   records, on a machine that was not quiet; its recall-matched form (A2a) has not run
   on real data.
@@ -68,6 +71,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   curve targets, Budget Beam vs the best other rule, equal tail, oracle shares per
   unit, instrumented overhead pass, `cost` step) are tested on synthetic data only;
   no record under `results/` was made with them yet.
+- R1 (two ladder points per side for fixed ef and one_shot, price 0 at the end of
+  Budget Beam's ladder, the plan and time estimate, disk reusing pareto's timings) is
+  tested on synthetic data only.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

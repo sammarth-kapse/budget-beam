@@ -1,4 +1,5 @@
 """.fvecs / .ivecs files, the bundle export (B0) and the GIST1M loader (D1)."""
+import inspect
 from pathlib import Path
 
 import numpy as np
@@ -6,7 +7,8 @@ import pytest
 
 from budget_beam.data import Bundle, exact_topk
 from budget_beam.data import vecs
-from budget_beam.data.gist import FILES, import_gist, sample_query_rows
+from budget_beam.data.checks import query_split_check
+from budget_beam.data.gist import FILES, import_gist, repeated_rows, sample_query_rows
 from budget_beam.experiments.setup import load_config
 
 
@@ -89,6 +91,34 @@ def test_gist_import(tmp_path):
 
     bundle.save(tmp_path)
     assert np.array_equal(Bundle.load(tmp_path, "gist_fake").train, bundle.train)
+
+
+def test_gist_import_drops_repeated_learn_vectors(tmp_path):
+    """Every copy of a learn vector that occurs more than once is dropped before
+    sampling, so no vector can land in two query sets."""
+    _, learn = _fake_gist(tmp_path)
+    learn[17] = learn[300] = learn[5]
+    learn[41] = learn[40]
+    vecs.write_vecs(tmp_path / FILES["learn"], learn)
+    repeated = [5, 17, 40, 41, 300]
+    assert repeated_rows(tmp_path / FILES["learn"], chunk_rows=64).tolist() == repeated
+    assert repeated_rows(tmp_path / FILES["learn"]).tolist() == repeated
+
+    # 895 distinct rows: asking for all of them uses every one, and no copy
+    bundle = import_gist(tmp_path, "gist_dup", n_train=700, n_test=195, seed=1)
+    assert bundle.train.shape == (700, 24) and bundle.test.shape == (195, 24)
+    assert bundle.meta["learn_repeated_rows_dropped"] == 5
+    train_rows, test_rows = sample_query_rows(len(learn), 700, 195, 1, np.array(repeated))
+    assert not set(repeated) & (set(train_rows) | set(test_rows))
+    assert np.array_equal(bundle.train, learn[train_rows])
+    assert np.array_equal(bundle.test, learn[test_rows])
+    half = len(bundle.test) // 2
+    assert query_split_check({"train": bundle.train, "half_a": bundle.test[:half],
+                              "half_b": bundle.test[half:]})["disjoint"]
+    with pytest.raises(ValueError, match="896 queries from 895 distinct"):
+        import_gist(tmp_path, "gist_dup", n_train=700, n_test=196)
+    defaults = inspect.signature(import_gist).parameters
+    assert (defaults["n_train"].default, defaults["n_test"].default) == (20_000, 5_000)
 
 
 def test_gist_import_refuses_misread_files(tmp_path):

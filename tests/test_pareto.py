@@ -7,8 +7,9 @@ from budget_beam.evaluate import (BRACKET_MAX, Curve, Resamples, bracket, bracke
                                   frontier, recall_shares, speedup_at, speedup_per_pass,
                                   verdict)
 from budget_beam.experiments import ladders
+from budget_beam.experiments.estimate import duration, estimate_seconds, plan_summary
 from budget_beam.experiments.ladders import (BracketError, coarse_ladder, knob_ladder,
-                                             near_targets)
+                                             near_targets, plan_ladders)
 from budget_beam.experiments.pareto import run_pareto
 from budget_beam.policies import ORACLES
 from conftest import UNIT_BRACKET
@@ -86,7 +87,7 @@ def test_brackets_and_ladder_points():
     assert not bracket_ok(bracket(recall, 0.97))      # 0.016 below, 0.010 above
     assert bracket(recall, 0.99) is None               # not spanned
     assert near_targets(recall, [0.95]) == [2, 3]      # nearest on each side
-    assert near_targets(recall, [0.95], every=True) == [1, 2, 3]
+    assert near_targets(recall, [0.95], per_side=2) == [1, 2, 3, 4]
     assert near_targets(recall, [0.97]) == [4, 5]      # however far, when nothing is close
     assert near_targets(recall, [0.995]) == [5]        # out of range: the nearest point
     # float32(0.95) is just below 0.95: the ladder must also hold the point above it
@@ -96,19 +97,58 @@ def test_brackets_and_ladder_points():
     assert BRACKET_MAX == 0.003
 
 
-def test_fixed_ladder_uses_every_integer_ef_near_a_target(workspace, unit_targets):
+def test_near_targets_counts_distinct_levels_and_takes_the_cheapest():
+    # knobs 1-2 and 4-5 give the same recall (one_shot offsets picking the same lists)
+    recall = np.array([0.93, 0.945, 0.945, 0.949, 0.951, 0.951, 0.953, 0.96])
+    assert near_targets(recall, [0.95]) == [3, 4]
+    assert near_targets(recall, [0.95], per_side=2) == [1, 3, 4, 6]
+    assert near_targets(recall, [0.95], per_side=3) == [0, 1, 3, 4, 6, 7]
+    assert near_targets(recall, [0.92], per_side=2) == [0, 1]  # nothing below: two above
+
+
+def test_ladders_hold_two_list_sizes_each_side_for_fixed_and_one_shot(workspace,
+                                                                       unit_targets):
+    """Fixed ef and one_shot get the two nearest recall levels on each side of a
+    target, not every integer ef in the window; the other rules get one."""
     unit_targets(workspace)
-    spec = workspace.specs()["fixed"]
     traces_a, traces_b = workspace.test.subset(workspace.half_a), workspace.test.subset(
         workspace.half_b)
-    ladder, recall_b, candidates = knob_ladder(spec, traces_a, traces_b,
-                                               workspace.config.targets, UNIT_BRACKET)
-    assert len(candidates) == len(spec.ladder_knobs()) and set(recall_b) <= set(candidates)
-    for t in workspace.config.targets:
-        every = [ef for ef in spec.ladder_knobs()
-                 if abs(spec.outcome(traces_b, ef).recall.mean() - t) <= UNIT_BRACKET]
-        assert every and set(every) <= set(ladder)
-        assert every == list(range(every[0], every[-1] + 1))  # a contiguous run of integers
+    targets = workspace.config.targets
+    for name, spec in workspace.specs().items():
+        ladder, recall_b, candidates = knob_ladder(spec, traces_a, traces_b, targets)
+        assert len(candidates) == len(spec.ladder_knobs()) and set(recall_b) <= set(candidates)
+        per_side = 2 if name in ("fixed", "one_shot") else 1
+        assert spec.side_points == per_side
+        coarse = set(coarse_ladder(np.array([spec.outcome(traces_a, k).recall.mean()
+                                             for k in spec.ladder_knobs()])))
+        knobs = list(spec.ladder_knobs())
+        near = {knobs.index(k) for k in ladder} - coarse
+        assert len(near) <= 2 * per_side * len(targets)
+        for t in targets:
+            levels = np.unique(np.asarray(candidates, np.float64))
+            below, above = levels[levels < t][::-1][:per_side], levels[levels >= t][:per_side]
+            got = np.asarray(recall_b, np.float64)
+            assert all(np.isin(level, got) for level in np.r_[below, above])
+        if name == "fixed":  # the list sizes around the target (the cheapest of equal recall)
+            recall = {ef: float(spec.outcome(traces_b, ef).recall.mean()) for ef in knobs}
+            for t in targets:
+                lo = max(ef for ef in knobs if recall[ef] < t)
+                hi = min(ef for ef in knobs if recall[ef] >= t)
+                assert hi == lo + 1 and hi in ladder
+                assert min(ef for ef in knobs if recall[ef] == recall[lo]) in ladder
+
+
+def test_plan_counts_ladder_points_and_estimates_the_run(workspace, unit_targets):
+    unit_targets(workspace)
+    plan = plan_ladders(workspace, True, UNIT_BRACKET)
+    assert plan.n_points == sum(len(ladder) for ladder in plan.ladders.values())
+    estimates = estimate_seconds(workspace, plan)
+    assert set(estimates) == set(plan.ladders) and all(s > 0 for s in estimates.values())
+    line = plan_summary("pareto", plan, 5, estimates)
+    assert line.startswith(f"pareto: {plan.n_points} ladder points (fixed ")
+    assert "5 passes over" in line and "estimated" in line
+    assert "estimated" not in plan_summary("disk", plan, 5, None)
+    assert [duration(s) for s in (5400, 600, 12)] == ["1.5 h", "10 min", "12 s"]
 
 
 def test_pareto_refuses_wide_brackets_before_timing(workspace, unit_targets, monkeypatch):
@@ -123,12 +163,14 @@ def test_pareto_refuses_wide_brackets_before_timing(workspace, unit_targets, mon
 
 
 def test_pareto_step_runs_and_matches_replay(any_workspace, unit_targets, tmp_path,
-                                             monkeypatch):
+                                             monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     ws = unit_targets(any_workspace)
     # 0.5 is below every curve's cheapest point: reported out of range, not a failure
     monkeypatch.setattr(ws.config, "curve_targets", tuple(ws.config.curve_targets) + (0.5,))
     records = run_pareto(ws, bracket_max=UNIT_BRACKET)
+    out = capsys.readouterr().out
+    assert "pareto: " in out and " ladder points (" in out and "estimated" in out
     refs = [ref.name for ref in ws.references()]
     rules = [p for p in ws.config.policies if p not in ("fixed", "budget_beam")]
     pareto = [r for r in records if r["kind"] == "pareto"]
