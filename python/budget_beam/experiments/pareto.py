@@ -33,14 +33,14 @@ import csv
 import numpy as np
 
 from ..evaluate import (BRACKET_MAX, LATENCY_PERCENTILES, RECALL_PERCENTILES, Curve,
-                        Resamples, at_target, bracket, bracket_ok, pass_spread, speedup_at,
-                        speedup_per_pass, value_at)
+                        Resamples, at_target, bracket, bracket_ok, pass_spread, reach_share,
+                        speedup_at, speedup_per_pass, value_at)
 from ..policies import ORACLES, oracle_outcome
 from ..traces import Traces
 from ..views import TAIL_METRICS, best_rule, oracle_share, tail_record
 from .estimate import print_plan
-from .ladders import (bracket_fields, check_brackets, coarse_ladder, near_targets, plan_ladders,
-                      replay_matches, span, time_ladders)
+from .ladders import (bracket_fields, check_brackets, coarse_ladder, near_targets, outer_points,
+                      plan_ladders, replay_matches, span, time_ladders)
 from .saved_timings import save_timings
 from .setup import Workspace
 
@@ -68,13 +68,14 @@ def oracle_curve(traces_b: Traces, targets, unit: str = "ndist", name: str = "or
     """The oracle's curve in counted work (it cannot be timed), its points, and
     the recall of every price (its candidates).
 
-    It sees B's true recall, so its points are placed on B (coarse and near
-    the targets) from a dense set of prices in `unit`.
+    It sees B's true recall, so its points are placed on B (coarse, near the
+    targets and beyond the end targets) from a dense set of prices in `unit`.
     """
     prices = ORACLE_PRICES[unit]
     outcomes = [oracle_outcome(traces_b, price, unit) for price in prices]
     recall = np.array([o.recall.mean() for o in outcomes])
-    picks = sorted(set(coarse_ladder(recall)) | set(near_targets(recall, targets)))
+    picks = sorted(set(coarse_ladder(recall)) | set(near_targets(recall, targets)) |
+                   set(outer_points(recall, targets)))
     if not picks:
         return None, [], None
     chosen = [outcomes[i] for i in picks]
@@ -205,6 +206,7 @@ def run_pareto(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
                           n_queries=len(picked), n_passes=cfg.timing["reps"],
                           live_matches_replay=matches.get(name), bracket=b,
                           bracket_ok=bracket_ok(b, bracket_max),
+                          draws_reaching_target=reach_share(curve, target, rs),
                           **bracket_fields(candidates.get(name), target, bracket_max),
                           **distribution_at(curve, points[name], target))
             if "ndist" in curve.counts:

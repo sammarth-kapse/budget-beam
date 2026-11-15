@@ -12,7 +12,7 @@ from budget_beam.experiments.ladders import (BracketError, coarse_ladder, knob_l
                                              near_targets, plan_ladders)
 from budget_beam.experiments.pareto import run_pareto
 from budget_beam.policies import ORACLES
-from conftest import UNIT_BRACKET
+from conftest import UNIT_BRACKET, estimates_outside
 
 
 def test_frontier_prices_dominated_points_at_the_cheaper_one():
@@ -97,6 +97,14 @@ def test_brackets_and_ladder_points():
     assert BRACKET_MAX == 0.003
 
 
+def test_outer_points_reach_past_the_end_targets_or_end_the_range():
+    recall = np.array([0.80, 0.85, 0.88, 0.885, 0.89, 0.95, 0.99, 0.992, 0.992])
+    picks = ladders.outer_points(recall, (0.90, 0.99))
+    assert picks == [4, 7]  # at least 0.01 below 0.90; the range end, cheapest at 0.992
+    assert ladders.outer_points(recall, (0.70, 0.95)) == [0, 6]  # range start; 0.99 >= 0.96
+    assert ladders.outer_points(np.array([]), (0.9,)) == []
+
+
 def test_near_targets_counts_distinct_levels_and_takes_the_cheapest():
     # knobs 1-2 and 4-5 give the same recall (one_shot offsets picking the same lists)
     recall = np.array([0.93, 0.945, 0.945, 0.949, 0.951, 0.951, 0.953, 0.96])
@@ -122,7 +130,9 @@ def test_ladders_hold_two_list_sizes_each_side_for_fixed_and_one_shot(workspace,
         coarse = set(coarse_ladder(np.array([spec.outcome(traces_a, k).recall.mean()
                                              for k in spec.ladder_knobs()])))
         knobs = list(spec.ladder_knobs())
-        near = {knobs.index(k) for k in ladder} - coarse
+        outer = set(ladders.outer_points(candidates, targets))
+        assert outer <= {knobs.index(k) for k in ladder}  # and one point past each end target
+        near = {knobs.index(k) for k in ladder} - coarse - outer
         assert len(near) <= 2 * per_side * len(targets)
         for t in targets:
             levels = np.unique(np.asarray(candidates, np.float64))
@@ -169,6 +179,7 @@ def test_pareto_step_runs_and_matches_replay(any_workspace, unit_targets, tmp_pa
     # 0.5 is below every curve's cheapest point: reported out of range, not a failure
     monkeypatch.setattr(ws.config, "curve_targets", tuple(ws.config.curve_targets) + (0.5,))
     records = run_pareto(ws, bracket_max=UNIT_BRACKET)
+    assert estimates_outside(records) == []
     out = capsys.readouterr().out
     assert "pareto: " in out and " ladder points (" in out and "estimated" in out
     refs = [ref.name for ref in ws.references()]

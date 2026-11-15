@@ -211,7 +211,11 @@ Consequences:
   time is its fastest drawn pass, and the same draw serves every run, so the
   comparison stays paired (`evaluate.py: Resamples`). Rows timed per whole
   pass vary only with the drawn passes. Records also give the speedup measured
-  from each pass alone.
+  from each pass alone. A draw in which a curve misses the target is kept as
+  an unknown value at both ends of the interval, never dropped; with more than
+  about 2.5% of such draws the interval is unbounded (`[estimate, null,
+  null]`, "[no interval]"), and `draws_reaching_target` says how often each
+  curve reached it. An interval always holds its estimate (DECISIONS 45).
 - The `pareto` step runs every policy at a ladder of knobs on half B and
   reads cost at exactly the target recall by interpolating log cost along the
   curve (`evaluate.py: cost_at`), at 0.90, 0.92, 0.95, 0.97, 0.98 and 0.99
@@ -221,7 +225,11 @@ Consequences:
   recall on half B (compared in float64). Fixed ef and `one_shot`, whose stops
   are integer list sizes, also run at the next point out on each side: the two
   list sizes that bracket the target plus one more each way (the nearest
-  distinct recall levels, the cheapest knob of each). Budget Beam's ladder ends
+  distinct recall levels, the cheapest knob of each). Every ladder (policies,
+  references and oracles) also holds one knob at least 1 recall point beyond
+  the lowest and the highest target, or the end of its knob range if none is
+  that far, so that bootstrap draws still reach those targets (DECISIONS 45).
+  Budget Beam's ladder ends
   at price 0, which never stops early (the predicted gain is clipped at 0), so
   its curve reaches the end of the grid. Before timing, the step prints its
   number of ladder points and an estimated run time (`experiments/estimate.py`:
@@ -259,6 +267,23 @@ Consequences:
   below 0.8 recall and below the target and the 1st, 5th and 10th percentile
   of per-query recall, since mean recall hides failed queries; `timed` adds
   latency p50, p95, p99 and p99.9.
+
+## Diagnosis (`diagnosis.py`, `experiments/diagnose.py`)
+
+- The `diagnose` step explains the gap to the oracle offline, on half A only
+  (choices about the method must not be made on half B), and times nothing.
+- Budget Beam's decision has three parts: the predicted gain, the expected
+  extra work (the population's `work_mult`), and four horizons. Replacing the
+  gain by the true one, the work by the query's own, or both, gives rules that
+  see the future; their share of the oracle's saving splits the gap. With the
+  true gain, own work and every horizon the rule is the oracle (tested).
+- Stops are compared with the oracle's at the same mean recall: a query's loss
+  is its shortfall in the oracle's objective (recall minus price times
+  distances), in distances; it is never negative and the losses add up to the
+  gap in distances.
+- The oracle on other grids comes from the list curves (a staged search paused
+  at L has done exactly a plain search's work at L).
+- Results and their reading: `docs/DIAGNOSIS.md`.
 
 ## Overhead and cost of the method
 

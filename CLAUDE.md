@@ -7,7 +7,7 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - `make test`: run the test suite (needs a build)
 - `make smoke`: full pipeline on synthetic data
 - `python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
-  (also `disk`, `cost`, `tail`, `jump`)
+  (also `disk`, `cost`, `tail`, `jump`, and `diagnose`: M0, half A only, nothing timed)
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `python -m budget_beam.microbench <config.yaml>`: us per distance, single thread, for fixed
   ef, staged bookkeeping and the library references (a tuning guide: prints only, never
@@ -34,7 +34,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   points on each side of every target, or the step fails; a target outside a policy's
   knob range (out of range) or between two candidate knobs already more than 0.3 apart
   (knob limit) is reported instead (DECISIONS 34). Timing: 5 passes,
-  rotated order, intervals over passes and queries.
+  rotated order, intervals over passes and queries. Intervals never drop a
+  bootstrap draw that misses the target and always hold their estimate; ladders
+  reach 1 point past the end targets where the knobs allow (DECISIONS 45).
 - Overhead (feature and policy time) comes from a separate instrumented pass
   (`cpp/src/probed_query.cpp`); never put clocks or counters in the timed loop.
 - Train, half A and half B queries are disjoint by content (checked at bundle load).
@@ -47,6 +49,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - the live loop stops exactly where the offline replay says, for every policy
 - the flattened forest equals the trained model's predictions
 - list curves equal fresh searches at every list size, on every graph kind
+- every interval in every record holds its estimate (`tests/test_intervals.py`,
+  `estimates_outside` in the step tests)
 - the instrumented pass stops where the timed pass does, with the same work and model
   calls, for every policy and graph kind
 - distances and whole staged traces are bit-identical to the kernel that built the Nov 15
@@ -83,6 +87,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - R1 (two ladder points per side for fixed ef and one_shot, price 0 at the end of
   Budget Beam's ladder, the plan and time estimate, disk reusing pareto's timings) is
   tested on synthetic data only.
+- F1 (DECISIONS 45): the committed pareto and disk intervals at the end targets are
+  biased (draws that missed the target were dropped); no record was made with the fix
+  or with the ladder points past the end targets yet.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

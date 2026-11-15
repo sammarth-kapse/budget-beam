@@ -9,6 +9,7 @@ from budget_beam.experiments.timed import run_timed
 from budget_beam.index import GraphIndex
 from budget_beam.index.faiss_nsg import compact_rows
 from budget_beam.index.graph import unreachable_count
+from conftest import estimates_outside
 
 # Library searches per kind; the first runs on our exact graph, Faiss HNSW on its own.
 REFERENCE_ROWS = {"hnsw": ["hnswlib_reference", "faiss_hnsw_reference"],
@@ -64,6 +65,7 @@ def test_timed_step_writes_the_kind_s_reference_rows(any_workspace, tmp_path, mo
     monkeypatch.chdir(tmp_path)
     kind = any_workspace.graph.kind
     records = run_timed(any_workspace)
+    assert estimates_outside(records) == []
     assert all(r["live_matches_replay"] for r in records if "live_matches_replay" in r)
     refs = [r for r in records if r["policy"].endswith("_reference")]
     targets = any_workspace.config.targets
@@ -102,6 +104,7 @@ def test_offline_step_counts_model_calls_and_prices_two_oracles(workspace, tmp_p
                                                                 monkeypatch):
     monkeypatch.chdir(tmp_path)
     records = run_offline(workspace)
+    assert estimates_outside(records) == []
     for target in workspace.config.targets:
         rows = {r["policy"]: r for r in records if r["target"] == target}
         assert set(rows) == set(workspace.config.policies) | {"oracle", "oracle_expansions"}

@@ -14,7 +14,7 @@ from budget_beam.experiments.disk import (add_disk_costs, disk_at_target, run_di
 from budget_beam.experiments.pareto import run_pareto
 from budget_beam.experiments.saved_timings import load_timings
 from budget_beam.ssd import RECORD, load_read_latency, measure_read_latency
-from conftest import UNIT_BRACKET
+from conftest import UNIT_BRACKET, estimates_outside
 
 
 def test_sectors_per_node():
@@ -89,6 +89,7 @@ def test_disk_step_runs_and_matches_replay(any_workspace, unit_targets, tmp_path
     RECORD.parent.mkdir(parents=True)
     RECORD.write_text(json.dumps({"t_read_ms_mean": 0.08, "cache_bypassed": True}))
     records = run_disk(any_workspace, bracket_max=UNIT_BRACKET)
+    assert estimates_outside(records) == []
     policies = any_workspace.config.policies
     disk = [r for r in records if r["kind"] == "disk"]
     assert all(r["live_matches_replay"] for r in disk if r["policy"] in policies)

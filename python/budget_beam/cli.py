@@ -3,6 +3,7 @@
     python -m budget_beam.cli configs/smoke.yaml --steps offline timed pareto loaded
     python -m budget_beam.cli configs/smoke.yaml --steps disk   # after python -m budget_beam.ssd
     python -m budget_beam.cli configs/smoke.yaml --steps cost   # cost of the method
+    python -m budget_beam.cli configs/smoke.yaml --steps diagnose   # M0, half A, no timing
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import argparse
 import numpy as np
 
 from .experiments.cost import run_cost
+from .experiments.diagnose import run_diagnose
 from .experiments.disk import run_disk
 from .experiments.loaded import run_loaded
 from .experiments.model_size import run_model_size
@@ -24,7 +26,8 @@ from .records import code_state
 
 STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "model_size": run_model_size, "tail": run_tail,
-         "jump": run_jump, "pareto": run_pareto, "disk": run_disk, "cost": run_cost}
+         "jump": run_jump, "pareto": run_pareto, "disk": run_disk, "cost": run_cost,
+         "diagnose": run_diagnose}
 # Record kind -> the tables printed from records of that kind: (title, columns).
 PCT = ("svc_ms_p50", "svc_ms_p95", "svc_ms_p99", "svc_ms_p999")
 TABLES = {
@@ -48,7 +51,7 @@ TABLES = {
         ("pareto", ("target", "policy", "ms_at_target", "baseline", "time_speedup",
                     "time_speedup_per_pass", "time_speedup_vs_fixed", "dist_at_target",
                     "dist_speedup_vs_fixed", "exp_speedup_vs_fixed", "bracket",
-                    "live_matches_replay")),
+                    "draws_reaching_target", "live_matches_replay")),
         ("pareto: distribution at the target",
          ("target", "policy", "recall_p1_at_target", "recall_p5_at_target",
           "recall_p10_at_target", "below_80_at_target", "below_target_at_target",
@@ -65,7 +68,8 @@ TABLES = {
     "disk": [("disk (modelled)", (
         "target", "policy", "reads_at_target", "reads_speedup_vs_fixed", "oracle_share_reads",
         "cpu_ms_at_target", "disk_ms_at_target", "time_speedup_vs_fixed",
-        "disk_speedup_vs_fixed", "disk_speedup_per_pass", "bracket", "live_matches_replay"))],
+        "disk_speedup_vs_fixed", "disk_speedup_per_pass", "bracket", "draws_reaching_target",
+        "live_matches_replay"))],
     "disk_vs_rule": [("disk (modelled): Budget Beam vs the best other rule (paired)",
                       ("target", "cost", "rival", "ratio", "verdict"))],
     "model_size": [("model_size", ("target", "trees", "leaves", "call_us", "recall_mean",
@@ -84,13 +88,56 @@ TABLES = {
     "cost_model": [("cost: model size", ("model", "trees", "leaves", "nodes", "bytes"))],
     "cost_queries": [("cost: labelled queries", ("n_train_queries", "n_calibration_queries",
                                                  "n_reporting_queries"))],
+    "diagnosis_rules": [("diagnosis (half A): distances at the target, share of the oracle's "
+                         "saving", ("target", "rule", "dist_at_target", "dist_speedup_vs_fixed",
+                                    "oracle_share"))],
+    "diagnosis_stops": [
+        ("diagnosis (half A): stops against the oracle's (shares of queries, of the loss)",
+         ("target", "rule", "recall", "oracle_recall", "dist_per_query", "oracle_dist_per_query",
+          "loss_per_query", "early_share", "early_loss_share", "right_share", "late_share",
+          "late_loss_share", "early_stages_off", "late_stages_off")),
+        ("diagnosis (half A): work lost per query by group (distances)",
+         ("target", "rule", "early_loss_per_query", "late_loss_per_query",
+          "early_extra_dist_per_query", "late_extra_dist_per_query",
+          "early_recall_diff_per_query", "late_recall_diff_per_query",
+          "mismatch_per_query"))],
+    "diagnosis_calibration_stage": [("diagnosis (half A): gain model by checkpoint", (
+        "stage", "list_size", "share_missing", "pred_mean", "actual_mean", "pred_over_actual",
+        "corr", "auc_any_gain", "pred_mean_exact", "pred_mean_missing"))],
+    "diagnosis_calibration_horizon": [("diagnosis (half A): gain model by horizon", (
+        "horizon", "rows", "pred_mean", "actual_mean", "pred_over_actual", "corr", "rmse"))],
+    "diagnosis_calibration_bin": [("diagnosis (half A): true gain by bin of predicted gain", (
+        "bin", "pred_mean", "actual_mean", "actual_zero_share"))],
+    "diagnosis_work": [("diagnosis (half A): own extra work / expected extra work", (
+        "stage", "list_size", "own_over_expected_h1_p10", "own_over_expected_h1_p50",
+        "own_over_expected_h1_p90", "own_over_expected_h4_p10", "own_over_expected_h4_p50",
+        "own_over_expected_h4_p90"))],
+    "diagnosis_importance": [("diagnosis (half A): gain model inputs", (
+        "input", "split_share", "permutation"))],
+    "diagnosis_grid": [("diagnosis (half A): the oracle on other checkpoint grids", (
+        "target", "grid", "n_stages", "first_list", "oracle_dist_at_target",
+        "oracle_vs_current_grid", "oracle_speedup_vs_fixed", "bb_share_of_this_oracle"))],
+    "diagnosis_scale": [("diagnosis (half A): rank correlation with the true gain among rows "
+                         "of about the same predicted gain (M2's scale feature; the rest are "
+                         "model inputs)", (
+        "stages", "rho_d1_over_scale_h1", "rho_dk_over_scale_h1", "rho_d1_h1",
+        "rho_dk_over_d1_h1", "rho_worst_over_dk_h1", "rho_d1_over_scale_h8",
+        "rho_dk_over_scale_h8", "rho_d1_h8", "rho_dk_over_d1_h8", "rho_worst_over_dk_h8"))],
+    "diagnosis_plateau": [("diagnosis (half A): recall found only after more checkpoints "
+                           "with no change than the longest horizon", (
+        "max_horizon", "share_of_queries", "recall_per_query", "final_recall",
+        "true_gain_recall_above_price_0", "true_gain_recall_at_price_0"))],
 }
 NOTES = {
     "bracket": "bracket: recall points from the target to the nearest curve point below / "
                "above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets "
                "closer; 'out of range': no knob reaches the target",
     "verdict": "verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% "
-               "interval holds 1",
+               "interval holds 1; 'unknown' when it has no interval",
+    "ratio": "'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws",
+    "draws_reaching_target": "draws_reaching_target: share of bootstrap draws in which the "
+                             "curve reaches the target; '[no interval]': a curve misses it in "
+                             "more than 2.5% of draws",
 }
 
 
@@ -110,6 +157,8 @@ def _cell(column: str, record: dict) -> str:
         return f"{min(finite):.2f}-{max(finite):.2f}" if finite else "n/a"
     if isinstance(value, (tuple, list)):  # (value, low, high): a ratio, or a share
         unit = "" if column.startswith("oracle_share") else "x"
+        if value[1] is None:  # unbounded: the target is missed in too many draws
+            return f"{value[0]:.2f}{unit} [no interval]"
         return f"{value[0]:.2f}{unit} [{value[1]:.2f}, {value[2]:.2f}]"
     if isinstance(value, float):
         return f"{value:.4g}" if np.isfinite(value) else "n/a"

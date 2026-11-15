@@ -62,9 +62,13 @@ project (`claude/budget-beam-eval-protocol.md`). Written Nov 14, 2026.
 | Tail metrics from few queries (2,500 test queries: p99 is 25 queries, p99.9 is 3) | Equal-tail speedups have intervals; latency and recall percentiles do not yet; a larger test set if they are too wide |
 | Milliseconds compared across codebases | Only ratios within one codebase; distance counts compared directly |
 | Disk numbers are modelled | Labelled; assumptions listed (no cache, no overlapped reads, exact distances for steering) |
+| Bootstrap draws in which a curve misses the target are dropped, keeping only the resamples where it is easy (or hard) to reach. Seen: Budget Beam at 0.99 on NSG, 0.99x [1.09, 1.30] | Such draws count as unknown at both ends; above about 2.5% of draws there is no interval; every interval holds its estimate (a test checks every record); ladders reach 1 point past the end targets where the knobs allow (DECISIONS 45) |
 | Ties at the k-th neighbour counted as misses or hits inconsistently | One documented rule for all policies |
 
 ## Where we are weaker (known on Nov 15; keep current)
+
+- Every committed pareto and disk record (cedd3e7) has biased intervals at the end targets: 0.90 and 0.99 on MS MARCO HNSW and NSG, 0.90 and 0.98 on GIST1M, 0.92 and 0.99 on Vamana, and some equal-tail rows at 0.92 (GIST also at 0.95 and 0.97). Draws that missed the target were dropped (DECISIONS 45). Point estimates are unaffected; the verdicts there ("win" at 0.90, "tie" or "loss" at 0.98 to 0.99) are not supported until pareto and disk are rerun. 0.99 on NSG, 0.98 on GIST1M and 0.92 on Vamana sit at the end of the knob ranges and will have no interval at all.
+- Where the gap to the oracle comes from: `docs/DIAGNOSIS.md` (task M0, half A only).
 
 - GIST1M (HNSW, provisional): only 1.06x / 1.05x in time at equal recall (1.15x / 1.13x in distances). Ours captures about a quarter of the oracle's saving there, against more than half on MS MARCO. At 97% it is a tie with the DARTH-style rule.
 - Time speedup is always below the distance speedup: in every record so far each distance costs the staged rules about 7% more than it costs fixed ef. The cause was the pile (`docs/AUDIT.md` section T); task K1 (Nov 15, DECISIONS 44) made checkpoint work proportional to what changed and sped up the kernel without changing any distance, but no record has been made with it yet. Every timed number below is from the earlier kernel.

@@ -28,7 +28,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..evaluate import (BRACKET_MAX, Curve, Resamples, at_target, bracket, bracket_ok,
-                        speedup_at, speedup_per_pass)
+                        reach_share, speedup_at, speedup_per_pass)
 from ..policies import ORACLES
 from ..ssd import BLOCK, RECORD, load_read_latency
 from ..views import oracle_share
@@ -126,6 +126,7 @@ def run_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
                           n_queries=len(picked), n_passes=cfg.timing["reps"],
                           live_matches_replay=matches.get(name), bracket=b,
                           bracket_ok=bracket_ok(b, bracket_max),
+                          draws_reaching_target=reach_share(curve, target, rs),
                           **bracket_fields(candidates.get(name), target, bracket_max),
                           **model, **source,
                           **disk_at_target(curve, curves["fixed"], target, rs,

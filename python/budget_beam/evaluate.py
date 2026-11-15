@@ -47,10 +47,12 @@ def latency_percentiles(seconds: np.ndarray, prefix: str = "svc_ms") -> dict:
 
 def verdict(ratio: tuple | None) -> str | None:
     """'win' or 'loss' for a cost ratio (theirs / ours) whose 95% interval
-    excludes 1, 'tie' when it includes 1."""
+    excludes 1, 'tie' when it includes 1, 'unknown' when it is unbounded."""
     if ratio is None:
         return None
     _, lo, hi = ratio
+    if lo is None:
+        return "unknown"
     return "tie" if lo <= 1.0 <= hi else ("win" if lo > 1.0 else "loss")
 
 
@@ -87,8 +89,7 @@ def paired_ratio_ci(baseline: np.ndarray, ours: np.ndarray, n_boot: int = 2000,
     n = len(baseline)
     idx = rng.integers(0, n, (n_boot, n))
     ratios = baseline[idx].mean(1) / ours[idx].mean(1)
-    lo, hi = np.percentile(ratios, [2.5, 97.5])
-    return float(baseline.mean() / ours.mean()), float(lo), float(hi)
+    return interval(float(baseline.mean() / ours.mean()), ratios)
 
 
 class Resamples:
@@ -240,12 +241,36 @@ def at_target(curve: Curve, target: float, cost: str, rs: Resamples | None = Non
     return curve._memo[key]
 
 
-def interval(point: float, boots: np.ndarray) -> tuple[float, float, float] | None:
-    boots = boots[np.isfinite(boots)]
+def interval(point: float, boots: np.ndarray) -> tuple | None:
+    """(point, low, high): the 95% percentile interval of the bootstrap draws.
+
+    A draw where the statistic is undefined (a curve misses the target in that
+    resample) is kept as an unknown value: below every other draw for the low
+    end, above every other for the high end. Dropping such draws kept only the
+    resamples in which the target was easy to reach, which put Budget Beam's
+    interval at 0.99 on NSG wholly above its estimate (docs/DECISIONS.md row 45).
+    When more than about 2.5% of draws are undefined both ends are unbounded,
+    given as None. An interval always holds its estimate: when the draws sit
+    to one side of it (a step statistic such as a 5th-percentile tail level at
+    its lowest value) the near end is moved out to the estimate.
+    """
+    boots = np.asarray(boots, np.float64)
     if not np.isfinite(point) or not len(boots):
         return None
-    lo, hi = np.percentile(boots, [2.5, 97.5])
-    return float(point), float(lo), float(hi)
+    missing = ~np.isfinite(boots)
+    with np.errstate(invalid="ignore"):
+        lo = np.percentile(np.where(missing, -np.inf, boots), 2.5)
+        hi = np.percentile(np.where(missing, np.inf, boots), 97.5)
+    if not (np.isfinite(lo) and np.isfinite(hi)):
+        return float(point), None, None
+    return float(point), float(min(lo, point)), float(max(hi, point))
+
+
+def reach_share(curve: Curve, target: float, rs: Resamples) -> float:
+    """Share of bootstrap draws in which `curve` spans `target`, so that its
+    cost there is defined; below about 0.975 its intervals are unbounded."""
+    cost = "ndist" if "ndist" in curve.counts else "seconds"
+    return float(np.isfinite(at_target(curve, target, cost, rs)).mean())
 
 
 def speedup_at(base: Curve, ours: Curve, target: float, cost: str,

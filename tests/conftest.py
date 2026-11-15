@@ -78,3 +78,20 @@ def unit_targets(monkeypatch):
         monkeypatch.setattr(workspace.config, "curve_targets", targets)
         return workspace
     return apply
+
+
+def estimates_outside(value, path="") -> list[str]:
+    """Every (estimate, low, high) triple in a record whose estimate lies
+    outside its interval, by path. Unbounded intervals (None ends) pass."""
+    if isinstance(value, dict):
+        return [p for key, v in value.items() if key != "config"
+                for p in estimates_outside(v, f"{path}.{key}")]
+    if isinstance(value, (list, tuple)):
+        if len(value) == 3 and isinstance(value[0], float) and (
+                value[1] is None or isinstance(value[1], float)):
+            point, lo, hi = value
+            if lo is None or (hi is not None and lo <= point <= hi):
+                return []
+            return [f"{path}: {value}"]
+        return [p for i, v in enumerate(value) for p in estimates_outside(v, f"{path}[{i}]")]
+    return []

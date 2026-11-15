@@ -7,7 +7,11 @@ Each policy runs at
   recall on half B. Fixed ef and one_shot, whose stops are integer list
   sizes, also run at the next knob out on each side (`PolicySpec.side_points`
   = 2): the two list sizes that bracket the target plus one more each way,
-  not every integer within 0.3 points (docs/DECISIONS.md row 40).
+  not every integer within 0.3 points (docs/DECISIONS.md row 40);
+- beyond the lowest and the highest target: one knob at least 1 recall point
+  further out, or the end of the knob range if none is that far (row 45), so
+  that bootstrap draws, which move a curve by a few tenths of a point, still
+  reach those targets.
 Placing the near-target points on B only decides where B's curve is
 sampled, as reading the cost at exactly the target on B already does, and
 every policy gets the same treatment. The offline recall on B equals the live
@@ -42,6 +46,7 @@ from ..traces import Traces
 from .setup import Workspace
 
 LADDER = np.linspace(0.90, 0.99, 13)  # recall levels on half A that pick the coarse knobs
+OUTER = 0.01  # recall beyond the lowest and the highest target for one more ladder point
 
 
 class BracketError(RuntimeError):
@@ -84,6 +89,23 @@ def near_targets(recall_b: np.ndarray, targets, per_side: int = 1) -> list[int]:
     return sorted(picks)
 
 
+def outer_points(recall_b: np.ndarray, targets, margin: float = OUTER) -> list[int]:
+    """Beyond the lowest target, the candidate nearest to `margin` below it;
+    beyond the highest, the one nearest to `margin` above it; where no knob is
+    that far out, the end of the knob range. The cheapest at its recall level.
+
+    A ladder that ended at the nearest point to an end target missed that
+    target in about half of the bootstrap draws."""
+    recall_b = np.asarray(recall_b, np.float64)
+    if not len(recall_b):
+        return []
+    lo, hi = min(targets) - margin, max(targets) + margin
+    below, above = recall_b[recall_b <= lo], recall_b[recall_b >= hi]
+    levels = np.array([below.max() if len(below) else recall_b.min(),
+                       above.min() if len(above) else recall_b.max()])
+    return sorted(_cheapest_of_levels(recall_b, np.arange(len(recall_b)), levels))
+
+
 def span(recall: np.ndarray) -> tuple[float, float]:
     """(lowest, highest) mean recall over a set of candidate knobs."""
     return float(np.min(recall)), float(np.max(recall))
@@ -97,7 +119,8 @@ def knob_ladder(spec: PolicySpec, traces_a: Traces, traces_b: Traces,
     recall_a = np.array([spec.outcome(traces_a, knob).recall.mean() for knob in knobs])
     recall_b = np.array([spec.outcome(traces_b, knob).recall.mean() for knob in knobs])
     picks = sorted(set(coarse_ladder(recall_a)) |
-                   set(near_targets(recall_b, targets, spec.side_points)))
+                   set(near_targets(recall_b, targets, spec.side_points)) |
+                   set(outer_points(recall_b, targets)))
     return [knobs[i] for i in picks], recall_b[picks], recall_b
 
 
@@ -132,7 +155,7 @@ def reference_ladder(ref, queries, kth, targets, grid,
     efs = np.array(sorted(seen))
     rec = np.array([seen[ef] for ef in efs])
     picks = sorted({int(np.searchsorted(efs, grid[i])) for i in coarse} |
-                   set(near_targets(rec, targets)))
+                   set(near_targets(rec, targets)) | set(outer_points(rec, targets)))
     return [int(efs[i]) for i in picks], rec[picks], rec
 
 
