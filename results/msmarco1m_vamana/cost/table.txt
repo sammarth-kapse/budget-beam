@@ -1,13 +1,13 @@
 == cost of the method (wall clock, this machine) ==
 item                      seconds  needed_by                                              reproduces_cache
-ground_truth_train        170      budget_beam, recall_target, one_shot, one_shot_staged  True            
-ground_truth_calibration  21.31    every policy, fixed ef included                        True            
-trace_train               19.22    budget_beam, recall_target, one_shot, one_shot_staged  True            
-trace_calibration         2.442    every staged rule and one_shot                         True            
-fixed_calibration         2.318    fixed                                                  True            
-train_gain                1.814    budget_beam                                                            
-train_recall              0.4664   recall_target                                                          
-train_need                0.1482   one_shot, one_shot_staged                                              
+ground_truth_train        171.8    budget_beam, recall_target, one_shot, one_shot_staged  True            
+ground_truth_calibration  21.3     every policy, fixed ef included                        True            
+trace_train               10.1     budget_beam, recall_target, one_shot, one_shot_staged  True            
+trace_calibration         1.302    every staged rule and one_shot                         True            
+fixed_calibration         1.263    fixed                                                  True            
+train_gain                2.265    budget_beam                                                            
+train_recall              0.9875   recall_target                                                          
+train_need                0.6211   one_shot, one_shot_staged                                              
 
 == cost: model size ==
 model   trees  leaves  nodes  bytes

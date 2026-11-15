@@ -1,0 +1,507 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m",
+  "kind": "pareto_curve",
+  "policy": "faiss_hnsw_reference",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": null,
+  "timings_id": "f7f991b7f289420ca576cbeaf534b42e",
+  "recall_range": [
+    0.40631999999999996,
+    0.9756
+  ],
+  "points": [
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 212.0,
+      "recall_mean": 0.8997200000000001,
+      "recall_p1": 0.5,
+      "recall_p5": 0.6,
+      "recall_p10": 0.7,
+      "below_80": 0.1456,
+      "svc_ms_mean": 0.9670937831979245,
+      "svc_ms_pass_means": [
+        0.9791347167920322,
+        0.9678561164066196,
+        0.9670937831979245,
+        0.9683999999891967,
+        0.9736202167812735
+      ],
+      "svc_ms_pass_spread": 0.012450636953007299,
+      "dist_mean": 3679.7464
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 213.0,
+      "recall_mean": 0.9001599999999998,
+      "recall_p1": 0.5,
+      "recall_p5": 0.6,
+      "recall_p10": 0.7,
+      "below_80": 0.1444,
+      "svc_ms_mean": 0.9690662668086588,
+      "svc_ms_pass_means": [
+        0.9815178331919014,
+        0.9712788664270192,
+        0.9690662668086588,
+        0.9709929500240833,
+        0.9778883168008179
+      ],
+      "svc_ms_pass_spread": 0.012849035003816844,
+      "dist_mean": 3693.6996
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 219.0,
+      "recall_mean": 0.9025599999999998,
+      "recall_p1": 0.5,
+      "recall_p5": 0.6,
+      "recall_p10": 0.7,
+      "below_80": 0.1404,
+      "svc_ms_mean": 0.9935328332241625,
+      "svc_ms_pass_means": [
+        1.0053708332125098,
+        0.996070016408339,
+        0.9935328332241625,
+        0.9953958832193165,
+        1.0023445831611753
+      ],
+      "svc_ms_pass_spread": 0.011915056646826017,
+      "dist_mean": 3778.5224
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 247.0,
+      "recall_mean": 0.9114400000000001,
+      "recall_p1": 0.5,
+      "recall_p5": 0.7,
+      "recall_p10": 0.7,
+      "below_80": 0.1188,
+      "svc_ms_mean": 1.106193083198741,
+      "svc_ms_pass_means": [
+        1.1178550336044282,
+        1.1109569663647563,
+        1.106193083198741,
+        1.1084446163848043,
+        1.1164735999889672
+      ],
+      "svc_ms_pass_spread": 0.0105424184826437,
+      "dist_mean": 4170.842
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 261.0,
+      "recall_mean": 0.9156400000000001,
+      "recall_p1": 0.5,
+      "recall_p5": 0.7,
+      "recall_p10": 0.7,
+      "below_80": 0.1084,
+      "svc_ms_mean": 1.1617841167841108,
+      "svc_ms_pass_means": [
+        1.1733833668287845,
+        1.2869969331659377,
+        1.1617841167841108,
+        1.180140133202076,
+        1.1726572500076147
+      ],
+      "svc_ms_pass_spread": 0.10777631969046331,
+      "dist_mean": 4364.0136
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 277.0,
+      "recall_mean": 0.9197200000000001,
+      "recall_p1": 0.5,
+      "recall_p5": 0.7,
+      "recall_p10": 0.7,
+      "below_80": 0.1004,
+      "svc_ms_mean": 1.2253784168045967,
+      "svc_ms_pass_means": [
+        1.2311614667996764,
+        1.2370817332062871,
+        1.2253784168045967,
+        1.237185849994421,
+        1.2374804336111993
+      ],
+      "svc_ms_pass_spread": 0.009876146536153874,
+      "dist_mean": 4582.29
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 278.0,
+      "recall_mean": 0.92004,
+      "recall_p1": 0.5,
+      "recall_p5": 0.7,
+      "recall_p10": 0.7900000000000006,
+      "below_80": 0.1,
+      "svc_ms_mean": 1.2302808167878538,
+      "svc_ms_pass_means": [
+        1.234462150000036,
+        1.2354295499622823,
+        1.2302808167878538,
+        1.24109148317948,
+        1.2411661332007498
+      ],
+      "svc_ms_pass_spread": 0.008847830726416372,
+      "dist_mean": 4595.9768
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 294.0,
+      "recall_mean": 0.9239200000000001,
+      "recall_p1": 0.5,
+      "recall_p5": 0.7,
+      "recall_p10": 0.8,
+      "below_80": 0.0896,
+      "svc_ms_mean": 1.295278050005436,
+      "svc_ms_pass_means": [
+        1.2975757999811321,
+        1.298361416393891,
+        1.295278050005436,
+        1.3061105167958884,
+        1.3064129000063984
+      ],
+      "svc_ms_pass_spread": 0.008596494012166556,
+      "dist_mean": 4810.1076
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 330.0,
+      "recall_mean": 0.9313600000000001,
+      "recall_p1": 0.6,
+      "recall_p5": 0.7,
+      "recall_p10": 0.8,
+      "below_80": 0.0736,
+      "svc_ms_mean": 1.439628649968654,
+      "svc_ms_pass_means": [
+        1.4433163835667073,
+        1.4432521168142556,
+        1.439628649968654,
+        1.45173531640321,
+        1.4517895500175655
+      ],
+      "svc_ms_pass_spread": 0.008447247871301133,
+      "dist_mean": 5288.9348
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 371.0,
+      "recall_mean": 0.9378400000000001,
+      "recall_p1": 0.6,
+      "recall_p5": 0.7,
+      "recall_p10": 0.8,
+      "below_80": 0.0632,
+      "svc_ms_mean": 1.6029692168347538,
+      "svc_ms_pass_means": [
+        1.6050975832156837,
+        1.6071709831710905,
+        1.6029692168347538,
+        1.6142309167888014,
+        1.6144157832022756
+      ],
+      "svc_ms_pass_spread": 0.0071408522679707875,
+      "dist_mean": 5820.4372
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 441.0,
+      "recall_mean": 0.9468,
+      "recall_p1": 0.6,
+      "recall_p5": 0.8,
+      "recall_p10": 0.8,
+      "below_80": 0.048,
+      "svc_ms_mean": 1.880471366783604,
+      "svc_ms_pass_means": [
+        1.880471366783604,
+        1.8842946500051767,
+        1.8865913168061526,
+        1.8852221168112009,
+        1.8918052168097348
+      ],
+      "svc_ms_pass_spread": 0.00602713246600306,
+      "dist_mean": 6697.6636
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 470.0,
+      "recall_mean": 0.94996,
+      "recall_p1": 0.6,
+      "recall_p5": 0.8,
+      "recall_p10": 0.8,
+      "below_80": 0.0436,
+      "svc_ms_mean": 1.9954749167896808,
+      "svc_ms_pass_means": [
+        1.9982733332086358,
+        1.9954749167896808,
+        2.007580116391182,
+        1.9987738500349224,
+        2.1723858831916005
+      ],
+      "svc_ms_pass_spread": 0.08865607125071451,
+      "dist_mean": 7053.1256
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 471.0,
+      "recall_mean": 0.95,
+      "recall_p1": 0.6,
+      "recall_p5": 0.8,
+      "recall_p10": 0.8,
+      "below_80": 0.0432,
+      "svc_ms_mean": 1.9977122168056667,
+      "svc_ms_pass_means": [
+        1.9977122168056667,
+        1.999205133225769,
+        2.010080316383392,
+        2.02035786639899,
+        2.0483257663901897
+      ],
+      "svc_ms_pass_spread": 0.02533575615083028,
+      "dist_mean": 7065.1472
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 496.0,
+      "recall_mean": 0.9528,
+      "recall_p1": 0.6,
+      "recall_p5": 0.8,
+      "recall_p10": 0.8,
+      "below_80": 0.0376,
+      "svc_ms_mean": 2.096493700006977,
+      "svc_ms_pass_means": [
+        2.096493700006977,
+        2.0967471663840116,
+        2.108158716419712,
+        2.09825653322041,
+        2.125416600005701
+      ],
+      "svc_ms_pass_spread": 0.013795843983994693,
+      "dist_mean": 7367.4424
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 626.0,
+      "recall_mean": 0.9617600000000001,
+      "recall_p1": 0.7,
+      "recall_p5": 0.8,
+      "recall_p10": 0.9,
+      "below_80": 0.0264,
+      "svc_ms_mean": 2.6039512335788455,
+      "svc_ms_pass_means": [
+        2.6039512335788455,
+        2.6111248168163,
+        2.62092025000602,
+        2.780562816793099,
+        2.6140092000365254
+      ],
+      "svc_ms_pass_spread": 0.06782445882118937,
+      "dist_mean": 8880.716
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 791.0,
+      "recall_mean": 0.9688399999999999,
+      "recall_p1": 0.7,
+      "recall_p5": 0.8,
+      "recall_p10": 0.9,
+      "below_80": 0.0168,
+      "svc_ms_mean": 3.257878966769203,
+      "svc_ms_pass_means": [
+        3.257878966769203,
+        3.2811330668162557,
+        3.27758748321794,
+        3.261531149968505,
+        3.2851650999858975
+      ],
+      "svc_ms_pass_spread": 0.008375428766696391,
+      "dist_mean": 10700.43
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 824.0,
+      "recall_mean": 0.96996,
+      "recall_p1": 0.7,
+      "recall_p5": 0.8,
+      "recall_p10": 0.9,
+      "below_80": 0.0164,
+      "svc_ms_mean": 3.3902462163940075,
+      "svc_ms_pass_means": [
+        3.3902462163940075,
+        3.4236376168206335,
+        3.411483950028196,
+        3.3942544332239777,
+        3.421047133207321
+      ],
+      "svc_ms_pass_spread": 0.009849255273896462,
+      "dist_mean": 11052.7716
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 825.0,
+      "recall_mean": 0.9700799999999999,
+      "recall_p1": 0.7,
+      "recall_p5": 0.8,
+      "recall_p10": 0.9,
+      "below_80": 0.016,
+      "svc_ms_mean": 3.3945515668019652,
+      "svc_ms_pass_means": [
+        3.3945515668019652,
+        3.429088200023398,
+        3.4284917168319224,
+        3.396245666407049,
+        3.4359035332221537
+      ],
+      "svc_ms_pass_spread": 0.01218186426289769,
+      "dist_mean": 11063.4844
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 998.0,
+      "recall_mean": 0.97516,
+      "recall_p1": 0.7,
+      "recall_p5": 0.9,
+      "recall_p10": 0.9,
+      "below_80": 0.0108,
+      "svc_ms_mean": 4.097849733196199,
+      "svc_ms_pass_means": [
+        4.124714783206582,
+        4.165336700016633,
+        4.097849733196199,
+        4.130826550023631,
+        4.1319393331650645
+      ],
+      "svc_ms_pass_spread": 0.01646887299788724,
+      "dist_mean": 12853.788
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 1024.0,
+      "recall_mean": 0.9756,
+      "recall_p1": 0.7,
+      "recall_p5": 0.9,
+      "recall_p10": 0.9,
+      "below_80": 0.0108,
+      "svc_ms_mean": 4.202567949984222,
+      "svc_ms_pass_means": [
+        4.207471583597362,
+        4.205753883626312,
+        4.202567949984222,
+        4.237381899962202,
+        4.237719966797158
+      ],
+      "svc_ms_pass_spread": 0.008364413670709947,
+      "dist_mean": 13114.7108
+    }
+  ],
+  "config": {
+    "name": "gist1m",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "cedd3e7",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-15"
+}

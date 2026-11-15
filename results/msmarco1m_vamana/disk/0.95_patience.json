@@ -1,34 +1,172 @@
 {
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
   "experiment": "msmarco1m_vamana",
   "kind": "disk",
   "target": 0.95,
   "policy": "patience",
   "n_queries": 2500,
+  "n_passes": 5,
   "live_matches_replay": true,
-  "t_read_ms": 0.06741824660000001,
-  "t_read_record": "results/ssd/read_4k.json",
-  "t_read_date": "2026-11-14",
-  "sectors_per_node": 1,
-  "reads_at_target": 34.84287562293275,
-  "reads_speedup_vs_fixed": [
-    1.0669899290383944,
-    1.0238036650220403,
-    1.1146910026432273
+  "bracket": {
+    "below": 0.00031999999999998696,
+    "above": 0.0006000000000000449
+  },
+  "bracket_ok": true,
+  "recall_range": [
+    0.9325599670410156,
+    0.9968400597572327
   ],
-  "cpu_ms_at_target": 0.31996222950864167,
-  "disk_ms_at_target": 2.6690139139979143,
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 0.00032002925872798293,
+    "above": 0.0006000280380249468
+  },
+  "bracket_knob_limit": false,
+  "t_read_ms": 0.06521845744999999,
+  "t_read_record": "results/ssd/read_4k.json",
+  "t_read_date": "2026-11-15",
+  "sectors_per_node": 1,
+  "timings_from": "pareto",
+  "timings_id": "c218f22743224f09b6268d12dafd3749",
+  "timings_git_sha": "cedd3e7",
+  "reads_at_target": 34.331307669821456,
+  "reads_speedup_vs_fixed": [
+    1.082059614052275,
+    1.0320343285582556,
+    1.1409169085765947
+  ],
+  "oracle_share_reads": [
+    0.20676874070108167,
+    0.09086901410465195,
+    0.31705775875855385
+  ],
+  "cpu_ms_at_target": 0.1362500179973286,
+  "disk_ms_at_target": 2.3752849553722237,
   "time_speedup_vs_fixed": [
-    0.9696795892438738,
-    0.9314117998071987,
-    1.0103276796300513
+    1.0250178722240608,
+    0.982417941912891,
+    1.0697517110623296
   ],
   "disk_speedup_vs_fixed": [
-    1.055325585843125,
-    1.0131348043906296,
-    1.1020724368372032
+    1.0787877507184322,
+    1.029419451987514,
+    1.1360541713822847
   ],
+  "disk_speedup_per_pass": [
+    1.0790512062216786,
+    1.078840762312886,
+    1.0788562418394312,
+    1.077949417179066,
+    1.0786293029734368
+  ],
+  "config": {
+    "name": "msmarco1m_vamana",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "vamana",
+      "r": 64,
+      "build_l": 100,
+      "alpha": 1.2
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "cedd3e7",
+  "git_dirty": false,
+  "git_dirty_paths": [],
   "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
   "system": "macOS-27.0.1-arm64-arm-64bit",
-  "git_sha": "66164ee",
-  "date": "2026-11-14"
+  "python": "3.12.16",
+  "date": "2026-11-15"
 }

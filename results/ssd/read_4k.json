@@ -1,16 +1,27 @@
 {
   "kind": "ssd_read",
-  "t_read_ms_mean": 0.06741824660000001,
-  "t_read_ms_p50": 0.066291,
-  "t_read_ms_p99": 0.081875,
+  "t_read_ms_mean": 0.06521845744999999,
+  "t_read_ms_p50": 0.065375,
+  "t_read_ms_p99": 0.07925,
   "n_reads": 20000,
-  "repeat_ms_p50": 0.06597950000000001,
+  "repeat_ms_p50": 0.07739549999999999,
   "cache_bypassed": true,
   "block": 4096,
   "file_bytes": 2147483648,
   "method": "pread, queue depth 1, F_NOCACHE (macOS) / O_DIRECT (Linux)",
+  "config": {
+    "size_gb": 2.0,
+    "reads": 20000
+  },
+  "git_sha": "cedd3e7",
+  "git_dirty": false,
+  "git_dirty_paths": [],
   "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
   "system": "macOS-27.0.1-arm64-arm-64bit",
-  "git_sha": "66164ee",
-  "date": "2026-11-14"
+  "python": "3.12.16",
+  "date": "2026-11-15"
 }

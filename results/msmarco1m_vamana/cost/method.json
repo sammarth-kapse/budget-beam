@@ -22,14 +22,14 @@
   "dim": 384,
   "threads": 0,
   "seconds": {
-    "ground_truth_train": 170.00917470804416,
-    "ground_truth_calibration": 21.30750083399471,
-    "trace_train": 19.22270012507215,
-    "trace_calibration": 2.441660166019574,
-    "fixed_calibration": 2.3175511250738055,
-    "train_gain": 1.8142148340120912,
-    "train_recall": 0.4664200840052217,
-    "train_need": 0.14823966601397842
+    "ground_truth_train": 171.80110654199962,
+    "ground_truth_calibration": 21.304999999934807,
+    "trace_train": 10.099945624941029,
+    "trace_calibration": 1.3018935410073027,
+    "fixed_calibration": 1.2625989590305835,
+    "train_gain": 2.26495108299423,
+    "train_recall": 0.9874789169989526,
+    "train_need": 0.6211432920536026
   },
   "reproduces_cache": {
     "ground_truth_train": true,
@@ -157,7 +157,7 @@
     },
     "references": null
   },
-  "git_sha": "91680df",
+  "git_sha": "cedd3e7",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

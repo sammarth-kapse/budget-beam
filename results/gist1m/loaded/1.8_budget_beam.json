@@ -1,4 +1,18 @@
 {
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
   "experiment": "gist1m",
   "kind": "loaded",
   "target": 0.97,
@@ -7,16 +21,115 @@
   "workers": 7,
   "seconds": 15,
   "seeds": 3,
-  "rate_per_s": 2036.4234478399458,
-  "fixed_capacity_per_s": 1131.346359911081,
-  "recall_mean": 0.9731971025466919,
-  "service_ms_mean": 5.3435234853411915,
-  "latency_ms_mean": 4581.557670443104,
-  "latency_ms_p50": 4596.418305781642,
-  "latency_ms_p99": 8267.83776500272,
-  "p99_spread": "8.18e+03-8.3e+03",
+  "rate_per_s": 3270.0736161134346,
+  "fixed_capacity_per_s": 1816.7075645074635,
+  "load_gain": 0.0,
+  "knob": 4.030428030568059e-06,
+  "knob_calibrated_on_a": 5.699711094326075e-06,
+  "knob_source": "half A, price lowered to match fixed ef's recall on the served requests",
+  "recall_mean": 0.9766011238098145,
+  "recall_gap_vs_fixed": 0.0005263090133666992,
+  "service_ms_mean": 3.3535358833869466,
+  "latency_ms_mean": 4717.7238163516795,
+  "latency_ms_p50": 4724.667126214873,
+  "latency_ms_p99": 8454.723013434568,
+  "p99_spread": "8.41e+03-8.48e+03",
+  "config": {
+    "name": "gist1m",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "cedd3e7",
+  "git_dirty": false,
+  "git_dirty_paths": [],
   "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
   "system": "macOS-27.0.1-arm64-arm-64bit",
-  "git_sha": "1cadb2f",
-  "date": "2026-11-14"
+  "python": "3.12.16",
+  "date": "2026-11-15"
 }
