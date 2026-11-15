@@ -1,0 +1,186 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "kind": "diagnosis_stops",
+  "experiment": "msmarco1m_nsg",
+  "query_set": "half_a",
+  "n_queries": 2500,
+  "target": 0.97,
+  "rule": "bb_own_work",
+  "knob": 1.7284170044933683e-05,
+  "oracle_price": 5.735867684774409e-05,
+  "loss_per_query": 1111.9985722976494,
+  "extra_dist_per_query": 1111.3012,
+  "mismatch_per_query": 0.6973722976495723,
+  "dist_per_query": 2093.9864,
+  "oracle_dist_per_query": 982.6852,
+  "recall": 0.9700799977451563,
+  "oracle_recall": 0.9701199980974198,
+  "early_share": 0.0332,
+  "early_loss_share": 0.07353012244569022,
+  "early_loss_per_query": 81.76539118047887,
+  "early_extra_dist_per_query": -29.8132,
+  "early_recall_diff_per_query": -0.006400000354647636,
+  "early_stages_off": 2.0481927710843375,
+  "right_share": 0.0676,
+  "right_loss_share": 0.0,
+  "right_loss_per_query": 0.0,
+  "right_extra_dist_per_query": 0.0,
+  "right_recall_diff_per_query": 0.0,
+  "right_stages_off": 0.0,
+  "late_share": 0.8992,
+  "late_loss_share": 0.9264698775543099,
+  "late_loss_per_query": 1030.2331811171707,
+  "late_extra_dist_per_query": 1141.1144,
+  "late_recall_diff_per_query": 0.006360000002384186,
+  "late_stages_off": 4.842081850533808,
+  "by_oracle_stop": [
+    {
+      "oracle_stages": [
+        0,
+        0
+      ],
+      "share_of_queries": 0.5784,
+      "share_of_loss": 0.2675392916469943,
+      "late_share": 0.9204702627939142,
+      "early_share": 0.0
+    },
+    {
+      "oracle_stages": [
+        1,
+        3
+      ],
+      "share_of_queries": 0.1376,
+      "share_of_loss": 0.16538062216091262,
+      "late_share": 0.9563953488372093,
+      "early_share": 0.011627906976744186
+    },
+    {
+      "oracle_stages": [
+        4,
+        8
+      ],
+      "share_of_queries": 0.1864,
+      "share_of_loss": 0.35452270960883714,
+      "late_share": 0.8991416309012875,
+      "early_share": 0.060085836909871244
+    },
+    {
+      "oracle_stages": [
+        9,
+        18
+      ],
+      "share_of_queries": 0.0976,
+      "share_of_loss": 0.21255737658325602,
+      "late_share": 0.6926229508196722,
+      "early_share": 0.20901639344262296
+    }
+  ],
+  "config": {
+    "name": "msmarco1m_nsg",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "nsg",
+      "r": 32
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "35276e4",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-15"
+}

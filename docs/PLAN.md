@@ -51,7 +51,7 @@ Within one codebase compare each method to plain HNSW in that same codebase, at 
 
 ## Phase 4: making Budget Beam better
 
-- **M0 Diagnose first (offline, an hour).** From traces: where does the gap to the oracle come from? Split queries into stopped too late / too early / right; plot predicted vs actual gain; feature importance. Pick M1-M3 by what this shows.
+- **M0 Diagnose first (offline, an hour).** From traces: where does the gap to the oracle come from? Split queries into stopped too late / too early / right; plot predicted vs actual gain; feature importance. Pick M1-M3 by what this shows. Done Nov 15: `docs/DIAGNOSIS.md` (the `diagnose` step, half A only). It ranks M3's lower start (Vamana) and a horizon to the last checkpoint (0.98 to 0.99, GIST) above M1, M1 above M2, and finds M3's coarser part above 256 harmful on GIST.
 - **M1 Oracle imitation (most promising).** For a price lambda the oracle stops at `argmax_t (recall_t - lambda * work_t)`. Train a classifier on "would the oracle continue past this checkpoint?", using each query's own future work (removes the population-average work estimate). Features: the 21 + `log10(lambda)`, trained over about 12 prices so one model serves every price, including load control. Policy: continue iff the raw score is at least 0; knob = lambda. One model call per checkpoint. Compare offline against Budget Beam and the oracle, then timed.
 - **M2 Local-scale feature.** Precompute per node the mean distance to its graph neighbours; at a checkpoint use `d1 / scale(top-1 node)` and `dk / scale`. A cheap hardness signal the model lacks.
 - **M3 Checkpoint grid.** Finer stages below 32 (where most queries stop), coarser above 256. Needs re-tracing.

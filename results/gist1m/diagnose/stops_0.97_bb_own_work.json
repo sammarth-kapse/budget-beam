@@ -1,0 +1,189 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "kind": "diagnosis_stops",
+  "experiment": "gist1m",
+  "query_set": "half_a",
+  "n_queries": 2500,
+  "target": 0.97,
+  "rule": "bb_own_work",
+  "knob": 6.876989701663861e-06,
+  "oracle_price": 1.836178706976702e-05,
+  "loss_per_query": 3859.713713805525,
+  "extra_dist_per_query": 3853.1784,
+  "mismatch_per_query": 6.535313805524979,
+  "dist_per_query": 7729.9744,
+  "oracle_dist_per_query": 3876.796,
+  "recall": 0.9699999966263771,
+  "oracle_recall": 0.9701199966669083,
+  "early_share": 0.0376,
+  "early_loss_share": 0.04646192293498287,
+  "early_loss_per_query": 179.32972112192883,
+  "early_extra_dist_per_query": -84.2612,
+  "early_recall_diff_per_query": -0.004840000367164612,
+  "early_stages_off": 1.5851063829787233,
+  "right_share": 0.0284,
+  "right_loss_share": 0.0,
+  "right_loss_per_query": 0.0,
+  "right_extra_dist_per_query": 0.0,
+  "right_recall_diff_per_query": 0.0,
+  "right_stages_off": 0.0,
+  "late_share": 0.934,
+  "late_loss_share": 0.9535380770650171,
+  "late_loss_per_query": 3680.3839926835963,
+  "late_extra_dist_per_query": 3937.4396,
+  "late_recall_diff_per_query": 0.004720000326633453,
+  "late_stages_off": 5.310492505353319,
+  "by_oracle_stop": [
+    {
+      "oracle_stages": [
+        0,
+        0
+      ],
+      "share_of_queries": 0.068,
+      "share_of_loss": 0.02294107971875902,
+      "late_share": 0.9588235294117647,
+      "early_share": 0.0
+    },
+    {
+      "oracle_stages": [
+        1,
+        3
+      ],
+      "share_of_queries": 0.0808,
+      "share_of_loss": 0.0570206865534394,
+      "late_share": 1.0,
+      "early_share": 0.0
+    },
+    {
+      "oracle_stages": [
+        4,
+        8
+      ],
+      "share_of_queries": 0.2344,
+      "share_of_loss": 0.2532109342071677,
+      "late_share": 0.9948805460750854,
+      "early_share": 0.0017064846416382253
+    },
+    {
+      "oracle_stages": [
+        9,
+        18
+      ],
+      "share_of_queries": 0.6168,
+      "share_of_loss": 0.6668272995206337,
+      "late_share": 0.8994811932555123,
+      "early_share": 0.06031128404669261
+    }
+  ],
+  "config": {
+    "name": "gist1m",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "35276e4",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-15"
+}
