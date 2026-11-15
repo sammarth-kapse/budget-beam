@@ -285,6 +285,21 @@ Consequences:
   at L has done exactly a plain search's work at L).
 - Results and their reading: `docs/DIAGNOSIS.md`.
 
+## Variants (`experiments/variants.py`, task V2a)
+
+- The `variants` step tests changes to Budget Beam offline on half A only, as
+  named rows (`v1` is the default), each read at exactly the target on half A
+  against fixed ef, the oracle and v1, with paired intervals over half-A queries.
+  Records go to `results/<exp>/variants/<row>/`; E4's traces to
+  `$BUDGET_BEAM_DATA/<exp>/variants/`. Results and recommendation: `docs/V2.md`.
+- Two optional parts of the decision path serve the variants and are off in
+  every default model: an output map in `bb::Forest` (one increasing
+  piecewise-linear map per checkpoint, applied after the trees' sum; E2) and a
+  `scale_free` flag on the Budget Beam policy, which hands the model
+  `bb::scale_free(features)` (distance features over `first_mean`; E3). The
+  flag is saved with the models (`Models.gain_scale_free`), so a model and its
+  policy cannot disagree.
+
 ## Overhead and cost of the method
 
 - **Model calls** are counted by `Policy::model_calls` (reporting only; the

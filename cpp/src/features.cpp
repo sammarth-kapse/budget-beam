@@ -42,6 +42,12 @@ size_t frontier_close(const Searcher& s, size_t n_top, float dk) {
 
 const char* feature_name(int index) { return kNames[index]; }
 
+void scale_free(const float* in, float* out) {
+  const float scale = std::max(in[kFirstMean], kTiny);
+  for (int i = 0; i < kNumFeatures; ++i) out[i] = in[i];
+  for (const int i : {kD1, kDk, kDkMinusD1, kDmid, kFirstMin}) out[i] = in[i] / scale;
+}
+
 void FeatureExtractor::reset() {
   prev_n_ = first_n_ = 0;
   stable_ = 0;

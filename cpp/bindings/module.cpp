@@ -56,7 +56,13 @@ std::shared_ptr<Forest> make_forest(std::vector<int32_t> feature,
                                     std::vector<int32_t> right,
                                     std::vector<double> value,
                                     std::vector<uint8_t> nan_left,
-                                    std::vector<int32_t> roots, double base) {
+                                    std::vector<int32_t> roots, double base,
+                                    int32_t map_input, std::vector<int32_t> map_start,
+                                    std::vector<double> map_x, std::vector<double> map_y) {
+  if (map_input >= 0 && (map_start.size() < 2 || map_x.size() != map_y.size() ||
+                         map_start.back() != static_cast<int32_t>(map_x.size()))) {
+    throw std::invalid_argument("map_start must hold n_maps + 1 offsets into map_x / map_y");
+  }
   auto f = std::make_shared<Forest>();
   f->feature = std::move(feature);
   f->threshold = std::move(threshold);
@@ -66,6 +72,10 @@ std::shared_ptr<Forest> make_forest(std::vector<int32_t> feature,
   f->nan_left = std::move(nan_left);
   f->roots = std::move(roots);
   f->base = base;
+  f->map_input = map_input;
+  f->map_start = std::move(map_start);
+  f->map_x = std::move(map_x);
+  f->map_y = std::move(map_y);
   return f;
 }
 
@@ -202,11 +212,22 @@ PYBIND11_MODULE(_core, m) {
       .def_property_readonly("dim", [](const PyGraph& p) { return p.g.dim; });
 
   py::class_<Forest, std::shared_ptr<Forest>>(m, "Forest")
-      .def(py::init(&make_forest))
+      .def(py::init(&make_forest), py::arg("feature"), py::arg("threshold"),
+           py::arg("left"), py::arg("right"), py::arg("value"), py::arg("nan_left"),
+           py::arg("roots"), py::arg("base"), py::arg("map_input") = -1,
+           py::arg("map_start") = std::vector<int32_t>{},
+           py::arg("map_x") = std::vector<double>{}, py::arg("map_y") = std::vector<double>{})
       .def("predict", [](const Forest& f, Array<float> x) {
         auto out = zeros<double>({size_t(x.shape(0))});
         for (py::ssize_t i = 0; i < x.shape(0); ++i) {
           out.mutable_data()[i] = f.predict(x.data(i, 0));
+        }
+        return out;
+      })
+      .def("predict_raw", [](const Forest& f, Array<float> x) {  // the sum, before any map
+        auto out = zeros<double>({size_t(x.shape(0))});
+        for (py::ssize_t i = 0; i < x.shape(0); ++i) {
+          out.mutable_data()[i] = f.raw(x.data(i, 0));
         }
         return out;
       });
@@ -216,15 +237,26 @@ PYBIND11_MODULE(_core, m) {
       m, "BudgetBeamPolicy")
       .def(py::init([](std::shared_ptr<Forest> model, std::vector<int> horizons,
                        Array<float> work_mult, float lam, bool jump,
-                       float price_growth, int max_stage) {
+                       float price_growth, int max_stage, bool scale_free) {
              std::vector<float> mult(work_mult.data(),
                                      work_mult.data() + work_mult.size());
              return std::make_shared<BudgetBeamPolicy>(model, horizons, mult, lam, jump,
-                                                       price_growth, max_stage);
+                                                       price_growth, max_stage, scale_free);
            }),
            py::arg("gain_model"), py::arg("horizons"), py::arg("work_mult"),
            py::arg("lam"), py::arg("jump") = false, py::arg("price_growth") = 1.f,
-           py::arg("max_stage") = -1);
+           py::arg("max_stage") = -1, py::arg("scale_free") = false);
+  m.def("scale_free_features", [](Array<float> feats) {
+    if (feats.ndim() < 1 || feats.shape(feats.ndim() - 1) != kNumFeatures) {
+      throw std::invalid_argument("the last axis must hold the checkpoint features");
+    }
+    py::array_t<float> out(std::vector<py::ssize_t>(feats.shape(), feats.shape() + feats.ndim()));
+    const size_t rows = feats.size() / kNumFeatures;
+    for (size_t i = 0; i < rows; ++i) {
+      scale_free(feats.data() + i * kNumFeatures, out.mutable_data() + i * kNumFeatures);
+    }
+    return out;
+  });
   py::class_<RecallTargetPolicy, Policy, std::shared_ptr<RecallTargetPolicy>>(
       m, "RecallTargetPolicy")
       .def(py::init<std::shared_ptr<Forest>, float>());

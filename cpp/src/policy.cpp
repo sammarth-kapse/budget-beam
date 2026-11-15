@@ -11,13 +11,15 @@ namespace bb {
 BudgetBeamPolicy::BudgetBeamPolicy(std::shared_ptr<const Forest> gain_model,
                                    std::vector<int> horizons,
                                    std::vector<float> work_mult, float lambda,
-                                   bool jump, float price_growth, int max_stage)
+                                   bool jump, float price_growth, int max_stage,
+                                   bool scale_free)
     : model_(std::move(gain_model)),
       horizons_(std::move(horizons)),
       work_mult_(std::move(work_mult)),
       lambda_(lambda),
       jump_(jump),
-      max_stage_(max_stage) {
+      max_stage_(max_stage),
+      scale_free_(scale_free) {
   const size_t n_stages = work_mult_.size() / horizons_.size();
   float scale = 1.f;
   for (size_t s = 0; s < n_stages; ++s, scale *= price_growth) {
@@ -28,7 +30,11 @@ BudgetBeamPolicy::BudgetBeamPolicy(std::shared_ptr<const Forest> gain_model,
 float BudgetBeamPolicy::ratio_at(const Checkpoint& cp, size_t h) const {
   // Model input = search features + log2(horizon) + log(expected work ratio).
   float x[kNumFeatures + 2];
-  std::copy(cp.feats, cp.feats + kNumFeatures, x);
+  if (scale_free_) {
+    bb::scale_free(cp.feats, x);
+  } else {
+    std::copy(cp.feats, cp.feats + kNumFeatures, x);
+  }
   const float mult = work_mult_[size_t(cp.stage) * horizons_.size() + h];
   x[kNumFeatures] = std::log2(static_cast<float>(horizons_[h]));
   x[kNumFeatures + 1] = std::log(mult);

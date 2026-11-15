@@ -4,6 +4,7 @@
     python -m budget_beam.cli configs/smoke.yaml --steps disk   # after python -m budget_beam.ssd
     python -m budget_beam.cli configs/smoke.yaml --steps cost   # cost of the method
     python -m budget_beam.cli configs/smoke.yaml --steps diagnose   # M0, half A, no timing
+    python -m budget_beam.cli configs/smoke.yaml --steps variants   # V2a, half A, no timing
 """
 from __future__ import annotations
 
@@ -22,12 +23,13 @@ from .experiments.pareto import run_pareto
 from .experiments.tail import run_jump, run_tail
 from .experiments.setup import load_config, open_workspace
 from .experiments.timed import run_timed
+from .experiments.variants import run_variants
 from .records import code_state
 
 STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "model_size": run_model_size, "tail": run_tail,
          "jump": run_jump, "pareto": run_pareto, "disk": run_disk, "cost": run_cost,
-         "diagnose": run_diagnose}
+         "diagnose": run_diagnose, "variants": run_variants}
 # Record kind -> the tables printed from records of that kind: (title, columns).
 PCT = ("svc_ms_p50", "svc_ms_p95", "svc_ms_p99", "svc_ms_p999")
 TABLES = {
@@ -127,6 +129,10 @@ TABLES = {
                                "distances", ("query_norm_mean", "query_norm_cv", "kth_dist_p10",
                                              "kth_dist_p50", "kth_dist_p90",
                                              "kth_dist_p90_over_p10"))],
+    "variant": [("variants (half A, counted distances): Budget Beam v1, its variants and "
+                 "one_shot at exactly each target", (
+        "target", "variant", "dist_at_target", "dist_speedup_vs_fixed", "oracle_share_dist",
+        "vs_v1", "model_calls_mean_at_target", "bracket", "draws_reaching_target"))],
     "diagnosis_plateau": [("diagnosis (half A): recall found only after more checkpoints "
                            "with no change than the longest horizon", (
         "max_horizon", "share_of_queries", "recall_per_query", "final_recall",
@@ -139,6 +145,8 @@ NOTES = {
     "verdict": "verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% "
                "interval holds 1; 'unknown' when it has no interval",
     "ratio": "'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws",
+    "vs_v1": "vs_v1: v1's distances at the target / this row's (above 1: fewer distances "
+             "than v1), paired over half-A queries",
     "draws_reaching_target": "draws_reaching_target: share of bootstrap draws in which the "
                              "curve reaches the target; '[no interval]': a curve misses it in "
                              "more than 2.5% of draws",

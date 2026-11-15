@@ -38,6 +38,13 @@ enum Feature : int {
 
 const char* feature_name(int index);
 
+// Scale-free view of a feature vector (variant E3, used by the gain model
+// only): the raw distance features d1, dk, dk_minus_d1, d_mid and first_min
+// divided by the query's own scale, first_mean (the mean of its first
+// kFirstWindow distances scored). first_mean itself and every other feature
+// are copied unchanged. `in` and `out` may be the same array.
+void scale_free(const float* in, float* out);
+
 class FeatureExtractor {
  public:
   void reset();  // call once per query

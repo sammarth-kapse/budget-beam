@@ -7,7 +7,7 @@ uses, offline or online, goes through the same C++ evaluator.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 
 import numpy as np
 
@@ -30,6 +30,12 @@ class FlatForest:
     nan_left: np.ndarray   # uint8
     roots: np.ndarray      # int32, one per tree
     base: float = 0.0
+    # Optional monotone output map per value of input `map_input` (variant E2,
+    # `model/isotonic.py`); -1 = none, as in every default model.
+    map_input: int = -1
+    map_start: np.ndarray = field(default_factory=lambda: np.zeros(0, np.int32))
+    map_x: np.ndarray = field(default_factory=lambda: np.zeros(0, np.float64))
+    map_y: np.ndarray = field(default_factory=lambda: np.zeros(0, np.float64))
     _core_forest: object = None
 
     @property
@@ -37,11 +43,21 @@ class FlatForest:
         if self._core_forest is None:
             self._core_forest = _core.Forest(self.feature, self.threshold, self.left,
                                              self.right, self.value, self.nan_left,
-                                             self.roots, float(self.base))
+                                             self.roots, float(self.base),
+                                             int(self.map_input), self.map_start,
+                                             self.map_x, self.map_y)
         return self._core_forest
 
     def predict(self, x: np.ndarray) -> np.ndarray:
         return self.core.predict(np.ascontiguousarray(x, np.float32))
+
+    def predict_raw(self, x: np.ndarray) -> np.ndarray:
+        """The trees' sum before the output map (what the map is fitted on)."""
+        return self.core.predict_raw(np.ascontiguousarray(x, np.float32))
+
+    @property
+    def n_nodes(self) -> int:
+        return int(len(self.feature))
 
     def to_arrays(self, prefix: str) -> dict:
         return {f"{prefix}{f.name}": np.asarray(getattr(self, f.name))
@@ -50,8 +66,11 @@ class FlatForest:
     @classmethod
     def from_arrays(cls, arrays, prefix: str) -> "FlatForest":
         names = [f.name for f in fields(cls) if not f.name.startswith("_")]
-        values = {n: arrays[f"{prefix}{n}"] for n in names}
+        # Models saved before the output map existed have no map fields.
+        values = {n: arrays[f"{prefix}{n}"] for n in names if f"{prefix}{n}" in arrays}
         values["base"] = float(values["base"])
+        if "map_input" in values:
+            values["map_input"] = int(values["map_input"])
         return cls(**values)
 
 

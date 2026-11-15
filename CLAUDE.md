@@ -7,7 +7,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - `make test`: run the test suite (needs a build)
 - `make smoke`: full pipeline on synthetic data
 - `python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
-  (also `disk`, `cost`, `tail`, `jump`, and `diagnose`: M0, half A only, nothing timed)
+  (also `disk`, `cost`, `tail`, `jump`, `diagnose`: M0, and `variants`: V2a; the last two
+  read half A only and time nothing)
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `python -m budget_beam.microbench <config.yaml>`: us per distance, single thread, for fixed
   ef, staged bookkeeping and the library references (a tuning guide: prints only, never
@@ -64,32 +65,24 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - Timing claims need a quiet machine, `reps >= 3`, and the chip recorded (records do this).
 
 ## Known gaps
-- K1 (faster kernel, DECISIONS 44) changes no distance or count, so `offline` records and
-  all caches stay valid, but every timed number (`timed`, `pareto`, `disk`, `loaded`,
-  `model_size`, `tail`, `jump`, `cost`) predates it; no record was made with it yet.
+- The committed records of the default configuration (`offline`, `timed`, `pareto`,
+  `disk`, `loaded`, `cost` on gist1m, msmarco1m, msmarco1m_nsg and msmarco1m_vamana)
+  were made at `cedd3e7` (K1, with A2a, A2b and R1) and committed in `047b8d3` (quiet
+  run 2, Nov 15); `diagnose` at `35276e4`. `model_size`, `tail` and `jump` were not
+  rerun after K1: their only records (`results/msmarco1m_cap256_oldkernel/`,
+  `results/msmarco200k/`) come from older kernels and configurations.
+- F1 (DECISIONS 45) came after those records: their pareto and disk intervals at the
+  end targets are biased (draws that missed the target were dropped), and their ladders
+  lack the points past the end targets. Point estimates are unaffected; `pareto` and
+  `disk` must be rerun.
 - `scripts/embed_msmarco.py` is written but has not been run.
-- The GIST1M loader and `scripts/export_fvecs.py` have run once on the real GIST1M
-  files (Nov 14; the import matched the official ground truth on 100 queries). No test
-  reads the exported `.fvecs` back against the bundle. The loader now drops repeated
-  learn vectors (DECISIONS 43); the Nov 14 bundle predates that, fails the content
-  check, and must be re-imported, which redraws the queries (every gist1m cache and
-  record is then stale).
-- The `loaded` step has run on the Mac (7 workers) for gist1m and the old msmarco1m
-  records, on a machine that was not quiet; its recall-matched form (A2a) has not run
-  on real data.
-- Vamana (our port of the DiskANN builder) has run on MS MARCO 1M (offline, timed,
-  pareto, disk, before A2a); the port is not checked against the authors' code.
-- The A2a protocol (dense ladders, rotated 5-pass timing, Faiss HNSW reference,
-  recall-matched `loaded`, content check of the query split) and the A2b views (six
-  curve targets, Budget Beam vs the best other rule, equal tail, oracle shares per
-  unit, instrumented overhead pass, `cost` step) are tested on synthetic data only;
-  no record under `results/` was made with them yet.
-- R1 (two ladder points per side for fixed ef and one_shot, price 0 at the end of
-  Budget Beam's ladder, the plan and time estimate, disk reusing pareto's timings) is
-  tested on synthetic data only.
-- F1 (DECISIONS 45): the committed pareto and disk intervals at the end targets are
-  biased (draws that missed the target were dropped); no record was made with the fix
-  or with the ladder points past the end targets yet.
+- GIST1M was re-imported on Nov 15 with repeated learn vectors dropped (DECISIONS 43;
+  `gist1m.json` in the data directory); the import matched the official ground truth
+  on 100 queries and the bundle passes the content check. Reading an `.fvecs` export
+  back against its bundle is tested on synthetic data only.
+- Vamana (our port of the DiskANN builder) is not checked against the authors' code.
+- The V2a variants (`variants` step, DECISIONS 47, `docs/V2.md`) are measured offline
+  on half A only; none has been timed or read on half B.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

@@ -167,7 +167,8 @@ class BudgetBeam(StagedPolicy):
     def build(self, knob):
         return _core.BudgetBeamPolicy(self.models.gain.core, list(self.config.horizons),
                                       self.models.work_mult, float(knob), self.jump,
-                                      self.price_growth, self.max_stage)
+                                      self.price_growth, self.max_stage,
+                                      self.models.gain_scale_free)
 
     def stops(self, traces, knob):
         if self.jump:  # path-dependent: must be replayed step by step
