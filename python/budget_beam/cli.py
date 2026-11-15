@@ -123,6 +123,10 @@ TABLES = {
         "stages", "rho_d1_over_scale_h1", "rho_dk_over_scale_h1", "rho_d1_h1",
         "rho_dk_over_d1_h1", "rho_worst_over_dk_h1", "rho_d1_over_scale_h8",
         "rho_dk_over_scale_h8", "rho_d1_h8", "rho_dk_over_d1_h8", "rho_worst_over_dk_h8"))],
+    "diagnosis_query_scale": [("diagnosis (half A): spread of query norms and exact k-th "
+                               "distances", ("query_norm_mean", "query_norm_cv", "kth_dist_p10",
+                                             "kth_dist_p50", "kth_dist_p90",
+                                             "kth_dist_p90_over_p10"))],
     "diagnosis_plateau": [("diagnosis (half A): recall found only after more checkpoints "
                            "with no change than the longest horizon", (
         "max_horizon", "share_of_queries", "recall_per_query", "final_recall",

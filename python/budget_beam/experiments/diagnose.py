@@ -17,7 +17,9 @@ writes records under `results/<experiment>/diagnosis/`:
   gain model lacks (rank correlation with the true gain among rows with the
   same prediction);
 - `plateau`: recall that arrives only after more than the longest horizon of
-  checkpoints with no change.
+  checkpoints with no change;
+- `query_scale`: how much the queries' norms and exact k-th distances vary, which
+  says whether raw distance features compare across queries.
 """
 from __future__ import annotations
 
@@ -110,6 +112,13 @@ def run_diagnose(ws: Workspace) -> list[dict]:
     record("plateau", "diagnosis_plateau", **dg.plateaus(traces, max(horizons)),
            true_gain_recall_above_price_0=float(true_gain_sweep.recall[:-1].max()),
            true_gain_recall_at_price_0=float(true_gain_sweep.recall[-1]))
+    norms = np.linalg.norm(ws.bundle.test[ws.half_a].astype(np.float64), axis=1)
+    kth = ws.bundle.kth_test[ws.half_a].astype(np.float64)
+    p10, p50, p90 = np.percentile(kth, [10, 50, 90])
+    record("query_scale", "diagnosis_query_scale", query_norm_mean=float(norms.mean()),
+           query_norm_cv=float(norms.std() / norms.mean()), kth_dist_p10=float(p10),
+           kth_dist_p50=float(p50), kth_dist_p90=float(p90),
+           kth_dist_p90_over_p10=float(p90 / p10))
     _calibration(ws, record, traces, pred, true, pop, own, x)
     _grids(ws, record, traces, fixed_r, fixed_w, curves["budget_beam"])
     _scale_signal(ws, record, traces, pred, true)

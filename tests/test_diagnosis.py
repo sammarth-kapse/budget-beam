@@ -52,7 +52,8 @@ def test_stop_groups_split_the_loss_exactly():
     out = dg.stop_groups(traces, stop, oracle, price)
     assert np.isclose(sum(out[f"{g}_share"] for g in dg.GROUPS), 1.0)
     assert np.isclose(sum(out[f"{g}_loss_per_query"] for g in dg.GROUPS), out["loss_per_query"])
-    assert np.isclose(out["loss_per_query"], out["extra_dist_per_query"] + out["mismatch_per_query"])
+    assert np.isclose(out["loss_per_query"],
+                      out["extra_dist_per_query"] + out["mismatch_per_query"])
     assert out["loss_per_query"] >= 0 and out["right_loss_per_query"] == 0
 
 
@@ -96,7 +97,7 @@ def test_diagnose_step_writes_every_view(workspace, tmp_path, monkeypatch):
     assert kinds >= {"diagnosis_rules", "diagnosis_stops", "diagnosis_calibration_stage",
                      "diagnosis_calibration_horizon", "diagnosis_calibration_bin",
                      "diagnosis_work", "diagnosis_importance", "diagnosis_grid",
-                     "diagnosis_scale", "diagnosis_plateau"}
+                     "diagnosis_scale", "diagnosis_plateau", "diagnosis_query_scale"}
     assert all(r["query_set"] == "half_a" for r in records)
     rules = {(r["target"], r["rule"]): r for r in records if r["kind"] == "diagnosis_rules"}
     for t in TARGETS:
