@@ -10,6 +10,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   (also `disk`, `cost`, `tail`, `jump`, `diagnose`: M0, and `variants`: V2a; the last two
   read half A only and time nothing)
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
+- `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
+  (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
+  needed by the `baselines` step (B1, B2, `docs/BASELINES.md`), which loads only the bundle
 - `python -m budget_beam.microbench <config.yaml>`: us per distance, single thread, for fixed
   ef, staged bookkeeping and the library references (a tuning guide: prints only, never
   writes to `results/`)
@@ -83,6 +86,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - Vamana (our port of the DiskANN builder) is not checked against the authors' code.
 - The V2a variants (`variants` step, DECISIONS 47, `docs/V2.md`) are measured offline
   on half A only; none has been timed or read on half B.
+- The `baselines` step (official DARTH and LAET, DECISIONS 48) has run only on a
+  synthetic smoke (`configs/smoke_baselines.yaml`); there are no records for gist1m or
+  msmarco1m. GIST1M's DARTH training may not fit in 16 GB (`docs/BASELINES.md`).
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

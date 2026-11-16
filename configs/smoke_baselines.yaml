@@ -1,0 +1,7 @@
+# Correctness smoke of the `baselines` step (tasks B1, B2): the authors' DARTH and LAET
+# on about 10,000 synthetic vectors. Not a result (results/smoke*/ is not committed).
+# Build the authors' code first: scripts/build_baselines.sh
+name: smoke_baselines
+dataset: {name: synth_smoke_baselines, source: synthetic, n_base: 10000, n_train: 2000, n_test: 1000, dim: 48}
+graph: {kind: hnsw, m: 16, ef_construction: 200}
+timing: {reps: 3, max_queries: 500}

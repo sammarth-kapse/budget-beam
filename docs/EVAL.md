@@ -40,7 +40,7 @@ project (`claude/budget-beam-eval-protocol.md`). Written Nov 14, 2026.
 | Load | Latency including queue wait against offered load; capacity at saturation | Service time alone hides queueing | `loaded` |
 | k | k = 1, 10, 100 (default 10) | Not yet run | |
 | Scale, dataset, graph | 250K / 500K / 1M; MS MARCO and GIST1M; HNSW, NSG, Vamana | One setting proves little | configs |
-| Authors' code | Official DARTH and LAET against their own plain HNSW | Our re-implementations might be weak | Not yet run |
+| Authors' code | Official DARTH and LAET against their own plain HNSW at exactly equal recall (time and distance ratios within their codebase), with their distance counts beside ours | Our re-implementations might be weak | `baselines` (`docs/BASELINES.md`); smoke only, not yet run on gist1m or msmarco1m |
 
 ## Ways a number gets inflated, and the guard
 
@@ -69,6 +69,7 @@ project (`claude/budget-beam-eval-protocol.md`). Written Nov 14, 2026.
 
 - Every committed pareto and disk record (cedd3e7) has biased intervals at the end targets: 0.90 and 0.99 on MS MARCO HNSW and NSG, 0.90 and 0.98 on GIST1M, 0.92 and 0.99 on Vamana, and some equal-tail rows at 0.92 (GIST also at 0.95 and 0.97). Draws that missed the target were dropped (DECISIONS 45). Point estimates are unaffected; the verdicts there ("win" at 0.90, "tie" or "loss" at 0.98 to 0.99) are not supported until pareto and disk are rerun. 0.99 on NSG, 0.98 on GIST1M and 0.92 on Vamana sit at the end of the knob ranges and will have no interval at all.
 - Where the gap to the oracle comes from: `docs/DIAGNOSIS.md` (task M0, half A only).
+- The authors' DARTH and LAET (`baselines` step) have not run on real data yet, so rule 3's "stronger of the two" is still our re-implementation everywhere. Their code runs on its own Faiss graph and kernel, compares only with its own plain HNSW, has no per-query times and no expansion counts, and stops at efSearch 500; the LAET there is the DARTH authors' port (`docs/BASELINES.md`).
 
 - GIST1M (HNSW, provisional): only 1.06x / 1.05x in time at equal recall (1.15x / 1.13x in distances). Ours captures about a quarter of the oracle's saving there, against more than half on MS MARCO. At 97% it is a tie with the DARTH-style rule.
 - Time speedup is always below the distance speedup: in every record so far each distance costs the staged rules about 7% more than it costs fixed ef. The cause was the pile (`docs/AUDIT.md` section T); task K1 (Nov 15, DECISIONS 44) made checkpoint work proportional to what changed and sped up the kernel without changing any distance, but no record has been made with it yet. Every timed number below is from the earlier kernel.

@@ -5,6 +5,7 @@
     python -m budget_beam.cli configs/smoke.yaml --steps cost   # cost of the method
     python -m budget_beam.cli configs/smoke.yaml --steps diagnose   # M0, half A, no timing
     python -m budget_beam.cli configs/smoke.yaml --steps variants   # V2a, half A, no timing
+    python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1/B2, authors' code
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import argparse
 
 import numpy as np
 
+from .experiments.baselines import run_baselines
 from .experiments.cost import run_cost
 from .experiments.diagnose import run_diagnose
 from .experiments.disk import run_disk
@@ -21,7 +23,7 @@ from .experiments.offline import run_offline
 from .experiments.ladders import BracketError
 from .experiments.pareto import run_pareto
 from .experiments.tail import run_jump, run_tail
-from .experiments.setup import load_config, open_workspace
+from .experiments.setup import load_config, open_bundle_workspace, open_workspace
 from .experiments.timed import run_timed
 from .experiments.variants import run_variants
 from .records import code_state
@@ -29,7 +31,9 @@ from .records import code_state
 STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "model_size": run_model_size, "tail": run_tail,
          "jump": run_jump, "pareto": run_pareto, "disk": run_disk, "cost": run_cost,
-         "diagnose": run_diagnose, "variants": run_variants}
+         "diagnose": run_diagnose, "variants": run_variants, "baselines": run_baselines}
+# Steps that need only the bundle and its halves (they run other codebases).
+BUNDLE_STEPS = {"baselines"}
 # Record kind -> the tables printed from records of that kind: (title, columns).
 PCT = ("svc_ms_p50", "svc_ms_p95", "svc_ms_p99", "svc_ms_p999")
 TABLES = {
@@ -133,6 +137,26 @@ TABLES = {
                  "one_shot at exactly each target", (
         "target", "variant", "dist_at_target", "dist_speedup_vs_fixed", "oracle_share_dist",
         "vs_v1", "model_calls_mean_at_target", "bracket", "draws_reaching_target"))],
+    "baselines": [
+        ("baselines (authors' code, half B): each method and its own plain HNSW at equal "
+         "recall", ("target", "method", "recall_mean", "below_80", "below_target",
+                    "plain_below_80", "plain_below_target", "dist_mean", "plain_dist_mean",
+                    "dist_speedup_vs_plain", "fastest_plain", "time_speedup_vs_plain",
+                    "time_speedup_per_pass", "bracket")),
+        ("baselines: distances beside ours (committed pareto records, at exactly the target)",
+         ("target", "method", "recall_mean", "dist_mean", "ours_recall_target_dist",
+          "ours_recall_target_dist_speedup", "ours_one_shot_dist",
+          "ours_one_shot_dist_speedup")),
+        ("baselines: checks and knobs", ("target", "method", "knob", "ids_match_pipeline",
+                                         "counts_reproduce", "recall_their_definition",
+                                         "dist_layer0_mean", "pass_spread", "refused"))],
+    "baselines_plain": [("baselines: their plain HNSW at exactly the target (beside our "
+                         "fixed ef's distances)", (
+        "target", "dist_at_target", "ours_fixed_dist", "below_80_at_target",
+        "below_target_at_target", "bracket"))],
+    "baselines_setup": [("baselines: setup", ("source_darth", "source_lightgbm", "queries",
+                                              "plain_variants_identical",
+                                              "ids_stable_across_passes"))],
     "diagnosis_plateau": [("diagnosis (half A): recall found only after more checkpoints "
                            "with no change than the longest horizon", (
         "max_horizon", "share_of_queries", "recall_per_query", "final_recall",
@@ -153,11 +177,32 @@ NOTES = {
 }
 
 
+def _derived(column: str, record: dict):
+    """Cells of the baselines tables that sit inside nested record fields."""
+    ours = record.get("ours") or {}
+    for policy in ("recall_target", "one_shot", "fixed"):
+        row = ours.get(policy) or {}
+        if column == f"ours_{policy}_dist":
+            return row.get("dist_at_target")
+        if column == f"ours_{policy}_dist_speedup":
+            return row.get("dist_speedup_vs_fixed")
+    if column.startswith("source_"):
+        source = (record.get("source") or {}).get(column[len("source_"):]) or {}
+        return f"{source.get('url')} @ {str(source.get('commit'))[:12]}" if source else None
+    if column == "knob" and isinstance(record.get("knob"), dict):
+        return " ".join(f"{k}={v}" for k, v in record["knob"].items())
+    if column == "bracket" and "plain_bracket" in record:
+        return record["plain_bracket"]
+    return record.get(column)
+
+
 def _cell(column: str, record: dict) -> str:
-    value = record.get(column)
+    value = _derived(column, record)
     if column == "bracket":  # recall points from the target to the nearest point below/above
         if record.get("target_in_range") is False:
             return "out of range"
+        if record.get("plain_in_range") is False:  # baselines: no efSearch reaches it
+            return "plain out of range"
         if value is None:
             return "none"
         cell = f"{value['below'] * 100:.2f}/{value['above'] * 100:.2f}"
@@ -165,7 +210,7 @@ def _cell(column: str, record: dict) -> str:
     if value is None:
         return ""
     if column.endswith("_per_pass"):  # the spread of one ratio over the passes
-        finite = [v for v in value if np.isfinite(v)]
+        finite = [v for v in value if v is not None and np.isfinite(v)]
         return f"{min(finite):.2f}-{max(finite):.2f}" if finite else "n/a"
     if isinstance(value, (tuple, list)):  # (value, low, high): a ratio, or a share
         unit = "" if column.startswith("oracle_share") else "x"
@@ -214,7 +259,9 @@ def main() -> None:
 
     state = code_state()  # warns once if the tree has uncommitted changes
     print(f"commit {state['git_sha']}{' (dirty)' if state['git_dirty'] else ''}")
-    workspace = open_workspace(load_config(args.config))
+    config = load_config(args.config)
+    bundle_only = set(args.steps) <= BUNDLE_STEPS
+    workspace = open_bundle_workspace(config) if bundle_only else open_workspace(config)
     for step in args.steps:
         try:
             records = STEPS[step](workspace)

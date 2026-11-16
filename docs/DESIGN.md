@@ -300,6 +300,20 @@ Consequences:
   flag is saved with the models (`Models.gain_scale_free`), so a model and its
   policy cannot disagree.
 
+## Authors' code (`experiments/baselines.py`, `official/`, task B1, B2)
+
+- The `baselines` step runs DARTH and LAET from the DARTH repository, pinned and
+  built outside our core (`scripts/build_baselines.sh`); their pipelines train
+  and tune (half A is their validation split), and a driver of ours
+  (`baselines/driver/`) calls their own searches with their saved models on half
+  B, single thread, per whole pass. Its ids must equal the pipelines'.
+- Each method is read against its own codebase's plain HNSW at exactly its
+  recall (an integer efSearch ladder placed by bisection, pareto's bracket rule);
+  only ratios within their codebase and distance counts are reported. Recall is
+  ours, from the returned ids. Differences from our rules: `docs/BASELINES.md`.
+- The step loads only the bundle (`open_bundle_workspace`) and drops it after
+  the export, since their pipelines hold the vectors twice.
+
 ## Overhead and cost of the method
 
 - **Model calls** are counted by `Policy::model_calls` (reporting only; the

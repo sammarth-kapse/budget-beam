@@ -138,6 +138,31 @@ class Workspace:
                             **fields)
 
 
+@dataclass
+class BundleWorkspace:
+    """The bundle and its checked halves only, for steps that run other codebases
+    (`baselines`): no graph, traces or models are built or loaded."""
+    config: ExperimentConfig
+    bundle: Bundle | None
+    half_a: np.ndarray
+    half_b: np.ndarray
+    split_check: dict = field(default_factory=dict)
+
+    def release_bundle(self) -> None:
+        """Drops the vectors once exported, so other processes can use the memory."""
+        self.bundle = None
+
+    def record(self, folder: Path, name: str, **fields) -> Path:
+        return write_record(folder, name, config=self.config, query_split=self.split_check,
+                            **fields)
+
+
+def open_bundle_workspace(cfg: ExperimentConfig) -> BundleWorkspace:
+    bundle = _load_or_make_bundle(cfg)
+    half_a, half_b = split_ab(len(bundle.test))
+    return BundleWorkspace(cfg, bundle, half_a, half_b, _check_split(bundle, half_a, half_b))
+
+
 def _build_graph(cfg: ExperimentConfig, vectors: np.ndarray, folder: Path) -> GraphIndex:
     """Builds the configured graph and saves it with its reference.
 
