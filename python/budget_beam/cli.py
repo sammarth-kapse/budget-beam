@@ -8,7 +8,7 @@
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1-B3, authors' code
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines --rows darth_plus
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
-    python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pairs  # T1, no timing
+    python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pairs tuned_caps  # T1, no timing
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ from .experiments.tail import run_jump, run_tail
 from .experiments.setup import load_config, open_bundle_workspace, open_workspace
 from .experiments.timed import run_timed
 from .experiments.tuned import run_tuned_disk, run_tuned_pareto
+from .experiments.tuned_caps import run_tuned_caps
 from .experiments.tuned_pairs import TimingsRefused, run_tuned_pairs
 from .experiments.variants import run_variants
 from .official.rows import ROWS
@@ -39,10 +40,10 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "jump": run_jump, "pareto": run_pareto, "disk": run_disk, "cost": run_cost,
          "diagnose": run_diagnose, "variants": run_variants, "baselines": run_baselines,
          "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk,
-         "tuned_pairs": run_tuned_pairs}
+         "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
 FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
-           "tuned_pairs": "tuned/pairs"}
+           "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps"}
 # Steps that need only the bundle and its halves (they run other codebases).
 BUNDLE_STEPS = {"baselines"}
 # Record kind -> the tables printed from records of that kind: (title, columns).
@@ -125,6 +126,15 @@ TABLES = {
                           "rival, and against the cheapest of every stopping rule (paired)",
                           ("target", "cost", "against", "rival", "rival_label", "ratio",
                            "verdict"))],
+    "tuned_caps": [("tuned caps (counted): the cap chosen per target on half A, read on "
+                    "half B", ("target", "rule", "chosen_cap", "dist_a_at_target",
+                               "dist_b_at_target", "exp_b_at_target", "bracket"))],
+    "tuned_caps_candidate": [("tuned caps: every candidate cap at exactly the target "
+                              "(the candidates field of choice records)",
+                              ("target", "rule", "cap", "dist_a", "dist_b", "exp_b"))],
+    "tuned_caps_vs": [("tuned caps (counted): paired over half-B queries",
+                       ("target", "pair", "cost", "policy", "cap", "rival", "rival_cap",
+                        "ratio", "verdict"))],
     "tuned_pareto_tail": [("tuned: equal tail (matched to fixed ef's tail at the target)",
                            ("target", "matched_on", "level", "policy", "time_at_level",
                             "time_speedup_vs_fixed", "dist_speedup_vs_fixed",
@@ -242,6 +252,10 @@ NOTES = {
     "rival_label": "rival_label: 'tuned' = a tuned row (one_shot_cap256, one_shot_grid10), "
                    "'default' = a default rule; against any_rule: the cheapest of all of them "
                    "(ratio = the rival's cost / v1's)",
+    "rival_cap": "cap, rival_cap: the list size a search stops at the latest ('none': no cap); "
+                 "chosen per target on half A; ratio = the rival's cost / ours",
+    "dist_b": "dist_a, dist_b: distances at exactly the target on half A, half B; empty: that "
+              "cap does not reach the target there",
     "against": "against: v1 or one_shot = the default row the tuned row changes (ratio = its "
                "cost / the tuned row's); best_rule = the cheapest other stopping rule at the "
                "target (ratio = the rival's cost / the tuned row's)",
