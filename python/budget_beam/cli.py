@@ -5,7 +5,8 @@
     python -m budget_beam.cli configs/smoke.yaml --steps cost   # cost of the method
     python -m budget_beam.cli configs/smoke.yaml --steps diagnose   # M0, half A, no timing
     python -m budget_beam.cli configs/smoke.yaml --steps variants   # V2a, half A, no timing
-    python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1/B2, authors' code
+    python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1-B3, authors' code
+    python -m budget_beam.cli configs/gist1m.yaml --steps baselines --rows darth_plus
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
 """
 from __future__ import annotations
@@ -28,6 +29,7 @@ from .experiments.setup import load_config, open_bundle_workspace, open_workspac
 from .experiments.timed import run_timed
 from .experiments.tuned import run_tuned_disk, run_tuned_pareto
 from .experiments.variants import run_variants
+from .official.rows import ROWS
 from .records import code_state
 
 STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
@@ -160,17 +162,18 @@ TABLES = {
         "vs_v1", "model_calls_mean_at_target", "bracket", "draws_reaching_target"))],
     "baselines": [
         ("baselines (authors' code, half B): each method and its own plain HNSW at equal "
-         "recall", ("target", "method", "recall_mean", "below_80", "below_target",
+         "recall", ("target", "row", "setting", "recall_mean", "below_80", "below_target",
                     "plain_below_80", "plain_below_target", "dist_mean", "plain_dist_mean",
                     "dist_speedup_vs_plain", "fastest_plain", "time_speedup_vs_plain",
                     "time_speedup_per_pass", "bracket")),
         ("baselines: distances beside ours (committed pareto records, at exactly the target)",
-         ("target", "method", "recall_mean", "dist_mean", "ours_recall_target_dist",
+         ("target", "row", "setting", "recall_mean", "dist_mean", "ours_recall_target_dist",
           "ours_recall_target_dist_speedup", "ours_one_shot_dist",
           "ours_one_shot_dist_speedup")),
-        ("baselines: checks and knobs", ("target", "method", "knob", "ids_match_pipeline",
+        ("baselines: checks and knobs", ("target", "row", "knob", "ids_match_pipeline",
                                          "counts_reproduce", "recall_their_definition",
-                                         "dist_layer0_mean", "pass_spread", "refused"))],
+                                         "dist_layer0_mean", "query_features_share",
+                                         "pass_spread", "refused"))],
     "baselines_plain": [("baselines: their plain HNSW at exactly the target (beside our "
                          "fixed ef's distances)", (
         "target", "dist_at_target", "ours_fixed_dist", "below_80_at_target",
@@ -178,6 +181,9 @@ TABLES = {
     "baselines_setup": [("baselines: setup", ("source_darth", "source_lightgbm", "queries",
                                               "plain_variants_identical",
                                               "ids_stable_across_passes"))],
+    "baselines_row_setup": [("baselines: rows (pipelines and memory, GiB)", (
+        "row", "setting", "pipeline_reused", "pipeline_seconds", "peak_gib", "estimate_gib",
+        "budget_gib", "rows_in_run", "refused"))],
     "diagnosis_plateau": [("diagnosis (half A): recall found only after more checkpoints "
                            "with no change than the longest horizon", (
         "max_horizon", "share_of_queries", "recall_per_query", "final_recall",
@@ -224,6 +230,11 @@ NOTES = {
     "against": "against: v1 or one_shot = the default row the tuned row changes (ratio = its "
                "cost / the tuned row's); best_rule = the cheapest other stopping rule at the "
                "target (ratio = the rival's cost / the tuned row's)",
+    "setting": "setting: 'authors' = the authors' settings; 'not the authors' setting' = "
+               "their method at a search budget they do not use (task B3)",
+    "estimate_gib": "peak_gib: the pipeline's measured peak resident memory; estimate_gib: "
+                    "estimated from two probes of their pipeline before it started "
+                    "(official/memory.py); a row above budget_gib is refused, not started",
     "draws_reaching_target": "draws_reaching_target: share of bootstrap draws in which the "
                              "curve reaches the target; '[no interval]': a curve misses it in "
                              "more than 2.5% of draws",
@@ -246,6 +257,19 @@ def _derived(column: str, record: dict):
         return " ".join(f"{k}={v}" for k, v in record["knob"].items())
     if column == "bracket" and "plain_bracket" in record:
         return record["plain_bracket"]
+    if column == "row":
+        return record.get("row") or record.get("method")
+    if column == "setting" and "setting" not in record and record.get("kind") == "baselines":
+        return "authors"  # B1/B2 records, made before rows had a setting field
+    pipeline, mem = record.get("pipeline") or {}, record.get("memory") or {}
+    gib = {"peak_gib": pipeline.get("peak_rss_bytes"), "estimate_gib": mem.get("estimate_bytes"),
+           "budget_gib": record.get("memory_budget_bytes")}
+    if column in gib:
+        return None if gib[column] is None else round(gib[column] / 2**30, 2)
+    if column in ("pipeline_reused", "pipeline_seconds"):
+        return pipeline.get(column[len("pipeline_"):])
+    if column == "rows_in_run" and isinstance(record.get(column), list):
+        return ",".join(record[column])
     return record.get(column)
 
 
@@ -272,6 +296,8 @@ def _cell(column: str, record: dict) -> str:
         if missing is not None:
             return missing
     if column == "bracket":  # recall points from the target to the nearest point below/above
+        if record.get("ran") is False:
+            return "refused"
         if record.get("target_in_range") is False:
             return "out of range"
         if record.get("plain_in_range") is False:  # baselines: no efSearch reaches it
@@ -328,6 +354,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run Budget Beam experiments")
     parser.add_argument("config", help="path to an experiment YAML file")
     parser.add_argument("--steps", nargs="+", default=["offline"], choices=list(STEPS))
+    parser.add_argument("--rows", nargs="+", choices=[row.name for row in ROWS],
+                        help="baselines: the rows to run (default: all); others keep their "
+                             "records")
+    parser.add_argument("--memory-gb", type=float, default=None,
+                        help="baselines: refuse a pipeline estimated above this peak "
+                             "(default: physical memory minus 3 GiB)")
     args = parser.parse_args()
 
     state = code_state()  # warns once if the tree has uncommitted changes
@@ -337,7 +369,9 @@ def main() -> None:
     workspace = open_bundle_workspace(config) if bundle_only else open_workspace(config)
     for step in args.steps:
         try:
-            records = STEPS[step](workspace)
+            options = ({"rows": args.rows, "memory_gb": args.memory_gb}
+                       if step == "baselines" else {})
+            records = STEPS[step](workspace, **options)
         except BracketError as err:
             if err.records:
                 _save_table(workspace, step, err.records)

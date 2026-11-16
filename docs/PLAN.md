@@ -46,7 +46,8 @@ Within one codebase compare each method to plain HNSW in that same codebase, at 
 - **B0** `scripts/export_fvecs.py`: write base, train and test queries and ground truth of a bundle as `.fvecs` / `.ivecs`.
 - **B1 DARTH official code** (linked from https://mchatzakis.github.io/declarative-recall/). Build its Faiss fork; index with M = 16, efConstruction = 200; train its predictor on our train queries; run at recall targets 0.95 and 0.97 on our test queries; record recall (mean, and share below target), distance computations, time, and the same for its plain-HNSW baseline. Try the Mac first; if the build fights Apple Silicon for more than an hour, use a Linux cloud VM (8 vCPU, 32 GB).
 - **B2 LAET.** First check whether DARTH's repository already contains LAET as a competitor (the paper compares against it); if so, use that. Otherwise try the original (https://github.com/efficient/faiss-learned-termination, 2018 Faiss) on Linux; if it takes more than half a day, port its search-loop change to current Faiss and say so in the report.
-- B1 and B2 runner done Nov 15: the `baselines` step (`docs/BASELINES.md`, DECISIONS 48). The DARTH repository ships LAET, so B2 uses it. Checked on a synthetic smoke only; not yet run on gist1m or msmarco1m.
+- B1 and B2 runner done Nov 15: the `baselines` step (`docs/BASELINES.md`, DECISIONS 48). The DARTH repository ships LAET, so B2 uses it. Run on msmarco1m and gist1m in quiet run 4.
+- **B3** (Nov 16, DECISIONS 50): rows for DARTH+ (`darth-plus`, the README default) at the authors' settings, and DARTH, DARTH+ and LAET at efSearch 1024 (labelled "not the authors' setting"), so the authors' code has a bar at 0.97 to 0.99. Checked on the smoke; not yet run on real data.
 - **D1 Second dataset on the authors' home turf: GIST1M** (960-d; DARTH reports on it). Loader for `.fvecs`; train and test queries sampled from its learn set (20K / 5K, disjoint), since the official query set has only 1,000. Run our pipeline and B1 on it.
 - These are build-and-run jobs with little project context: good for Claude Code on the Mac or the VM.
 
@@ -61,18 +62,20 @@ Within one codebase compare each method to plain HNSW in that same codebase, at 
 
 ## Phase 5: what the mid-term promised and what is left
 
+Status on Nov 16, 2026. Numbers live in the records, not here (see State above).
+
 | Mid-term item | Status | Task |
 | --- | --- | --- |
-| Speedup at matched recall, 2 datasets, 2 graph types | 1 dataset, 1 graph | G1, G2, D1, F1 |
-| Beat one-shot baseline | Yes, our implementation | B2 for the official one |
+| Speedup at matched recall, 2 datasets, 2 graph types | Done: MS MARCO 1M and GIST1M, on HNSW, NSG and Vamana (`pareto`, quiet run 3) | - |
+| Beat one-shot baseline | Our implementation: in the `pareto` and `vs_rule_*` records; the authors' LAET: below | - |
+| Official DARTH / LAET code | Authors' DARTH and LAET done on msmarco1m and gist1m (quiet run 4; HNSW only, their code). DARTH+ (the README default) and efSearch 1024 rows for all three, so their code has a bar at 0.97 to 0.99: written and checked on the smoke, not yet run | **B3** (Ada-ef only if time) |
 | Flat latency under load, real server | Done | - |
 | Load control | Done | - |
-| Tail control within 1.5x of fixed p99 | Done as an option (cap 256: 1.39x) | - |
+| Tail control within 1.5x of fixed p99 | Fails in the default configuration (p99 1.4x to 2.3x fixed ef's, `docs/EVAL.md`); tested as labelled tuned rows (grid10, cap256) by task V3 (`tuned_pareto`, `tuned_disk`, quiet run 5) | V3 |
 | Shadow labels as good as exact labels | Not tested | M4 |
 | Gain grows with corpus size | 200K (old kernel) and 1M only | **E3**: 250K / 500K / 1M subsets on current code; larger if RAM allows |
-| Ablations (horizons, grid, features, training size, recall floor) | Only model size | **E8**: one offline `ablate` step |
-| Disk I/O | Not done | G2, G3 |
-| Official DARTH / Ada-ef code | Not done | B1 (Ada-ef only if time) |
+| Ablations (horizons, grid, features, training size, recall floor) | Only model size, and V2a's variants (half A, `docs/V2.md`) | **E8**: one offline `ablate` step |
+| Disk I/O | Modelled (G3 tier 1, `disk`, quiet run 3); no measured disk index | G3 tier 2 |
 | Report, slides | Not started | **W1**: figures from `pareto`, `loaded`, E3, E8; then writing |
 
 ## Order and who does what

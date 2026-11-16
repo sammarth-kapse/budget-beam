@@ -6,6 +6,8 @@ the whole step on a small synthetic bundle when a build exists
 """
 import json
 import math
+import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -15,9 +17,10 @@ from budget_beam.data import Bundle
 from budget_beam.data.export import export_bundle
 from budget_beam.data.vecs import read_vecs, write_vecs
 from budget_beam.evaluate import Resamples, cost_at
-from budget_beam.experiments.baselines import _official_runs, run_baselines
+from budget_beam.experiments.baselines import run_baselines
 from budget_beam.experiments.setup import ExperimentConfig, open_bundle_workspace
-from budget_beam.official import authors, external, matched, report
+from budget_beam.official import authors, external, matched, memory, report, rows
+from budget_beam.official.runs import load_records, official_runs, refused_record
 from budget_beam.official.ladder import plan_ladder
 
 DARTH_LOG = """>> Loading base vectors from: x
@@ -60,8 +63,8 @@ def test_parse_output_reads_tagged_lines_and_refusals():
 
 
 def test_official_runs_keep_refused_targets(tmp_path):
-    runs, info = _official_runs({"darth": _run(DARTH_LOG), "laet": _run(LAET_LOG)},
-                                (0.9, 0.95, 0.99), tmp_path)
+    runs, info = official_runs({"darth": _run(DARTH_LOG), "laet": _run(LAET_LOG)},
+                               rows.select(["darth", "laet"]), (0.9, 0.95, 0.99), tmp_path)
     lines = {r.name: r.line() for r in runs}
     assert lines["darth_0.95"] == (f"darth_0.95 darth 500 0.95 73 15 "
                                    f"{tmp_path / 'darth' / 'darth.regression.txt'}")
@@ -72,6 +75,88 @@ def test_official_runs_keep_refused_targets(tmp_path):
         entry = info[(method, 0.99)]
         assert "run" not in entry and entry["refused"]
     assert len(runs) == 4
+
+
+def test_new_rows_reach_the_driver_with_their_method_and_budget(tmp_path):
+    pipelines = {"darth_plus": _run(DARTH_LOG), "darth_plus_ef1024": _run(DARTH_LOG),
+                 "laet_ef1024": _run(LAET_LOG)}
+    runs, info = official_runs(pipelines, rows.ROWS, (0.95,), tmp_path)
+    lines = {r.name: r.line() for r in runs}
+    assert lines["darth_plus_0.95"] == (f"darth_plus_0.95 darth_plus 500 0.95 73 15 "
+                                        f"{tmp_path / 'darth_plus' / 'darth_plus.regression.txt'}")
+    assert lines["darth_plus_ef1024_0.95"].split()[1:3] == ["darth_plus", "1024"]
+    assert lines["laet_ef1024_0.95"].split()[1:3] == ["laet", "1024"]
+    assert set(lines) == {f"{name}_0.95" for name in pipelines}  # rows without a pipeline
+
+
+def test_rows_settings_and_pipeline_arguments(tmp_path):
+    counts = {"train": 20000, "half_a": 2500, "half_b": 2500}
+    args = {row.name: dict(zip(*[iter(authors.pipeline_args(
+        row.method, tmp_path, tmp_path / "i", tmp_path / row.name, (0.9,), counts, 10, 4,
+        row.settings(), row.name))] * 2)) for row in rows.ROWS}
+    for name in rows.ORIGINAL:  # the B1/B2 rows: unchanged arguments, so caches are reused
+        assert authors.pipeline_args(name, tmp_path, tmp_path / "i", tmp_path / name, (0.9,),
+                                     counts, 10, 4) == authors.pipeline_args(
+            name, tmp_path, tmp_path / "i", tmp_path / name, (0.9,), counts, 10, 4,
+            rows.BY_NAME[name].settings(), name)
+    plus = args["darth_plus"]
+    assert plus["--method"] == "darth-plus" and plus["--efSearch"] == "500"
+    assert plus["--logging-intervals"] == "20,10,5" and plus["--cutoff"] == "30"
+    assert plus["--save-models"] == str(tmp_path / "darth_plus" / "darth_plus")
+    for name in ("darth_ef1024", "darth_plus_ef1024", "laet_ef1024"):
+        row = rows.BY_NAME[name]
+        assert args[name]["--efSearch"] == "1024" and not row.authors_setting
+        assert row.setting.startswith(rows.NOT_AUTHORS)
+        assert row.settings()["efSearch"][1].startswith(rows.NOT_AUTHORS)
+        assert {k: v for k, v in args[name].items() if k not in (
+            "--efSearch", "--save-models", "--results")} == {
+            k: v for k, v in args[name.replace("_ef1024", "")].items() if k not in (
+                "--efSearch", "--save-models", "--results")}
+    assert all(rows.BY_NAME[name].setting == "authors" for name in (*rows.ORIGINAL,
+                                                                    "darth_plus"))
+    assert [r.name for r in rows.select(["laet_ef1024", "darth"])] == ["darth", "laet_ef1024"]
+    with pytest.raises(ValueError, match="unknown"):
+        rows.select(["darth_plus_lb"])
+
+
+def _probe(train, peak):
+    run = authors.PipelineRun([], {}, 0, False, 1.0, [], peak)
+    return {"train": train, "half_a": 100, "half_b": 100}, run
+
+
+def test_memory_estimate_scales_the_measured_peak_per_training_query():
+    counts = {"train": 20000, "half_a": 2500, "half_b": 2500}
+    assert [c["train"] for c in memory.probe_counts(counts)] == [500, 1000]
+    assert [c["train"] for c in memory.probe_counts({**counts, "train": 800})] == [200, 400]
+    gib = memory.GIB
+    probes = [_probe(500, 8 * gib), _probe(1000, 8 * gib + 500 * 2**20)]  # 1 MiB per query
+    limit = {"bytes": 32 * gib, "physical_bytes": 64 * gib, "source": "test"}
+    darth = memory.estimate("darth", probes, counts, limit)
+    assert darth["bytes_per_training_query"] == 2**20
+    assert darth["estimate_bytes"] == 8 * gib + (500 + 19000 + 2400) * 2**20  # + validation
+    assert darth["fits"] and darth["reason"] is None
+    laet = memory.estimate("laet", probes, counts, limit)  # LAET keeps no validation traces
+    assert laet["estimate_bytes"] == 8 * gib + (500 + 19000) * 2**20
+    tight = memory.estimate("darth-plus", probes, counts, {**limit, "bytes": 12 * gib})
+    assert not tight["fits"] and "29.4 GiB" in tight["reason"] and "1000" in tight["reason"]
+    with pytest.raises(RuntimeError, match="no measured peak"):
+        memory.estimate("darth", [_probe(500, None), _probe(1000, gib)], counts, limit)
+    assert memory.budget(4.0)["bytes"] == 4 * gib
+    assert memory.budget()["bytes"] == memory.physical_bytes() - memory.HEADROOM
+
+
+def test_execute_measures_the_peak_and_reuses_it(tmp_path):
+    grab = "x = bytearray(96 * 2**20); x[::4096] = b'1' * len(x[::4096]); print('INDEX seconds=1')"
+    index = tmp_path / "i.index"
+    first = authors.execute(Path(sys.executable), "probe", ["-c", grab], tmp_path / "o", "k",
+                            index)
+    assert not first.reused and first.returncode == 0
+    assert first.peak_rss_bytes >= 96 * 2**20 and first.tagged("INDEX")
+    again = authors.execute(Path(sys.executable), "probe", ["-c", grab], tmp_path / "o", "k",
+                            index)
+    assert again.reused and again.peak_rss_bytes == first.peak_rss_bytes
+    assert authors.is_cached(["-c", grab], tmp_path / "o", "k", index)
+    assert not authors.is_cached(["-c", "pass"], tmp_path / "o", "k", index)
 
 
 def test_pipeline_args_and_cache_key(tmp_path):
@@ -217,13 +302,42 @@ def test_load_build_refuses_other_code(tmp_path):
 
 
 def test_tables_print_refused_and_out_of_range_rows():
-    rows = [{"kind": "baselines", "method": "laet", "target": 0.99, "target_in_range": False,
-             "refused": "no multiplier reached the validation criterion"},
-            {"kind": "baselines", "method": "darth", "target": 0.95, "target_in_range": True,
-             "plain_in_range": False, "plain_bracket": None, "knob": {"ipi": 3}}]
-    table = format_table("baselines", rows)
+    records = [{"kind": "baselines", "method": "laet", "target": 0.99,
+                "target_in_range": False,
+                "refused": "no multiplier reached the validation criterion"},
+               {"kind": "baselines", "method": "darth", "target": 0.95, "target_in_range": True,
+                "plain_in_range": False, "plain_bracket": None, "knob": {"ipi": 3}},
+               refused_record(rows.BY_NAME["darth_plus_ef1024"], 0.97,
+                              "needs about 21.3 GiB, above the budget", None),
+               {"kind": "baselines_row_setup", "row": "darth_plus_ef1024",
+                "setting": rows.BY_NAME["darth_plus_ef1024"].setting,
+                "memory": {"estimate_bytes": 21.3 * 2**30},
+                "memory_budget_bytes": 13 * 2**30, "pipeline": None,
+                "rows_in_run": ["darth_plus_ef1024"], "refused": "needs about 21.3 GiB"}]
+    table = format_table("baselines", records)
     assert "out of range" in table and "plain out of range" in table
     assert "no multiplier reached" in table and "ipi=3" in table
+    first = table.split("\n\n")[0].splitlines()
+    assert any(line.startswith("0.95") and " authors " in line for line in first)  # B1/B2
+    refused = [line for line in first if "darth_plus_ef1024" in line]
+    assert len(refused) == 1 and rows.NOT_AUTHORS in refused[0] and "refused" in refused[0]
+    assert "needs about 21.3 GiB" in table and "21.3" in table.split("rows (pipelines")[1]
+
+
+def test_load_records_keeps_every_row_in_order(tmp_path):
+    names = {"laet_ef1024_0.9": {"kind": "baselines", "row": "laet_ef1024", "target": 0.9},
+             "darth_0.95": {"kind": "baselines", "method": "darth", "target": 0.95},
+             "darth_0.9": {"kind": "baselines", "method": "darth", "target": 0.9},
+             "setup": {"kind": "baselines_setup"},
+             "plain_hnsw_0.9": {"kind": "baselines_plain", "target": 0.9},
+             "setup_laet_ef1024": {"kind": "baselines_row_setup", "row": "laet_ef1024"}}
+    for name, record in names.items():
+        (tmp_path / f"{name}.json").write_text(json.dumps(record))
+    got = load_records(tmp_path)
+    assert [(r["kind"], r.get("row") or r.get("method"), r.get("target")) for r in got] == [
+        ("baselines", "darth", 0.9), ("baselines", "darth", 0.95),
+        ("baselines", "laet_ef1024", 0.9), ("baselines_plain", None, 0.9),
+        ("baselines_setup", None, None), ("baselines_row_setup", "laet_ef1024", None)]
 
 
 def _have_build():
@@ -243,14 +357,32 @@ def test_baselines_step_end_to_end(data_root, tmp_path, monkeypatch):
                      n_train=800, n_test=400, dim=24),
         curve_targets=(0.9, 0.95, 0.99), timing=dict(reps=2, max_queries=150))
     monkeypatch.chdir(tmp_path)  # records go to results/ under the temporary folder
-    records = run_baselines(open_bundle_workspace(config))
+    workspace = open_bundle_workspace(config)
+    records = run_baselines(workspace, rows=["darth", "laet", "darth_plus_ef1024"])
     official = [r for r in records if r["kind"] == "baselines" and r["target_in_range"]]
-    assert official, "no official run"
+    assert {r["row"] for r in official} == {"darth", "laet", "darth_plus_ef1024"}
     for r in official:
         assert r["ids_match_pipeline"] and r["counts_reproduce"]
         assert r["recall_mean"] >= r["recall_their_definition"]
         assert r["dist_mean"] > r["dist_layer0_mean"] > 0  # ours also counts the descent
-    setup = records[-1]
+        assert r["memory"]["fits"] and r["pipeline_peak_rss_bytes"] > 0
+    plus = [r for r in official if r["row"] == "darth_plus_ef1024"]
+    assert all(r["method"] == "darth-plus" and r["efSearch"] == 1024 and
+               r["setting"].startswith(rows.NOT_AUTHORS) and 0 < r["query_features_share"] < 1
+               for r in plus)
+    setup = next(r for r in records if r["kind"] == "baselines_setup")
     assert setup["plain_variants_identical"] and setup["ids_stable_across_passes"]
-    assert {r["method"] for r in records if r["kind"] == "baselines"} == {"darth", "laet"}
-    assert len([r for r in records if r["kind"] == "baselines"]) == 6  # nothing dropped
+    assert len([r for r in records if r["kind"] == "baselines"]) == 9  # nothing dropped
+    folder = tmp_path / "results" / config.name / "baselines"
+    kept = {p.name: p.read_text() for p in folder.glob("*.json")}
+
+    # One row at a time: a row that does not fit is refused at every target, and the
+    # other rows' records, the plain HNSW records and the setup stay as they were.
+    again = run_baselines(open_bundle_workspace(config), rows=["darth_ef1024"],
+                          memory_gb=0.001)
+    refused = [r for r in again if r.get("row") == "darth_ef1024" and r["kind"] == "baselines"]
+    assert len(refused) == 3 and all(r["ran"] is False and "GiB" in r["refused"]
+                                     for r in refused)
+    assert all((folder / name).read_text() == text for name, text in kept.items())
+    assert len([r for r in again if r["kind"] == "baselines"]) == 12
+    assert "refused" in format_table("baselines", again)

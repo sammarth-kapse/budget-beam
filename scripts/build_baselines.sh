@@ -69,7 +69,8 @@ cmake --build "$EXT/build" -j "$JOBS" --target darth_pipeline laet_pipeline bb_o
 
 CXX=$(grep -m1 '^CMAKE_CXX_COMPILER:' "$EXT/build/CMakeCache.txt" | cut -d= -f2)
 DRIVER_SHA=$(cat "$REPO/baselines/driver/counting.h" "$REPO/baselines/driver/official_driver.cpp" \
-             "$REPO/baselines/CMakeLists.txt" | shasum -a 256 | cut -d' ' -f1)
+             "$REPO/baselines/driver/summary.h" "$REPO/baselines/CMakeLists.txt" \
+             | shasum -a 256 | cut -d' ' -f1)
 python3 - "$EXT/manifest.json" <<EOF
 import json, platform, subprocess, sys
 compiler = subprocess.run(["$CXX", "--version"], capture_output=True, text=True).stdout

@@ -1,4 +1,4 @@
-// Runs the authors' DARTH, LAET and plain HNSW searches (DARTH repository,
+// Runs the authors' DARTH, DARTH+, LAET and plain HNSW searches (DARTH repository,
 // Faiss fork) on one query file, single thread: one untimed counting pass,
 // then timed passes in a rotated order. Every search call is the authors'
 // own function; this file only loads, times and writes.
@@ -10,10 +10,13 @@
 //   NAME baseline EF                   their plain HNSW (hnsw_baseline's call)
 //   NAME faiss EF                      the fork's stock IndexHNSW::search
 //   NAME darth EF TARGET IPI MPI MODEL
+//   NAME darth_plus EF TARGET IPI MPI MODEL
 //   NAME laet EF THRESHOLD MULTIPLIER MODEL
 //
 // Writes DIR/NAME.ids.ivecs and DIR/NAME.ndist.ivecs (counting pass) and
-// DIR/summary.json (per-pass seconds, layer-0 distances, id checks).
+// DIR/summary.json (per-pass seconds, layer-0 distances, id checks, and for
+// darth_plus the seconds of its query-vector features over all queries, timed
+// once outside the timed passes; the timed passes include that work).
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexHNSW.h>
 #include <faiss/impl/DeclarativeRecall.h>
@@ -36,6 +39,7 @@
 #include <competitors/laet/LAETPredictor.h>
 
 #include "counting.h"
+#include "summary.h"
 
 namespace {
 
@@ -64,6 +68,7 @@ struct Prepared {
   std::unique_ptr<faiss::DeclarativeRecallDataManager> manager;
   std::unique_ptr<faiss::DeclarativeRecallDataCollectorHNSW> collector;
   std::unique_ptr<faiss::DARTHPredictorHNSW> darth;
+  std::unique_ptr<faiss::DARTHPlusPredictorHNSW> darth_plus;
   std::unique_ptr<faiss::LAETPredictorHNSW> laet;
   std::string model;  // the predictors take a mutable path
   size_t n = 0;
@@ -84,11 +89,13 @@ std::vector<Run> read_runs(const std::string& path) {
     std::istringstream f(line);
     Run r;
     f >> r.name >> r.mode >> r.ef;
-    if (r.mode == "darth") f >> r.target >> r.ipi >> r.mpi >> r.model;
+    if (r.mode == "darth" || r.mode == "darth_plus")
+      f >> r.target >> r.ipi >> r.mpi >> r.model;
     if (r.mode == "laet") f >> r.threshold >> r.multiplier >> r.model;
     require(!f.fail() && r.ef > 0, "bad run line: " + line);
     require(r.mode == "baseline" || r.mode == "faiss" || r.mode == "darth" ||
-                r.mode == "laet", "unknown mode: " + r.mode);
+                r.mode == "darth_plus" || r.mode == "laet",
+            "unknown mode: " + r.mode);
     runs.push_back(r);
   }
   require(!runs.empty(), "no runs in " + path);
@@ -113,6 +120,13 @@ std::unique_ptr<Prepared> prepare(const Run& run, const Queries& q, size_t n,
   } else if (run.mode == "darth") {
     p->darth = std::make_unique<faiss::DARTHPredictorHNSW>(
         p->manager.get(), run.target, run.ipi, run.mpi, false, p->model.data());
+  } else if (run.mode == "darth_plus") {
+    // As the pipeline: features first (the predictor reads the flag), then a
+    // regression-only predictor with no conformal offsets (no --coverage).
+    p->manager->precompute_query_dimension_features();
+    p->darth_plus = std::make_unique<faiss::DARTHPlusPredictorHNSW>(
+        p->manager.get(), run.target, run.ipi, run.mpi, false, p->model.data(), 0.0,
+        0.0);
   } else if (run.mode == "laet") {
     p->laet = std::make_unique<faiss::LAETPredictorHNSW>(
         p->manager.get(), run.threshold, run.multiplier, p->model.data());
@@ -127,16 +141,13 @@ void search(faiss::IndexHNSWFlat* index, const Run& run, Prepared& p, idx_t k) {
   if (run.mode == "faiss") index->search(p.n, p.x, k, D, I);
   if (run.mode == "baseline") index->search_baseline(p.n, p.x, k, D, I, p.collector.get());
   if (run.mode == "darth") index->search_DARTH(p.n, p.x, k, D, I, p.darth.get());
-  if (run.mode == "laet") index->search_LAET(p.n, p.x, k, D, I, p.laet.get());
-}
-
-void write_ivecs(const std::string& path, const int32_t* rows, size_t n, int dim) {
-  std::ofstream out(path, std::ios::binary);
-  for (size_t i = 0; i < n; ++i) {
-    out.write(reinterpret_cast<const char*>(&dim), 4);
-    out.write(reinterpret_cast<const char*>(rows + i * dim), 4 * dim);
+  if (run.mode == "darth_plus") {
+    // Their pipeline computes these before its clock starts; a served query
+    // pays for them, so every timed pass does too.
+    p.manager->precompute_query_dimension_features();
+    index->search_DARTH_plus(p.n, p.x, k, D, I, p.darth_plus.get());
   }
-  require(bool(out), "cannot write " + path);
+  if (run.mode == "laet") index->search_LAET(p.n, p.x, k, D, I, p.laet.get());
 }
 
 std::map<std::string, std::string> parse_args(int argc, char** argv) {
@@ -202,8 +213,18 @@ int main(int argc, char** argv) try {
     require(counting.counts.size() == q.n, "counting pass lost queries");
     ids[r].assign(full[r]->I.begin(), full[r]->I.end());
     std::vector<int32_t> nd(counting.counts.begin(), counting.counts.end());
-    write_ivecs(out + "/" + runs[r].name + ".ids.ivecs", ids[r].data(), q.n, k);
-    write_ivecs(out + "/" + runs[r].name + ".ndist.ivecs", nd.data(), q.n, 1);
+    bb_baselines::write_ivecs(out + "/" + runs[r].name + ".ids.ivecs", ids[r].data(), q.n, k);
+    bb_baselines::write_ivecs(out + "/" + runs[r].name + ".ndist.ivecs", nd.data(), q.n, 1);
+  }
+
+  // DARTH+'s query-vector features alone, once per run, outside the timed passes.
+  std::vector<double> feature_seconds(runs.size(), 0.0);
+  for (size_t r = 0; r < runs.size(); ++r) {
+    if (runs[r].mode != "darth_plus") continue;
+    const auto start = std::chrono::steady_clock::now();
+    full[r]->manager->precompute_query_dimension_features();
+    const auto stop = std::chrono::steady_clock::now();
+    feature_seconds[r] = std::chrono::duration<double>(stop - start).count();
   }
 
   // Timed passes: pass p visits the runs rotated left by p * runs / reps.
@@ -226,27 +247,12 @@ int main(int argc, char** argv) try {
     orders.push_back(order);
   }
 
-  std::ofstream js(out + "/summary.json");
-  js.precision(17);
-  js << "{\"n_queries\": " << q.n << ", \"k\": " << k << ", \"reps\": " << reps
-     << ", \"warmup\": " << warm << ", \"threads\": " << omp_get_max_threads()
-     << ", \"runs\": [";
-  for (size_t r = 0; r < runs.size(); ++r) {
-    js << (r ? ", " : "") << "{\"name\": \"" << runs[r].name << "\", \"mode\": \""
-       << runs[r].mode << "\", \"ef\": " << runs[r].ef << ", \"layer0_ndist\": "
-       << layer0[r] << ", \"ids_match_counting_pass\": " << (same[r] ? "true" : "false")
-       << ", \"pass_seconds\": [";
-    for (int p = 0; p < reps; ++p) js << (p ? ", " : "") << seconds[r][p];
-    js << "]}";
-  }
-  js << "], \"pass_orders\": [";
-  for (size_t p = 0; p < orders.size(); ++p) {
-    js << (p ? ", " : "") << "[";
-    for (size_t i = 0; i < orders[p].size(); ++i) js << (i ? ", " : "") << orders[p][i];
-    js << "]";
-  }
-  js << "]}\n";
-  require(bool(js), "cannot write summary.json");
+  std::vector<bb_baselines::RunSummary> summaries;
+  for (size_t r = 0; r < runs.size(); ++r)
+    summaries.push_back({runs[r].name, runs[r].mode, runs[r].ef, layer0[r], same[r],
+                         feature_seconds[r], seconds[r]});
+  bb_baselines::write_summary(out + "/summary.json", q.n, k, reps, warm, omp_get_max_threads(),
+                              summaries, orders);
   return 0;
 } catch (const std::exception& e) {
   std::cerr << "bb_official_driver: " << e.what() << "\n";

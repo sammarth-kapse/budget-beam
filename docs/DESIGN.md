@@ -338,6 +338,11 @@ Consequences:
   recall (an integer efSearch ladder placed by bisection, pareto's bracket rule);
   only ratios within their codebase and distance counts are reported. Recall is
   ours, from the returned ids. Differences from our rules: `docs/BASELINES.md`.
+- Rows (`official/rows.py`, task B3): DARTH, LAET and DARTH+ at the authors'
+  efSearch 500, and each at efSearch 1024, labelled "not the authors' setting";
+  `--rows` runs a subset, each row with its own records and cache. A pipeline
+  estimated above the memory budget from two small probes of it
+  (`official/memory.py`) is not started; its row is recorded as refused.
 - The step loads only the bundle (`open_bundle_workspace`) and drops it after
   the export, since their pipelines hold the vectors twice.
 

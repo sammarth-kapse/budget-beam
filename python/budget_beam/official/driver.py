@@ -20,9 +20,10 @@ from ..data.vecs import read_vecs
 @dataclass(frozen=True)
 class DriverRun:
     name: str
-    mode: str            # baseline | faiss | darth | laet
+    mode: str            # baseline | faiss | darth | darth_plus | laet
     ef: int
-    knobs: tuple = ()    # darth: (target, ipi, mpi, model); laet: (threshold, multiplier, model)
+    knobs: tuple = ()    # darth, darth_plus: (target, ipi, mpi, model);
+                         # laet: (threshold, multiplier, model)
 
     def line(self) -> str:
         return " ".join(str(v) for v in (self.name, self.mode, self.ef, *self.knobs))
@@ -35,6 +36,7 @@ class DriverResult:
     layer0_ndist: int          # the Faiss fork's own counter (HNSWStats::ndis), whole pass
     pass_seconds: np.ndarray   # (reps,) wall time of each timed pass over all queries
     ids_match: bool            # every timed pass returned the counting pass's ids
+    features_seconds: float = 0.0  # darth_plus: its query-vector features, all queries
 
 
 def run_driver(binary: Path, index: Path, queries: Path, gt: Path, k: int,
@@ -64,5 +66,6 @@ def run_driver(binary: Path, index: Path, queries: Path, gt: Path, k: int,
             ndist=read_vecs(out / f"{name}.ndist.ivecs")[:, 0].astype(np.int64),
             layer0_ndist=int(entry["layer0_ndist"]),
             pass_seconds=np.asarray(entry["pass_seconds"], np.float64),
-            ids_match=bool(entry["ids_match_counting_pass"]))
+            ids_match=bool(entry["ids_match_counting_pass"]),
+            features_seconds=float(entry.get("query_features_seconds", 0.0)))
     return results

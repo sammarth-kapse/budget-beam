@@ -1,13 +1,16 @@
-# The authors' DARTH and LAET (tasks B1, B2)
+# The authors' DARTH, DARTH+ and LAET (tasks B1, B2, B3)
 
 The `baselines` step runs DARTH and LAET from the authors' own code on our data,
 and compares each method only with the plain HNSW search of the same codebase, at
 exactly equal recall. Milliseconds are never compared across codebases: what
 leaves the step are ratios within their codebase and distance counts.
 
-Status (Nov 15): runner done and checked on a 10,000-vector synthetic smoke
-(`configs/smoke_baselines.yaml`, not a result). Not yet run on gist1m or msmarco1m,
-so this file holds no numbers.
+Status (Nov 16): DARTH and LAET at the authors' efSearch 500 (B1, B2) ran on
+msmarco1m and gist1m in quiet run 4 (`results/<exp>/baselines/`; the numbers are in
+`docs/EVAL.md`, "Where we are weaker"). The B3 rows (DARTH+, and all three methods
+at efSearch 1024, below) are written and checked on the 10,000-vector synthetic
+smoke (`configs/smoke_baselines.yaml`, not a result) only; they have no records on
+real data yet.
 
 ## Source
 
@@ -41,15 +44,16 @@ https://github.com/efficient/faiss-learned-termination) is not run.
 2. Their loader maps dataset names to fixed file names, so our files are linked
    under the `GIST1M` names (both datasets use that slot; the name only picks
    paths): training = ours, validation = half A, test = half B.
-3. Their pipelines, unmodified: `darth_pipeline --method darth` and
-   `laet_pipeline`. The first builds their HNSW (Faiss `IndexHNSWFlat`, M 16,
-   efConstruction 200), cached and shared by both. Each trains on our training
+3. Their pipelines, unmodified: `darth_pipeline --method darth` (or
+   `--method darth-plus`) and `laet_pipeline`, one run per row (below). The first
+   builds their HNSW (Faiss `IndexHNSWFlat`, M 16, efConstruction 200), cached and
+   shared by all rows. Each trains on our training
    queries, uses half A as its validation split, searches half B at
    0.90, 0.92, 0.95, 0.97, 0.98, 0.99 and saves the ids it returns and its model.
-4. Our driver (`baselines/driver/`, about 250 lines, built against their Faiss
+4. Our driver (`baselines/driver/`, about 400 lines in three files, built against their Faiss
    fork, not our core) loads their index and saved models and calls their own
-   search functions (`search_DARTH`, `search_LAET`, `search_baseline`, and the
-   fork's stock `IndexHNSW::search`), single thread: one untimed counting pass
+   search functions (`search_DARTH`, `search_DARTH_plus`, `search_LAET`,
+   `search_baseline`, and the fork's stock `IndexHNSW::search`), single thread: one untimed counting pass
    (a wrapper between the HNSW index and its storage counts every distance per
    query), then 5 timed passes, runs visited in our rotated order, 50 warm-up
    queries before each run. The step refuses to continue unless the driver's
@@ -66,12 +70,13 @@ https://github.com/efficient/faiss-learned-termination) is not run.
    linear in recall), with the 0.3-point bracket check: a wider bracket fails the
    step unless the two points are adjacent integers (knob limit), and a level no
    efSearch from k to 1024 reaches is printed "plain out of range".
-7. Records under `results/<exp>/baselines/`: `<method>_<target>` (the method, its
+7. Records under `results/<exp>/baselines/`: `<row>_<target>` (the method, its
    plain HNSW at equal recall, the ratios, and our `recall_target`, `one_shot` and
    `fixed` distances at exactly the target from the committed pareto records),
    `plain_hnsw_<target>` (their plain HNSW at exactly the target) and `setup`
    (sources, settings, index, the pipelines' printed training and tuning lines,
-   every efSearch evaluated with its recall).
+   every efSearch evaluated with its recall), and `setup_<row>` (that row's
+   pipeline, memory estimate and measured peak, and the ladder it was timed with).
 
 Intervals: distance ratios resample half-B queries; the plain cost is re-read at
 the method's recall in every draw. Their searches are timed per whole pass (one
@@ -80,6 +85,76 @@ Faiss's visited table each time), so time intervals resample passes and
 queries' recalls, like our Faiss reference rows. Both plain searches run in the
 same passes; the time speedup is against the faster one at that recall, and
 both ratios are kept.
+
+## Rows (task B3)
+
+At efSearch 500 their methods stop where a plain efSearch 500 search stops: near
+0.96 mean recall on GIST1M, so the authors' code had no bar at 0.97 to 0.99. A row
+is one method at one search budget, with its own records (`<row>_<target>`,
+`setup_<row>`), work folder and pipeline cache:
+
+| Row | Method | efSearch | Setting |
+| --- | --- | --- | --- |
+| `darth` | `darth` | 500 | the authors' (B1) |
+| `laet` | `laet` | 500 | the authors' (B2) |
+| `darth_plus` | `darth-plus` | 500 | the authors' (B3) |
+| `darth_ef1024` | `darth` | 1024 | not the authors' setting (B3) |
+| `darth_plus_ef1024` | `darth-plus` | 1024 | not the authors' setting (B3) |
+| `laet_ef1024` | `laet` | 1024 | not the authors' setting (B3) |
+
+efSearch 1024 is the largest list size of our grids and the end of their plain
+HNSW ladder; every record of those rows carries `setting` = "not the authors'
+setting (efSearch 1024; the authors use 500)" and the tables print it. The
+pipeline's efSearch sets both the search budget and the depth of its training
+traces, so at 1024 the models are trained on deeper traces too; everything else
+is the authors' default. Queries whose prediction never reaches the target run to
+the end of the efSearch search: on the smoke, DARTH+ returned the same ids at 500
+and 1024 with the same model, and 37 of 500 queries did about 1.5 times the
+distances at 1024 (not a result).
+
+`--rows` picks rows (default: all six); each run times its rows with a freshly
+placed plain HNSW ladder in the same passes, and the table is printed from every
+record on disk, so running one row leaves the others' records, and the table
+rows, as they are. `plain_hnsw_<target>` and `setup` are written only by a run
+that includes both `darth` and `laet`. The arguments of the B1/B2 pipelines are
+unchanged (a test checks it), so their caches are reused, not rerun.
+
+**DARTH+** (`--method darth-plus`; DARTH+ preprint, https://hal.science/hal-05566027,
+same repository and pin). What it changes against DARTH, from the pinned code
+(`darth-runners/darth_pipeline.cpp`, `faiss/impl/DeclarativeRecall.h`,
+`faiss/impl/HNSW.cpp`):
+
+- Training traces: a row every 20, 10 or 5 base-layer distances while the trace's
+  recall is below 0.5, below 0.7, or above (`--logging-intervals 20,10,5`), and the
+  trace stops 30% past the distances at which its recall first reaches 1
+  (`--cutoff 30`). DARTH keeps a row every 10 distances to the end of the search.
+- Features: DARTH's 11 plus 8 statistics of the query vector (mean, standard
+  deviation, minimum, maximum, median, L1 and L2 norm, range), 19 in all. Their
+  pipeline computes the 8 for all queries before its search clock starts; a served
+  query has to compute them, so our driver computes them inside every timed pass
+  and reports their share of the pass (`query_features_share`, measured in a
+  separate untimed call).
+- The stop: the same interval rule as DARTH (next check after mpi + (ipi - mpi) x
+  max(0, target - prediction) distances, ipi and mpi from the training queries with
+  the same divisors), and it stops when the prediction, clipped to [0, 1], reaches
+  the declared target. Without `--coverage` the conformal offsets are 0, so the
+  predictor is the plain regression model (`CLASSIC_REGRESSION`).
+- Not run: `darth-plus-lb` (quantile lower bound) and `--coverage` (conformal
+  calibration on a separate split); the README's example uses neither.
+
+**Memory** (`official/memory.py`). The DARTH pipeline holds the base vectors, its
+index (another copy) and every training row at once. Before a pipeline starts,
+two probes (the row's own pipeline and settings on its first 500 and 1,000
+training queries, 100 validation and test queries) measure their peak resident
+memory; the difference is the memory per training query, and the estimate is the
+larger probe's peak plus that much per remaining training query (and validation
+query, for DARTH and DARTH+). A row whose estimate is above the budget (physical
+memory minus 3 GiB; `--memory-gb` sets another) is not started: every target gets
+a record with `ran` false and the reason (`refused`, with the GiB it needs), and
+`setup_<row>` keeps the probes. Every pipeline that runs records its measured peak
+(`pipeline_peak_rss_bytes`). On the smoke the estimates were within -3% to +11% of
+the measured peaks of the four B3 rows (101 to 408 MiB). A pipeline that fails for
+another reason is recorded as refused with its message.
 
 ## Settings and their source
 
@@ -98,6 +173,22 @@ authors' defaults except where the task fixes them.
 | Queries | train 20,000 (theirs: 10,000), validation = half A, test = half B | same | task |
 | k | 10 | 10 | ours |
 | Threads | all cores for build, traces and training; 1 for every reported search | same | task; `darth_threading.sh` also times on one thread |
+
+DARTH+ (`darth_plus`; `experiments/run_darth_plus.sh` is `run_darth.sh` with
+METHOD=darth-plus, so efSearch and the model settings come from the same places):
+
+| Setting | DARTH+ | Source |
+| --- | --- | --- |
+| Method | `darth-plus` | README example and `darth_pipeline` default; `run_darth_plus.sh` |
+| efSearch | 500 (1024 in `darth_plus_ef1024`, not the authors' setting) | `run_darth.sh` EF_SEARCH; pipeline default |
+| Trees, leaves, learning rate, min leaf size, seed | 100, 31, 0.1, 20, 42 | pipeline defaults (LightGBM `regression`) |
+| Training trace | a row every 20 / 10 / 5 distances below recall 0.5 / below 0.7 / above; stops 30% past the distances at which recall first reaches 1 | pipeline defaults (`logging-intervals`, `cutoff`) |
+| Prediction intervals | ipi = mean distances to reach the target / 2, mpi = / 10, from training queries | pipeline defaults for HNSW |
+| Knob | declared target = the target, not tuned | the authors' procedure |
+| Conformal calibration, lower bound | off (no `--coverage`, not `darth-plus-lb`) | README example |
+
+The efSearch 1024 rows change only efSearch (and so the depth of the training
+traces); `settings.efSearch` in their records says "not the authors' setting".
 
 ## Differences from our re-implementations
 
@@ -152,26 +243,34 @@ Ours: `recall_target` (DARTH-style) and `one_shot` (LAET-style), `policies.py`,
 - Expansions (and so SSD reads) for their methods: no counter without changing
   their code.
 - A search past efSearch 500 (their recommended budget): at targets near the top
-  of the curve (0.99 on GIST1M) DARTH and LAET reach only what efSearch 500 reaches;
-  the record shows the recall they got, and LAET prints the targets its
-  multiplier search cannot reach on half A (out of range).
+  of the curve (0.99 on GIST1M) DARTH, DARTH+ and LAET at the authors' setting reach
+  only what efSearch 500 reaches; the record shows the recall they got, and LAET
+  prints the targets its multiplier search cannot reach on half A (out of range).
+  The `_ef1024` rows search further, at a setting the authors do not use, and are
+  labelled so.
 - DARTH's declared target is a per-query target, not tuned to a mean; its mean
   recall on half B lands where it lands (`meets_target`), and the equal-recall
   ratio is read at that recall.
 - Our tie-aware labels: their models train on recall without ties, as they ship.
-- DARTH+ (the README's current default method) is not run; B1 is DARTH.
+- DARTH+'s query-vector features are timed with the search (their pipeline leaves
+  them out of its clock); the share is in every DARTH+ record.
 
 ## Where we are weaker
 
-- Nothing has run on real data yet; the smoke shows the pipeline works and that
-  recall agrees with our ground truth (driver ids equal the pipelines' ids; their
-  printed recall equals ours under their definition; a fresh brute-force search
-  gives the same recall), nothing about speed.
+- The B3 rows (DARTH+, efSearch 1024) have run on the smoke only, which shows the
+  pipelines work and that the driver reproduces them (driver ids equal the
+  pipelines' ids at every target; their printed recall equals ours under their
+  definition), nothing about speed or recall on real data.
 - The DARTH repository's LAET is a port by the DARTH authors, not the LAET
   authors' code.
-- Memory on GIST1M is not measured. Their DARTH pipeline holds the vectors, its
-  index (another copy) and every training row (a row every 10 distances of an
-  efSearch 500 search for 20,000 queries) at once; on a 16 GB Mac this may not
-  fit. The authors' default is 10,000 training queries; the task fixes 20,000.
+- Memory: DARTH at efSearch 500 on GIST1M made 15.4 million training rows and ran
+  (quiet run 4, peak not measured then). At efSearch 1024 or with DARTH+'s finer
+  sampling a row may not fit on a 16 GB Mac; such a row is refused with its
+  estimate, so the authors' code may have no bar at 0.97 to 0.99 on GIST1M. The
+  estimate is linear in the training queries from two probes and was checked only
+  on the smoke (-3% to +11%). The authors' default is 10,000 training queries; the
+  task fixes 20,000, which a refused row could use to fit but does not.
+- The efSearch 1024 rows are not the authors' setting: their training traces, and
+  so their models, are deeper than the authors', which may help or hurt them.
 - Timing is per pass; with 5 passes the time interval is coarse.
 - MS MARCO runs under the GIST1M slot of their loader (paths only).

@@ -1,7 +1,7 @@
 """The authors' pipelines: their data layout, their settings, their output.
 
-`darth_pipeline` (method `darth`, SIGMOD 2026) and `laet_pipeline` (the
-repository's LAET) build the HNSW index, train on our training queries, use
+`darth_pipeline` (method `darth`, SIGMOD 2026, or `darth-plus`, DARTH+) and
+`laet_pipeline` (the repository's LAET) build the HNSW index, train on our training queries, use
 half A as their validation split (LAET tunes its multiplier there; DARTH only
 reports model errors on it) and search half B, writing the ids they return.
 The settings below are passed explicitly, each with where it comes from.
@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,6 +44,27 @@ DARTH_SETTINGS = {
     "ipi-divisor": (2, "darth_pipeline default for HNSW"),
     "mpi-divisor": (10, "darth_pipeline default for HNSW"),
 }
+# DARTH+ (README default method): `experiments/run_darth_plus.sh` is run_darth.sh with
+# METHOD=darth-plus, so efSearch and the model come from the same places; the trace
+# sampling and the query-vector features are what the method changes.
+DARTH_PLUS_SETTINGS = {
+    "method": ("darth-plus", "README example and darth_pipeline default; "
+                             "experiments/run_darth_plus.sh"),
+    "efSearch": (500, "experiments/run_darth.sh EF_SEARCH (run_darth_plus.sh runs it); "
+                      "darth_pipeline default"),
+    "n-estimators": (100, "darth_pipeline default"),
+    "learning-rate": (0.1, "darth_pipeline default"),
+    "num-leaves": (31, "darth_pipeline default"),
+    "min-child-samples": (20, "darth_pipeline default"),
+    "seed": (42, "darth_pipeline default"),
+    "logging-intervals": ("20,10,5", "darth_pipeline default for HNSW: a training row every "
+                                     "20, 10, 5 distances while recall is below 0.5, below "
+                                     "0.7, above"),
+    "cutoff": (30, "darth_pipeline default: a training trace stops 30% past the distances "
+                   "at which its recall first reaches 1"),
+    "ipi-divisor": (2, "darth_pipeline default for HNSW"),
+    "mpi-divisor": (10, "darth_pipeline default for HNSW"),
+}
 LAET_SETTINGS = {
     "efSearch": (500, "experiments/run_native_competitor.sh EF_SEARCH; laet_pipeline default"),
     "fixed-amount-of-search": (100, "experiments/run_native_competitor.sh "
@@ -54,9 +77,11 @@ LAET_SETTINGS = {
     "seed": (42, "laet_pipeline default"),
     "logging-interval": (10, "laet_pipeline default"),
 }
-BINARIES = {"darth": "darth_pipeline", "laet": "laet_pipeline"}
-SETTINGS = {"darth": DARTH_SETTINGS, "laet": LAET_SETTINGS}
-MODEL_SUFFIX = {"darth": ".regression.txt", "laet": ".laet.txt"}
+BINARIES = {"darth": "darth_pipeline", "darth-plus": "darth_pipeline",
+            "laet": "laet_pipeline"}
+SETTINGS = {"darth": DARTH_SETTINGS, "darth-plus": DARTH_PLUS_SETTINGS, "laet": LAET_SETTINGS}
+MODEL_SUFFIX = {"darth": ".regression.txt", "darth-plus": ".regression.txt",
+                "laet": ".laet.txt"}
 
 
 def make_layout(folder: Path, paths: dict[str, Path]) -> Path:
@@ -79,14 +104,18 @@ def target_text(target: float) -> str:
 
 
 def pipeline_args(method: str, layout: Path, index: Path, out: Path, targets, counts: dict,
-                  k: int, threads: int) -> list[str]:
+                  k: int, threads: int, settings: dict | None = None,
+                  prefix: str | None = None) -> list[str]:
+    """Every option, explicitly. Models and ids go to out/prefix (prefix: the method)."""
+    settings = SETTINGS[method] if settings is None else settings
+    prefix = prefix or method
     args = {"dataset": SLOT, "dataset-dir-prefix": str(layout), "index": "hnsw", "k": k,
             "target-recalls": ",".join(target_text(t) for t in targets),
             "training-query-num": counts["train"], "validation-query-num": counts["half_a"],
             "query-num": counts["half_b"], "threads": threads, "training-threads": threads,
-            "index-filepath": str(index), "save-models": str(out / method),
-            "results": str(out / method), **INDEX,
-            **{key: value for key, (value, _) in SETTINGS[method].items()}}
+            "index-filepath": str(index), "save-models": str(out / prefix),
+            "results": str(out / prefix), **INDEX,
+            **{key: value for key, (value, _) in settings.items()}}
     flat = [item for key, value in args.items() for item in (f"--{key}", str(value))]
     return flat + ["--evaluate"]
 
@@ -99,6 +128,7 @@ class PipelineRun:
     reused: bool
     seconds: float | None
     args: list[str]
+    peak_rss_bytes: int | None = None  # maximum resident set of the process (None: unknown)
 
     def tagged(self, tag: str) -> list[dict]:
         return [fields for t, fields in self.lines if t == tag]
@@ -143,35 +173,56 @@ def _stat(path: Path) -> list | None:
     return [path.stat().st_size, path.stat().st_mtime_ns] if path.exists() else None
 
 
-def run_pipeline(binary: Path, method: str, args: list[str], out: Path, extra_key: str,
-                 targets, index: Path) -> PipelineRun:
-    """Runs one pipeline, or reuses its saved output when nothing it reads changed
-    (same arguments, same exported data, same index file).
-
-    A target the pipeline refuses is a failure it reports; any other non-zero
-    exit, or a target with neither a result nor a refusal, is an error.
-    """
-    out.mkdir(parents=True, exist_ok=True)
-    key = _key(args) + extra_key
+def is_cached(args: list[str], out: Path, extra_key: str, index: Path) -> bool:
+    """Whether `execute` would reuse a saved run instead of starting the pipeline."""
     state, log = out / "state.json", out / "pipeline.log"
     saved = json.loads(state.read_text()) if state.exists() else {}
-    reused = saved.get("key") == key and log.exists() and saved.get("index") == _stat(index)
-    seconds = saved.get("seconds") if reused else None
+    return (saved.get("key") == _key(args) + extra_key and log.exists()
+            and saved.get("index") == _stat(index))
+
+
+def _wait(binary: Path, args: list[str], log: Path) -> tuple[int, int | None]:
+    """Runs to the end with output to `log`; (exit code, peak resident bytes)."""
+    with open(log, "w") as sink:
+        proc = subprocess.Popen([str(binary), *args], stdout=sink, stderr=subprocess.STDOUT)
+        _, status, usage = os.wait4(proc.pid, 0)
+    proc.returncode = os.waitstatus_to_exitcode(status)
+    scale = 1 if sys.platform == "darwin" else 1024  # ru_maxrss: bytes on macOS, KiB on Linux
+    return proc.returncode, int(usage.ru_maxrss) * scale
+
+
+def execute(binary: Path, label: str, args: list[str], out: Path, extra_key: str,
+            index: Path) -> PipelineRun:
+    """Runs one pipeline, or reuses its saved output when nothing it reads changed
+    (same arguments, same exported data, same index file). No check of what it printed."""
+    out.mkdir(parents=True, exist_ok=True)
+    state, log = out / "state.json", out / "pipeline.log"
+    reused = is_cached(args, out, extra_key, index)
     if not reused:
-        print(f"running the authors' {binary.name} ({method}); log: {log}")
+        print(f"running the authors' {binary.name} ({label}); log: {log}")
         start = time.perf_counter()
-        done = subprocess.run([str(binary), *args], capture_output=True, text=True)
-        seconds = time.perf_counter() - start
-        log.write_text(done.stdout + done.stderr)
-        state.write_text(json.dumps({"key": key, "returncode": done.returncode,
-                                     "seconds": seconds, "index": _stat(index)}))
-        saved = {"returncode": done.returncode}
+        returncode, peak = _wait(binary, args, log)
+        state.write_text(json.dumps({"key": _key(args) + extra_key, "returncode": returncode,
+                                     "seconds": time.perf_counter() - start,
+                                     "index": _stat(index), "peak_rss_bytes": peak}))
+    saved = json.loads(state.read_text())
     lines, failures = parse_output(log.read_text())
-    run = PipelineRun(lines, failures, saved["returncode"], reused, seconds, args)
+    return PipelineRun(lines, failures, saved["returncode"], reused, saved.get("seconds"), args,
+                       saved.get("peak_rss_bytes"))
+
+
+def run_pipeline(binary: Path, method: str, args: list[str], out: Path, extra_key: str,
+                 targets, index: Path) -> PipelineRun:
+    """`execute`, then the check: a target the pipeline refuses is a failure it
+    reports; any other non-zero exit, or a target with neither a result nor a
+    refusal, is an error.
+    """
+    run = execute(binary, method, args, out, extra_key, index)
+    log = out / "pipeline.log"
     searched = {round(float(f["target"]), 9) for f in run.tagged("SEARCH")}
     missing = [t for t in targets if round(t, 9) not in searched
-               and not any(abs(t - f) < 1e-9 for f in failures)]
-    if missing or (run.returncode != 0 and not failures):
+               and not any(abs(t - f) < 1e-9 for f in run.failures)]
+    if missing or (run.returncode != 0 and not run.failures):
         raise RuntimeError(f"{binary.name} failed (exit {run.returncode}) for targets "
                            f"{missing or list(targets)}; see {log}")
     return run

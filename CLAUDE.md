@@ -14,7 +14,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
-  needed by the `baselines` step (B1, B2, `docs/BASELINES.md`), which loads only the bundle
+  needed by the `baselines` step (B1, B2, B3, `docs/BASELINES.md`), which loads only the
+  bundle; `--rows` picks its rows (darth, laet, darth_plus, darth_ef1024,
+  darth_plus_ef1024, laet_ef1024; default all), `--memory-gb` its memory budget
 - `python -m budget_beam.microbench <config.yaml>`: us per distance, single thread, for fixed
   ef, staged bookkeeping and the library references (a tuning guide: prints only, never
   writes to `results/`)
@@ -90,6 +92,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   committed in `5bc4ecb`), quiet run 4; their code searches HNSW only, so not NSG or
   Vamana.
 - The V3 tuned steps (`tuned_pareto`, `tuned_disk`, DECISIONS 49) have no records yet.
+- The B3 rows of the `baselines` step (DARTH+, and efSearch 1024 rows labelled "not the
+  authors' setting", DECISIONS 50) have no records on real data yet.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

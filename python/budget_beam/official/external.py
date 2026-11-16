@@ -17,7 +17,7 @@ from ..records import REPO
 
 PINS = REPO / "baselines" / "pins.env"
 DRIVER_SOURCES = ("baselines/driver/counting.h", "baselines/driver/official_driver.cpp",
-                  "baselines/CMakeLists.txt")
+                  "baselines/driver/summary.h", "baselines/CMakeLists.txt")
 
 
 def external_dir() -> Path:
