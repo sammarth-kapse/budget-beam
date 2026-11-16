@@ -42,6 +42,27 @@ Vamana graph over the same bundle (no extra dependency; cached as `msmarco1m_vam
 python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps offline timed pareto loaded
 ```
 
+### Corpus-size subsets (task E3)
+
+`msmarco250k` and `msmarco500k` are nested subsets of the `msmarco1m` bundle, for the
+corpus-size trend. The base is the first N rows of one fixed permutation of the 1M
+base rows (`numpy.random.default_rng(0)`), never a prefix of the file, so the 250K
+base is the first 250K rows of the 500K base. Train and test queries are msmarco1m's,
+unchanged (the same half A and half B at every size); exact ground truth is recomputed
+on each subset. The bundle's meta records the source, the seed, N and a digest of the
+chosen row ids (`python/budget_beam/data/subset.py`). The script refuses to overwrite
+a bundle. The configs are `configs/msmarco1m.yaml` with only the experiment and
+dataset names changed, so the default pipeline runs unchanged; the 1M point of the
+trend is the committed msmarco1m record. The older local `msmarco200k` bundle is a
+different sample with different queries and is not part of this trend.
+
+```bash
+PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k
+PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 500000 --name msmarco500k
+python -m budget_beam.cli configs/msmarco250k.yaml --steps offline pareto
+python -m budget_beam.cli configs/msmarco500k.yaml --steps offline pareto
+```
+
 Disk latency model (G3 tier 1): measure one uncached SSD read once per machine,
 then run the `disk` step on any experiment:
 
