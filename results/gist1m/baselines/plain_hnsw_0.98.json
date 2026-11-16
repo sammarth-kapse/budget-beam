@@ -1,0 +1,203 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "kind": "baselines_plain",
+  "experiment": "gist1m",
+  "source": {
+    "darth": {
+      "url": "https://github.com/MChatzakis/DARTH",
+      "commit": "87e84a9817e099b8cbd4292dab9cdadcbbba9c35"
+    },
+    "lightgbm": {
+      "url": "https://github.com/microsoft/LightGBM",
+      "tag": "v4.6.0",
+      "commit": "d02a01ac6f51d36c9e62388243bcb75c3b1b1774"
+    },
+    "build_type": "Release",
+    "cmake_config": [
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DFAISS_ENABLE_GPU=OFF",
+      "-DFAISS_ENABLE_PYTHON=OFF",
+      "-DBUILD_TESTING=OFF",
+      "-DLIGHTGBM_ROOT=/Users/sammarth/bb-data/external/lightgbm-install",
+      "-DDARTH_SOURCE=/Users/sammarth/bb-data/external/darth",
+      "-DOpenMP_ROOT=/opt/homebrew/opt/libomp",
+      "-DCMAKE_CXX_FLAGS=-I/opt/homebrew/opt/libomp/include",
+      "-DCMAKE_EXE_LINKER_FLAGS=-L/opt/homebrew/opt/libomp/lib -lomp"
+    ],
+    "compiler": "Apple clang version 17.0.0 (clang-1700.6.4.2)",
+    "driver_sha256": "3be27fdbe7a8fcbc99347b0c598bfca7a0ee045bc90b47c5726c646598d5b724"
+  },
+  "ids_stable_across_passes": true,
+  "plain_variants_identical": true,
+  "method": "plain_hnsw",
+  "target": 0.98,
+  "plain_bracket": {
+    "below": 7.999999999985796e-05,
+    "above": 3.999999999992898e-05,
+    "efs": [
+      890,
+      891
+    ],
+    "adjacent": true
+  },
+  "plain_in_range": true,
+  "bracket_ok": true,
+  "bracket_knob_limit": false,
+  "dist_at_target": 12422.680017561406,
+  "ms_at_target": 3.8281913867799697,
+  "faiss_ms_at_target": 3.8240212584027167,
+  "below_80_at_target": 0.006933333333333333,
+  "below_target_at_target": 0.15653333333333333,
+  "target_in_range": true,
+  "dist_at_target_interval": [
+    12422.680017561406,
+    11689.288489009845,
+    13326.294025856405
+  ],
+  "ours": {
+    "recall_target": {
+      "record": "results/gist1m/pareto/0.98_recall_target.json",
+      "git_sha": "282d174",
+      "target_in_range": true,
+      "dist_at_target": 11739.796078685378,
+      "dist_speedup_vs_fixed": [
+        1.1155225450446236,
+        null,
+        null
+      ]
+    },
+    "one_shot": {
+      "record": "results/gist1m/pareto/0.98_one_shot.json",
+      "git_sha": "282d174",
+      "target_in_range": true,
+      "dist_at_target": 11464.057199999994,
+      "dist_speedup_vs_fixed": [
+        1.1423536163095918,
+        null,
+        null
+      ]
+    },
+    "fixed": {
+      "record": "results/gist1m/pareto/0.98_fixed.json",
+      "git_sha": "282d174",
+      "target_in_range": true,
+      "dist_at_target": 13096.007200000005,
+      "dist_speedup_vs_fixed": [
+        1.0,
+        null,
+        null
+      ]
+    }
+  },
+  "config": {
+    "name": "gist1m",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "cc2dffc",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-15"
+}

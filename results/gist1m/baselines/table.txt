@@ -1,0 +1,59 @@
+== baselines (authors' code, half B): each method and its own plain HNSW at equal recall ==
+target  method  recall_mean  below_80  below_target  plain_below_80  plain_below_target  dist_mean  plain_dist_mean  dist_speedup_vs_plain  fastest_plain  time_speedup_vs_plain  time_speedup_per_pass  bracket     
+0.9     darth   0.9164       0.084     0.2236        0.1041          0.2258              4062       4016             0.99x [0.96, 1.01]     faiss          0.87x [0.84, 0.90]     0.87-0.87              0.04/0.02   
+0.92    darth   0.932        0.0588    0.4284        0.08006         0.3879              4673       4717             1.01x [0.98, 1.04]     faiss          0.91x [0.88, 0.95]     0.91-0.91              0.01/0.02   
+0.95    darth   0.9495       0.0388    0.3364        0.04728         0.317               5669       6073             1.07x [1.04, 1.10]     faiss          0.99x [0.96, 1.03]     0.99-0.99              0.01/0.01   
+0.97    darth   0.9571       0.0328    0.2924        0.03531         0.2806              6504       6854             1.05x [1.03, 1.08]     faiss          0.99x [0.96, 1.01]     0.99-0.99              0.02/0.00   
+0.98    darth   0.9599       0.032     0.2732        0.0328          0.2682              6935       7227             1.04x [1.02, 1.07]     faiss          0.98x [0.96, 1.01]     0.98-0.98              0.00/0.01   
+0.99    darth   0.9622       0.0296    0.258         0.0312          0.2548              7350       7632             1.04x [1.02, 1.05]     faiss          0.98x [0.96, 1.00]     0.98-0.98              0.00/0.00   
+0.9     laet    0.9032       0.1172    0.2588        0.1283          0.2671              3535       3539             1.00x [0.97, 1.03]     faiss          0.92x [0.89, 0.96]     0.92-0.93              0.00/0.02   
+0.92    laet    0.9239       0.0836    0.442         0.09323         0.4122              4348       4308             0.99x [0.96, 1.02]     faiss          0.93x [0.90, 0.96]     0.93-0.93              0.01/0.04   
+0.95    laet    0.953        0.0388    0.2988        0.04213         0.2989              6432       6440             1.00x [0.96, 1.03]     faiss          0.98x [0.94, 1.02]     0.98-0.98              0.01/0.00   
+0.97    laet                                                                                                                                                                                             out of range
+0.98    laet                                                                                                                                                                                             out of range
+0.99    laet                                                                                                                                                                                             out of range
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+
+== baselines: distances beside ours (committed pareto records, at exactly the target) ==
+target  method  recall_mean  dist_mean  ours_recall_target_dist  ours_recall_target_dist_speedup  ours_one_shot_dist  ours_one_shot_dist_speedup
+0.9     darth   0.9164       4062       3792                     0.95x [0.92, 0.97]               3664                0.98x [0.95, 1.01]        
+0.92    darth   0.932        4673       4463                     0.97x [0.95, 1.00]               4372                0.99x [0.97, 1.02]        
+0.95    darth   0.9495       5669       6022                     1.04x [1.01, 1.08]               5927                1.06x [1.02, 1.10]        
+0.97    darth   0.9571       6504       8352                     1.13x [1.08, 1.17]               8508                1.11x [1.07, 1.15]        
+0.98    darth   0.9599       6935       1.174e+04                1.12x [no interval]              1.146e+04           1.14x [no interval]       
+0.99    darth   0.9622       7350                                                                                                               
+0.9     laet    0.9032       3535       3792                     0.95x [0.92, 0.97]               3664                0.98x [0.95, 1.01]        
+0.92    laet    0.9239       4348       4463                     0.97x [0.95, 1.00]               4372                0.99x [0.97, 1.02]        
+0.95    laet    0.953        6432       6022                     1.04x [1.01, 1.08]               5927                1.06x [1.02, 1.10]        
+0.97    laet                                                                                                                                    
+0.98    laet                                                                                                                                    
+0.99    laet                                                                                                                                    
+
+== baselines: checks and knobs ==
+target  method  knob                                    ids_match_pipeline  counts_reproduce  recall_their_definition  dist_layer0_mean  pass_spread  refused                                       
+0.9     darth   declared_target=0.9 ipi=1073 mpi=215    True                True              0.915                    3942              0.001442                                                   
+0.92    darth   declared_target=0.92 ipi=1368 mpi=274   True                True              0.9306                   4554              0.001641                                                   
+0.95    darth   declared_target=0.95 ipi=1368 mpi=274   True                True              0.9482                   5550              0.003607                                                   
+0.97    darth   declared_target=0.97 ipi=1368 mpi=274   True                True              0.9559                   6385              0.002048                                                   
+0.98    darth   declared_target=0.98 ipi=1368 mpi=274   True                True              0.9587                   6816              0.001601                                                   
+0.99    darth   declared_target=0.99 ipi=1368 mpi=274   True                True              0.961                    7232              0.001893                                                   
+0.9     laet    threshold=100 multiplier=1.04999995232  True                True              0.9018                   3415              0.002219                                                   
+0.92    laet    threshold=100 multiplier=1.29999995232  True                True              0.9225                   4228              0.001795                                                   
+0.95    laet    threshold=100 multiplier=2.04999995232  True                True              0.9518                   6313              0.002321                                                   
+0.97    laet                                                                                                                                          no multiplier reached the validation criterion
+0.98    laet                                                                                                                                          no multiplier reached the validation criterion
+0.99    laet                                                                                                                                          no multiplier reached the validation criterion
+
+== baselines: their plain HNSW at exactly the target (beside our fixed ef's distances) ==
+target  dist_at_target  ours_fixed_dist  below_80_at_target  below_target_at_target  bracket     
+0.9     3433            3598             0.1376              0.2757                  0.01/0.02   
+0.92    4140            4340             0.0988              0.4276                  0.00/0.00   
+0.95    6126            6265             0.0464              0.3153                  0.00/0.01   
+0.97    9405            9405             0.0204              0.212                   0.01/0.00   
+0.98    1.242e+04       1.31e+04         0.006933            0.1565                  0.01/0.00   
+0.99                                                                                 out of range
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+
+== baselines: setup ==
+source_darth                                        source_lightgbm                                       queries                                           plain_variants_identical  ids_stable_across_passes
+https://github.com/MChatzakis/DARTH @ 87e84a9817e0  https://github.com/microsoft/LightGBM @ d02a01ac6f51  {'train': 20000, 'half_a': 2500, 'half_b': 2500}  True                      True                    
