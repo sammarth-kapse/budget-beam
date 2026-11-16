@@ -4,6 +4,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 
 ## Commands
 - `make build`: compile the C++ core into `python/budget_beam/_core*.so`
+- `build/compile_commands.json` (for clangd) is written by `make build`; it changes no
+  compile or link flag (the core library builds byte-identical)
 - `make test`: run the test suite (needs a build)
 - `make smoke`: full pipeline on synthetic data
 - `python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
