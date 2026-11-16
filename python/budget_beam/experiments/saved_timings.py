@@ -9,7 +9,9 @@ reuses them only if all of these hold; otherwise it times its own:
 - the records and the file come from the commit being run, on a clean tree,
   with the same resolved config, on the same chip;
 - disk's own ladders and queries are the same as pareto's.
-The disk records say which timings they used (`timings_from`).
+The disk records say which timings they used (`timings_from`). The tuned
+steps do the same with their own file and folders (`step="tuned"`:
+`tuned_timings.npz`, records in `results/<experiment>/tuned/pareto/`).
 """
 from __future__ import annotations
 
@@ -27,8 +29,12 @@ KEYS = ("recall", "pass_seconds", "pass_means", "seconds", "ndist", "nexp", "fin
         "stop_stage", "n_checks")
 
 
-def timings_path(cfg) -> Path:
-    return data_dir() / cfg.name / "pareto_timings.npz"
+# step -> the records folder (under results/<experiment>/) whose curve records name the run
+RECORDS = {"pareto": "pareto", "tuned": "tuned/pareto"}
+
+
+def timings_path(cfg, step: str = "pareto") -> Path:
+    return data_dir() / cfg.name / f"{step}_timings.npz"
 
 
 def provenance(cfg) -> dict:
@@ -38,7 +44,8 @@ def provenance(cfg) -> dict:
             "chip": records.machine()["chip"], "config": records.resolved(cfg)}
 
 
-def save_timings(cfg, picked: np.ndarray, ladders: dict, timed: dict, names) -> str:
+def save_timings(cfg, picked: np.ndarray, ladders: dict, timed: dict, names,
+                 step: str = "pareto") -> str:
     """Writes the timed results of `names` and returns the new `timings_id`."""
     timings_id = uuid.uuid4().hex
     arrays = {"picked": np.asarray(picked)}
@@ -48,7 +55,7 @@ def save_timings(cfg, picked: np.ndarray, ladders: dict, timed: dict, names) -> 
             arrays.update({f"{name}.{i}.{key}": np.asarray(result[key]) for key in KEYS
                            if result.get(key) is not None})
     meta = {"timings_id": timings_id, "names": list(names), **provenance(cfg)}
-    path = timings_path(cfg)
+    path = timings_path(cfg, step)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.stem + ".tmp.npz")
     np.savez(tmp, meta=np.array(json.dumps(meta)), **arrays)
@@ -65,38 +72,39 @@ def _mismatch(meta: dict, now: dict, where: str) -> str | None:
     return None
 
 
-def load_timings(cfg, picked: np.ndarray, ladders: dict,
-                 names) -> tuple[dict | None, dict | str]:
-    """Pareto's timed results for `names` ({name: per-point results}) and
-    where they came from, or (None, why they cannot be reused)."""
-    path = timings_path(cfg)
+def load_timings(cfg, picked: np.ndarray, ladders: dict, names,
+                 step: str = "pareto") -> tuple[dict | None, dict | str]:
+    """Pareto's (or the tuned pareto step's) timed results for `names`
+    ({name: per-point results}) and where they came from, or (None, why they
+    cannot be reused)."""
+    path = timings_path(cfg, step)
     if not path.exists():
-        return None, f"no saved pareto timings at {path}"
+        return None, f"no saved {step} timings at {path}"
     now = provenance(cfg)
     with np.load(path) as saved:
         meta = json.loads(str(saved["meta"]))
-        problem = _mismatch(meta, now, "the saved pareto timings")
+        problem = _mismatch(meta, now, f"the saved {step} timings")
         if problem:
             return None, problem
         for name in names:
-            record_path = cfg.results_dir / "pareto" / f"curve_{name}.json"
+            record_path = cfg.results_dir / RECORDS[step] / f"curve_{name}.json"
             if not record_path.exists():
-                return None, f"no pareto record {record_path}"
+                return None, f"no {step} record {record_path}"
             record = json.loads(record_path.read_text())
             if record.get("timings_id") != meta["timings_id"]:
-                return None, f"{record_path} comes from another pareto run than {path}"
+                return None, f"{record_path} comes from another {step} run than {path}"
             problem = _mismatch(record, now, str(record_path))
             if problem:
                 return None, problem
         if not np.array_equal(saved["picked"], picked):
-            return None, "pareto timed other queries"
+            return None, f"{step} timed other queries"
         for name in names:
             if name not in meta["names"] or not np.array_equal(
                     saved[f"{name}.knobs"], np.asarray(ladders[name], np.float64)):
-                return None, f"pareto timed another ladder for {name}"
+                return None, f"{step} timed another ladder for {name}"
         timed = {name: [_result(saved, f"{name}.{i}.") for i in range(len(ladders[name]))]
                  for name in names}
-    return timed, {"timings_from": "pareto", "timings_id": meta["timings_id"],
+    return timed, {"timings_from": step, "timings_id": meta["timings_id"],
                    "timings_git_sha": meta["git_sha"]}
 
 

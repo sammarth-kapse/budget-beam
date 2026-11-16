@@ -10,6 +10,8 @@
 - Oracle share: the part of the oracle's saving over fixed ef a policy
   captures, with the oracle priced in the unit of the cost, since an oracle
   priced in distances is not the cheapest allocation in expansions or reads.
+- Tail latency: a curve's p99 (or p99.9) latency over fixed ef's, both read at
+  exactly a target mean recall, with an interval over passes and queries.
 
 All intervals reuse the step's bootstrap draws, so they stay paired.
 """
@@ -163,3 +165,44 @@ def oracle_share(fixed: Curve, curve: Curve, oracle: Curve, target: float, cost:
     point = float(share(*(at_target(c, target, cost) for c in (fixed, curve, oracle))))
     boots = share(*(at_target(c, target, cost, rs) for c in (fixed, curve, oracle)))
     return interval(point, boots)
+
+
+# ---- Tail latency -------------------------------------------------------------
+
+def _latency(curve: Curve, cost: str, passes=None) -> np.ndarray:
+    """(points, queries) seconds: each query's fastest pass (of `passes`), plus
+    the per-query term of `cost` ("disk": modelled reads)."""
+    seconds = curve.pass_seconds if passes is None else curve.pass_seconds[:, passes]
+    fastest = seconds.min(1)
+    return fastest if cost == "seconds" else fastest + curve.extra[cost]
+
+
+def latency_at(curve: Curve, q: float, target: float, cost: str = "seconds",
+               rs: Resamples | None = None):
+    """The q-th percentile of per-query latency at exactly `target` mean recall,
+    linear between the two curve points around it (as the distribution at the
+    target): a float (None off the curve), or (draws,) with NaN where a draw's
+    curve misses the target. Needs per-query timing."""
+    if curve.pass_seconds is None:
+        return None
+    if rs is None:
+        values = np.percentile(_latency(curve, cost), q, axis=1)
+        return value_at(curve.recall.mean(1), values, target)
+    key = (rs, "latency", q, cost)
+    if key not in curve._memo:
+        curve._memo[key] = rs.time_percentiles(lambda passes: _latency(curve, cost, passes), q)
+    recall, values = curve.draws(rs, "recall"), curve._memo[key]
+    out = [value_at(recall[b], values[b], target) for b in range(rs.n_boot)]
+    return np.array([np.nan if v is None else v for v in out])
+
+
+def latency_ratio(base: Curve, ours: Curve, q: float, target: float, rs: Resamples,
+                  cost: str = "seconds"):
+    """Our q-th latency percentile over the baseline's, both at exactly `target`
+    (above 1: a longer tail than the baseline), with an interval over passes
+    and queries. None if a curve misses the target or is not timed per query."""
+    b, o = latency_at(base, q, target, cost), latency_at(ours, q, target, cost)
+    if b is None or o is None:
+        return None
+    return interval(o / b, latency_at(ours, q, target, cost, rs) /
+                    latency_at(base, q, target, cost, rs))

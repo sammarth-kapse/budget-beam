@@ -123,6 +123,30 @@ class Resamples:
             out[rows] = self.weights[rows] @ pass_seconds[:, passes].min(1).T
         return out
 
+    def time_percentiles(self, per_query, q: float) -> np.ndarray:
+        """-> (draws, points): NumPy's linear q-th percentile, over the drawn
+        queries, of `per_query(passes)` ((points, queries) values computed from
+        the drawn passes, e.g. each query's fastest of them).
+
+        A query drawn c times counts c times. Each draw's order statistics come
+        from the cumulative counts of the queries sorted by value."""
+        n = self.weights.shape[1]
+        counts = np.rint(self.weights * n).astype(np.int64)
+        h = (n - 1) * q / 100.0
+        i0 = int(np.floor(h))
+        i1, frac = min(i0 + 1, n - 1), h - i0
+        out = None
+        for rows, passes in self._groups():
+            values = np.asarray(per_query(passes), np.float64)
+            if out is None:
+                out = np.empty((self.n_boot, values.shape[0]))
+            for p, v in enumerate(values):
+                order = np.argsort(v, kind="stable")
+                cum = np.cumsum(counts[rows][:, order], axis=1)
+                lo, hi = v[order][(cum <= i0).sum(1)], v[order][(cum <= i1).sum(1)]
+                out[rows, p] = lo + frac * (hi - lo)
+        return out
+
     def pass_minima(self, pass_means: np.ndarray) -> np.ndarray:
         """(points, passes) -> (draws, points): fastest drawn pass (whole-pass timing)."""
         out = np.empty((self.n_boot, pass_means.shape[0]))

@@ -207,10 +207,13 @@ class LadderPlan:
     picked: np.ndarray          # test-query indices (half B, up to max_queries)
     queries: np.ndarray
     kth: np.ndarray
-    traces_b: Traces
+    traces_b: Traces            # the default grid's traces of the picked queries
     ladders: dict               # {name: knobs, cheapest first}
     candidates: dict            # {name: recall on B of every candidate knob}
     runs: dict = field(repr=False)  # {name: knob -> KernelRun | ReferenceRun}
+    specs: dict = field(default_factory=dict, repr=False)   # {policy name: PolicySpec}
+    # {policy name: its traces of the picked queries}, on that policy's own grid
+    traces: dict = field(default_factory=dict, repr=False)
 
     @property
     def n_points(self) -> int:
@@ -218,23 +221,29 @@ class LadderPlan:
 
 
 def plan_ladders(ws: Workspace, with_references: bool = False,
-                 bracket_max: float = BRACKET_MAX) -> LadderPlan:
+                 bracket_max: float = BRACKET_MAX, rows: dict | None = None) -> LadderPlan:
     """Places every policy's (and, if asked, every library reference's) ladder
     on half B and checks the brackets before anything is timed.
 
     Shared by the pareto and disk steps, at the targets `cfg.curve_targets`.
     `bracket_max` is the guard; only tests on tiny synthetic graphs loosen it.
+    `rows` ({name: (spec, traces of every test query)}) lets a policy run on
+    traces of its own checkpoint grid (the tuned steps); by default every
+    configured policy runs on the workspace's test traces.
     """
-    cfg, specs = ws.config, ws.specs()
+    cfg = ws.config
+    if rows is None:
+        rows = {name: (spec, ws.test) for name, spec in ws.specs().items()}
     targets = cfg.curve_targets
     picked = ws.half_b[: cfg.timing["max_queries"]]
     queries, kth = ws.bundle.test[picked], ws.bundle.kth_test[picked]
-    traces_a, traces_b = ws.test.subset(ws.half_a), ws.test.subset(picked)
+    traces_b = ws.test.subset(picked)
 
-    ladders, planned, candidates, kinds = {}, {}, {}, {}
-    for name, spec in specs.items():
+    ladders, planned, candidates, kinds, specs, row_traces = {}, {}, {}, {}, {}, {}
+    for name, (spec, test) in rows.items():
+        specs[name], row_traces[name] = spec, test.subset(picked)
         ladders[name], planned[name], candidates[name] = knob_ladder(
-            spec, traces_a, traces_b, targets)
+            spec, test.subset(ws.half_a), row_traces[name], targets)
         kinds[name] = lambda knob, spec=spec: KernelRun(spec.schedule(knob), spec.build(knob))
     for ref in ws.references() if with_references else []:
         ladders[ref.name], planned[ref.name], candidates[ref.name] = reference_ladder(
@@ -253,7 +262,8 @@ def plan_ladders(ws: Workspace, with_references: bool = False,
         print(f"{name}: {len(ladder)} ladder points; recall on B spans {lo:.4f} to {hi:.4f}"
               + (f"; out of range at {out}" if out else "")
               + (f"; knob limit at {limit}" if limit else ""))
-    return LadderPlan(picked, queries, kth, traces_b, ladders, candidates, kinds)
+    return LadderPlan(picked, queries, kth, traces_b, ladders, candidates, kinds, specs,
+                      row_traces)
 
 
 def time_ladders(ws: Workspace, plan: LadderPlan) -> dict:
@@ -273,8 +283,8 @@ def time_ladders(ws: Workspace, plan: LadderPlan) -> dict:
 def replay_matches(ws: Workspace, plan: LadderPlan, results: dict) -> dict:
     """{name: the live loop stopped exactly where the offline replay said at
     every ladder point} (None for library references)."""
-    specs = ws.specs()
+    specs = plan.specs
     return {name: all(bool(np.array_equal(r["final_list"],
-                                          specs[name].stop_lists(plan.traces_b, knob)))
+                                          specs[name].stop_lists(plan.traces[name], knob)))
                       for r, knob in zip(results[name], ladder)) if name in specs else None
             for name, ladder in plan.ladders.items()}

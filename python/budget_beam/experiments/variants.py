@@ -86,6 +86,24 @@ def search_config(ws: Workspace, v: Variant) -> SearchConfig:
     return SearchConfig(cfg.k, grid, horizons)
 
 
+def grid10_search(cfg) -> SearchConfig:
+    return SearchConfig(cfg.k, grid10(cfg.k, cfg.grid), tuple(cfg.horizons))
+
+
+def grid10_folder(ws: Workspace):
+    return data_dir() / ws.config.name / "variants"
+
+
+def grid10_split(ws: Workspace, split: str, queries, kth) -> Traces:
+    """Traces of one query set on E4's grid, collected once and cached apart."""
+    path = grid10_folder(ws) / f"traces_grid10_{split}.npz"
+    if path.exists():
+        return Traces.load(path)
+    traces = collect(ws.graph, queries, kth, grid10_search(ws.config), ws.config.threads)
+    traces.save(path)
+    return traces
+
+
 def grid10_traces(ws: Workspace) -> tuple[Traces, Traces]:
     """(train, half A) traces on E4's grid, collected once and cached apart.
 
@@ -93,18 +111,12 @@ def grid10_traces(ws: Workspace) -> tuple[Traces, Traces]:
     does not depend on the grid). A staged search paused at L has done exactly
     a plain search's work at L, which checks the cache against the grid.
     """
-    cfg, folder = ws.config, data_dir() / ws.config.name / "variants"
-    search = SearchConfig(cfg.k, grid10(cfg.k, cfg.grid), tuple(cfg.horizons))
-    out = {}
-    for split, queries, kth in (
-            ("train", ws.bundle.queries("train"), ws.bundle.kth("train")),
-            ("half_a", ws.bundle.test[ws.half_a], ws.bundle.kth_test[ws.half_a])):
-        path = folder / f"traces_grid10_{split}.npz"
-        if path.exists():
-            out[split] = Traces.load(path)
-        else:
-            out[split] = collect(ws.graph, queries, kth, search, cfg.threads)
-            out[split].save(path)
+    cfg, folder = ws.config, grid10_folder(ws)
+    search = grid10_search(cfg)
+    out = {"train": grid10_split(ws, "train", ws.bundle.queries("train"),
+                                 ws.bundle.kth("train")),
+           "half_a": grid10_split(ws, "half_a", ws.bundle.test[ws.half_a],
+                                  ws.bundle.kth_test[ws.half_a])}
     half_a, plain = out["half_a"], ws.test.subset(ws.half_a)
     half_a.list_recall, half_a.list_work = plain.list_recall, plain.list_work
     lists = np.asarray(search.grid)

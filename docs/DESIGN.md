@@ -300,6 +300,33 @@ Consequences:
   flag is saved with the models (`Models.gain_scale_free`), so a model and its
   policy cannot disagree.
 
+## Tuned variants (`experiments/tuned.py`, `tuned_rows.py`, task V3)
+
+- Two changes to Budget Beam run beside every default row on the default graph,
+  each with the rival under the same change (EVAL rule 4; DECISIONS 49):
+  - `grid10`: V2a's E4, checkpoints from L = 10, every 2 up to 32, then the default
+    grid, with its own gain model fitted on grid-10 traces of the training queries;
+    `one_shot_grid10` predicts at L = 10 with a need model fitted on the same traces;
+  - `cap256`: v1 with `max_list: 256`; `one_shot_cap256` chooses list sizes up to 256
+    with v1's need model.
+- A policy may run on traces of its own grid: `plan_ladders` takes rows of (spec,
+  test traces), and replay checks, model calls and the estimate use each row's own
+  traces. The grid-10 traces of every test query are collected once into
+  `$BUDGET_BEAM_DATA/<exp>/tuned/` and checked against the default list curves and
+  against V2a's half-A traces. No default cache is written.
+- `tuned_pareto` times every pareto row and the tuned rows in the same rotated passes,
+  with pareto's ladders, brackets and intervals; `tuned_disk` reuses its timings as
+  disk reuses pareto's. Oracles on grid10's grid (`oracle_grid10`,
+  `oracle_expansions_grid10`) give grid10's share of its own oracle's saving.
+- Beyond pareto's (disk's) fields, the records pair each tuned row with the default
+  row it changes and grid10 and cap256 with the best other stopping rule, and give
+  each row's p99 and p99.9 latency over fixed ef's at exactly the target. Each
+  percentile is read per bootstrap draw (passes and queries, a query's fastest drawn
+  pass), linearly between the two curve points around the target, as the
+  distribution at the target is.
+- A target a tuned row cannot reach is printed "out of range" (cap256 cannot pass
+  plain recall at L = 256).
+
 ## Authors' code (`experiments/baselines.py`, `official/`, task B1, B2)
 
 - The `baselines` step runs DARTH and LAET from the DARTH repository, pinned and

@@ -25,19 +25,21 @@ def _distances(spec, traces, knob) -> float:
 
 def estimate_seconds(ws: Workspace, plan: LadderPlan) -> dict[str, float]:
     """{name: estimated seconds of timed passes for that run's whole ladder}."""
-    specs, fixed = ws.specs(), FixedEf(ws.config.search)
+    specs, fixed = plan.specs, FixedEf(ws.config.search)
     n = min(PROBE_QUERIES, len(plan.picked))
-    probe_traces = plan.traces_b.subset(np.arange(n))
+    probe = np.arange(n)
     middle = {name: ladder[len(ladder) // 2] for name, ladder in plan.ladders.items()}
     probes = time_runs(ws.graph, plan.queries[:n], plan.kth[:n],
                        {name: plan.runs[name](knob) for name, knob in middle.items()},
                        ws.config.k, reps=1, warmup=min(50, n))
     reps, out = ws.config.timing["reps"], {}
     for name, ladder in plan.ladders.items():
+        # a library reference is charged fixed ef's distances at the same list size
         spec = specs.get(name, fixed)
-        per_distance = probes[name]["svc_s"] * n / max(_distances(spec, probe_traces,
+        traces = plan.traces.get(name, plan.traces_b)
+        per_distance = probes[name]["svc_s"] * n / max(_distances(spec, traces.subset(probe),
                                                                    middle[name]), 1.0)
-        out[name] = reps * per_distance * sum(_distances(spec, plan.traces_b, knob)
+        out[name] = reps * per_distance * sum(_distances(spec, traces, knob)
                                               for knob in ladder)
     return out
 

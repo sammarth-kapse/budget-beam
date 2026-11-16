@@ -6,6 +6,7 @@
     python -m budget_beam.cli configs/smoke.yaml --steps diagnose   # M0, half A, no timing
     python -m budget_beam.cli configs/smoke.yaml --steps variants   # V2a, half A, no timing
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1/B2, authors' code
+    python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
 """
 from __future__ import annotations
 
@@ -25,13 +26,17 @@ from .experiments.pareto import run_pareto
 from .experiments.tail import run_jump, run_tail
 from .experiments.setup import load_config, open_bundle_workspace, open_workspace
 from .experiments.timed import run_timed
+from .experiments.tuned import run_tuned_disk, run_tuned_pareto
 from .experiments.variants import run_variants
 from .records import code_state
 
 STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "model_size": run_model_size, "tail": run_tail,
          "jump": run_jump, "pareto": run_pareto, "disk": run_disk, "cost": run_cost,
-         "diagnose": run_diagnose, "variants": run_variants, "baselines": run_baselines}
+         "diagnose": run_diagnose, "variants": run_variants, "baselines": run_baselines,
+         "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk}
+# Steps whose records (and table) live in a subfolder of results/<experiment>/.
+FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk"}
 # Steps that need only the bundle and its halves (they run other codebases).
 BUNDLE_STEPS = {"baselines"}
 # Record kind -> the tables printed from records of that kind: (title, columns).
@@ -94,6 +99,22 @@ TABLES = {
     "cost_model": [("cost: model size", ("model", "trees", "leaves", "nodes", "bytes"))],
     "cost_queries": [("cost: labelled queries", ("n_train_queries", "n_calibration_queries",
                                                  "n_reporting_queries"))],
+    "tuned_pareto_vs": [("tuned: each tuned row against the default row it changes, and "
+                         "grid10 and cap256 against the best other rule (paired)",
+                         ("target", "policy", "cost", "against", "rival", "ratio",
+                          "verdict"))],
+    "tuned_disk_vs": [("tuned (disk, modelled): each tuned row against the default row it "
+                       "changes, and grid10 and cap256 against the best other rule (paired)",
+                       ("target", "policy", "cost", "against", "rival", "ratio", "verdict"))],
+    "tuned_pareto_vs_rule": [("tuned: Budget Beam v1 vs the best other default rule (paired)",
+                              ("target", "cost", "rival", "ratio", "verdict"))],
+    "tuned_disk_vs_rule": [("tuned (disk, modelled): Budget Beam v1 vs the best other "
+                            "default rule (paired)", ("target", "cost", "rival", "ratio",
+                                                      "verdict"))],
+    "tuned_pareto_tail": [("tuned: equal tail (matched to fixed ef's tail at the target)",
+                           ("target", "matched_on", "level", "policy", "time_at_level",
+                            "time_speedup_vs_fixed", "dist_speedup_vs_fixed",
+                            "exp_speedup_vs_fixed"))],
     "diagnosis_rules": [("diagnosis (half A): distances at the target, share of the oracle's "
                          "saving", ("target", "rule", "dist_at_target", "dist_speedup_vs_fixed",
                                     "oracle_share"))],
@@ -162,6 +183,30 @@ TABLES = {
         "max_horizon", "share_of_queries", "recall_per_query", "final_recall",
         "true_gain_recall_above_price_0", "true_gain_recall_at_price_0"))],
 }
+# The tuned steps print pareto's and disk's tables with a label column, the share of
+# the oracle's saving on grid10's own grid, and the tail latency over fixed ef's.
+TAIL_LATENCY = {
+    "pareto": ("tail latency at the target, over fixed ef's",
+               ("target", "policy", "svc_ms_p99_at_target", "p99_vs_fixed",
+                "svc_ms_p999_at_target", "p999_vs_fixed", "bracket")),
+    "disk": ("disk (modelled): tail latency at the target, over fixed ef's",
+             ("target", "policy", "disk_ms_p99_at_target", "disk_p99_vs_fixed",
+              "disk_ms_p999_at_target", "disk_p999_vs_fixed", "bracket"))}
+
+
+def _tuned_columns(cols: tuple) -> tuple:
+    out = cols[:2] + ("label",)
+    for column in cols[2:]:
+        out += (column, column + "_own_grid") if column.startswith("oracle_share") else (column,)
+    return out
+
+
+for _step in ("pareto", "disk"):
+    TABLES[f"tuned_{_step}"] = [
+        (f"tuned {title}; label: 'tuned' = a variant row, 'default' = a default row re-timed "
+         "in the same passes; _own_grid: against the oracle on grid10's grid",
+         _tuned_columns(cols))
+        for title, cols in TABLES[_step][:1] + [TAIL_LATENCY[_step]] + TABLES[_step][1:]]
 NOTES = {
     "bracket": "bracket: recall points from the target to the nearest curve point below / "
                "above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets "
@@ -171,6 +216,14 @@ NOTES = {
     "ratio": "'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws",
     "vs_v1": "vs_v1: v1's distances at the target / this row's (above 1: fewer distances "
              "than v1), paired over half-A queries",
+    "p99_vs_fixed": "p99_vs_fixed, p999_vs_fixed: the row's p99 (p99.9) latency over fixed "
+                    "ef's, both at exactly the target (above 1: a longer tail), interval over "
+                    "passes and queries",
+    "disk_p99_vs_fixed": "disk_p99_vs_fixed, disk_p999_vs_fixed: as p99_vs_fixed, of "
+                         "modelled disk latency",
+    "against": "against: v1 or one_shot = the default row the tuned row changes (ratio = its "
+               "cost / the tuned row's); best_rule = the cheapest other stopping rule at the "
+               "target (ratio = the rival's cost / the tuned row's)",
     "draws_reaching_target": "draws_reaching_target: share of bootstrap draws in which the "
                              "curve reaches the target; '[no interval]': a curve misses it in "
                              "more than 2.5% of draws",
@@ -196,8 +249,28 @@ def _derived(column: str, record: dict):
     return record.get(column)
 
 
+def _out_of_range(column: str, record: dict) -> str | None:
+    """A tuned record's empty cell at a target its row (or the row it is paired
+    with) cannot reach."""
+    if not str(record.get("kind", "")).startswith("tuned") or column in (
+            "bracket", "target", "policy", "label", "cost", "against", "rival"):
+        return None
+    if record.get("target_in_range") is False:
+        return "out of range"
+    if record.get("against_in_range") is False:
+        return f"{record.get('against')} out of range"
+    return None
+
+
 def _cell(column: str, record: dict) -> str:
     value = _derived(column, record)
+    empty = value is None or (isinstance(value, float) and not np.isfinite(value)) or (
+        column.endswith("_per_pass") and isinstance(value, list) and
+        not any(v is not None and np.isfinite(v) for v in value))
+    if empty:
+        missing = _out_of_range(column, record)
+        if missing is not None:
+            return missing
     if column == "bracket":  # recall points from the target to the nearest point below/above
         if record.get("target_in_range") is False:
             return "out of range"
@@ -246,7 +319,7 @@ def _save_table(workspace, step: str, records: list[dict]) -> None:
     table = format_table(step, records)
     print("\n" + table)
     # Keep the latest table of each step next to its JSON records.
-    folder = workspace.config.results_dir / step
+    folder = workspace.config.results_dir / FOLDERS.get(step, step)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "table.txt").write_text(table + "\n")
 

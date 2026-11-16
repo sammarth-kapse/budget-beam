@@ -149,86 +149,110 @@ def write_csv(path, rows: list[dict], columns) -> None:
                           for key, value in row.items()} for row in rows)
 
 
-def oracle_shares(curves: dict, curve: Curve, target: float, rs: Resamples) -> dict:
-    """Share of each oracle's saving over fixed ef, in the oracle's own unit."""
+def oracle_shares(curves: dict, curve: Curve, target: float, rs: Resamples,
+                  suffix: str = "", key_suffix: str = "") -> dict:
+    """Share of each oracle's saving over fixed ef, in the oracle's own unit
+    (`suffix`: the oracles of another checkpoint grid, e.g. "_grid10")."""
     out = {}
     for oracle, unit in ORACLES.items():
-        if oracle in curves and "ndist" in curve.counts:
-            key = "oracle_share_dist" if unit == "ndist" else "oracle_share_exp"
-            out[key] = oracle_share(curves["fixed"], curve, curves[oracle], target, unit, rs)
+        if oracle + suffix in curves and "ndist" in curve.counts:
+            key = ("oracle_share_dist" if unit == "ndist" else "oracle_share_exp") + key_suffix
+            out[key] = oracle_share(curves["fixed"], curve, curves[oracle + suffix], target,
+                                    unit, rs)
     return out
 
 
 def run_pareto(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
-    cfg, specs = ws.config, ws.specs()
-    targets = cfg.curve_targets
+    cfg = ws.config
     folder = cfg.results_dir / "pareto"
     plan = plan_ladders(ws, True, bracket_max)
     print_plan(ws, "pareto", plan)
     timed = time_ladders(ws, plan)
-    matches = replay_matches(ws, plan, timed)
-    picked, ladders, candidates = plan.picked, plan.ladders, plan.candidates
-    traces_b = plan.traces_b
     # The disk step reuses these timings when it runs on the same code and config.
-    timings_id = save_timings(cfg, picked, ladders, timed, list(specs))
-    rs = Resamples(len(picked), cfg.timing["reps"], n_boot=1000)
-    plain = ["fixed"] + [ref.name for ref in ws.references()]
+    timings_id = save_timings(cfg, plan.picked, plan.ladders, timed, list(plan.specs))
+    curves, points, matches, rs = pareto_curves(ws, plan, timed, folder, timings_id)
+    records = [target_record(ws, plan, curves, points, matches, name, target, rs, bracket_max)
+               for target in cfg.curve_targets for name in curves]
+    for record in records:
+        ws.record(folder, f"{record['target']}_{record['policy']}", **record)
+    check_brackets(records, bracket_max)
+    return records + vs_rule_records(ws, folder, curves, cfg.curve_targets, rs,
+                                     len(plan.picked)) + \
+        tail_records(ws, folder, curves, cfg.curve_targets, rs, len(plan.picked))
 
+
+def pareto_curves(ws: Workspace, plan, timed: dict, folder, timings_id: str,
+                  kind: str = "pareto_curve", oracle_sets: dict | None = None,
+                  extra=lambda name: {}):
+    """Every timed run's curve and the oracles' (oracle_sets: {suffix: traces of
+    the picked queries}, by default the default grid's with no suffix); writes
+    one curve record per curve and curves.csv. Returns (curves, points,
+    matches, resamples). `extra(name)` adds fields to a curve record."""
+    cfg, targets = ws.config, ws.config.curve_targets
+    matches = replay_matches(ws, plan, timed)
+    rs = Resamples(len(plan.picked), cfg.timing["reps"], n_boot=1000)
     curves, points, rows = {}, {}, []
-    for name, ladder in ladders.items():
+    for name, ladder in plan.ladders.items():
         curves[name] = timed_curve(timed[name])
-        spec = specs.get(name)
+        spec = plan.specs.get(name)
         describe = spec.describe if spec is not None else float
-        calls = None if spec is None else [spec.model_calls(traces_b, knob) for knob in ladder]
+        calls = None if spec is None else [spec.model_calls(plan.traces[name], knob)
+                                           for knob in ladder]
         points[name] = point_rows(name, describe, ladder, timed[name], calls)
-        ws.record(folder, f"curve_{name}", experiment=cfg.name, kind="pareto_curve",
-                  policy=name, n_queries=len(picked), n_passes=cfg.timing["reps"],
+        ws.record(folder, f"curve_{name}", experiment=cfg.name, kind=kind,
+                  policy=name, n_queries=len(plan.picked), n_passes=cfg.timing["reps"],
                   live_matches_replay=matches[name], timings_id=timings_id,
-                  recall_range=list(span(candidates[name])), points=points[name])
+                  recall_range=list(span(plan.candidates[name])), points=points[name],
+                  **extra(name))
         rows += points[name]
-    for oracle, unit in ORACLES.items():
-        curve, oracle_points, candidates[oracle] = oracle_curve(traces_b, targets, unit, oracle)
-        if curve is not None:
-            curves[oracle], points[oracle] = curve, oracle_points
-            ws.record(folder, f"curve_{oracle}", experiment=cfg.name, kind="pareto_curve",
-                      policy=oracle, priced_in=unit, n_queries=len(picked),
-                      recall_range=list(span(candidates[oracle])), points=oracle_points)
-            rows += oracle_points
+    for suffix, traces in (oracle_sets or {"": plan.traces_b}).items():
+        for oracle, unit in ORACLES.items():
+            name = oracle + suffix
+            curve, oracle_points, plan.candidates[name] = oracle_curve(traces, targets, unit,
+                                                                       name)
+            if curve is not None:
+                curves[name], points[name] = curve, oracle_points
+                ws.record(folder, f"curve_{name}", experiment=cfg.name, kind=kind,
+                          policy=name, priced_in=unit, n_queries=len(plan.picked),
+                          recall_range=list(span(plan.candidates[name])),
+                          points=oracle_points, **extra(name))
+                rows += oracle_points
     folder.mkdir(parents=True, exist_ok=True)
     write_csv(folder / "curves.csv", rows, CSV_COLUMNS)
+    return curves, points, matches, rs
 
-    records = []
-    for target in targets:
+
+def target_record(ws: Workspace, plan, curves: dict, points: dict, matches: dict, name: str,
+                  target: float, rs: Resamples, bracket_max: float,
+                  kind: str = "pareto") -> dict:
+    """One curve at exactly `target`: costs, speedups, bracket and distribution."""
+    cfg, curve = ws.config, curves[name]
+    plain = ["fixed"] + [n for n in plan.ladders if n not in plan.specs]  # and the references
+    b = bracket(curve.recall.mean(1), target)
+    record = dict(experiment=cfg.name, kind=kind, target=target, policy=name,
+                  n_queries=len(plan.picked), n_passes=cfg.timing["reps"],
+                  live_matches_replay=matches.get(name), bracket=b,
+                  bracket_ok=bracket_ok(b, bracket_max),
+                  draws_reaching_target=reach_share(curve, target, rs),
+                  **bracket_fields(plan.candidates.get(name), target, bracket_max),
+                  **distribution_at(curve, points[name], target))
+    if "ndist" in curve.counts:
+        record.update(
+            dist_at_target=at_target(curve, target, "ndist"),
+            exp_at_target=at_target(curve, target, "nexp"),
+            dist_speedup_vs_fixed=speedup_at(curves["fixed"], curve, target, "ndist", rs),
+            exp_speedup_vs_fixed=speedup_at(curves["fixed"], curve, target, "nexp", rs),
+            **oracle_shares(curves, curve, target, rs))
+    if curve.timed:
         base = fastest_plain(curves, plain, target)
-        for name, curve in curves.items():
-            b = bracket(curve.recall.mean(1), target)
-            record = dict(experiment=cfg.name, kind="pareto", target=target, policy=name,
-                          n_queries=len(picked), n_passes=cfg.timing["reps"],
-                          live_matches_replay=matches.get(name), bracket=b,
-                          bracket_ok=bracket_ok(b, bracket_max),
-                          draws_reaching_target=reach_share(curve, target, rs),
-                          **bracket_fields(candidates.get(name), target, bracket_max),
-                          **distribution_at(curve, points[name], target))
-            if "ndist" in curve.counts:
-                record.update(
-                    dist_at_target=at_target(curve, target, "ndist"),
-                    exp_at_target=at_target(curve, target, "nexp"),
-                    dist_speedup_vs_fixed=speedup_at(curves["fixed"], curve, target, "ndist", rs),
-                    exp_speedup_vs_fixed=speedup_at(curves["fixed"], curve, target, "nexp", rs),
-                    **oracle_shares(curves, curve, target, rs))
-            if curve.timed:
-                record.update(
-                    ms_at_target=at_target(curve, target, "seconds") * 1e3, baseline=base,
-                    time_speedup=speedup_at(curves[base], curve, target, "seconds", rs),
-                    time_speedup_per_pass=speedup_per_pass(curves[base], curve, target),
-                    time_speedup_vs_fixed=speedup_at(curves["fixed"], curve, target, "seconds", rs),
-                    time_speedup_vs_plain={p: speedup_at(curves[p], curve, target, "seconds", rs)
-                                           for p in plain})
-            ws.record(folder, f"{target}_{name}", **record)
-            records.append(record)
-    check_brackets(records, bracket_max)
-    return records + vs_rule_records(ws, folder, curves, targets, rs, len(picked)) + \
-        tail_records(ws, folder, curves, targets, rs, len(picked))
+        record.update(
+            ms_at_target=at_target(curve, target, "seconds") * 1e3, baseline=base,
+            time_speedup=speedup_at(curves[base], curve, target, "seconds", rs),
+            time_speedup_per_pass=speedup_per_pass(curves[base], curve, target),
+            time_speedup_vs_fixed=speedup_at(curves["fixed"], curve, target, "seconds", rs),
+            time_speedup_vs_plain={p: speedup_at(curves[p], curve, target, "seconds", rs)
+                                   for p in plain})
+    return record
 
 
 def vs_rule_records(ws: Workspace, folder, curves: dict, targets, rs: Resamples,
@@ -249,14 +273,14 @@ def vs_rule_records(ws: Workspace, folder, curves: dict, targets, rs: Resamples,
 
 
 def tail_records(ws: Workspace, folder, curves: dict, targets, rs: Resamples,
-                 n_queries: int) -> list:
+                 n_queries: int, kind: str = "pareto_tail", oracles=ORACLES) -> list:
     """Every policy and reference at fixed ef's tail level for each target."""
-    names = [name for name in curves if name not in ORACLES]
+    names = [name for name in curves if name not in oracles]
     records = []
     for target in targets:
         for metric in TAIL_METRICS:
             for name in names:
-                record = dict(experiment=ws.config.name, kind="pareto_tail",
+                record = dict(experiment=ws.config.name, kind=kind,
                               n_queries=n_queries,
                               **tail_record(curves, name, metric, target, rs))
                 ws.record(folder, f"tail_{target}_{metric}_{name}", **record)

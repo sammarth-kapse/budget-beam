@@ -75,19 +75,21 @@ def disk_at_target(curve: Curve, fixed: Curve, target: float, rs: Resamples,
     return out
 
 
-def run_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
-    cfg, specs = ws.config, ws.specs()
-    folder = cfg.results_dir / "disk"
+def disk_model(ws: Workspace) -> tuple[dict, int, float]:
+    """The model's fields for every record, sectors per node and t_read in seconds."""
     read = load_read_latency()
-    t_read_s = read["t_read_ms_mean"] / 1e3
     sectors = sectors_per_node(ws.graph.vectors.shape[1], ws.graph.adj.shape[1])
     model = dict(t_read_ms=read["t_read_ms_mean"], t_read_record=str(RECORD),
                  t_read_date=read.get("date"), sectors_per_node=sectors)
+    return model, sectors, read["t_read_ms_mean"] / 1e3
 
-    targets = cfg.curve_targets
+
+def run_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
+    cfg = ws.config
+    folder = cfg.results_dir / "disk"
+    model = disk_model(ws)
     plan = plan_ladders(ws, False, bracket_max)
-    picked, ladders, candidates = plan.picked, plan.ladders, plan.candidates
-    timed, source = load_timings(cfg, picked, ladders, list(specs))
+    timed, source = load_timings(cfg, plan.picked, plan.ladders, list(plan.specs))
     if timed is None:
         print(f"disk: timing its own ladders ({source})")
         print_plan(ws, "disk", plan)
@@ -95,14 +97,31 @@ def run_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
     else:
         print(plan_summary("disk", plan, cfg.timing["reps"], None)
               + f"; reusing pareto's timings (run {source['timings_id'][:8]}), nothing timed")
+    curves, matches, rs = disk_curves(ws, plan, timed, model, folder)
+    records = [disk_record(ws, plan, curves, matches, name, target, rs, bracket_max, model,
+                           source) for target in cfg.curve_targets for name in curves]
+    for record in records:
+        ws.record(folder, f"{record['target']}_{record['policy']}", **record)
+    check_brackets(records, bracket_max)
+    return records + vs_rule_records(ws, folder, curves, cfg.curve_targets, rs,
+                                     len(plan.picked), VS_RULE_COSTS, "disk_vs_rule")
+
+
+def disk_curves(ws: Workspace, plan, timed: dict, model: tuple, folder,
+                oracle_sets: dict | None = None):
+    """Every timed run's curve with reads and modelled disk time, and the oracles'
+    (counted reads only; oracle_sets as in `pareto.pareto_curves`); writes
+    disk_curves.csv. Returns (curves, matches, resamples)."""
+    _, sectors, t_read_s = model
+    targets = ws.config.curve_targets
     matches = replay_matches(ws, plan, timed)
-    rs = Resamples(len(picked), cfg.timing["reps"], n_boot=1000)
+    rs = Resamples(len(plan.picked), ws.config.timing["reps"], n_boot=1000)
     curves, rows = {}, []
-    for name, ladder in ladders.items():
+    for name, ladder in plan.ladders.items():
         curves[name] = c = add_disk_costs(timed_curve(timed[name]), sectors, t_read_s)
         cpu = c.pass_seconds.min(1)  # each query's fastest pass
         disk = cpu + c.extra["disk"]
-        rows += [dict(policy=name, knob=specs[name].describe(knob),
+        rows += [dict(policy=name, knob=plan.specs[name].describe(knob),
                       recall_mean=float(c.recall[i].mean()),
                       reads_mean=float(c.counts["reads"][i].mean()),
                       reads_p99=float(np.percentile(c.counts["reads"][i], 99)),
@@ -110,29 +129,29 @@ def run_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict]:
                       disk_ms_mean=float(disk[i].mean() * 1e3),
                       disk_ms_p99=float(np.percentile(disk[i], 99) * 1e3))
                  for i, knob in enumerate(ladder)]
-    for name, unit in ORACLES.items():  # counted reads only: an oracle cannot be timed
-        oracle, _, candidates[name] = oracle_curve(ws.test.subset(picked), targets, unit, name)
-        if oracle is not None:
-            curves[name] = add_disk_costs(oracle, sectors, t_read_s)
-
+    for suffix, traces in (oracle_sets or {"": plan.traces_b}).items():
+        for oracle, unit in ORACLES.items():  # counted reads only: an oracle cannot be timed
+            name = oracle + suffix
+            curve, _, plan.candidates[name] = oracle_curve(traces, targets, unit, name)
+            if curve is not None:
+                curves[name] = add_disk_costs(curve, sectors, t_read_s)
     folder.mkdir(parents=True, exist_ok=True)
     write_csv(folder / "disk_curves.csv", rows, CSV_COLUMNS)
+    return curves, matches, rs
 
-    records = []
-    for target in targets:
-        for name, curve in curves.items():
-            b = bracket(curve.recall.mean(1), target)
-            record = dict(experiment=cfg.name, kind="disk", target=target, policy=name,
-                          n_queries=len(picked), n_passes=cfg.timing["reps"],
-                          live_matches_replay=matches.get(name), bracket=b,
-                          bracket_ok=bracket_ok(b, bracket_max),
-                          draws_reaching_target=reach_share(curve, target, rs),
-                          **bracket_fields(candidates.get(name), target, bracket_max),
-                          **model, **source,
-                          **disk_at_target(curve, curves["fixed"], target, rs,
-                                           curves.get("oracle_expansions")))
-            ws.record(folder, f"{target}_{name}", **record)
-            records.append(record)
-    check_brackets(records, bracket_max)
-    return records + vs_rule_records(ws, folder, curves, targets, rs, len(picked),
-                                     VS_RULE_COSTS, "disk_vs_rule")
+
+def disk_record(ws: Workspace, plan, curves: dict, matches: dict, name: str, target: float,
+                rs: Resamples, bracket_max: float, model: tuple, source: dict,
+                kind: str = "disk") -> dict:
+    """One curve at exactly `target` in the disk model."""
+    curve = curves[name]
+    b = bracket(curve.recall.mean(1), target)
+    return dict(experiment=ws.config.name, kind=kind, target=target, policy=name,
+                n_queries=len(plan.picked), n_passes=ws.config.timing["reps"],
+                live_matches_replay=matches.get(name), bracket=b,
+                bracket_ok=bracket_ok(b, bracket_max),
+                draws_reaching_target=reach_share(curve, target, rs),
+                **bracket_fields(plan.candidates.get(name), target, bracket_max),
+                **model[0], **source,
+                **disk_at_target(curve, curves["fixed"], target, rs,
+                                 curves.get("oracle_expansions")))

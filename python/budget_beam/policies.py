@@ -234,19 +234,24 @@ class OneShot(_OneShotBase):
     The prediction picks any list size from the first grid size to the last;
     the search then finishes in one plain stage to that size, with no features,
     checkpoints or pile after the prediction. Its ladder, like fixed ef's,
-    holds two knobs on each side of a target.
+    holds two knobs on each side of a target. `max_list` (tuned row
+    one_shot_cap256) ends the candidate list sizes there instead of at the
+    grid's last size.
     """
     name = "one_shot"
     side_points = 2
 
-    def __init__(self, config, models: Models):
-        super().__init__(config, models, np.arange(config.grid[0], config.grid[-1] + 1))
+    def __init__(self, config, models: Models, max_list: int | None = None):
+        self.max_list = config.grid[-1] if max_list is None else int(max_list)
+        if not config.grid[0] <= self.max_list <= config.grid[-1]:
+            raise ValueError(f"max_list {max_list} is outside the grid {config.grid}")
+        super().__init__(config, models, np.arange(config.grid[0], self.max_list + 1))
 
     def build(self, knob):
         return self._policy(knob, plain=True)
 
     def schedule(self, knob):
-        return [self.config.grid[0], self.config.grid[-1]]
+        return [self.config.grid[0], self.max_list]
 
     def stop_lists(self, traces, knob):
         return self._lists[self._choice(traces, knob)]
