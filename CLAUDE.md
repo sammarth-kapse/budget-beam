@@ -12,7 +12,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   (also `disk`, `cost`, `tail`, `jump`, `diagnose`: M0, and `variants`: V2a; the last two
   read half A only and time nothing; `tuned_pareto` and `tuned_disk`: V3, the labelled
   tuned rows grid10 and cap256 beside every default row, records in
-  `results/<exp>/tuned/`)
+  `results/<exp>/tuned/`; `tuned_pairs` and `tuned_caps`: T1, time nothing, v1 against
+  each tuned one-shot from the saved tuned timings in `tuned/pairs/`, and the cap chosen
+  per target on half A, counted, in `tuned/caps/`)
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
@@ -93,7 +95,24 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   msmarco1m (made at `51db7b8`, committed in `cc2dffc`) and gist1m (made at `cc2dffc`,
   committed in `5bc4ecb`), quiet run 4; their code searches HNSW only, so not NSG or
   Vamana.
-- The V3 tuned steps (`tuned_pareto`, `tuned_disk`, DECISIONS 49) have no records yet.
+- The V3 tuned steps (`tuned_pareto`, `tuned_disk`, DECISIONS 49) have records from
+  quiet run 5 (Nov 16), made at 9a60226 (msmarco1m), 5273e9b (msmarco1m_nsg), 9bceeb5
+  (msmarco1m_vamana) and 7c18039 (gist1m), which differ only in committed results, and
+  committed in 5273e9b, 9bceeb5, 7c18039 and 32222f5 (`results/<exp>/tuned/pareto/`,
+  `tuned/disk/`). p99 over fixed ef's (`p99_vs_fixed`): cap256 changes v1's only where
+  the cap binds; it brings p99 within 1.5x at 0.97 on MS MARCO HNSW (1.48x [1.29, 1.65],
+  v1 2.08x) and NSG (1.23x [1.06, 1.44], v1 2.39x) and at 0.99 on Vamana (1.08x, no
+  interval; v1 3.34x), not at 0.95 on HNSW (1.87x) and NSG (1.79x) or at 0.97 and 0.98
+  on Vamana (1.62x, 1.80x); it is out of range at 0.98 and 0.99 on HNSW and NSG and at
+  0.95 to 0.99 on GIST1M. one_shot_cap256 is a stronger rival than one_shot: v1's time
+  margin (rival's ms / v1's at the target, point estimates) falls from 1.21x to 1.09x at
+  0.95 and from 1.16x to 1.03x at 0.97 on HNSW, from 1.23x to 1.12x and 1.16x to 1.02x
+  on NSG, and from 1.09x to 1.06x at 0.97 on Vamana (unchanged at 0.95). grid10 helps
+  only on Vamana at low targets (in range at 0.90 where v1 is not, 1.08x over v1 at 0.92
+  with no interval); elsewhere it ties v1, loses in time or has no interval. Paired
+  intervals of v1 against one_shot_cap256 come from `tuned_pairs`.
+- The T1 steps `tuned_pairs` (DECISIONS 51) and `tuned_caps` (DECISIONS 52) have no
+  records yet; neither times anything.
 - The B3 rows of the `baselines` step (DARTH+, and efSearch 1024 rows labelled "not the
   authors' setting", DECISIONS 50) have no records on real data yet.
 

@@ -71,7 +71,7 @@ Status on Nov 16, 2026. Numbers live in the records, not here (see State above).
 | Official DARTH / LAET code | Authors' DARTH and LAET done on msmarco1m and gist1m (quiet run 4; HNSW only, their code). DARTH+ (the README default) and efSearch 1024 rows for all three, so their code has a bar at 0.97 to 0.99: written and checked on the smoke, not yet run | **B3** (Ada-ef only if time) |
 | Flat latency under load, real server | Done | - |
 | Load control | Done | - |
-| Tail control within 1.5x of fixed p99 | Fails in the default configuration (p99 1.4x to 2.3x fixed ef's, `docs/EVAL.md`); tested as labelled tuned rows (grid10, cap256) by task V3 (`tuned_pareto`, `tuned_disk`, quiet run 5) | V3 |
+| Tail control within 1.5x of fixed p99 | Fails in the default configuration (p99 1.4x to 2.3x fixed ef's, `docs/EVAL.md`). Tuned row cap256 (V3, quiet run 5, `results/<exp>/tuned/pareto/`): within 1.5x at 0.97 on MS MARCO HNSW and NSG and at 0.99 on Vamana, not at 0.95 on HNSW and NSG or at 0.97 and 0.98 on Vamana, out of range at 0.98 and 0.99 on HNSW and NSG and above 0.92 on GIST1M; its rival one_shot_cap256 cuts v1's margin to 1.03x to 1.12x at 0.95 and 0.97 on MS MARCO (`docs/EVAL.md`) | V3 done; **T1**: `tuned_pairs` (paired v1 against each tuned one-shot, from quiet run 5's timings) and `tuned_caps` (cap chosen per target on half A, counted), no timing, not yet run |
 | Shadow labels as good as exact labels | Not tested | M4 |
 | Gain grows with corpus size | 200K (old kernel) and 1M only | **E3**: 250K / 500K / 1M subsets on current code; larger if RAM allows |
 | Ablations (horizons, grid, features, training size, recall floor) | Only model size, and V2a's variants (half A, `docs/V2.md`) | **E8**: one offline `ablate` step |
