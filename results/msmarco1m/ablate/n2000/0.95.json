@@ -1,0 +1,195 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m",
+  "kind": "ablation",
+  "query_set": "half_a",
+  "n_queries": 2500,
+  "target": 0.95,
+  "row": "n2000",
+  "family": "training_size",
+  "changed": "gain model on 2000 training queries",
+  "reachable": true,
+  "target_in_range": true,
+  "dist_at_target": 1171.9430623992707,
+  "dist_speedup_vs_fixed": [
+    1.415185764121337,
+    1.317401082170927,
+    1.5199646716777675
+  ],
+  "oracle_share_dist": [
+    0.5351533163374088,
+    0.46097273426472285,
+    0.5919658558051982
+  ],
+  "oracle_grid": "default",
+  "vs_v1": [
+    0.9760255264133724,
+    0.9441688115846678,
+    0.9970113605251631
+  ],
+  "model_calls_mean_at_target": 8.199200417287628,
+  "below_80_at_target": 0.0559999850968704,
+  "recall_p5_at_target": 0.699999988079071,
+  "bracket": {
+    "below": 1.1920928910669204e-08,
+    "above": 0.0003199458122253862
+  },
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.8270400166511536,
+    0.9939599633216858
+  ],
+  "fixed_dist_at_target": 1658.5171382682117,
+  "oracle_dist_at_target": 749.2934428998344,
+  "oracle_speedup_vs_fixed": 2.213441414687413,
+  "gbdt": {},
+  "gbdt_backend": "sklearn",
+  "grid": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    80,
+    96,
+    128,
+    160,
+    192,
+    256,
+    320,
+    384,
+    512,
+    640,
+    768,
+    1024
+  ],
+  "horizons": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "needs_retrace": false,
+  "train_order_seed": 0,
+  "features_changed": null,
+  "fit_queries": 2000,
+  "held_out_queries": 0,
+  "gain_rows": 72000,
+  "gain_nodes": 870,
+  "cached_model": false,
+  "vs_one_shot_same_n": [
+    1.3101096328555475,
+    1.2449312204358698,
+    1.3699133399187293
+  ],
+  "config": {
+    "name": "msmarco1m",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "f9adb72",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-16"
+}
