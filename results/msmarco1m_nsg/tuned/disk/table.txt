@@ -1,0 +1,314 @@
+== tuned disk (modelled); label: 'tuned' = a variant row, 'default' = a default row re-timed in the same passes; _own_grid: against the oracle on grid10's grid ==
+target  policy                    label    reads_at_target  reads_speedup_vs_fixed  oracle_share_reads  oracle_share_reads_own_grid  cpu_ms_at_target  disk_ms_at_target  time_speedup_vs_fixed  disk_speedup_vs_fixed  disk_speedup_per_pass  bracket       draws_reaching_target  live_matches_replay
+0.9     fixed                     default  40               1.00x [1.00, 1.00]      0.00 [0.00, 0.00]                                0.07486           2.683              1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00-1.00              0.18/0.07     0.999                  True               
+0.9     one_shot                  default  35.18            1.14x [1.09, 1.19]      0.37 [0.25, 0.47]                                0.07052           2.365              1.06x [1.02, 1.11]     1.13x [1.09, 1.19]     1.13-1.13              0.00/0.00     0.999                  True               
+0.9     one_shot_staged           default  35.43            1.13x [1.08, 1.18]      0.35 [0.23, 0.46]                                0.07205           2.382              1.04x [1.00, 1.09]     1.13x [1.08, 1.18]     1.13-1.13              0.06/0.00     0.999                  True               
+0.9     recall_target             default  36.94            1.08x [1.03, 1.16]      0.24 [0.09, 0.42]                                0.07517           2.484              1.00x [0.95, 1.06]     1.08x [1.03, 1.15]     1.08-1.08              0.02/0.01     0.998                  True               
+0.9     patience                  default  37.03            1.08x [1.03, 1.12]      0.23 [0.10, 0.32]                                0.07298           2.488              1.03x [0.98, 1.06]     1.08x [1.03, 1.12]     1.08-1.08              0.01/0.04     0.996                  True               
+0.9     budget_beam               default  32.12            1.25x [1.20, 1.29]      0.61 [0.56, 0.67]                                0.06567           2.161              1.14x [1.10, 1.18]     1.24x [1.20, 1.29]     1.24-1.24              0.00/0.03     0.997                  True               
+0.9     grid10                    tuned    31.53            1.27x [1.23, 1.31]      0.65 [0.58, 0.74]   0.51 [0.46, 0.56]            0.06688           2.123              1.12x [1.09, 1.15]     1.26x [1.22, 1.30]     1.26-1.26              0.04/0.02     0.996                  True               
+0.9     one_shot_grid10           tuned    39.24            1.02x [0.96, 1.08]      0.06 [-0.14, 0.23]  0.05 [-0.11, 0.18]           0.07836           2.637              0.96x [0.90, 1.01]     1.02x [0.96, 1.08]     1.02-1.02              0.00/0.00     0.998                  True               
+0.9     cap256                    tuned    32.12            1.25x [1.20, 1.29]      0.61 [0.56, 0.67]                                0.06566           2.161              1.14x [1.10, 1.18]     1.24x [1.20, 1.29]     1.24-1.24              0.00/0.03     0.997                  True               
+0.9     one_shot_cap256           tuned    35.18            1.14x [1.09, 1.19]      0.37 [0.25, 0.47]                                0.07053           2.365              1.06x [1.02, 1.11]     1.13x [1.09, 1.19]     1.13-1.13              0.00/0.00     0.999                  True               
+0.9     oracle                    default  27.15            1.47x [1.38, 1.58]      0.99 [0.99, 0.99]                                                                                                                                          0.01/0.10     0.996                                     
+0.9     oracle_expansions         default  27.05            1.48x [1.39, 1.58]      1.00 [1.00, 1.00]                                                                                                                                          0.21/0.21     0.996                                     
+0.9     oracle_grid10             tuned    23.42            1.71x [1.61, 1.81]      1.28 [1.21, 1.37]                                                                                                                                          0.05/0.03     0.997                                     
+0.9     oracle_expansions_grid10  tuned    23.25            1.72x [1.63, 1.82]      1.29 [1.23, 1.38]                                                                                                                                          0.08/0.02     0.996                                     
+0.92    fixed                     default  52.37            1.00x [1.00, 1.00]      0.00 [0.00, 0.00]                                0.0948            3.51               1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00-1.00              0.06/0.11     1                      True               
+0.92    one_shot                  default  45.97            1.14x [1.08, 1.22]      0.28 [0.17, 0.40]                                0.09049           3.088              1.05x [1.00, 1.11]     1.14x [1.08, 1.22]     1.14-1.14              0.01/0.02     1                      True               
+0.92    one_shot_staged           default  46.05            1.14x [1.07, 1.22]      0.27 [0.15, 0.39]                                0.09259           3.096              1.02x [0.97, 1.09]     1.13x [1.07, 1.21]     1.13-1.13              0.01/0.00     1                      True               
+0.92    recall_target             default  48.31            1.08x [1.01, 1.16]      0.17 [0.02, 0.31]                                0.09685           3.248              0.98x [0.92, 1.05]     1.08x [1.01, 1.16]     1.08-1.08              0.02/0.01     1                      True               
+0.92    patience                  default  48.46            1.08x [1.02, 1.14]      0.17 [0.04, 0.28]                                0.09366           3.254              1.01x [0.95, 1.07]     1.08x [1.02, 1.14]     1.08-1.08              0.04/0.07     1                      True               
+0.92    budget_beam               default  38.23            1.37x [1.31, 1.44]      0.61 [0.56, 0.65]                                0.07731           2.57               1.23x [1.19, 1.27]     1.37x [1.31, 1.43]     1.37-1.37              0.10/0.00     1                      True               
+0.92    grid10                    tuned    38.47            1.36x [1.30, 1.43]      0.60 [0.55, 0.63]   0.52 [0.48, 0.56]            0.08017           2.589              1.18x [1.14, 1.23]     1.36x [1.30, 1.43]     1.36-1.36              0.02/0.06     1                      True               
+0.92    one_shot_grid10           tuned    50.42            1.04x [0.97, 1.11]      0.08 [-0.06, 0.21]  0.07 [-0.05, 0.19]           0.09842           3.387              0.96x [0.91, 1.02]     1.04x [0.97, 1.11]     1.04-1.04              0.02/0.00     1                      True               
+0.92    cap256                    tuned    38.23            1.37x [1.31, 1.44]      0.61 [0.56, 0.65]                                0.07728           2.57               1.23x [1.19, 1.27]     1.37x [1.31, 1.43]     1.37-1.37              0.10/0.00     1                      True               
+0.92    one_shot_cap256           tuned    45.75            1.14x [1.09, 1.22]      0.29 [0.18, 0.40]                                0.09005           3.074              1.05x [1.00, 1.11]     1.14x [1.08, 1.22]     1.14-1.14              0.00/0.00     1                      True               
+0.92    oracle                    default  29.33            1.79x [1.67, 1.94]      0.99 [0.99, 1.00]                                                                                                                                          0.01/0.04     1                                         
+0.92    oracle_expansions         default  29.18            1.79x [1.68, 1.94]      1.00 [1.00, 1.00]                                                                                                                                          0.04/0.15     1                                         
+0.92    oracle_grid10             tuned    25.77            2.03x [1.91, 2.19]      1.15 [1.12, 1.18]                                                                                                                                          0.03/0.05     1                                         
+0.92    oracle_expansions_grid10  tuned    25.62            2.04x [1.93, 2.20]      1.15 [1.12, 1.19]                                                                                                                                          0.12/0.00     1                                         
+0.95    fixed                     default  98.09            1.00x [1.00, 1.00]      0.00 [0.00, 0.00]                                0.1627            6.56               1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00-1.00              0.04/0.01     1                      True               
+0.95    one_shot                  default  74.85            1.31x [1.23, 1.44]      0.37 [0.30, 0.46]                                0.141             5.023              1.15x [1.09, 1.25]     1.31x [1.23, 1.44]     1.31-1.31              0.00/0.00     1                      True               
+0.95    one_shot_staged           default  74.71            1.31x [1.23, 1.44]      0.38 [0.30, 0.46]                                0.1443            5.017              1.13x [1.06, 1.21]     1.31x [1.22, 1.43]     1.31-1.31              0.00/0.01     1                      True               
+0.95    recall_target             default  90.82            1.08x [0.99, 1.19]      0.12 [-0.01, 0.24]                               0.1716            6.095              0.95x [0.88, 1.03]     1.08x [0.99, 1.19]     1.08-1.08              0.00/0.00     1                      True               
+0.95    patience                  default  87.85            1.12x [1.05, 1.23]      0.16 [0.08, 0.29]                                0.1609            5.89               1.01x [0.96, 1.11]     1.11x [1.05, 1.23]     1.11-1.11              0.00/0.00     1                      True               
+0.95    budget_beam               default  59.42            1.65x [1.57, 1.77]      0.62 [0.58, 0.67]                                0.1151            3.99               1.41x [1.35, 1.50]     1.64x [1.56, 1.76]     1.64-1.64              0.00/0.01     1                      True               
+0.95    grid10                    tuned    61.14            1.60x [1.53, 1.74]      0.59 [0.56, 0.65]   0.56 [0.53, 0.62]            0.1212            4.109              1.34x [1.29, 1.43]     1.60x [1.53, 1.73]     1.60-1.60              0.00/0.01     1                      True               
+0.95    one_shot_grid10           tuned    79.28            1.24x [1.16, 1.36]      0.30 [0.22, 0.40]   0.29 [0.21, 0.38]            0.1481            5.318              1.10x [1.04, 1.18]     1.23x [1.15, 1.35]     1.23-1.23              0.00/0.00     1                      True               
+0.95    cap256                    tuned    59.52            1.65x [1.57, 1.78]      0.62 [0.58, 0.67]                                0.1154            3.997              1.41x [1.35, 1.50]     1.64x [1.57, 1.77]     1.64-1.64              0.00/0.00     1                      True               
+0.95    one_shot_cap256           tuned    68.15            1.44x [1.35, 1.57]      0.48 [0.42, 0.55]                                0.1283            4.573              1.27x [1.20, 1.36]     1.43x [1.34, 1.57]     1.43-1.43              0.00/0.00     1                      True               
+0.95    oracle                    default  36.23            2.71x [2.55, 3.00]      0.99 [0.99, 1.00]                                                                                                                                          0.02/0.00     1                                         
+0.95    oracle_expansions         default  35.85            2.74x [2.56, 3.04]      1.00 [1.00, 1.00]                                                                                                                                          0.05/0.01     1                                         
+0.95    oracle_grid10             tuned    33.07            2.97x [2.80, 3.27]      1.04 [1.03, 1.06]                                                                                                                                          0.02/0.02     1                                         
+0.95    oracle_expansions_grid10  tuned    32.67            3.00x [2.83, 3.32]      1.05 [1.04, 1.06]                                                                                                                                          0.01/0.04     1                                         
+0.97    fixed                     default  218.1            1.00x [1.00, 1.00]      0.00 [0.00, 0.00]                                0.3291            14.55              1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00-1.00              0.00/0.00     1                      True               
+0.97    one_shot                  default  137.6            1.58x [1.44, 1.73]      0.47 [0.40, 0.53]                                0.2426            9.219              1.36x [1.25, 1.47]     1.58x [1.44, 1.72]     1.58-1.58              0.00/0.02     1                      True               
+0.97    one_shot_staged           default  138.3            1.58x [1.44, 1.73]      0.47 [0.40, 0.54]                                0.2503            9.271              1.31x [1.21, 1.43]     1.57x [1.44, 1.72]     1.57-1.57              0.00/0.00     1                      True               
+0.97    recall_target             default  180.1            1.21x [1.07, 1.35]      0.22 [0.08, 0.33]                                0.314             12.06              1.05x [0.94, 1.16]     1.21x [1.07, 1.35]     1.21-1.21              0.02/0.03     1                      True               
+0.97    patience                  default  169.2            1.29x [1.18, 1.43]      0.29 [0.19, 0.38]                                0.2888            11.32              1.14x [1.05, 1.25]     1.29x [1.17, 1.43]     1.28-1.29              0.00/0.00     1                      True               
+0.97    budget_beam               default  116.2            1.88x [1.66, 2.08]      0.60 [0.51, 0.66]                                0.2095            7.789              1.57x [1.41, 1.72]     1.87x [1.66, 2.07]     1.87-1.87              0.01/0.00     1                      True               
+0.97    grid10                    tuned    114.3            1.91x [1.70, 2.06]      0.61 [0.52, 0.65]   0.60 [0.52, 0.64]            0.2082            7.664              1.58x [1.43, 1.69]     1.90x [1.70, 2.05]     1.90-1.90              0.00/0.01     1                      True               
+0.97    one_shot_grid10           tuned    143.4            1.52x [1.38, 1.67]      0.44 [0.36, 0.51]   0.43 [0.35, 0.50]            0.2505            9.601              1.31x [1.21, 1.43]     1.52x [1.38, 1.67]     1.52-1.52              0.03/0.00     1                      True               
+0.97    cap256                    tuned    125.6            1.74x [1.04, 1.86]      0.54 [0.05, 0.60]                                0.2235            8.415              1.47x [0.97, 1.56]     1.73x [1.04, 1.85]     1.73-1.73              0.00/0.00     0.984                  True               
+0.97    one_shot_cap256           tuned    124.6            1.75x [1.07, 1.84]      0.55 [0.09, 0.58]                                0.2139            8.337              1.54x [1.04, 1.61]     1.75x [1.07, 1.83]     1.75-1.75              0.01/0.00     0.984                  True               
+0.97    oracle                    default  47.89            4.55x [4.14, 4.96]      1.00 [1.00, 1.00]                                                                                                                                          0.02/0.01     1                                         
+0.97    oracle_expansions         default  47.39            4.60x [4.17, 5.02]      1.00 [1.00, 1.00]                                                                                                                                          0.03/0.01     1                                         
+0.97    oracle_grid10             tuned    44.94            4.85x [4.43, 5.27]      1.01 [1.01, 1.02]                                                                                                                                          0.00/0.01     1                                         
+0.97    oracle_expansions_grid10  tuned    44.41            4.91x [4.46, 5.33]      1.02 [1.01, 1.02]                                                                                                                                          0.03/0.00     1                                         
+0.98    fixed                     default  367.1            1.00x [1.00, 1.00]      0.00 [0.00, 0.00]                                0.5288            24.47              1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00-1.00              0.02/0.01     1                      True               
+0.98    one_shot                  default  207.9            1.77x [1.61, 2.06]      0.52 [0.46, 0.60]                                0.3484            13.91              1.52x [1.39, 1.74]     1.76x [1.61, 2.05]     1.76-1.76              0.02/0.00     1                      True               
+0.98    one_shot_staged           default  208              1.77x [1.61, 2.06]      0.52 [0.46, 0.60]                                0.3582            13.92              1.48x [1.36, 1.70]     1.76x [1.61, 2.05]     1.76-1.76              0.01/0.01     1                      True               
+0.98    recall_target             default  288              1.27x [1.15, 1.53]      0.26 [0.16, 0.41]                                0.4777            19.26              1.11x [1.01, 1.31]     1.27x [1.15, 1.53]     1.27-1.27              0.00/0.02     1                      True               
+0.98    patience                  default  284              1.29x [1.12, 1.50]      0.27 [0.12, 0.40]                                0.4556            18.98              1.16x [1.02, 1.33]     1.29x [1.11, 1.50]     1.29-1.29              0.00/0.04     1                      True               
+0.98    budget_beam               default  208.2            1.76x [1.62, 2.05]      0.52 [0.46, 0.60]                                0.353             13.93              1.50x [1.39, 1.72]     1.76x [1.61, 2.04]     1.76-1.76              0.02/0.02     1                      True               
+0.98    grid10                    tuned    223.4            1.64x [1.51, 1.92]      0.47 [0.41, 0.56]   0.46 [0.40, 0.56]            0.3752            14.95              1.41x [1.31, 1.62]     1.64x [1.50, 1.91]     1.64-1.64              0.00/0.00     1                      True               
+0.98    one_shot_grid10           tuned    213.1            1.72x [1.57, 2.01]      0.50 [0.44, 0.59]   0.50 [0.43, 0.58]            0.3548            14.25              1.49x [1.37, 1.71]     1.72x [1.56, 2.00]     1.72-1.72              0.00/0.00     1                      True               
+0.98    cap256                    tuned    out of range     out of range            out of range        out of range                 out of range      out of range       out of range           out of range           out of range           out of range  0                      True               
+0.98    one_shot_cap256           tuned    out of range     out of range            out of range        out of range                 out of range      out of range       out of range           out of range           out of range           out of range  0                      True               
+0.98    oracle                    default  61.05            6.01x [5.53, 6.91]      1.00 [1.00, 1.00]                                                                                                                                          0.02/0.01     1                                         
+0.98    oracle_expansions         default  60.64            6.05x [5.58, 7.00]      1.00 [1.00, 1.00]                                                                                                                                          0.00/0.04     1                                         
+0.98    oracle_grid10             tuned    58.15            6.31x [5.83, 7.23]      1.01 [1.01, 1.01]                                                                                                                                          0.01/0.02     1                                         
+0.98    oracle_expansions_grid10  tuned    57.74            6.36x [5.89, 7.33]      1.01 [1.01, 1.01]                                                                                                                                          0.00/0.04     1                                         
+0.99    fixed                     default  1016             1.00x [no interval]     0.00 [no interval]                               1.328             67.61              1.00x [no interval]    1.00x [no interval]    1.00-1.00              0.00/0.00     0.57                   True               
+0.99    one_shot                  default  746.2            1.36x [no interval]     0.30 [no interval]                               1.054             49.72              1.26x [no interval]    1.36x [no interval]    1.36-1.36              0.00/0.00     0.57                   True               
+0.99    one_shot_staged           default  700              1.45x [no interval]     0.35 [no interval]                               1.022             46.67              1.30x [no interval]    1.45x [no interval]    1.45-1.45              0.00/0.00     0.57                   True               
+0.99    recall_target             default  787.4            1.29x [no interval]     0.25 [no interval]                               1.14              52.49              1.16x [no interval]    1.29x [no interval]    1.29-1.29              0.01/0.01     0.57                   True               
+0.99    patience                  default  916.1            1.11x [no interval]     0.11 [no interval]                               1.267             61.01              1.05x [no interval]    1.11x [no interval]    1.11-1.11              0.00/0.00     0.57                   True               
+0.99    budget_beam               default  981.3            1.04x [no interval]     0.04 [no interval]                               1.347             65.35              0.99x [no interval]    1.03x [no interval]    1.03-1.03              0.00/0.00     0.57                   True               
+0.99    grid10                    tuned    900.7            1.13x [no interval]     0.13 [no interval]  0.13 [no interval]           1.249             59.99              1.06x [no interval]    1.13x [no interval]    1.13-1.13              0.00/0.00     0.57                   True               
+0.99    one_shot_grid10           tuned    701.6            1.45x [no interval]     0.34 [no interval]  0.34 [no interval]           0.9978            46.76              1.33x [no interval]    1.45x [no interval]    1.44-1.45              0.00/0.00     0.53                   True               
+0.99    cap256                    tuned    out of range     out of range            out of range        out of range                 out of range      out of range       out of range           out of range           out of range           out of range  0                      True               
+0.99    one_shot_cap256           tuned    out of range     out of range            out of range        out of range                 out of range      out of range       out of range           out of range           out of range           out of range  0                      True               
+0.99    oracle                    default  102.8            9.89x [no interval]     1.00 [no interval]                                                                                                                                         0.00/0.00     0.551                                     
+0.99    oracle_expansions         default  102.8            9.89x [no interval]     1.00 [no interval]                                                                                                                                         0.01/0.01     0.551                                     
+0.99    oracle_grid10             tuned    99.97            10.17x [no interval]    1.00 [no interval]                                                                                                                                         0.00/0.00     0.551                                     
+0.99    oracle_expansions_grid10  tuned    99.93            10.17x [no interval]    1.00 [no interval]                                                                                                                                         0.01/0.01     0.551                                     
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+draws_reaching_target: share of bootstrap draws in which the curve reaches the target; '[no interval]': a curve misses it in more than 2.5% of draws
+
+== tuned disk (modelled): tail latency at the target, over fixed ef's; label: 'tuned' = a variant row, 'default' = a default row re-timed in the same passes; _own_grid: against the oracle on grid10's grid ==
+target  policy                    label    disk_ms_p99_at_target  disk_p99_vs_fixed    disk_ms_p999_at_target  disk_p999_vs_fixed    bracket     
+0.9     fixed                     default  4.068                  1.00x [1.00, 1.00]   4.624                   1.00x [1.00, 1.00]    0.18/0.07   
+0.9     one_shot                  default  10.79                  2.65x [2.38, 3.03]   13.59                   2.94x [2.42, 3.26]    0.00/0.00   
+0.9     one_shot_staged           default  11.26                  2.77x [2.50, 3.07]   13.64                   2.95x [2.46, 3.55]    0.06/0.00   
+0.9     recall_target             default  17.58                  4.32x [3.40, 5.34]   39.14                   8.46x [5.54, 14.88]   0.02/0.01   
+0.9     patience                  default  9.001                  2.21x [1.69, 2.74]   20.07                   4.34x [2.75, 11.67]   0.01/0.04   
+0.9     budget_beam               default  4.716                  1.16x [1.11, 1.36]   8.019                   1.73x [1.37, 1.91]    0.00/0.03   
+0.9     grid10                    tuned    4.624                  1.14x [1.09, 1.30]   7.871                   1.70x [1.31, 1.98]    0.04/0.02   
+0.9     one_shot_grid10           tuned    14.73                  3.62x [3.30, 4.06]   19.54                   4.23x [3.55, 4.83]    0.00/0.00   
+0.9     cap256                    tuned    4.717                  1.16x [1.11, 1.36]   8.018                   1.73x [1.37, 1.91]    0.00/0.03   
+0.9     one_shot_cap256           tuned    10.79                  2.65x [2.38, 3.03]   13.59                   2.94x [2.42, 3.26]    0.00/0.00   
+0.9     oracle                    default                                                                                            0.01/0.10   
+0.9     oracle_expansions         default                                                                                            0.21/0.21   
+0.9     oracle_grid10             tuned                                                                                              0.05/0.03   
+0.9     oracle_expansions_grid10  tuned                                                                                              0.08/0.02   
+0.92    fixed                     default  5.134                  1.00x [1.00, 1.00]   6.367                   1.00x [1.00, 1.00]    0.06/0.11   
+0.92    one_shot                  default  17.8                   3.47x [3.07, 3.85]   21.85                   3.43x [2.98, 3.93]    0.01/0.02   
+0.92    one_shot_staged           default  17.92                  3.49x [2.98, 4.01]   22.07                   3.47x [3.04, 4.16]    0.01/0.00   
+0.92    recall_target             default  26.82                  5.22x [4.48, 7.32]   69.24                   10.88x [7.92, 12.26]  0.02/0.01   
+0.92    patience                  default  17.41                  3.39x [2.40, 4.22]   69.14                   10.86x [5.71, 12.22]  0.04/0.07   
+0.92    budget_beam               default  7.126                  1.39x [1.31, 1.51]   10.22                   1.61x [1.32, 2.01]    0.10/0.00   
+0.92    grid10                    tuned    7.118                  1.39x [1.30, 1.49]   9.032                   1.42x [1.29, 2.04]    0.02/0.06   
+0.92    one_shot_grid10           tuned    21.06                  4.10x [3.74, 4.54]   27.88                   4.38x [3.86, 5.12]    0.02/0.00   
+0.92    cap256                    tuned    7.124                  1.39x [1.31, 1.51]   10.22                   1.61x [1.32, 2.01]    0.10/0.00   
+0.92    one_shot_cap256           tuned    17.47                  3.40x [3.06, 3.65]   18.33                   2.88x [2.63, 3.34]    0.00/0.00   
+0.92    oracle                    default                                                                                            0.01/0.04   
+0.92    oracle_expansions         default                                                                                            0.04/0.15   
+0.92    oracle_grid10             tuned                                                                                              0.03/0.05   
+0.92    oracle_expansions_grid10  tuned                                                                                              0.12/0.00   
+0.95    fixed                     default  8.289                  1.00x [1.00, 1.00]   10.14                   1.00x [1.00, 1.00]    0.04/0.01   
+0.95    one_shot                  default  34.86                  4.21x [3.79, 4.55]   43.2                    4.26x [3.64, 4.74]    0.00/0.00   
+0.95    one_shot_staged           default  34.98                  4.22x [3.83, 4.67]   43.64                   4.30x [3.76, 4.87]    0.00/0.01   
+0.95    recall_target             default  69.02                  8.33x [7.37, 9.11]   69.74                   6.88x [6.02, 7.73]    0.00/0.00   
+0.95    patience                  default  68.69                  8.29x [5.19, 8.59]   69.72                   6.88x [6.02, 7.73]    0.00/0.00   
+0.95    budget_beam               default  13.57                  1.64x [1.52, 1.78]   18.36                   1.81x [1.57, 2.78]    0.00/0.01   
+0.95    grid10                    tuned    13.64                  1.65x [1.58, 1.83]   24.39                   2.41x [1.57, 2.69]    0.00/0.01   
+0.95    one_shot_grid10           tuned    36.38                  4.39x [4.05, 4.82]   48.33                   4.77x [4.13, 5.43]    0.00/0.00   
+0.95    cap256                    tuned    13.57                  1.64x [1.54, 1.80]   17.81                   1.76x [1.54, 1.95]    0.00/0.00   
+0.95    one_shot_cap256           tuned    18.15                  2.19x [1.94, 2.40]   20.13                   1.99x [1.73, 2.19]    0.00/0.00   
+0.95    oracle                    default                                                                                            0.02/0.00   
+0.95    oracle_expansions         default                                                                                            0.05/0.01   
+0.95    oracle_grid10             tuned                                                                                              0.02/0.02   
+0.95    oracle_expansions_grid10  tuned                                                                                              0.01/0.04   
+0.97    fixed                     default  15.79                  1.00x [1.00, 1.00]   17.74                   1.00x [1.00, 1.00]    0.00/0.00   
+0.97    one_shot                  default  68.61                  4.34x [3.70, 4.64]   69.29                   3.91x [3.39, 4.51]    0.00/0.02   
+0.97    one_shot_staged           default  69.03                  4.37x [3.70, 4.92]   69.7                    3.93x [3.41, 4.54]    0.00/0.00   
+0.97    recall_target             default  69.18                  4.38x [3.73, 5.02]   70                      3.95x [3.43, 4.61]    0.02/0.03   
+0.97    patience                  default  69.09                  4.37x [3.73, 5.01]   69.73                   3.93x [3.41, 4.55]    0.00/0.00   
+0.97    budget_beam               default  51.51                  3.26x [1.73, 3.40]   52.92                   2.98x [2.72, 3.88]    0.01/0.00   
+0.97    grid10                    tuned    34.89                  2.21x [1.68, 3.48]   68.78                   3.88x [2.83, 4.25]    0.00/0.01   
+0.97    one_shot_grid10           tuned    68.77                  4.35x [3.72, 4.72]   69.3                    3.91x [3.39, 4.56]    0.03/0.00   
+0.97    cap256                    tuned    18.18                  1.15x [1.01, 1.37]   20.13                   1.13x [0.99, 1.34]    0.00/0.00   
+0.97    one_shot_cap256           tuned    18.48                  1.17x [1.01, 1.40]   20.41                   1.15x [0.99, 1.37]    0.01/0.00   
+0.97    oracle                    default                                                                                            0.02/0.01   
+0.97    oracle_expansions         default                                                                                            0.03/0.01   
+0.97    oracle_grid10             tuned                                                                                              0.00/0.01   
+0.97    oracle_expansions_grid10  tuned                                                                                              0.03/0.00   
+0.98    fixed                     default  25.49                  1.00x [1.00, 1.00]   27.46                   1.00x [1.00, 1.00]    0.02/0.01   
+0.98    one_shot                  default  69.18                  2.71x [2.15, 3.13]   70.42                   2.56x [2.06, 2.95]    0.02/0.00   
+0.98    one_shot_staged           default  69.25                  2.72x [2.15, 3.14]   70.47                   2.57x [2.06, 2.96]    0.01/0.01   
+0.98    recall_target             default  69.27                  2.72x [2.15, 3.14]   70.57                   2.57x [2.07, 2.97]    0.00/0.02   
+0.98    patience                  default  69.14                  2.71x [2.15, 3.13]   69.98                   2.55x [2.05, 2.94]    0.00/0.04   
+0.98    budget_beam               default  69.02                  2.71x [2.14, 2.95]   69.45                   2.53x [2.03, 2.90]    0.02/0.02   
+0.98    grid10                    tuned    69.1                   2.71x [2.15, 3.12]   69.49                   2.53x [2.03, 2.90]    0.00/0.00   
+0.98    one_shot_grid10           tuned    69.12                  2.71x [2.15, 3.13]   70.01                   2.55x [2.05, 2.95]    0.00/0.00   
+0.98    cap256                    tuned    out of range           out of range         out of range            out of range          out of range
+0.98    one_shot_cap256           tuned    out of range           out of range         out of range            out of range          out of range
+0.98    oracle                    default                                                                                            0.02/0.01   
+0.98    oracle_expansions         default                                                                                            0.00/0.04   
+0.98    oracle_grid10             tuned                                                                                              0.01/0.02   
+0.98    oracle_expansions_grid10  tuned                                                                                              0.00/0.04   
+0.99    fixed                     default  68.49                  1.00x [no interval]  70.17                   1.00x [no interval]   0.00/0.00   
+0.99    one_shot                  default  69.27                  1.01x [no interval]  70.96                   1.01x [no interval]   0.00/0.00   
+0.99    one_shot_staged           default  69.31                  1.01x [no interval]  71.01                   1.01x [no interval]   0.00/0.00   
+0.99    recall_target             default  69.31                  1.01x [no interval]  71.01                   1.01x [no interval]   0.01/0.01   
+0.99    patience                  default  69.37                  1.01x [no interval]  71.01                   1.01x [no interval]   0.00/0.00   
+0.99    budget_beam               default  69.32                  1.01x [no interval]  71.02                   1.01x [no interval]   0.00/0.00   
+0.99    grid10                    tuned    69.31                  1.01x [no interval]  71.03                   1.01x [no interval]   0.00/0.00   
+0.99    one_shot_grid10           tuned    69.31                  1.01x [no interval]  70.95                   1.01x [no interval]   0.00/0.00   
+0.99    cap256                    tuned    out of range           out of range         out of range            out of range          out of range
+0.99    one_shot_cap256           tuned    out of range           out of range         out of range            out of range          out of range
+0.99    oracle                    default                                                                                            0.00/0.00   
+0.99    oracle_expansions         default                                                                                            0.01/0.01   
+0.99    oracle_grid10             tuned                                                                                              0.00/0.00   
+0.99    oracle_expansions_grid10  tuned                                                                                              0.01/0.01   
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+disk_p99_vs_fixed, disk_p999_vs_fixed: as p99_vs_fixed, of modelled disk latency
+
+== tuned (disk, modelled): Budget Beam v1 vs the best other default rule (paired) ==
+target  cost     rival            ratio                verdict
+0.9     disk     one_shot         1.09x [1.06, 1.14]   win    
+0.9     seconds  one_shot         1.07x [1.04, 1.12]   win    
+0.9     reads    one_shot         1.10x [1.06, 1.14]   win    
+0.92    disk     one_shot         1.20x [1.13, 1.25]   win    
+0.92    seconds  one_shot         1.17x [1.11, 1.21]   win    
+0.92    reads    one_shot         1.20x [1.13, 1.25]   win    
+0.95    disk     one_shot_staged  1.26x [1.19, 1.33]   win    
+0.95    seconds  one_shot         1.22x [1.17, 1.29]   win    
+0.95    reads    one_shot_staged  1.26x [1.19, 1.33]   win    
+0.97    disk     one_shot         1.18x [1.07, 1.29]   win    
+0.97    seconds  one_shot         1.16x [1.06, 1.25]   win    
+0.97    reads    one_shot         1.18x [1.07, 1.30]   win    
+0.98    disk     one_shot         1.00x [0.93, 1.08]   tie    
+0.98    seconds  one_shot         0.99x [0.93, 1.06]   tie    
+0.98    reads    one_shot         1.00x [0.93, 1.08]   tie    
+0.99    disk     one_shot_staged  0.71x [no interval]  unknown
+0.99    seconds  one_shot_staged  0.76x [no interval]  unknown
+0.99    reads    one_shot_staged  0.71x [no interval]  unknown
+verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% interval holds 1; 'unknown' when it has no interval
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws
+
+== tuned (disk, modelled): each tuned row against the default row it changes, and grid10 and cap256 against the best other rule (paired) ==
+target  policy           cost     against    rival            ratio                verdict     
+0.9     grid10           disk     v1         budget_beam      1.02x [0.99, 1.04]   tie         
+0.9     grid10           disk     best_rule  one_shot         1.11x [1.07, 1.16]   win         
+0.9     grid10           seconds  v1         budget_beam      0.98x [0.96, 1.00]   loss        
+0.9     grid10           seconds  best_rule  one_shot         1.05x [1.02, 1.09]   win         
+0.9     grid10           reads    v1         budget_beam      1.02x [0.99, 1.04]   tie         
+0.9     grid10           reads    best_rule  one_shot         1.12x [1.07, 1.16]   win         
+0.9     one_shot_grid10  disk     one_shot   one_shot         0.90x [0.86, 0.93]   loss        
+0.9     one_shot_grid10  seconds  one_shot   one_shot         0.90x [0.87, 0.93]   loss        
+0.9     one_shot_grid10  reads    one_shot   one_shot         0.90x [0.86, 0.93]   loss        
+0.9     cap256           disk     v1         budget_beam      1.00x [1.00, 1.00]   tie         
+0.9     cap256           disk     best_rule  one_shot         1.09x [1.06, 1.14]   win         
+0.9     cap256           seconds  v1         budget_beam      1.00x [1.00, 1.00]   tie         
+0.9     cap256           seconds  best_rule  one_shot         1.07x [1.04, 1.12]   win         
+0.9     cap256           reads    v1         budget_beam      1.00x [1.00, 1.00]   tie         
+0.9     cap256           reads    best_rule  one_shot         1.10x [1.06, 1.14]   win         
+0.9     one_shot_cap256  disk     one_shot   one_shot         1.00x [1.00, 1.00]   tie         
+0.9     one_shot_cap256  seconds  one_shot   one_shot         1.00x [1.00, 1.00]   tie         
+0.9     one_shot_cap256  reads    one_shot   one_shot         1.00x [1.00, 1.00]   tie         
+0.92    grid10           disk     v1         budget_beam      0.99x [0.98, 1.01]   tie         
+0.92    grid10           disk     best_rule  one_shot_cap256  1.19x [1.12, 1.24]   win         
+0.92    grid10           seconds  v1         budget_beam      0.96x [0.95, 0.98]   loss        
+0.92    grid10           seconds  best_rule  one_shot_cap256  1.12x [1.07, 1.16]   win         
+0.92    grid10           reads    v1         budget_beam      0.99x [0.98, 1.01]   tie         
+0.92    grid10           reads    best_rule  one_shot_cap256  1.19x [1.12, 1.24]   win         
+0.92    one_shot_grid10  disk     one_shot   one_shot         0.91x [0.87, 0.94]   loss        
+0.92    one_shot_grid10  seconds  one_shot   one_shot         0.92x [0.88, 0.95]   loss        
+0.92    one_shot_grid10  reads    one_shot   one_shot         0.91x [0.87, 0.94]   loss        
+0.92    cap256           disk     v1         budget_beam      1.00x [1.00, 1.00]   tie         
+0.92    cap256           disk     best_rule  one_shot_cap256  1.20x [1.13, 1.25]   win         
+0.92    cap256           seconds  v1         budget_beam      1.00x [1.00, 1.00]   tie         
+0.92    cap256           seconds  best_rule  one_shot_cap256  1.17x [1.11, 1.21]   win         
+0.92    cap256           reads    v1         budget_beam      1.00x [1.00, 1.00]   tie         
+0.92    cap256           reads    best_rule  one_shot_cap256  1.20x [1.13, 1.25]   win         
+0.92    one_shot_cap256  disk     one_shot   one_shot         1.00x [1.00, 1.01]   tie         
+0.92    one_shot_cap256  seconds  one_shot   one_shot         1.00x [1.00, 1.01]   tie         
+0.92    one_shot_cap256  reads    one_shot   one_shot         1.00x [1.00, 1.01]   tie         
+0.95    grid10           disk     v1         budget_beam      0.97x [0.95, 1.00]   tie         
+0.95    grid10           disk     best_rule  one_shot_cap256  1.11x [1.07, 1.18]   win         
+0.95    grid10           seconds  v1         budget_beam      0.95x [0.93, 0.98]   loss        
+0.95    grid10           seconds  best_rule  one_shot_cap256  1.06x [1.02, 1.12]   win         
+0.95    grid10           reads    v1         budget_beam      0.97x [0.95, 1.00]   tie         
+0.95    grid10           reads    best_rule  one_shot_cap256  1.11x [1.07, 1.18]   win         
+0.95    one_shot_grid10  disk     one_shot   one_shot         0.94x [0.91, 0.97]   loss        
+0.95    one_shot_grid10  seconds  one_shot   one_shot         0.95x [0.92, 0.98]   loss        
+0.95    one_shot_grid10  reads    one_shot   one_shot         0.94x [0.91, 0.97]   loss        
+0.95    cap256           disk     v1         budget_beam      1.00x [1.00, 1.01]   tie         
+0.95    cap256           disk     best_rule  one_shot_cap256  1.14x [1.10, 1.21]   win         
+0.95    cap256           seconds  v1         budget_beam      1.00x [0.99, 1.01]   tie         
+0.95    cap256           seconds  best_rule  one_shot_cap256  1.11x [1.07, 1.17]   win         
+0.95    cap256           reads    v1         budget_beam      1.00x [1.00, 1.01]   tie         
+0.95    cap256           reads    best_rule  one_shot_cap256  1.14x [1.10, 1.21]   win         
+0.95    one_shot_cap256  disk     one_shot   one_shot         1.10x [1.06, 1.13]   win         
+0.95    one_shot_cap256  seconds  one_shot   one_shot         1.10x [1.06, 1.12]   win         
+0.95    one_shot_cap256  reads    one_shot   one_shot         1.10x [1.06, 1.13]   win         
+0.97    grid10           disk     v1         budget_beam      1.02x [0.95, 1.08]   tie         
+0.97    grid10           disk     best_rule  one_shot_cap256  1.09x [0.99, 1.80]   tie         
+0.97    grid10           seconds  v1         budget_beam      1.01x [0.95, 1.06]   tie         
+0.97    grid10           seconds  best_rule  one_shot_cap256  1.03x [0.94, 1.55]   tie         
+0.97    grid10           reads    v1         budget_beam      1.02x [0.95, 1.08]   tie         
+0.97    grid10           reads    best_rule  one_shot_cap256  1.09x [0.99, 1.81]   tie         
+0.97    one_shot_grid10  disk     one_shot   one_shot         0.96x [0.92, 1.00]   loss        
+0.97    one_shot_grid10  seconds  one_shot   one_shot         0.97x [0.94, 1.00]   tie         
+0.97    one_shot_grid10  reads    one_shot   one_shot         0.96x [0.92, 1.00]   loss        
+0.97    cap256           disk     v1         budget_beam      0.93x [0.54, 1.02]   tie         
+0.97    cap256           disk     best_rule  one_shot_cap256  0.99x [0.82, 1.06]   tie         
+0.97    cap256           seconds  v1         budget_beam      0.94x [0.61, 1.03]   tie         
+0.97    cap256           seconds  best_rule  one_shot_cap256  0.96x [0.82, 1.02]   tie         
+0.97    cap256           reads    v1         budget_beam      0.93x [0.54, 1.02]   tie         
+0.97    cap256           reads    best_rule  one_shot_cap256  0.99x [0.82, 1.06]   tie         
+0.97    one_shot_cap256  disk     one_shot   one_shot         1.11x [0.64, 1.19]   tie         
+0.97    one_shot_cap256  seconds  one_shot   one_shot         1.13x [0.73, 1.21]   tie         
+0.97    one_shot_cap256  reads    one_shot   one_shot         1.10x [0.64, 1.19]   tie         
+0.98    grid10           disk     v1         budget_beam      0.93x [0.88, 1.00]   tie         
+0.98    grid10           disk     best_rule  one_shot         0.93x [0.87, 1.04]   tie         
+0.98    grid10           seconds  v1         budget_beam      0.94x [0.90, 1.00]   tie         
+0.98    grid10           seconds  best_rule  one_shot         0.93x [0.87, 1.02]   tie         
+0.98    grid10           reads    v1         budget_beam      0.93x [0.88, 1.00]   tie         
+0.98    grid10           reads    best_rule  one_shot         0.93x [0.87, 1.04]   tie         
+0.98    one_shot_grid10  disk     one_shot   one_shot         0.98x [0.94, 1.02]   tie         
+0.98    one_shot_grid10  seconds  one_shot   one_shot         0.98x [0.95, 1.02]   tie         
+0.98    one_shot_grid10  reads    one_shot   one_shot         0.98x [0.94, 1.02]   tie         
+0.98    cap256           disk     v1         budget_beam      out of range         out of range
+0.98    cap256           disk     best_rule  one_shot         out of range         out of range
+0.98    cap256           seconds  v1         budget_beam      out of range         out of range
+0.98    cap256           seconds  best_rule  one_shot         out of range         out of range
+0.98    cap256           reads    v1         budget_beam      out of range         out of range
+0.98    cap256           reads    best_rule  one_shot         out of range         out of range
+0.98    one_shot_cap256  disk     one_shot   one_shot         out of range         out of range
+0.98    one_shot_cap256  seconds  one_shot   one_shot         out of range         out of range
+0.98    one_shot_cap256  reads    one_shot   one_shot         out of range         out of range
+0.99    grid10           disk     v1         budget_beam      1.09x [no interval]  unknown     
+0.99    grid10           disk     best_rule  one_shot_staged  0.78x [no interval]  unknown     
+0.99    grid10           seconds  v1         budget_beam      1.08x [no interval]  unknown     
+0.99    grid10           seconds  best_rule  one_shot_grid10  0.80x [no interval]  unknown     
+0.99    grid10           reads    v1         budget_beam      1.09x [no interval]  unknown     
+0.99    grid10           reads    best_rule  one_shot_staged  0.78x [no interval]  unknown     
+0.99    one_shot_grid10  disk     one_shot   one_shot         1.06x [no interval]  unknown     
+0.99    one_shot_grid10  seconds  one_shot   one_shot         1.06x [no interval]  unknown     
+0.99    one_shot_grid10  reads    one_shot   one_shot         1.06x [no interval]  unknown     
+0.99    cap256           disk     v1         budget_beam      out of range         out of range
+0.99    cap256           disk     best_rule  one_shot_staged  out of range         out of range
+0.99    cap256           seconds  v1         budget_beam      out of range         out of range
+0.99    cap256           seconds  best_rule  one_shot_grid10  out of range         out of range
+0.99    cap256           reads    v1         budget_beam      out of range         out of range
+0.99    cap256           reads    best_rule  one_shot_staged  out of range         out of range
+0.99    one_shot_cap256  disk     one_shot   one_shot         out of range         out of range
+0.99    one_shot_cap256  seconds  one_shot   one_shot         out of range         out of range
+0.99    one_shot_cap256  reads    one_shot   one_shot         out of range         out of range
+verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% interval holds 1; 'unknown' when it has no interval
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws
+against: v1 or one_shot = the default row the tuned row changes (ratio = its cost / the tuned row's); best_rule = the cheapest other stopping rule at the target (ratio = the rival's cost / the tuned row's)
