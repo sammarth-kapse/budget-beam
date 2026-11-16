@@ -1,0 +1,211 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_vamana",
+  "kind": "tuned_disk",
+  "target": 0.97,
+  "policy": "one_shot_cap256",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": true,
+  "bracket": {
+    "below": 0.00011999999999989797,
+    "above": 0.00011999999999989797
+  },
+  "bracket_ok": true,
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.925000011920929,
+    0.9905599355697632
+  ],
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 0.00012001514434811789,
+    "above": 0.00011989355087282938
+  },
+  "bracket_knob_limit": false,
+  "t_read_ms": 0.06521845744999999,
+  "t_read_record": "results/ssd/read_4k.json",
+  "t_read_date": "2026-11-15",
+  "sectors_per_node": 1,
+  "timings_from": "tuned",
+  "timings_id": "cbab9f81d8654541a3955330cb4c11bb",
+  "timings_git_sha": "9bceeb5",
+  "reads_at_target": 44.08915971619327,
+  "reads_speedup_vs_fixed": [
+    1.6392294274565413,
+    1.4989931414410556,
+    1.780933424026628
+  ],
+  "oracle_share_reads": [
+    0.6197861868000979,
+    0.5509634690475809,
+    0.666289777847656
+  ],
+  "cpu_ms_at_target": 0.16955726891262526,
+  "disk_ms_at_target": 3.044984255973267,
+  "time_speedup_vs_fixed": [
+    1.4034936467513,
+    1.3056259029148847,
+    1.5064430987137
+  ],
+  "disk_speedup_vs_fixed": [
+    1.626102690177532,
+    1.4881755894746358,
+    1.7661619154949653
+  ],
+  "disk_speedup_per_pass": [
+    1.6276048968937735,
+    1.6259001712151726,
+    1.6259553183593487,
+    1.6260079600038406,
+    1.6260937676279597
+  ],
+  "label": "tuned",
+  "tuned": true,
+  "variant_of": "one_shot",
+  "change": "cap256",
+  "grid": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    80,
+    96,
+    128,
+    160,
+    192,
+    256,
+    320,
+    384,
+    512,
+    640,
+    768,
+    1024
+  ],
+  "max_list": 256,
+  "disk_ms_p99_at_target": 18.055445231999997,
+  "disk_p99_vs_fixed": [
+    3.09679583869477,
+    2.7265194717104917,
+    3.4423050996216604
+  ],
+  "disk_ms_p999_at_target": 19.111102802771914,
+  "disk_p999_vs_fixed": [
+    2.8466108125832705,
+    2.481622968818391,
+    3.10999498421668
+  ],
+  "config": {
+    "name": "msmarco1m_vamana",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "vamana",
+      "r": 64,
+      "build_l": 100,
+      "alpha": 1.2
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "9bceeb5",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-16"
+}
