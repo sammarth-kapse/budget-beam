@@ -8,6 +8,7 @@
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1-B3, authors' code
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines --rows darth_plus
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
+    python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pairs  # T1, no timing
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ from .experiments.tail import run_jump, run_tail
 from .experiments.setup import load_config, open_bundle_workspace, open_workspace
 from .experiments.timed import run_timed
 from .experiments.tuned import run_tuned_disk, run_tuned_pareto
+from .experiments.tuned_pairs import TimingsRefused, run_tuned_pairs
 from .experiments.variants import run_variants
 from .official.rows import ROWS
 from .records import code_state
@@ -36,9 +38,11 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "model_size": run_model_size, "tail": run_tail,
          "jump": run_jump, "pareto": run_pareto, "disk": run_disk, "cost": run_cost,
          "diagnose": run_diagnose, "variants": run_variants, "baselines": run_baselines,
-         "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk}
+         "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk,
+         "tuned_pairs": run_tuned_pairs}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
-FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk"}
+FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
+           "tuned_pairs": "tuned/pairs"}
 # Steps that need only the bundle and its halves (they run other codebases).
 BUNDLE_STEPS = {"baselines"}
 # Record kind -> the tables printed from records of that kind: (title, columns).
@@ -113,6 +117,14 @@ TABLES = {
     "tuned_disk_vs_rule": [("tuned (disk, modelled): Budget Beam v1 vs the best other "
                             "default rule (paired)", ("target", "cost", "rival", "ratio",
                                                       "verdict"))],
+    "tuned_pareto_v1_vs": [("tuned: Budget Beam v1 against each tuned one-shot rival, and "
+                            "against the cheapest of every stopping rule (paired)",
+                            ("target", "cost", "against", "rival", "rival_label", "ratio",
+                             "verdict"))],
+    "tuned_disk_v1_vs": [("tuned (disk, modelled): Budget Beam v1 against each tuned one-shot "
+                          "rival, and against the cheapest of every stopping rule (paired)",
+                          ("target", "cost", "against", "rival", "rival_label", "ratio",
+                           "verdict"))],
     "tuned_pareto_tail": [("tuned: equal tail (matched to fixed ef's tail at the target)",
                            ("target", "matched_on", "level", "policy", "time_at_level",
                             "time_speedup_vs_fixed", "dist_speedup_vs_fixed",
@@ -227,6 +239,9 @@ NOTES = {
                     "passes and queries",
     "disk_p99_vs_fixed": "disk_p99_vs_fixed, disk_p999_vs_fixed: as p99_vs_fixed, of "
                          "modelled disk latency",
+    "rival_label": "rival_label: 'tuned' = a tuned row (one_shot_cap256, one_shot_grid10), "
+                   "'default' = a default rule; against any_rule: the cheapest of all of them "
+                   "(ratio = the rival's cost / v1's)",
     "against": "against: v1 or one_shot = the default row the tuned row changes (ratio = its "
                "cost / the tuned row's); best_rule = the cheapest other stopping rule at the "
                "target (ratio = the rival's cost / the tuned row's)",
@@ -367,6 +382,7 @@ def main() -> None:
     config = load_config(args.config)
     bundle_only = set(args.steps) <= BUNDLE_STEPS
     workspace = open_bundle_workspace(config) if bundle_only else open_workspace(config)
+    refused = []
     for step in args.steps:
         try:
             options = ({"rows": args.rows, "memory_gb": args.memory_gb}
@@ -376,7 +392,13 @@ def main() -> None:
             if err.records:
                 _save_table(workspace, step, err.records)
             raise SystemExit(f"{step} failed: {err}") from err
+        except TimingsRefused as err:  # nothing written; later steps still run
+            print(err)
+            refused.append(step)
+            continue
         _save_table(workspace, step, records)
+    if refused:
+        raise SystemExit(f"refused: {', '.join(refused)} (nothing written for them)")
 
 
 if __name__ == "__main__":

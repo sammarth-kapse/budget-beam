@@ -24,6 +24,9 @@ Records, under results/<experiment>/tuned/pareto/ and results/<experiment>/tuned
   changes, paired (above 1: the tuned row costs less);
 - vs_rule_<target>_<row>_<cost>: grid10 and cap256 against the cheapest other stopping
   rule, every one_shot variant included;
+- v1_vs_<one_shot_cap256|one_shot_grid10>_<target>_<cost>: v1 against each tuned one-shot
+  rival, and v1_vs_any_rule_<target>_<cost>: v1 against the cheapest of every stopping
+  rule (the default rules and both tuned one-shots), every rival's ratio kept;
 - tail_<target>_<metric>_<row> (pareto only): as pareto's.
 """
 from __future__ import annotations
@@ -40,6 +43,8 @@ from .pareto import (VS_RULE_COSTS, oracle_shares, pareto_curves, tail_records, 
 from .saved_timings import load_timings, save_timings
 from .setup import Workspace
 from .tuned_rows import BUDGET_BEAM_ROWS, GRID10_ORACLES, TUNED, label, tuned_rows
+
+V1_RIVALS = ("one_shot_cap256", "one_shot_grid10")  # the tuned one-shot rivals of v1
 
 STEP = "tuned"
 ALL_ORACLES = tuple(ORACLES) + tuple(name + GRID10_ORACLES for name in ORACLES)
@@ -104,6 +109,8 @@ def run_tuned_pareto(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[di
                             "tuned_pareto_vs_rule") +
             pairing_records(ws, plan, folder, curves, rs, VS_RULE_COSTS, "tuned_pareto_vs",
                             bracket_max) +
+            v1_pair_records(ws, plan, folder, curves, rs, VS_RULE_COSTS,
+                            "tuned_pareto_v1_vs", bracket_max) +
             tail_records(ws, folder, curves, targets, rs, n, "tuned_pareto_tail",
                          ALL_ORACLES))
 
@@ -141,6 +148,8 @@ def run_tuned_disk(ws: Workspace, bracket_max: float = BRACKET_MAX) -> list[dict
             vs_rule_records(ws, folder, curves, targets, rs, len(plan.picked), DISK_COSTS,
                             "tuned_disk_vs_rule") +
             pairing_records(ws, plan, folder, curves, rs, DISK_COSTS, "tuned_disk_vs",
+                            bracket_max) +
+            v1_pair_records(ws, plan, folder, curves, rs, DISK_COSTS, "tuned_disk_v1_vs",
                             bracket_max))
 
 
@@ -148,10 +157,9 @@ def pairing_records(ws: Workspace, plan, folder, curves: dict, rs, costs, kind: 
                     bracket_max: float = BRACKET_MAX) -> list[dict]:
     """Each tuned row against the default row it changes, and grid10 and cap256
     against the best other stopping rule (any rule but fixed ef and Budget Beam's
-    rows: the default rules and both one_shot variants)."""
-    rules = [name for name in plan.specs if name != "fixed" and name not in BUDGET_BEAM_ROWS]
-    reach = lambda name, t: bracket_fields(plan.candidates.get(name), t,  # noqa: E731
-                                           bracket_max)["target_in_range"]
+    rows: the default rules and both one_shot variants). With folder None the
+    records are only computed (tuned_pairs checks the committed ones)."""
+    rules, reach = _rules(plan), _reach(plan, bracket_max)
     records = []
     for target in ws.config.curve_targets:
         for name, (default, _) in TUNED.items():
@@ -164,7 +172,7 @@ def pairing_records(ws: Workspace, plan, folder, curves: dict, rs, costs, kind: 
                 record = dict(base, against=against, against_row=default, rival=default,
                               ratio=ratio, verdict=verdict(ratio),
                               against_in_range=reach(default, target))
-                ws.record(folder, f"vs_{against}_{target}_{name}_{cost}", **record)
+                _write(ws, folder, f"vs_{against}_{target}_{name}_{cost}", record)
                 records.append(record)
                 if name not in BUDGET_BEAM_ROWS:
                     continue
@@ -172,6 +180,55 @@ def pairing_records(ws: Workspace, plan, folder, curves: dict, rs, costs, kind: 
                 record = dict(base, against="best_rule", against_row=best["rival"],
                               against_in_range=best["rival"] is not None,
                               rules_compared=rules, **best)
-                ws.record(folder, f"vs_rule_{target}_{name}_{cost}", **record)
+                _write(ws, folder, f"vs_rule_{target}_{name}_{cost}", record)
                 records.append(record)
     return records
+
+
+def v1_pair_records(ws: Workspace, plan, folder, curves: dict, rs, costs, kind: str,
+                    bracket_max: float = BRACKET_MAX, extra: dict | None = None) -> list[dict]:
+    """Budget Beam v1 against each tuned one-shot rival, and against the cheapest
+    of every stopping rule but fixed ef, the library references, the oracles and
+    Budget Beam's rows (the default rules and both tuned one-shots). Ratio: the
+    rival's cost / v1's. `extra` adds fields to every record (tuned_pairs: where
+    the timings came from)."""
+    rules, reach = _rules(plan), _reach(plan, bracket_max)
+    records = []
+    for target in ws.config.curve_targets:
+        for cost in costs:
+            base = dict(experiment=ws.config.name, kind=kind, target=target,
+                        policy="budget_beam", cost=cost, n_queries=len(plan.picked),
+                        target_in_range=reach("budget_beam", target), **label("budget_beam"),
+                        **(extra or {}))
+            for rival in V1_RIVALS:
+                ratio = speedup_at(curves[rival], curves["budget_beam"], target, cost, rs)
+                record = dict(base, against=rival, rival=rival,
+                              rival_label=label(rival)["label"], ratio=ratio,
+                              verdict=verdict(ratio), against_in_range=reach(rival, target))
+                _write(ws, folder, f"v1_vs_{rival}_{target}_{cost}", record)
+                records.append(record)
+            best = best_rule(curves, rules, target, cost, rs)
+            rival = best["rival"]
+            record = dict(base, against="any_rule", against_in_range=rival is not None,
+                          rival_label=None if rival is None else label(rival)["label"],
+                          rules_compared=rules,
+                          rules_in_range={name: reach(name, target) for name in rules}, **best)
+            _write(ws, folder, f"v1_vs_any_rule_{target}_{cost}", record)
+            records.append(record)
+    return records
+
+
+def _rules(plan) -> list[str]:
+    """Every stopping rule of the plan but fixed ef and Budget Beam's rows (the
+    references and oracles are not in `plan.specs`)."""
+    return [name for name in plan.specs if name != "fixed" and name not in BUDGET_BEAM_ROWS]
+
+
+def _reach(plan, bracket_max: float):
+    return lambda name, t: bracket_fields(plan.candidates.get(name), t,
+                                          bracket_max)["target_in_range"]
+
+
+def _write(ws: Workspace, folder, name: str, record: dict) -> None:
+    if folder is not None:
+        ws.record(folder, name, **record)

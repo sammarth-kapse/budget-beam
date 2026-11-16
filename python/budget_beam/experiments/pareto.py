@@ -257,7 +257,9 @@ def target_record(ws: Workspace, plan, curves: dict, points: dict, matches: dict
 
 def vs_rule_records(ws: Workspace, folder, curves: dict, targets, rs: Resamples,
                     n_queries: int, costs=VS_RULE_COSTS, kind: str = "pareto_vs_rule") -> list:
-    """Budget Beam against the best other stopping rule, per target and cost."""
+    """Budget Beam against the best other stopping rule, per target and cost
+    (written to `folder`; with folder None only computed, as tuned_pairs checks
+    committed records)."""
     rules = [name for name in ws.config.policies if name not in ("fixed", "budget_beam")]
     if "budget_beam" not in curves or not rules:
         return []
@@ -267,7 +269,8 @@ def vs_rule_records(ws: Workspace, folder, curves: dict, targets, rs: Resamples,
             record = dict(experiment=ws.config.name, kind=kind, target=target,
                           policy="budget_beam", n_queries=n_queries,
                           **best_rule(curves, rules, target, cost, rs))
-            ws.record(folder, f"vs_rule_{target}_{cost}", **record)
+            if folder is not None:
+                ws.record(folder, f"vs_rule_{target}_{cost}", **record)
             records.append(record)
     return records
 

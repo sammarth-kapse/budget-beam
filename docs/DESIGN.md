@@ -326,6 +326,18 @@ Consequences:
   distribution at the target is.
 - A target a tuned row cannot reach is printed "out of range" (cap256 cannot pass
   plain recall at L = 256).
+- v1 against the tuned one-shots (task T1): both tuned steps also write
+  `v1_vs_<one_shot_cap256|one_shot_grid10>_<target>_<cost>` and
+  `v1_vs_any_rule_<target>_<cost>` (v1 against the cheapest of the default rules and both
+  tuned one-shots, every rival's ratio kept; references, oracles and Budget Beam's rows
+  are not rivals). `tuned_pairs` derives the same records, timing nothing, from the saved
+  tuned timings of an earlier commit (`experiments/tuned_pairs.py`, records in
+  `results/<exp>/tuned/pairs/{pareto,disk}/`). Its reader accepts a file only if every
+  committed tuned curve and disk record names it and shares its commit, chip and config
+  on clean trees, today's plan gives the same queries and ladders, and today's code
+  recomputes every committed `vs_rule_*`, `vs_v1_*` and `vs_one_shot_*` record of
+  tuned/pareto and tuned/disk from it to 1e-9; otherwise it writes nothing (DECISIONS
+  51). Disk pairs use the read latency and sectors stored in the tuned/disk records.
 
 ## Authors' code (`experiments/baselines.py`, `official/`, task B1, B2)
 
