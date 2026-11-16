@@ -5,6 +5,7 @@
     python -m budget_beam.cli configs/smoke.yaml --steps cost   # cost of the method
     python -m budget_beam.cli configs/smoke.yaml --steps diagnose   # M0, half A, no timing
     python -m budget_beam.cli configs/smoke.yaml --steps variants   # V2a, half A, no timing
+    python -m budget_beam.cli configs/smoke.yaml --steps ablate     # E8, half A, no timing
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1-B3, authors' code
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines --rows darth_plus
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
@@ -16,6 +17,7 @@ import argparse
 
 import numpy as np
 
+from .experiments.ablate import run_ablate
 from .experiments.baselines import run_baselines
 from .experiments.cost import run_cost
 from .experiments.diagnose import run_diagnose
@@ -40,7 +42,7 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "jump": run_jump, "pareto": run_pareto, "disk": run_disk, "cost": run_cost,
          "diagnose": run_diagnose, "variants": run_variants, "baselines": run_baselines,
          "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk,
-         "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps}
+         "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps, "ablate": run_ablate}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
 FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
            "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps"}
@@ -182,6 +184,22 @@ TABLES = {
                  "one_shot at exactly each target", (
         "target", "variant", "dist_at_target", "dist_speedup_vs_fixed", "oracle_share_dist",
         "vs_v1", "model_calls_mean_at_target", "bracket", "draws_reaching_target"))],
+    "ablation": [
+        ("ablate (half A, counted distances): each row is v1 with one thing changed, at "
+         "exactly each target", (
+            "target", "row", "family", "dist_at_target", "dist_speedup_vs_fixed",
+            "pareto_half_b_dist_speedup", "oracle_share_dist", "vs_v1", "vs_one_shot_same_n",
+            "model_calls_mean_at_target", "below_80_at_target", "recall_p5_at_target",
+            "bracket", "draws_reaching_target")),
+        ("ablate: what each row changes", ("target", "row", "family", "changed",
+                                           "oracle_grid", "fit_queries"))],
+    "ablation_seed_spread": [("ablate: one-shot's distances over v1's at the target, over "
+                              "seeds 0 to 4 (the same seed on both sides)", (
+        "target", "one_shot_over_v1_min", "one_shot_over_v1_max", "one_shot_over_v1_mean",
+        "one_shot_in_range", "one_shot_cap256_over_v1_min", "one_shot_cap256_over_v1_max",
+        "one_shot_cap256_over_v1_mean", "one_shot_cap256_in_range"))],
+    "ablation_check": [("ablate: v1 and one_shot against the variants step's records",
+                        ("check", "equal", "n_compared", "missing_rows"))],
     "baselines": [
         ("baselines (authors' code, half B): each method and its own plain HNSW at equal "
          "recall", ("target", "row", "setting", "recall_mean", "below_80", "below_target",
@@ -264,6 +282,11 @@ NOTES = {
     "estimate_gib": "peak_gib: the pipeline's measured peak resident memory; estimate_gib: "
                     "estimated from two probes of their pipeline before it started "
                     "(official/memory.py); a row above budget_gib is refused, not started",
+    "pareto_half_b_dist_speedup": "pareto_half_b_dist_speedup: half B, copied from the "
+                                  "committed pareto record (v1 = budget_beam, one_shot), never "
+                                  "recomputed; every other number of this table is half A",
+    "vs_one_shot_same_n": "vs_one_shot_same_n: one_shot_n<N>'s distances at the target / "
+                          "this row's, both fitted on the same N training queries, paired",
     "draws_reaching_target": "draws_reaching_target: share of bootstrap draws in which the "
                              "curve reaches the target; '[no interval]': a curve misses it in "
                              "more than 2.5% of draws",

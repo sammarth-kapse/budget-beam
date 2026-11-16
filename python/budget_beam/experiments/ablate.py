@@ -1,0 +1,189 @@
+"""Task E8: ablations of Budget Beam v1, offline, on half A only (DECISIONS row 53).
+
+The `variants` step's rules (row 47): nothing is timed, costs are counted
+distances, half B is never read or traced, and no default cache or record is
+written. Every row (`ablate_rows.py`) is read at exactly each of the six curve
+targets on half A, against fixed ef (every integer list size), the oracle (on
+the row's own grid for the grid rows) and v1, with paired bootstrap intervals
+over half-A queries. v1 and one_shot must reproduce the variants step's
+records where those exist. Records: `results/<exp>/ablate/<row>/<target>.json`,
+`seed_spread/<target>.json` and `checks/`; traces of the grid rows:
+`$BUDGET_BEAM_DATA/<exp>/ablate/`.
+"""
+from __future__ import annotations
+
+import json
+
+import numpy as np
+
+from ..evaluate import Curve, Resamples, at_target, bracket, interval, reach_share, value_at
+from . import ablate_rows as R
+from .pareto import BELOW
+from .setup import Workspace
+from . import variants as V
+from .variants import _calls_at, _num
+
+# Fields of a variants record that the same row here must reproduce.
+SHARED = ("reachable", "dist_at_target", "dist_speedup_vs_fixed", "oracle_share_dist", "vs_v1",
+          "model_calls_mean_at_target", "bracket", "draws_reaching_target", "recall_range",
+          "fixed_dist_at_target", "oracle_dist_at_target", "oracle_speedup_vs_fixed")
+# Committed pareto policy of the rows whose half-B number the table prints beside.
+PARETO_POLICY = {"v1": "budget_beam", "one_shot": "one_shot"}
+
+
+def summarize_row(row, target: float, rs: Resamples) -> dict:
+    """What a record needs from a row's curve at one target (the curve can then go)."""
+    curve: Curve = row.curve
+    means = curve.recall.mean(1)
+    w, w_d = at_target(curve, target, "ndist"), at_target(curve, target, "ndist", rs)
+    reachable = bool(np.isfinite(w))
+    return dict(w=w, w_d=w_d, reachable=reachable,
+                calls=_calls_at(row, target) if reachable else None,
+                bracket=bracket(means, target), draws=reach_share(curve, target, rs),
+                recall_range=[float(means.min()), float(means.max())],
+                below_80=value_at(means, (curve.recall < BELOW).mean(1), target),
+                recall_p5=value_at(means, np.percentile(curve.recall, 5, axis=1), target))
+
+
+def _same(a, b) -> bool:
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and \
+            not isinstance(a, bool) and not isinstance(b, bool):
+        return bool(np.isclose(a, b, rtol=1e-9, atol=1e-12))
+    return a == b
+
+
+def variants_check(ws: Workspace, records: dict) -> dict:
+    """v1 and one_shot against the variants step's records on disk, at the targets
+    both steps read. A difference stops the step."""
+    folder = ws.config.results_dir / "variants"
+    compared, missing = [], []
+    for (name, target), rec in records.items():
+        path = folder / name / f"{target}.json"
+        if not path.exists():
+            missing.append(f"{name}/{target}")
+            continue
+        theirs = json.loads(path.read_text())
+        diff = [f for f in SHARED if f in theirs and not _same(rec.get(f), theirs[f])]
+        if diff:
+            raise ValueError(f"ablate {name} at {target} differs from {path} in {diff}")
+        compared.append({"row": name, "target": target, "variants_commit": theirs.get("git_sha"),
+                         "fields": [f for f in SHARED if f in theirs]})
+    return {"compared": compared, "missing": missing, "equal": True,
+            "n_compared": len(compared), "missing_rows": ", ".join(missing) or "none"}
+
+
+def pareto_half_b(ws: Workspace, name: str, target: float) -> dict:
+    """The committed pareto record's half-B distance speedup, read, never recomputed."""
+    path = ws.config.results_dir / "pareto" / f"{target}_{PARETO_POLICY[name]}.json"
+    if not path.exists():
+        return {"pareto_half_b_dist_speedup": None, "pareto_half_b_record": None}
+    rec = json.loads(path.read_text())
+    return {"pareto_half_b_dist_speedup": rec.get("dist_speedup_vs_fixed"),
+            "pareto_half_b_record": str(path), "pareto_half_b_commit": rec.get("git_sha")}
+
+
+def _paired(num_w, num_d, s: dict):
+    return interval(num_w / s["w"], num_d / s["w_d"])
+
+
+def _record(ws, a, s, target, fixed, oracle, v1, facts) -> dict:
+    (wf, wf_d), (wo, wo_d) = fixed, oracle
+    share = interval((wf - s["w"]) / (wf - wo), (wf_d - s["w_d"]) / (wf_d - wo_d))
+    return dict(
+        experiment=ws.config.name, kind="ablation", query_set="half_a",
+        n_queries=len(ws.half_a), target=target, row=a.name, family=a.family,
+        changed=a.changed, reachable=s["reachable"], target_in_range=s["reachable"],
+        dist_at_target=_num(s["w"]), dist_speedup_vs_fixed=interval(wf / s["w"], wf_d / s["w_d"]),
+        oracle_share_dist=share, oracle_grid=a.grid, vs_v1=_paired(v1["w"], v1["w_d"], s),
+        model_calls_mean_at_target=s["calls"], below_80_at_target=s["below_80"],
+        recall_p5_at_target=s["recall_p5"], bracket=s["bracket"],
+        draws_reaching_target=s["draws"], recall_range=s["recall_range"],
+        fixed_dist_at_target=_num(wf), oracle_dist_at_target=_num(wo),
+        oracle_speedup_vs_fixed=_num(wf / wo), **facts)
+
+
+def seed_spread(ws, sums: dict, target: float) -> dict:
+    """Over the five seeds (seed 0 = v1, one_shot, one_shot_cap256), one-shot's
+    distances over v1's at the target, the same seed on both sides."""
+    out = dict(experiment=ws.config.name, kind="ablation_seed_spread", query_set="half_a",
+               n_queries=len(ws.half_a), target=target, seeds=[0, *R.SEEDS])
+    for rival in ("one_shot", "one_shot_cap256"):
+        ratios = []
+        for seed in out["seeds"]:
+            v1 = "v1" if seed == 0 else f"seed{seed}"
+            other = rival if seed == 0 else f"{rival}_seed{seed}"
+            ratios.append(float(sums[other][target]["w"] / sums[v1][target]["w"]))
+        finite = np.isfinite(ratios)
+        ok = bool(finite.all())
+        out[f"{rival}_over_v1_per_seed"] = [r if np.isfinite(r) else None for r in ratios]
+        out[f"{rival}_in_range"] = ok
+        for stat, fn in (("min", np.min), ("max", np.max), ("mean", np.mean)):
+            out[f"{rival}_over_v1_{stat}"] = float(fn(ratios)) if ok else None
+    return out
+
+
+def run_ablate(ws: Workspace, names=None) -> list[dict]:
+    cfg = ws.config
+    rows = [a for a in R.ablations() if names is None or a.name in names]
+    R.feature_groups()  # fails at once if bb/features.h has a feature in no group
+    ctx = R.Context(ws, ws.test.subset(ws.half_a))
+    rs = Resamples(len(ws.half_a), 1, V.N_BOOT)  # the variants step's draws
+    targets = tuple(cfg.curve_targets)
+    fixed_curve = V.build_rows(ws, ())[2]
+    fixed = {t: (at_target(fixed_curve, t, "ndist"), at_target(fixed_curve, t, "ndist", rs))
+             for t in targets}
+    oracles, sums, facts = {}, {}, {}
+
+    def records_of(a) -> list[dict]:
+        out = []
+        for t in targets:
+            s = sums[a.name][t]
+            rec = _record(ws, a, s, t, fixed[t], oracles[a.grid][t], sums["v1"][t],
+                          facts[a.name])
+            if a.grid != "default":
+                (wf, wf_d), (wo, wo_d) = fixed[t], oracles["default"][t]
+                rec["oracle_share_default_grid"] = interval(
+                    (wf - s["w"]) / (wf - wo), (wf_d - s["w_d"]) / (wf_d - wo_d))
+            if a.family == "training_size" and a.kind == "budget_beam":
+                rival = sums[f"one_shot_n{a.train_n}"][t]
+                rec["vs_one_shot_same_n"] = _paired(rival["w"], rival["w_d"], s)
+            if a.name in PARETO_POLICY:
+                rec.update(pareto_half_b(ws, a.name, t))
+            out.append(rec)
+        return out
+
+    check = None
+    for a in rows:
+        print(f"ablate: {a.name}: {a.changed}")
+        row = R.build_row(ctx, a)
+        for grid in {"default", a.grid} - oracles.keys():
+            oc = ctx.oracle(grid)
+            oracles[grid] = {t: (at_target(oc, t, "ndist"), at_target(oc, t, "ndist", rs))
+                             for t in targets}
+        sums[a.name] = {t: summarize_row(row, t, rs) for t in targets}
+        facts[a.name] = row.facts
+        if check is None and PARETO_POLICY.keys() <= sums.keys():
+            # v1 and one_shot come first: a difference stops the step before the long fits
+            check = variants_check(ws, {(r["row"], r["target"]): r for a0 in rows
+                                        if a0.name in PARETO_POLICY for r in records_of(a0)})
+    if check is None:
+        raise ValueError("the ablate step needs its v1 and one_shot rows")
+    folder = cfg.results_dir / "ablate"
+    records = [rec for a in rows for rec in records_of(a)]
+    for rec in records:
+        ws.record(folder / rec["row"], f"{rec['target']}", **rec)
+    seed_rows = {f"{p}{s}" for s in R.SEEDS for p in ("seed", "one_shot_seed",
+                                                      "one_shot_cap256_seed")}
+    if seed_rows | {"one_shot_cap256"} <= sums.keys():
+        for t in targets:
+            spread = seed_spread(ws, sums, t)
+            ws.record(folder / "seed_spread", f"{t}", **spread)
+            records.append(spread)
+    common = dict(experiment=cfg.name, kind="ablation_check", check="variants_match")
+    ws.record(folder / "checks", "variants_match", **common, **check)
+    records.append(dict(common, **check))
+    return records

@@ -14,7 +14,13 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   tuned rows grid10 and cap256 beside every default row, records in
   `results/<exp>/tuned/`; `tuned_pairs` and `tuned_caps`: T1, time nothing, v1 against
   each tuned one-shot from the saved tuned timings in `tuned/pairs/`, and the cap chosen
-  per target on half A, counted, in `tuned/caps/`)
+  per target on half A, counted, in `tuned/caps/`; `ablate`: E8, v1 with one thing
+  changed per row, half A only, counted, times nothing, records in `results/<exp>/ablate/`,
+  `docs/ABLATIONS.md`)
+- `PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
+  (and 500000 / msmarco500k): E3's nested corpus-size subsets (`docs/DATA.md`)
+- `PYTHONPATH=python python scripts/ablate_table.py <exp>`: reprint the `ablate` tables
+  from the records
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
@@ -115,6 +121,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   records yet; neither times anything.
 - The B3 rows of the `baselines` step (DARTH+, and efSearch 1024 rows labelled "not the
   authors' setting", DECISIONS 50) have no records on real data yet.
+- E3 (`msmarco250k`, `msmarco500k`: nested subsets of the msmarco1m bundle with its
+  queries) and the E8 `ablate` step (DECISIONS 53) have no records yet.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

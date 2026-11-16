@@ -99,13 +99,16 @@ def gain_table(traces: Traces, horizons, mult: np.ndarray, subsample: float = 0.
 
 def train_gain(traces: Traces, config: SearchConfig, backend: str = "auto",
                cost: str = "distance", scale_free: bool = False, holdout: float = 0.0,
-               calibrate: bool = False, **gbdt_params) -> tuple[FlatForest, np.ndarray, dict]:
+               calibrate: bool = False, table_seed: int = 0,
+               **gbdt_params) -> tuple[FlatForest, np.ndarray, dict]:
     """The gain model and its work multipliers, from training traces only.
 
     The defaults are the v1 model. Variants (docs/V2.md): `scale_free` (E3)
     fits on scale-free features; `holdout` keeps that share of the training
     queries out of the forest and its multipliers; `calibrate` (E2, needs a
     holdout) fits a monotone map per checkpoint on the held-out queries.
+    `table_seed` draws the table's query subsample (E8's seed rows; the
+    forest's own seed is the gbdt parameter `seed`).
     Returns (forest, work_mult, facts about the fit).
     """
     if calibrate and not holdout > 0:
@@ -114,7 +117,7 @@ def train_gain(traces: Traces, config: SearchConfig, backend: str = "auto",
                  else (np.arange(len(traces)), np.zeros(0, np.int64)))
     part = traces if holdout <= 0 else traces.subset(fit)
     mult = work_multipliers(part, config.horizons, cost)
-    x, y = gain_table(part, config.horizons, mult, scale_free=scale_free)
+    x, y = gain_table(part, config.horizons, mult, seed=table_seed, scale_free=scale_free)
     forest = fit_forest(x, y, backend, **gbdt_params)
     facts = {"fit_queries": int(len(fit)), "held_out_queries": int(len(held)),
              "gain_rows": int(len(y))}
