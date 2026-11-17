@@ -18,6 +18,10 @@
   "tuned": true,
   "change": "cap_per_target",
   "caps": [
+    24,
+    32,
+    40,
+    48,
     64,
     96,
     128,
@@ -39,11 +43,11 @@
   "policy": "budget_beam",
   "cap": 64,
   "rival": "one_shot",
-  "rival_cap": 64,
+  "rival_cap": 48,
   "ratio": [
-    1.0576473974900984,
-    1.0379142618970383,
-    1.086409083431103
+    1.0403647630376225,
+    1.0228540136965947,
+    1.061963274900728
   ],
   "verdict": "win",
   "target_in_range": true,
@@ -132,7 +136,7 @@
     },
     "references": null
   },
-  "git_sha": "f5998b3",
+  "git_sha": "72a4432",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
@@ -142,5 +146,5 @@
   "memory_gb": 16.0,
   "system": "macOS-27.0.1-arm64-arm-64bit",
   "python": "3.12.16",
-  "date": "2026-11-16"
+  "date": "2026-11-17"
 }
