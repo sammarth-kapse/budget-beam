@@ -18,6 +18,10 @@
   "tuned": true,
   "change": "cap_per_target",
   "caps": [
+    24,
+    32,
+    40,
+    48,
     64,
     96,
     128,
@@ -39,6 +43,7 @@
   "chosen_cap": 192,
   "reached_on_a": true,
   "target_in_range": true,
+  "no_smaller_cap_reaches": false,
   "dist_a_at_target": 1730.1328790908199,
   "dist_b_at_target": 1607.0249440113873,
   "exp_b_at_target": 41.486736906710945,
@@ -47,6 +52,74 @@
     "above": 4.002332687380594e-05
   },
   "candidates": [
+    {
+      "cap": 24,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.9052799940109253,
+        0.9316800832748413
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.916719913482666,
+        0.9382799863815308
+      ]
+    },
+    {
+      "cap": 32,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.9052799940109253,
+        0.9439599514007568
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.916719913482666,
+        0.9505200386047363
+      ]
+    },
+    {
+      "cap": 40,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.9052799940109253,
+        0.9539200067520142
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.916719913482666,
+        0.957360029220581
+      ]
+    },
+    {
+      "cap": 48,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.9052799940109253,
+        0.9605200290679932
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.916719913482666,
+        0.9621199369430542
+      ]
+    },
     {
       "cap": 64,
       "dist_a": null,
@@ -287,7 +360,7 @@
     },
     "references": null
   },
-  "git_sha": "fcc5671",
+  "git_sha": "10b2bc1",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
@@ -297,5 +370,5 @@
   "memory_gb": 16.0,
   "system": "macOS-27.0.1-arm64-arm-64bit",
   "python": "3.12.16",
-  "date": "2026-11-16"
+  "date": "2026-11-17"
 }
