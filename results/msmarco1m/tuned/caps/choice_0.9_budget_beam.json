@@ -18,6 +18,10 @@
   "tuned": true,
   "change": "cap_per_target",
   "caps": [
+    24,
+    32,
+    40,
+    48,
     64,
     96,
     128,
@@ -36,17 +40,86 @@
   "target": 0.9,
   "policy": "budget_beam",
   "rule": "budget_beam",
-  "chosen_cap": 96,
+  "chosen_cap": 48,
   "reached_on_a": true,
   "target_in_range": true,
-  "dist_a_at_target": 677.5197164350768,
-  "dist_b_at_target": 650.3787116121022,
-  "exp_b_at_target": 27.95892869817427,
+  "no_smaller_cap_reaches": false,
+  "dist_a_at_target": 677.4494603972155,
+  "dist_b_at_target": 650.0105717878031,
+  "exp_b_at_target": 27.934779787226468,
   "bracket": {
-    "below": 0.0001199483871460183,
-    "above": 0.0002800583839416282
+    "below": 0.0002400517463684304,
+    "above": 0.00016007423400876686
   },
   "candidates": [
+    {
+      "cap": 24,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8270400166511536,
+        0.8690399527549744
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8359200358390808,
+        0.8762800097465515
+      ]
+    },
+    {
+      "cap": 32,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8270400166511536,
+        0.8932399153709412
+      ],
+      "dist_b": 735.1962144700412,
+      "exp_b": 33.79546852831121,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8359200358390808,
+        0.9003199934959412
+      ]
+    },
+    {
+      "cap": 40,
+      "dist_a": 692.8505883120296,
+      "exp_a": 30.463213173337447,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.8270400166511536,
+        0.909600019454956
+      ],
+      "dist_b": 657.6966829151947,
+      "exp_b": 28.469462953125472,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8359200358390808,
+        0.914919912815094
+      ]
+    },
+    {
+      "cap": 48,
+      "dist_a": 677.4494603972155,
+      "exp_a": 29.421410840220016,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.8270400166511536,
+        0.9219200015068054
+      ],
+      "dist_b": 650.0105717878031,
+      "exp_b": 27.934779787226468,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8359200358390808,
+        0.925599992275238
+      ]
+    },
     {
       "cap": 64,
       "dist_a": 678.0384491556805,
@@ -285,7 +358,7 @@
     },
     "references": null
   },
-  "git_sha": "ed805d8",
+  "git_sha": "11b9c40",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
@@ -295,5 +368,5 @@
   "memory_gb": 16.0,
   "system": "macOS-27.0.1-arm64-arm-64bit",
   "python": "3.12.16",
-  "date": "2026-11-16"
+  "date": "2026-11-17"
 }

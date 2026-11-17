@@ -18,6 +18,10 @@
   "tuned": true,
   "change": "cap_per_target",
   "caps": [
+    24,
+    32,
+    40,
+    48,
     64,
     96,
     128,
@@ -39,6 +43,7 @@
   "chosen_cap": 128,
   "reached_on_a": true,
   "target_in_range": true,
+  "no_smaller_cap_reaches": false,
   "dist_a_at_target": 799.1354749363899,
   "dist_b_at_target": 760.1410095248342,
   "exp_b_at_target": 34.60891799434333,
@@ -47,6 +52,74 @@
     "above": 0.0002400445938109952
   },
   "candidates": [
+    {
+      "cap": 24,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8270400166511536,
+        0.8690399527549744
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8359200358390808,
+        0.8762800097465515
+      ]
+    },
+    {
+      "cap": 32,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8270400166511536,
+        0.8932399153709412
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8359200358390808,
+        0.9003199934959412
+      ]
+    },
+    {
+      "cap": 40,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8270400166511536,
+        0.909600019454956
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8359200358390808,
+        0.914919912815094
+      ]
+    },
+    {
+      "cap": 48,
+      "dist_a": 859.3202757068723,
+      "exp_a": 40.77599191281924,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.8270400166511536,
+        0.9219200015068054
+      ],
+      "dist_b": 792.998149521417,
+      "exp_b": 36.739583708486094,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8359200358390808,
+        0.925599992275238
+      ]
+    },
     {
       "cap": 64,
       "dist_a": 807.326442779039,
@@ -285,7 +358,7 @@
     },
     "references": null
   },
-  "git_sha": "ed805d8",
+  "git_sha": "11b9c40",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
@@ -295,5 +368,5 @@
   "memory_gb": 16.0,
   "system": "macOS-27.0.1-arm64-arm-64bit",
   "python": "3.12.16",
-  "date": "2026-11-16"
+  "date": "2026-11-17"
 }
