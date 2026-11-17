@@ -14,7 +14,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   tuned rows grid10 and cap256 beside every default row, records in
   `results/<exp>/tuned/`; `tuned_pairs` and `tuned_caps`: T1, time nothing, v1 against
   each tuned one-shot from the saved tuned timings in `tuned/pairs/`, and the cap chosen
-  per target on half A, counted, in `tuned/caps/`; `ablate`: E8, v1 with one thing
+  per target on half A among 24, 32, 40, 48, 64, 96, 128, 192, 256, 384, 512, 768 and
+  none (T1c, DECISIONS 56), counted, in `tuned/caps/`; `ablate`: E8, v1 with one thing
   changed per row, half A only, counted, times nothing, records in `results/<exp>/ablate/`,
   `docs/ABLATIONS.md`)
 - `PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
@@ -121,17 +122,47 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   only on Vamana at low targets (in range at 0.90 where v1 is not, 1.08x over v1 at 0.92
   with no interval); elsewhere it ties v1, loses in time or has no interval. Paired
   intervals of v1 against one_shot_cap256 come from `tuned_pairs`.
-- The T1 steps `tuned_pairs` (DECISIONS 51) and `tuned_caps` (DECISIONS 52) have no
-  records yet; neither times anything.
-- The B3 rows of the `baselines` step (DARTH+, and efSearch 1024 rows labelled "not the
-  authors' setting", DECISIONS 50) have no records on real data yet.
+- The T1 steps `tuned_pairs` (DECISIONS 51) and `tuned_caps` (DECISIONS 52) have records
+  from Nov 16 (neither times anything), made at ed805d8 (msmarco1m), f5998b3
+  (msmarco1m_nsg), fcc5671 (msmarco1m_vamana) and d2b2237 (gist1m) and committed in
+  f5998b3, fcc5671, d2b2237 and a00d639. v1 over one_shot_cap256, paired, in time
+  (`tuned/pairs/pareto/v1_vs_one_shot_cap256_*_seconds`) at 0.95 / 0.97: 1.09x
+  [1.05, 1.14] / tie 1.03x [0.99, 1.11] on MS MARCO HNSW, 1.11x [1.07, 1.17] / tie 1.02x
+  [0.92, 1.53] on NSG, 1.03x [1.00, 1.07] / 1.06x [1.01, 1.10] on Vamana; on GIST1M
+  one_shot_cap256 is out of range from 0.95. The `tuned_caps` records predate T1c
+  (DECISIONS 56): their smallest cap is 64, and one_shot chose it at 0.90 and 0.92 on
+  msmarco1m and msmarco1m_nsg and at 0.92 and 0.95 on msmarco1m_vamana (Budget Beam at
+  0.90 on NSG and 0.92 on Vamana), so they are stale until `tuned_caps` reruns with caps
+  from 24.
+- The B3 rows of the `baselines` step (DECISIONS 50) have records from quiet run 6
+  (Nov 16), made at a00d639 (msmarco1m) and c4642b1 (gist1m), committed in c4642b1 and
+  5bcb2c5. Over their own plain HNSW at equal recall (distances; time against the faster
+  plain search), at declared targets 0.90 to 0.99: on MS MARCO DARTH+ 0.71x to 1.11x and
+  0.50x to 0.96x (mean recall 0.955 to 0.991, whatever the target), and at efSearch 1024
+  ("not the authors' setting") DARTH 0.85x to 1.21x and 0.62x to 0.96x, DARTH+ 0.63x to
+  1.07x and 0.42x to 0.96x, LAET 0.67x to 1.11x and 0.52x to 0.95x; on GIST1M DARTH+
+  1.00x to 1.04x and 0.93x to 0.98x (recall at most 0.963), DARTH+ at 1024 0.97x to
+  1.12x and 0.81x to 1.04x (at most 0.983), LAET at 1024 0.97x to 0.98x and 0.83x to
+  0.93x at 0.90 to 0.97 (no multiplier reached 0.98 or 0.99 on half A). DARTH at 1024 on
+  GIST1M was refused for memory (about 14.7 GiB against a 13 GiB budget).
 - Task K (`msmarco1m_k1`, `msmarco1m_k100`, `gist1m_k1`, `gist1m_k100`, DECISIONS 54,
   55) has no records yet. The `baselines` step refuses k other than 10. At k = 100 the
   one-shot need model's label is censored for every training query without perfect
   recall@100 within L = 1024: 30% on MS MARCO and 69% on GIST1M in an untimed probe (5%
   and 11% at k = 10), which may weaken one_shot there (`docs/EVAL.md`).
 - E3 (`msmarco250k`, `msmarco500k`: nested subsets of the msmarco1m bundle with its
-  queries) and the E8 `ablate` step (DECISIONS 53) have no records yet.
+  queries) has `offline` and `pareto` records from quiet run 6 (Nov 16), made at 5bcb2c5
+  and 95e3733 and committed in 95e3733 and 45d2115; no `timed`, `disk` or `cost`. Budget
+  Beam's time speedup at equal recall (fixed ef is the fastest plain search) at 0.95 /
+  0.97: 1.22x [1.18, 1.26] / 1.29x [1.23, 1.33] at 250K, 1.27x [1.22, 1.33] / 1.44x
+  [1.36, 1.54] at 500K, and 1.33x [1.25, 1.40] / 1.53x [1.44, 1.65] in the committed 1M
+  record (quiet run 3, made at 282d174: another run, not paired); over the best other
+  rule (one_shot at each) 1.12x / 1.11x, 1.17x / 1.17x and 1.21x / 1.16x.
+- The E8 `ablate` step (DECISIONS 53) has records from Nov 16 (half A, nothing timed),
+  made at f9adb72 (msmarco1m), 2a6847e (msmarco1m_nsg), 6a234ee (msmarco1m_vamana) and
+  5e888ea (gist1m), committed in 2a6847e, 6a234ee, 5fc9350 and f9adb72. On each, v1 and
+  one_shot equal the variants records at the 10 rows both read
+  (`ablate/checks/variants_match.json`). `docs/ABLATIONS.md` has no results section yet.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

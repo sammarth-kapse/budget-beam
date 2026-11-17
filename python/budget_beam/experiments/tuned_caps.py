@@ -11,7 +11,9 @@ moved to the cap at the latest (as cap256).
 
 Records, under results/<experiment>/tuned/caps/ (all labelled tuned):
 - choice_<target>_<rule>: the chosen cap, its distances on both halves and
-  expansions on B, and every candidate cap's half-A and half-B costs;
+  expansions on B, every candidate cap's half-A and half-B costs, and
+  `no_smaller_cap_reaches` (no smaller candidate reaches the target on half A, so
+  the choice sits at the floor of the reachable caps; None when no cap reaches);
 - <pair>_<target>_<cost>: paired intervals over half-B queries (ratio = the
   rival's cost / ours, above 1: ours is cheaper):
     one_shot_chosen_vs_one_shot_cap256, one_shot_chosen_vs_one_shot (uncapped),
@@ -28,7 +30,9 @@ from ..traces import Traces
 from .ladders import span
 from .setup import Workspace
 
-CAPS = (64, 96, 128, 192, 256, 384, 512, 768, None)  # None: no cap
+# None: no cap. Every cap is a checkpoint of the default grid (Budget Beam stops
+# there); 24 to 48 were added in T1c (DECISIONS 56), where 64 was chosen.
+CAPS = (24, 32, 40, 48, 64, 96, 128, 192, 256, 384, 512, 768, None)
 RULES = ("one_shot", "budget_beam")
 COSTS = ("ndist", "nexp")
 N_BOOT = 1000
@@ -74,6 +78,15 @@ def choose(summaries_a: dict, target: float):
                if np.isfinite(s["at"][target]["ndist"])}
     return min(reached, key=lambda cap: (reached[cap], CAPS.index(cap))) if reached else \
         "unreached"
+
+
+def no_smaller_reaches(summaries_a: dict, target: float, cap) -> bool | None:
+    """True when no candidate below `cap` reaches `target` on half A: the choice is
+    then bounded by reach, not by an interior minimum of the distances."""
+    if cap == "unreached":
+        return None
+    smaller = CAPS[:CAPS.index(cap)]
+    return not any(np.isfinite(summaries_a[c]["at"][target]["ndist"]) for c in smaller)
 
 
 def cap_choices(ws: Workspace, traces_a: Traces, targets) -> tuple[dict, dict]:
@@ -130,6 +143,7 @@ def run_tuned_caps(ws: Workspace) -> list[dict]:
             record = dict(common, kind="tuned_caps", target=t, policy=rule,
                           rule=rule, chosen_cap=cap_name(cap) if found else None,
                           reached_on_a=found, target_in_range=reaches_b(rule, cap, t),
+                          no_smaller_cap_reaches=no_smaller_reaches(summary_a[rule], t, cap),
                           dist_a_at_target=_num(summary_a[rule][cap]["at"][t]["ndist"])
                           if found else None,
                           dist_b_at_target=_num(at_b.get("ndist")),

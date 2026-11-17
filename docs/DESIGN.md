@@ -371,7 +371,8 @@ Consequences:
   tuned/pareto and tuned/disk from it to 1e-9; otherwise it writes nothing (DECISIONS
   51). Disk pairs use the read latency and sectors stored in the tuned/disk records.
 - The cap as a knob (`tuned_caps`, `experiments/tuned_caps.py`, task T1): one_shot and
-  Budget Beam at every cap of 64, 96, 128, 192, 256, 384, 512, 768 and none, counted
+  Budget Beam at every cap of 24, 32, 40, 48, 64, 96, 128, 192, 256, 384, 512, 768 and
+  none (24 to 48 since T1c, DECISIONS 56), counted
   only, nothing timed and no new search (one_shot from the list curves, Budget Beam's
   stops moved to the cap at the latest, as cap256). Per rule and curve target, half A
   picks the cap with the fewest distances at exactly the target among the caps that
@@ -379,7 +380,8 @@ Consequences:
   with paired intervals over half-B queries (one-shot at its cap against cap 256 and
   against no cap, v1 against one-shot at its cap, Budget Beam at its cap against
   one-shot at its cap). Every candidate's costs on both halves stay in the record
-  (DECISIONS 52).
+  (DECISIONS 52), with `no_smaller_cap_reaches`: whether every smaller candidate misses
+  the target on half A (the choice is then the smallest cap that reaches it).
 
 ## Authors' code (`experiments/baselines.py`, `official/`, task B1, B2)
 

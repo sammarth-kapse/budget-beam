@@ -129,8 +129,9 @@ TABLES = {
                           ("target", "cost", "against", "rival", "rival_label", "ratio",
                            "verdict"))],
     "tuned_caps": [("tuned caps (counted): the cap chosen per target on half A, read on "
-                    "half B", ("target", "rule", "chosen_cap", "dist_a_at_target",
-                               "dist_b_at_target", "exp_b_at_target", "bracket"))],
+                    "half B", ("target", "rule", "chosen_cap", "no_smaller_cap_reaches",
+                               "dist_a_at_target", "dist_b_at_target", "exp_b_at_target",
+                               "bracket"))],
     "tuned_caps_candidate": [("tuned caps: every candidate cap at exactly the target "
                               "(the candidates field of choice records)",
                               ("target", "rule", "cap", "dist_a", "dist_b", "exp_b"))],
