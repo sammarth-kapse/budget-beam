@@ -1,0 +1,384 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "method": "darth-plus",
+  "target": 0.97,
+  "target_in_range": true,
+  "n_queries": 2500,
+  "n_passes": 5,
+  "recall_mean": 0.96316,
+  "recall_p1": 0.7,
+  "recall_p5": 0.8,
+  "recall_p10": 0.9,
+  "below_80": 0.0296,
+  "below_target": 0.25,
+  "meets_target": false,
+  "recall_their_definition": 0.9619599999999998,
+  "dist_mean": 7829.492,
+  "dist_layer0_mean": 7711.406,
+  "ms": 2.3285408835999997,
+  "pass_ms": [
+    2.3285408835999997,
+    2.3317607832,
+    2.3444086,
+    2.3318498168,
+    2.3309055
+  ],
+  "pass_spread": 0.0068144461245052135,
+  "plain_recall_mean": 0.96316,
+  "plain_below_80": 0.0296,
+  "plain_below_target": 0.25,
+  "plain_dist_mean": 7860.282,
+  "plain_ms": 2.2185493836,
+  "plain_faiss_ms": 2.2158318163999993,
+  "plain_bracket": {
+    "below": 0.0,
+    "above": 0.0,
+    "efs": [
+      500,
+      500
+    ],
+    "adjacent": true
+  },
+  "plain_in_range": true,
+  "bracket_ok": true,
+  "bracket_knob_limit": false,
+  "dist_speedup_vs_plain": [
+    1.003932566761675,
+    1.0015105442698355,
+    1.0057510433290957
+  ],
+  "time_speedup_vs_plain_baseline": [
+    0.9527637668830838,
+    0.950427641446682,
+    0.953099255469129
+  ],
+  "time_speedup_vs_plain_faiss": [
+    0.951596698175319,
+    0.9493273192248993,
+    0.9575238219365211
+  ],
+  "fastest_plain": "faiss",
+  "time_speedup_vs_plain": [
+    0.951596698175319,
+    0.9493273192248993,
+    0.9575238219365211
+  ],
+  "time_speedup_per_pass": [
+    0.9649418937949716,
+    0.9635122162560608,
+    0.9510429907141609,
+    0.950895158009303,
+    0.9506313389367348
+  ],
+  "kind": "baselines",
+  "row": "darth_plus",
+  "efSearch": 500,
+  "setting": "authors",
+  "settings": {
+    "method": [
+      "darth-plus",
+      "README example and darth_pipeline default; experiments/run_darth_plus.sh"
+    ],
+    "efSearch": [
+      500,
+      "experiments/run_darth.sh EF_SEARCH (run_darth_plus.sh runs it); darth_pipeline default"
+    ],
+    "n-estimators": [
+      100,
+      "darth_pipeline default"
+    ],
+    "learning-rate": [
+      0.1,
+      "darth_pipeline default"
+    ],
+    "num-leaves": [
+      31,
+      "darth_pipeline default"
+    ],
+    "min-child-samples": [
+      20,
+      "darth_pipeline default"
+    ],
+    "seed": [
+      42,
+      "darth_pipeline default"
+    ],
+    "logging-intervals": [
+      "20,10,5",
+      "darth_pipeline default for HNSW: a training row every 20, 10, 5 distances while recall is below 0.5, below 0.7, above"
+    ],
+    "cutoff": [
+      30,
+      "darth_pipeline default: a training trace stops 30% past the distances at which its recall first reaches 1"
+    ],
+    "ipi-divisor": [
+      2,
+      "darth_pipeline default for HNSW"
+    ],
+    "mpi-divisor": [
+      10,
+      "darth_pipeline default for HNSW"
+    ]
+  },
+  "experiment": "gist1m",
+  "source": {
+    "darth": {
+      "url": "https://github.com/MChatzakis/DARTH",
+      "commit": "87e84a9817e099b8cbd4292dab9cdadcbbba9c35"
+    },
+    "lightgbm": {
+      "url": "https://github.com/microsoft/LightGBM",
+      "tag": "v4.6.0",
+      "commit": "d02a01ac6f51d36c9e62388243bcb75c3b1b1774"
+    },
+    "build_type": "Release",
+    "cmake_config": [
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DFAISS_ENABLE_GPU=OFF",
+      "-DFAISS_ENABLE_PYTHON=OFF",
+      "-DBUILD_TESTING=OFF",
+      "-DLIGHTGBM_ROOT=/Users/sammarth/bb-data/external/lightgbm-install",
+      "-DDARTH_SOURCE=/Users/sammarth/bb-data/external/darth",
+      "-DOpenMP_ROOT=/opt/homebrew/opt/libomp",
+      "-DCMAKE_CXX_FLAGS=-I/opt/homebrew/opt/libomp/include",
+      "-DCMAKE_EXE_LINKER_FLAGS=-L/opt/homebrew/opt/libomp/lib -lomp"
+    ],
+    "compiler": "Apple clang version 17.0.0 (clang-1700.6.4.2)",
+    "driver_sha256": "27a28c655bbd46bec49c91b257a7d863fa3c0ae69de7910f00fbab4f027cb852"
+  },
+  "rows_in_run": [
+    "darth_plus",
+    "darth_ef1024",
+    "darth_plus_ef1024",
+    "laet_ef1024"
+  ],
+  "ids_stable_across_passes": true,
+  "plain_variants_identical": true,
+  "pipeline_search": {
+    "target": "0.97",
+    "queries": "2500",
+    "recall": "0.96196",
+    "rqut": "0.26",
+    "queries_below_target": "650",
+    "seconds": "1.218362542",
+    "qps": "2051.93439048"
+  },
+  "refused": null,
+  "tuning": null,
+  "pipeline_peak_rss_bytes": 7933460480,
+  "memory": {
+    "estimate_bytes": 7761149952,
+    "budget_bytes": 13958643712,
+    "budget_source": "physical memory minus 3 GiB",
+    "physical_bytes": 17179869184,
+    "fits": true,
+    "bytes_per_training_query": 0.0,
+    "probes": [
+      {
+        "queries": {
+          "train": 500,
+          "half_a": 100,
+          "half_b": 100
+        },
+        "peak_rss_bytes": 8024735744,
+        "generate": [
+          {
+            "split": "training",
+            "queries": "500",
+            "rows": "360356",
+            "features": "19",
+            "seconds": "1.658733291"
+          },
+          {
+            "split": "validation",
+            "queries": "100",
+            "rows": "68087",
+            "features": "19",
+            "seconds": "0.683378583"
+          }
+        ],
+        "returncode": 0
+      },
+      {
+        "queries": {
+          "train": 1000,
+          "half_a": 100,
+          "half_b": 100
+        },
+        "peak_rss_bytes": 7761149952,
+        "generate": [
+          {
+            "split": "training",
+            "queries": "1000",
+            "rows": "712454",
+            "features": "19",
+            "seconds": "3.997976667"
+          },
+          {
+            "split": "validation",
+            "queries": "100",
+            "rows": "68087",
+            "features": "19",
+            "seconds": "0.457342042"
+          }
+        ],
+        "returncode": 0
+      }
+    ],
+    "reason": null
+  },
+  "knob": {
+    "declared_target": 0.97,
+    "ipi": 1367,
+    "mpi": 273
+  },
+  "ids_match_pipeline": true,
+  "counts_reproduce": true,
+  "ours": {
+    "recall_target": {
+      "record": "results/gist1m/pareto/0.97_recall_target.json",
+      "git_sha": "282d174",
+      "target_in_range": true,
+      "dist_at_target": 8351.836257533743,
+      "dist_speedup_vs_fixed": [
+        1.1260631686255258,
+        1.08032156376103,
+        1.1714203003654566
+      ]
+    },
+    "one_shot": {
+      "record": "results/gist1m/pareto/0.97_one_shot.json",
+      "git_sha": "282d174",
+      "target_in_range": true,
+      "dist_at_target": 8508.372188425787,
+      "dist_speedup_vs_fixed": [
+        1.1053460041150422,
+        1.065084795991594,
+        1.1516123746242495
+      ]
+    },
+    "fixed": {
+      "record": "results/gist1m/pareto/0.97_fixed.json",
+      "git_sha": "282d174",
+      "target_in_range": true,
+      "dist_at_target": 9404.6952,
+      "dist_speedup_vs_fixed": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "query_features_share": 0.008564805600134751,
+  "config": {
+    "name": "gist1m",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "c4642b1",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-16"
+}

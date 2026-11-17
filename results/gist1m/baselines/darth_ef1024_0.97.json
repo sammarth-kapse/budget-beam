@@ -1,0 +1,258 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "kind": "baselines",
+  "row": "darth_ef1024",
+  "method": "darth",
+  "efSearch": 1024,
+  "setting": "not the authors' setting (efSearch 1024; the authors use 500)",
+  "settings": {
+    "method": [
+      "darth",
+      "experiments/run_darth.sh METHOD default; darth-plus (README default) is the later DARTH+ paper"
+    ],
+    "efSearch": [
+      1024,
+      "not the authors' setting: task B3, the largest list size of our grids; the authors' scripts use 500"
+    ],
+    "n-estimators": [
+      100,
+      "darth_pipeline default"
+    ],
+    "learning-rate": [
+      0.1,
+      "darth_pipeline default"
+    ],
+    "num-leaves": [
+      31,
+      "darth_pipeline default"
+    ],
+    "min-child-samples": [
+      20,
+      "darth_pipeline default"
+    ],
+    "seed": [
+      42,
+      "darth_pipeline default"
+    ],
+    "logging-interval": [
+      10,
+      "darth_pipeline default (classic DARTH trace sampling)"
+    ],
+    "ipi-divisor": [
+      2,
+      "darth_pipeline default for HNSW"
+    ],
+    "mpi-divisor": [
+      10,
+      "darth_pipeline default for HNSW"
+    ]
+  },
+  "target": 0.97,
+  "ran": false,
+  "target_in_range": null,
+  "refused": "needs about 14.7 GiB, above the budget of 13.00 GiB (physical memory minus 3 GiB): 0.33 MiB per training query, measured by their pipeline on 500 and 1000 training queries (peaks 7.57 and 7.73 GiB); not started",
+  "memory": {
+    "estimate_bytes": 15745853030,
+    "budget_bytes": 13958643712,
+    "budget_source": "physical memory minus 3 GiB",
+    "physical_bytes": 17179869184,
+    "fits": false,
+    "bytes_per_training_query": 348061.696,
+    "probes": [
+      {
+        "queries": {
+          "train": 500,
+          "half_a": 100,
+          "half_b": 100
+        },
+        "peak_rss_bytes": 8123301888,
+        "generate": [
+          {
+            "split": "training",
+            "queries": "500",
+            "rows": "672287",
+            "features": "11",
+            "seconds": "1.860282375"
+          },
+          {
+            "split": "validation",
+            "queries": "100",
+            "rows": "131388",
+            "features": "11",
+            "seconds": "0.35516075"
+          }
+        ],
+        "returncode": 0
+      },
+      {
+        "queries": {
+          "train": 1000,
+          "half_a": 100,
+          "half_b": 100
+        },
+        "peak_rss_bytes": 8297332736,
+        "generate": [
+          {
+            "split": "training",
+            "queries": "1000",
+            "rows": "1351320",
+            "features": "11",
+            "seconds": "3.607164292"
+          },
+          {
+            "split": "validation",
+            "queries": "100",
+            "rows": "131388",
+            "features": "11",
+            "seconds": "0.383631083"
+          }
+        ],
+        "returncode": 0
+      }
+    ],
+    "reason": "needs about 14.7 GiB, above the budget of 13.00 GiB (physical memory minus 3 GiB): 0.33 MiB per training query, measured by their pipeline on 500 and 1000 training queries (peaks 7.57 and 7.73 GiB); not started"
+  },
+  "experiment": "gist1m",
+  "source": {
+    "darth": {
+      "url": "https://github.com/MChatzakis/DARTH",
+      "commit": "87e84a9817e099b8cbd4292dab9cdadcbbba9c35"
+    },
+    "lightgbm": {
+      "url": "https://github.com/microsoft/LightGBM",
+      "tag": "v4.6.0",
+      "commit": "d02a01ac6f51d36c9e62388243bcb75c3b1b1774"
+    },
+    "build_type": "Release",
+    "cmake_config": [
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DFAISS_ENABLE_GPU=OFF",
+      "-DFAISS_ENABLE_PYTHON=OFF",
+      "-DBUILD_TESTING=OFF",
+      "-DLIGHTGBM_ROOT=/Users/sammarth/bb-data/external/lightgbm-install",
+      "-DDARTH_SOURCE=/Users/sammarth/bb-data/external/darth",
+      "-DOpenMP_ROOT=/opt/homebrew/opt/libomp",
+      "-DCMAKE_CXX_FLAGS=-I/opt/homebrew/opt/libomp/include",
+      "-DCMAKE_EXE_LINKER_FLAGS=-L/opt/homebrew/opt/libomp/lib -lomp"
+    ],
+    "compiler": "Apple clang version 17.0.0 (clang-1700.6.4.2)",
+    "driver_sha256": "27a28c655bbd46bec49c91b257a7d863fa3c0ae69de7910f00fbab4f027cb852"
+  },
+  "rows_in_run": [
+    "darth_plus",
+    "darth_ef1024",
+    "darth_plus_ef1024",
+    "laet_ef1024"
+  ],
+  "config": {
+    "name": "gist1m",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "c4642b1",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-16"
+}
