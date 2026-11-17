@@ -18,6 +18,10 @@
   "tuned": true,
   "change": "cap_per_target",
   "caps": [
+    24,
+    32,
+    40,
+    48,
     64,
     96,
     128,
@@ -39,11 +43,80 @@
   "chosen_cap": null,
   "reached_on_a": false,
   "target_in_range": false,
+  "no_smaller_cap_reaches": null,
   "dist_a_at_target": null,
   "dist_b_at_target": null,
   "exp_b_at_target": null,
   "bracket": null,
   "candidates": [
+    {
+      "cap": 24,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.5033600330352783,
+        0.5843999981880188
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.492279976606369,
+        0.5727999806404114
+      ]
+    },
+    {
+      "cap": 32,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.5033600330352783,
+        0.6379199624061584
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.492279976606369,
+        0.6280400156974792
+      ]
+    },
+    {
+      "cap": 40,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.5033600330352783,
+        0.6777200102806091
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.492279976606369,
+        0.6731200218200684
+      ]
+    },
+    {
+      "cap": 48,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.5033600330352783,
+        0.7107599377632141
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.492279976606369,
+        0.7075999975204468
+      ]
+    },
     {
       "cap": 64,
       "dist_a": null,
@@ -285,7 +358,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "d2b2237",
+  "git_sha": "8052b5f",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
@@ -295,5 +368,5 @@
   "memory_gb": 16.0,
   "system": "macOS-27.0.1-arm64-arm-64bit",
   "python": "3.12.16",
-  "date": "2026-11-16"
+  "date": "2026-11-17"
 }
