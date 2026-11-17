@@ -10,6 +10,7 @@
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines --rows darth_plus
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pairs tuned_caps  # T1, no timing
+    python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64  # T2
 """
 from __future__ import annotations
 
@@ -32,6 +33,8 @@ from .experiments.setup import load_config, open_bundle_workspace, open_workspac
 from .experiments.timed import run_timed
 from .experiments.tuned import run_tuned_disk, run_tuned_pareto
 from .experiments.tuned_caps import run_tuned_caps
+from .experiments.tuned_caps_timed import STEP as CAPS_TIMED
+from .experiments.tuned_caps_timed import CapsRefused, run_tuned_caps_timed
 from .experiments.tuned_pairs import TimingsRefused, run_tuned_pairs
 from .experiments.variants import run_variants
 from .official.rows import ROWS
@@ -42,10 +45,12 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "jump": run_jump, "pareto": run_pareto, "disk": run_disk, "cost": run_cost,
          "diagnose": run_diagnose, "variants": run_variants, "baselines": run_baselines,
          "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk,
-         "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps, "ablate": run_ablate}
+         "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps,
+         CAPS_TIMED: run_tuned_caps_timed, "ablate": run_ablate}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
 FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
-           "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps"}
+           "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps",
+           CAPS_TIMED: "tuned/caps_timed"}
 # Steps that need only the bundle and its halves (they run other codebases).
 BUNDLE_STEPS = {"baselines"}
 # Record kind -> the tables printed from records of that kind: (title, columns).
@@ -254,6 +259,28 @@ for _step in ("pareto", "disk"):
          "in the same passes; _own_grid: against the oracle on grid10's grid",
          _tuned_columns(cols))
         for title, cols in TABLES[_step][:1] + [TAIL_LATENCY[_step]] + TABLES[_step][1:]]
+# tuned_caps_timed: tuned_pareto's first three tables (no oracle rows here), its pairs,
+# the committed values it repeats, and what each row is.
+TABLES[CAPS_TIMED] = [
+    (f"tuned caps timed {title}; label: 'tuned' = a variant row, 'default' = a default row "
+     "re-timed in the same passes; time speedups against fixed ef (no library rows here)",
+     _tuned_columns(cols)) for title, cols in TABLES["pareto"][:1] + [TAIL_LATENCY["pareto"]]
+    + TABLES["pareto"][1:2]]
+TABLES[f"{CAPS_TIMED}_row"] = [("tuned caps timed: the rows (one_shot_cap<L>: L chosen for "
+                                "one_shot by tuned_caps on half A)", (
+    "policy", "label", "variant_of", "change", "max_list", "chosen_on", "chosen_at_targets",
+    "choice_git_sha", "choice_committed_in", "live_matches_replay"))]
+TABLES[f"{CAPS_TIMED}_v1_vs"] = [("tuned caps timed: Budget Beam v1 against each timed "
+                                  "one-shot (paired)", (
+    "target", "cost", "rival", "ratio", "verdict", "rival_p99_over_v1"))]
+TABLES[f"{CAPS_TIMED}_chosen"] = [("tuned caps timed: v1 against one_shot at the cap tuned_caps "
+                                   "chose for each target on half A (paired)", (
+    "target", "cost", "chosen_cap", "status", "rival", "ratio", "verdict", "rival_p99_over_v1",
+    "choice_git_sha", "choice_committed_in"))]
+TABLES[f"{CAPS_TIMED}_committed"] = [("tuned caps timed: re-timed values beside the committed "
+                                      "ones (another night; read, never recomputed)", (
+    "target", "row", "cost", "value", "retimed", "baseline", "committed", "committed_baseline",
+    "committed_git_sha", "committed_source"))]
 NOTES = {
     "bracket": "bracket: recall points from the target to the nearest curve point below / "
                "above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets "
@@ -288,6 +315,17 @@ NOTES = {
                                   "recomputed; every other number of this table is half A",
     "vs_one_shot_same_n": "vs_one_shot_same_n: one_shot_n<N>'s distances at the target / "
                           "this row's, both fitted on the same N training queries, paired",
+    "rival_p99_over_v1": "rival_p99_over_v1: the rival's p99 latency over v1's, both at "
+                         "exactly the target (above 1: the rival has the longer tail), "
+                         "interval over passes and queries",
+    "status": "chosen_cap: one_shot's cap in the committed tuned_caps choice record of that "
+              "target (chosen on half A, never re-chosen here); 256 and none are "
+              "one_shot_cap256 and one_shot; 'not timed': a cap not given to --caps",
+    "committed_source": "committed: copied from committed_source (pareto/ for budget_beam and "
+                        "one_shot, tuned/pareto/ for one_shot_cap256, tuned/pairs/pareto/ for "
+                        "v1_vs_one_shot_cap256), made on another night; its time speedup is "
+                        "against the fastest plain search there (committed_baseline), here "
+                        "against fixed ef",
     "draws_reaching_target": "draws_reaching_target: share of bootstrap draws in which the "
                              "curve reaches the target; '[no interval]': a curve misses it in "
                              "more than 2.5% of draws",
@@ -326,11 +364,16 @@ def _derived(column: str, record: dict):
     return record.get(column)
 
 
+# Columns that say where a value came from, never empty because a target is out of range.
+PROVENANCE = ("chosen_cap", "status", "choice_git_sha", "choice_committed_in", "committed",
+              "committed_baseline", "committed_git_sha", "committed_source")
+
+
 def _out_of_range(column: str, record: dict) -> str | None:
     """A tuned record's empty cell at a target its row (or the row it is paired
     with) cannot reach."""
     if not str(record.get("kind", "")).startswith("tuned") or column in (
-            "bracket", "target", "policy", "label", "cost", "against", "rival"):
+            "bracket", "target", "policy", "label", "cost", "against", "rival") + PROVENANCE:
         return None
     if record.get("target_in_range") is False:
         return "out of range"
@@ -427,6 +470,9 @@ def main() -> None:
     parser.add_argument("--rows", nargs="+", choices=[row.name for row in ROWS],
                         help="baselines: the rows to run (default: all); others keep their "
                              "records")
+    parser.add_argument("--caps", nargs="+", type=int,
+                        help=f"{CAPS_TIMED} (required there): the caps to time, each one "
+                             "that tuned_caps chose for one_shot at some curve target")
     parser.add_argument("--memory-gb", type=float, default=None,
                         help="baselines: refuse a pipeline estimated above this peak "
                              "(default: physical memory minus 3 GiB)")
@@ -438,19 +484,22 @@ def main() -> None:
     if "baselines" in args.steps and config.k != BASELINES_K:
         parser.error(f"the baselines step runs at k = {BASELINES_K} only (config k = "
                      f"{config.k}); see docs/BASELINES.md")
+    if CAPS_TIMED in args.steps and not args.caps:
+        parser.error(f"{CAPS_TIMED} needs --caps (for example --caps 48 64 128)")
     bundle_only = set(args.steps) <= BUNDLE_STEPS
     workspace = open_bundle_workspace(config) if bundle_only else open_workspace(config)
     refused = []
     for step in args.steps:
         try:
             options = ({"rows": args.rows, "memory_gb": args.memory_gb}
-                       if step == "baselines" else {})
+                       if step == "baselines" else
+                       {"caps": args.caps} if step == CAPS_TIMED else {})
             records = STEPS[step](workspace, **options)
         except BracketError as err:
             if err.records:
                 _save_table(workspace, step, err.records)
             raise SystemExit(f"{step} failed: {err}") from err
-        except TimingsRefused as err:  # nothing written; later steps still run
+        except (TimingsRefused, CapsRefused) as err:  # nothing written; later steps run
             print(err)
             refused.append(step)
             continue

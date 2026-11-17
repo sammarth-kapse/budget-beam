@@ -186,12 +186,13 @@ def pairing_records(ws: Workspace, plan, folder, curves: dict, rs, costs, kind: 
 
 
 def v1_pair_records(ws: Workspace, plan, folder, curves: dict, rs, costs, kind: str,
-                    bracket_max: float = BRACKET_MAX, extra: dict | None = None) -> list[dict]:
-    """Budget Beam v1 against each tuned one-shot rival, and against the cheapest
-    of every stopping rule but fixed ef, the library references, the oracles and
-    Budget Beam's rows (the default rules and both tuned one-shots). Ratio: the
-    rival's cost / v1's. `extra` adds fields to every record (tuned_pairs: where
-    the timings came from)."""
+                    bracket_max: float = BRACKET_MAX, extra: dict | None = None,
+                    rivals=V1_RIVALS, any_rule: bool = True) -> list[dict]:
+    """Budget Beam v1 against each rival row (by default the tuned one-shots), and,
+    with `any_rule`, against the cheapest of every stopping rule but fixed ef, the
+    library references, the oracles and Budget Beam's rows (the default rules and
+    both tuned one-shots). Ratio: the rival's cost / v1's. `extra` adds fields to
+    every record (tuned_pairs: where the timings came from)."""
     rules, reach = _rules(plan), _reach(plan, bracket_max)
     records = []
     for target in ws.config.curve_targets:
@@ -200,13 +201,15 @@ def v1_pair_records(ws: Workspace, plan, folder, curves: dict, rs, costs, kind: 
                         policy="budget_beam", cost=cost, n_queries=len(plan.picked),
                         target_in_range=reach("budget_beam", target), **label("budget_beam"),
                         **(extra or {}))
-            for rival in V1_RIVALS:
+            for rival in rivals:
                 ratio = speedup_at(curves[rival], curves["budget_beam"], target, cost, rs)
                 record = dict(base, against=rival, rival=rival,
                               rival_label=label(rival)["label"], ratio=ratio,
                               verdict=verdict(ratio), against_in_range=reach(rival, target))
                 _write(ws, folder, f"v1_vs_{rival}_{target}_{cost}", record)
                 records.append(record)
+            if not any_rule:
+                continue
             best = best_rule(curves, rules, target, cost, rs)
             rival = best["rival"]
             record = dict(base, against="any_rule", against_in_range=rival is not None,

@@ -382,6 +382,15 @@ Consequences:
   one-shot at its cap). Every candidate's costs on both halves stay in the record
   (DECISIONS 52), with `no_smaller_cap_reaches`: whether every smaller candidate misses
   the target on half A (the choice is then the smallest cap that reaches it).
+- One-shot timed at its chosen caps (`tuned_caps_timed`, `experiments/tuned_caps_timed.py`,
+  task T2): `--caps` names caps that a committed `tuned_caps` choice record gave one_shot
+  (any other cap is refused before anything runs). one_shot_cap<L> is built as
+  one_shot_cap256 is and timed with fixed ef, v1, one_shot and one_shot_cap256 in the same
+  passes, with tuned_pareto's functions (no references or oracles, so time is against fixed
+  ef). Pairs: v1 against each one-shot row, and against one_shot at the cap each target's
+  choice record names, with the rival's p99 over v1's. The committed pareto and
+  `tuned/pairs` values are copied beside the re-timed ones. Records in
+  `results/<exp>/tuned/caps_timed/`, timings in `tuned_caps_timed_timings.npz` (DECISIONS 57).
 
 ## Authors' code (`experiments/baselines.py`, `official/`, task B1, B2)
 

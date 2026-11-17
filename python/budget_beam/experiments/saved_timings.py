@@ -11,7 +11,9 @@ reuses them only if all of these hold; otherwise it times its own:
 - disk's own ladders and queries are the same as pareto's.
 The disk records say which timings they used (`timings_from`). The tuned
 steps do the same with their own file and folders (`step="tuned"`:
-`tuned_timings.npz`, records in `results/<experiment>/tuned/pareto/`).
+`tuned_timings.npz`, records in `results/<experiment>/tuned/pareto/`), and so
+does `tuned_caps_timed` (`tuned_caps_timed_timings.npz`, `tuned/caps_timed/`),
+which no other step reads.
 """
 from __future__ import annotations
 
@@ -30,7 +32,7 @@ KEYS = ("recall", "pass_seconds", "pass_means", "seconds", "ndist", "nexp", "fin
 
 
 # step -> the records folder (under results/<experiment>/) whose curve records name the run
-RECORDS = {"pareto": "pareto", "tuned": "tuned/pareto"}
+RECORDS = {"pareto": "pareto", "tuned": "tuned/pareto", "tuned_caps_timed": "tuned/caps_timed"}
 
 
 def timings_path(cfg, step: str = "pareto") -> Path:

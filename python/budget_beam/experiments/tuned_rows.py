@@ -32,6 +32,7 @@ TUNED = {"grid10": ("budget_beam", "grid10"), "one_shot_grid10": ("one_shot", "g
          "cap256": ("budget_beam", "cap256"), "one_shot_cap256": ("one_shot", "cap256")}
 BUDGET_BEAM_ROWS = ("budget_beam", "grid10", "cap256")
 GRID10_ORACLES = "_grid10"  # suffix of the oracle rows on E4's grid
+CAP_ROW = "one_shot_cap"  # one_shot_cap<L>: one_shot with list sizes up to L
 
 
 def label(name: str) -> dict:
@@ -42,6 +43,9 @@ def label(name: str) -> dict:
     if name.endswith(GRID10_ORACLES):
         return {"label": "tuned", "tuned": True, "variant_of": name[: -len(GRID10_ORACLES)],
                 "change": "grid10"}
+    if name.startswith(CAP_ROW) and name[len(CAP_ROW):].isdigit():  # tuned_caps_timed's rows
+        return {"label": "tuned", "tuned": True, "variant_of": "one_shot",
+                "change": name[len("one_shot_"):]}
     return {"label": "default", "tuned": False}
 
 
@@ -100,6 +104,14 @@ def grid10_models(ws: Workspace) -> tuple[Models, dict]:
                     "models_cache": str(path)}
 
 
+def one_shot_cap_row(ws: Workspace, cap: int) -> tuple[tuple, dict]:
+    """one_shot with v1's need model choosing list sizes up to `cap`, on the default
+    traces, and its facts (one_shot_cap256 here, one_shot_cap<L> in tuned_caps_timed)."""
+    s = ws.config.search
+    return (OneShot(s, ws.models, max_list=cap), ws.test), {"grid": list(s.grid),
+                                                             "max_list": cap}
+
+
 def default_rows(ws: Workspace) -> dict:
     """{name: (spec, test traces)} of every configured policy, as pareto runs them."""
     return {name: (spec, ws.test) for name, spec in ws.specs().items()}
@@ -118,9 +130,9 @@ def tuned_rows(ws: Workspace) -> tuple[dict, dict]:
     rows["one_shot_grid10"] = (OneShot(search10, models10), test10)
     rows["cap256"] = (BudgetBeam(s, ws.models, **{**cfg.budget_beam, "max_list": CAP}),
                       ws.test)
-    rows["one_shot_cap256"] = (OneShot(s, ws.models, max_list=CAP), ws.test)
+    rows["one_shot_cap256"], one_shot_cap_facts = one_shot_cap_row(ws, CAP)
     grid10_facts = {"grid": list(search10.grid), **facts10}
     facts = {"grid10": grid10_facts, "one_shot_grid10": grid10_facts,
              "cap256": {"grid": list(s.grid), "max_list": CAP},
-             "one_shot_cap256": {"grid": list(s.grid), "max_list": CAP}}
+             "one_shot_cap256": one_shot_cap_facts}
     return rows, facts

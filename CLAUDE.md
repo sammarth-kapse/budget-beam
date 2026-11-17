@@ -15,7 +15,11 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   `results/<exp>/tuned/`; `tuned_pairs` and `tuned_caps`: T1, time nothing, v1 against
   each tuned one-shot from the saved tuned timings in `tuned/pairs/`, and the cap chosen
   per target on half A among 24, 32, 40, 48, 64, 96, 128, 192, 256, 384, 512, 768 and
-  none (T1c, DECISIONS 56), counted, in `tuned/caps/`; `ablate`: E8, v1 with one thing
+  none (T1c, DECISIONS 56), counted, in `tuned/caps/`; `tuned_caps_timed --caps 48 64 128`:
+  T2, times fixed, v1, one_shot, one_shot_cap256 and one_shot at each given cap, which
+  must be one_shot's chosen cap in a committed `tuned/caps/choice_<target>_one_shot.json`
+  (else it refuses and writes nothing), records in `tuned/caps_timed/` only, DECISIONS 57;
+  `ablate`: E8, v1 with one thing
   changed per row, half A only, counted, times nothing, records in `results/<exp>/ablate/`,
   `docs/ABLATIONS.md`)
 - `PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
@@ -122,18 +126,34 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   only on Vamana at low targets (in range at 0.90 where v1 is not, 1.08x over v1 at 0.92
   with no interval); elsewhere it ties v1, loses in time or has no interval. Paired
   intervals of v1 against one_shot_cap256 come from `tuned_pairs`.
-- The T1 steps `tuned_pairs` (DECISIONS 51) and `tuned_caps` (DECISIONS 52) have records
-  from Nov 16 (neither times anything), made at ed805d8 (msmarco1m), f5998b3
-  (msmarco1m_nsg), fcc5671 (msmarco1m_vamana) and d2b2237 (gist1m) and committed in
-  f5998b3, fcc5671, d2b2237 and a00d639. v1 over one_shot_cap256, paired, in time
+- The T1 step `tuned_pairs` (DECISIONS 51) has records from Nov 16 (it times nothing),
+  made at ed805d8 (msmarco1m), f5998b3 (msmarco1m_nsg), fcc5671 (msmarco1m_vamana) and
+  d2b2237 (gist1m) and committed in f5998b3, fcc5671, d2b2237 and a00d639. v1 over
+  one_shot_cap256, paired, in time
   (`tuned/pairs/pareto/v1_vs_one_shot_cap256_*_seconds`) at 0.95 / 0.97: 1.09x
   [1.05, 1.14] / tie 1.03x [0.99, 1.11] on MS MARCO HNSW, 1.11x [1.07, 1.17] / tie 1.02x
   [0.92, 1.53] on NSG, 1.03x [1.00, 1.07] / 1.06x [1.01, 1.10] on Vamana; on GIST1M
-  one_shot_cap256 is out of range from 0.95. The `tuned_caps` records predate T1c
-  (DECISIONS 56): their smallest cap is 64, and one_shot chose it at 0.90 and 0.92 on
-  msmarco1m and msmarco1m_nsg and at 0.92 and 0.95 on msmarco1m_vamana (Budget Beam at
-  0.90 on NSG and 0.92 on Vamana), so they are stale until `tuned_caps` reruns with caps
-  from 24.
+  one_shot_cap256 is out of range from 0.95.
+- `tuned_caps` (DECISIONS 52) was rerun after T1c (DECISIONS 56, caps from 24) on Nov 17:
+  made at 11b9c40 (msmarco1m), 72a4432 (msmarco1m_nsg), 10b2bc1 (msmarco1m_vamana) and
+  8052b5f (gist1m), committed in 72a4432, 10b2bc1, 8052b5f and 0e92378 (counted, nothing
+  timed). one_shot's cap chosen on half A at 0.90, 0.92, 0.95, 0.97, 0.98, 0.99
+  (`choice_<target>_one_shot`; "none" is the uncapped candidate, "unreached" means no
+  candidate reaches the target on half A): 48, 64, 128, 256, 512, none on msmarco1m; 48,
+  64, 128, 384, 768, unreached on msmarco1m_nsg; unreached, 24 (out of range on half B),
+  48, 128, 192, 512 on msmarco1m_vamana; 256, 384, 512, 768, none, unreached on gist1m.
+  Only Vamana at 0.92 sits at the end of the list (24, both rules). v1
+  over one_shot at its chosen cap in distances on half B
+  (`v1_vs_one_shot_chosen_*_ndist`) at 0.90 / 0.92 / 0.95: 1.04x [1.02, 1.05] / 1.05x
+  [1.02, 1.07] / 1.06x [1.03, 1.10] on msmarco1m, 1.04x [1.02, 1.06] / 1.06x
+  [1.03, 1.08] / 1.11x [1.07, 1.17] on NSG; on Vamana a tie at 0.95 (1.02x
+  [1.00, 1.04]); on GIST1M 1.05x to 1.08x at 0.90 to 0.97. These are counted; T2 times
+  them.
+- T2 (`tuned_caps_timed`, DECISIONS 57: one_shot timed at the caps tuned_caps chose,
+  48, 64 and 128 on msmarco1m and msmarco1m_nsg) has no records yet. Its rows are
+  labelled tuned and are never the headline; its records go to `tuned/caps_timed/` and
+  its timings to `tuned_caps_timed_timings.npz`, so quiet run 5's tuned records and
+  `tuned_timings.npz` (read by `tuned_pairs`) stay as they are.
 - The B3 rows of the `baselines` step (DECISIONS 50) have records from quiet run 6
   (Nov 16), made at a00d639 (msmarco1m) and c4642b1 (gist1m), committed in c4642b1 and
   5bcb2c5. Over their own plain HNSW at equal recall (distances; time against the faster

@@ -185,7 +185,8 @@ def pareto_curves(ws: Workspace, plan, timed: dict, folder, timings_id: str,
                   kind: str = "pareto_curve", oracle_sets: dict | None = None,
                   extra=lambda name: {}):
     """Every timed run's curve and the oracles' (oracle_sets: {suffix: traces of
-    the picked queries}, by default the default grid's with no suffix); writes
+    the picked queries}, by default the default grid's with no suffix; {}: no
+    oracle); writes
     one curve record per curve and curves.csv. Returns (curves, points,
     matches, resamples). `extra(name)` adds fields to a curve record."""
     cfg, targets = ws.config, ws.config.curve_targets
@@ -205,7 +206,8 @@ def pareto_curves(ws: Workspace, plan, timed: dict, folder, timings_id: str,
                   recall_range=list(span(plan.candidates[name])), points=points[name],
                   **extra(name))
         rows += points[name]
-    for suffix, traces in (oracle_sets or {"": plan.traces_b}).items():
+    for suffix, traces in ({"": plan.traces_b} if oracle_sets is None else
+                           oracle_sets).items():
         for oracle, unit in ORACLES.items():
             name = oracle + suffix
             curve, oracle_points, plan.candidates[name] = oracle_curve(traces, targets, unit,
