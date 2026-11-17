@@ -1,0 +1,121 @@
+== tuned: Budget Beam v1 against each tuned one-shot rival, and against the cheapest of every stopping rule (paired) ==
+target  cost     against          rival            rival_label  ratio                         verdict                     
+0.9     seconds  one_shot_cap256  one_shot_cap256  tuned        out of range                  out of range                
+0.9     seconds  one_shot_grid10  one_shot_grid10  tuned        out of range                  out of range                
+0.9     seconds  any_rule         one_shot_grid10  tuned        out of range                  out of range                
+0.9     ndist    one_shot_cap256  one_shot_cap256  tuned        out of range                  out of range                
+0.9     ndist    one_shot_grid10  one_shot_grid10  tuned        out of range                  out of range                
+0.9     ndist    any_rule         one_shot_grid10  tuned        out of range                  out of range                
+0.9     nexp     one_shot_cap256  one_shot_cap256  tuned        out of range                  out of range                
+0.9     nexp     one_shot_grid10  one_shot_grid10  tuned        out of range                  out of range                
+0.9     nexp     any_rule         one_shot_grid10  tuned        out of range                  out of range                
+0.92    seconds  one_shot_cap256  one_shot_cap256  tuned        one_shot_cap256 out of range  one_shot_cap256 out of range
+0.92    seconds  one_shot_grid10  one_shot_grid10  tuned        0.97x [no interval]           unknown                     
+0.92    seconds  any_rule         one_shot_grid10  tuned        0.97x [no interval]           unknown                     
+0.92    ndist    one_shot_cap256  one_shot_cap256  tuned        one_shot_cap256 out of range  one_shot_cap256 out of range
+0.92    ndist    one_shot_grid10  one_shot_grid10  tuned        0.99x [no interval]           unknown                     
+0.92    ndist    any_rule         one_shot_grid10  tuned        0.99x [no interval]           unknown                     
+0.92    nexp     one_shot_cap256  one_shot_cap256  tuned        one_shot_cap256 out of range  one_shot_cap256 out of range
+0.92    nexp     one_shot_grid10  one_shot_grid10  tuned        0.93x [no interval]           unknown                     
+0.92    nexp     any_rule         one_shot_grid10  tuned        0.93x [no interval]           unknown                     
+0.95    seconds  one_shot_cap256  one_shot_cap256  tuned        1.03x [1.00, 1.07]            win                         
+0.95    seconds  one_shot_grid10  one_shot_grid10  tuned        1.08x [1.04, 1.13]            win                         
+0.95    seconds  any_rule         one_shot_cap256  tuned        1.03x [1.00, 1.07]            win                         
+0.95    ndist    one_shot_cap256  one_shot_cap256  tuned        1.06x [1.03, 1.10]            win                         
+0.95    ndist    one_shot_grid10  one_shot_grid10  tuned        1.12x [1.08, 1.17]            win                         
+0.95    ndist    any_rule         one_shot_staged  default      1.06x [1.03, 1.09]            win                         
+0.95    nexp     one_shot_cap256  one_shot_cap256  tuned        1.03x [1.00, 1.07]            tie                         
+0.95    nexp     one_shot_grid10  one_shot_grid10  tuned        1.07x [1.02, 1.13]            win                         
+0.95    nexp     any_rule         one_shot_staged  default      1.03x [1.00, 1.07]            tie                         
+0.97    seconds  one_shot_cap256  one_shot_cap256  tuned        1.06x [1.01, 1.10]            win                         
+0.97    seconds  one_shot_grid10  one_shot_grid10  tuned        1.12x [1.07, 1.18]            win                         
+0.97    seconds  any_rule         one_shot_cap256  tuned        1.06x [1.01, 1.10]            win                         
+0.97    ndist    one_shot_cap256  one_shot_cap256  tuned        1.09x [1.05, 1.14]            win                         
+0.97    ndist    one_shot_grid10  one_shot_grid10  tuned        1.17x [1.11, 1.22]            win                         
+0.97    ndist    any_rule         one_shot_cap256  tuned        1.09x [1.05, 1.14]            win                         
+0.97    nexp     one_shot_cap256  one_shot_cap256  tuned        1.06x [1.01, 1.12]            win                         
+0.97    nexp     one_shot_grid10  one_shot_grid10  tuned        1.14x [1.07, 1.20]            win                         
+0.97    nexp     any_rule         one_shot_cap256  tuned        1.06x [1.01, 1.12]            win                         
+0.98    seconds  one_shot_cap256  one_shot_cap256  tuned        1.06x [1.01, 1.12]            win                         
+0.98    seconds  one_shot_grid10  one_shot_grid10  tuned        1.13x [1.06, 1.23]            win                         
+0.98    seconds  any_rule         one_shot_cap256  tuned        1.06x [1.01, 1.12]            win                         
+0.98    ndist    one_shot_cap256  one_shot_cap256  tuned        1.10x [1.05, 1.16]            win                         
+0.98    ndist    one_shot_grid10  one_shot_grid10  tuned        1.17x [1.11, 1.27]            win                         
+0.98    ndist    any_rule         one_shot_cap256  tuned        1.10x [1.05, 1.16]            win                         
+0.98    nexp     one_shot_cap256  one_shot_cap256  tuned        1.09x [1.03, 1.17]            win                         
+0.98    nexp     one_shot_grid10  one_shot_grid10  tuned        1.16x [1.08, 1.29]            win                         
+0.98    nexp     any_rule         one_shot_cap256  tuned        1.09x [1.03, 1.17]            win                         
+0.99    seconds  one_shot_cap256  one_shot_cap256  tuned        1.12x [no interval]           unknown                     
+0.99    seconds  one_shot_grid10  one_shot_grid10  tuned        1.02x [0.86, 1.18]            tie                         
+0.99    seconds  any_rule         one_shot         default      0.96x [0.82, 1.12]            tie                         
+0.99    ndist    one_shot_cap256  one_shot_cap256  tuned        1.16x [no interval]           unknown                     
+0.99    ndist    one_shot_grid10  one_shot_grid10  tuned        1.06x [0.90, 1.22]            tie                         
+0.99    ndist    any_rule         one_shot         default      1.00x [0.86, 1.16]            tie                         
+0.99    nexp     one_shot_cap256  one_shot_cap256  tuned        1.23x [no interval]           unknown                     
+0.99    nexp     one_shot_grid10  one_shot_grid10  tuned        1.04x [0.84, 1.24]            tie                         
+0.99    nexp     any_rule         one_shot         default      0.97x [0.80, 1.16]            tie                         
+verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% interval holds 1; 'unknown' when it has no interval
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws
+rival_label: 'tuned' = a tuned row (one_shot_cap256, one_shot_grid10), 'default' = a default rule; against any_rule: the cheapest of all of them (ratio = the rival's cost / v1's)
+against: v1 or one_shot = the default row the tuned row changes (ratio = its cost / the tuned row's); best_rule = the cheapest other stopping rule at the target (ratio = the rival's cost / the tuned row's)
+
+== tuned (disk, modelled): Budget Beam v1 against each tuned one-shot rival, and against the cheapest of every stopping rule (paired) ==
+target  cost     against          rival            rival_label  ratio                         verdict                     
+0.9     disk     one_shot_cap256  one_shot_cap256  tuned        out of range                  out of range                
+0.9     disk     one_shot_grid10  one_shot_grid10  tuned        out of range                  out of range                
+0.9     disk     any_rule         one_shot_grid10  tuned        out of range                  out of range                
+0.9     seconds  one_shot_cap256  one_shot_cap256  tuned        out of range                  out of range                
+0.9     seconds  one_shot_grid10  one_shot_grid10  tuned        out of range                  out of range                
+0.9     seconds  any_rule         one_shot_grid10  tuned        out of range                  out of range                
+0.9     reads    one_shot_cap256  one_shot_cap256  tuned        out of range                  out of range                
+0.9     reads    one_shot_grid10  one_shot_grid10  tuned        out of range                  out of range                
+0.9     reads    any_rule         one_shot_grid10  tuned        out of range                  out of range                
+0.92    disk     one_shot_cap256  one_shot_cap256  tuned        one_shot_cap256 out of range  one_shot_cap256 out of range
+0.92    disk     one_shot_grid10  one_shot_grid10  tuned        0.93x [no interval]           unknown                     
+0.92    disk     any_rule         one_shot_grid10  tuned        0.93x [no interval]           unknown                     
+0.92    seconds  one_shot_cap256  one_shot_cap256  tuned        one_shot_cap256 out of range  one_shot_cap256 out of range
+0.92    seconds  one_shot_grid10  one_shot_grid10  tuned        0.97x [no interval]           unknown                     
+0.92    seconds  any_rule         one_shot_grid10  tuned        0.97x [no interval]           unknown                     
+0.92    reads    one_shot_cap256  one_shot_cap256  tuned        one_shot_cap256 out of range  one_shot_cap256 out of range
+0.92    reads    one_shot_grid10  one_shot_grid10  tuned        0.93x [no interval]           unknown                     
+0.92    reads    any_rule         one_shot_grid10  tuned        0.93x [no interval]           unknown                     
+0.95    disk     one_shot_cap256  one_shot_cap256  tuned        1.03x [1.00, 1.07]            tie                         
+0.95    disk     one_shot_grid10  one_shot_grid10  tuned        1.07x [1.03, 1.13]            win                         
+0.95    disk     any_rule         one_shot_staged  default      1.03x [1.00, 1.07]            tie                         
+0.95    seconds  one_shot_cap256  one_shot_cap256  tuned        1.03x [1.00, 1.07]            win                         
+0.95    seconds  one_shot_grid10  one_shot_grid10  tuned        1.08x [1.04, 1.13]            win                         
+0.95    seconds  any_rule         one_shot_cap256  tuned        1.03x [1.00, 1.07]            win                         
+0.95    reads    one_shot_cap256  one_shot_cap256  tuned        1.03x [1.00, 1.07]            tie                         
+0.95    reads    one_shot_grid10  one_shot_grid10  tuned        1.07x [1.02, 1.13]            win                         
+0.95    reads    any_rule         one_shot_staged  default      1.03x [1.00, 1.07]            tie                         
+0.97    disk     one_shot_cap256  one_shot_cap256  tuned        1.06x [1.01, 1.11]            win                         
+0.97    disk     one_shot_grid10  one_shot_grid10  tuned        1.14x [1.07, 1.20]            win                         
+0.97    disk     any_rule         one_shot_cap256  tuned        1.06x [1.01, 1.11]            win                         
+0.97    seconds  one_shot_cap256  one_shot_cap256  tuned        1.06x [1.01, 1.10]            win                         
+0.97    seconds  one_shot_grid10  one_shot_grid10  tuned        1.12x [1.07, 1.18]            win                         
+0.97    seconds  any_rule         one_shot_cap256  tuned        1.06x [1.01, 1.10]            win                         
+0.97    reads    one_shot_cap256  one_shot_cap256  tuned        1.06x [1.01, 1.12]            win                         
+0.97    reads    one_shot_grid10  one_shot_grid10  tuned        1.14x [1.07, 1.20]            win                         
+0.97    reads    any_rule         one_shot_cap256  tuned        1.06x [1.01, 1.12]            win                         
+0.98    disk     one_shot_cap256  one_shot_cap256  tuned        1.09x [1.03, 1.16]            win                         
+0.98    disk     one_shot_grid10  one_shot_grid10  tuned        1.15x [1.08, 1.28]            win                         
+0.98    disk     any_rule         one_shot_cap256  tuned        1.09x [1.03, 1.16]            win                         
+0.98    seconds  one_shot_cap256  one_shot_cap256  tuned        1.06x [1.01, 1.12]            win                         
+0.98    seconds  one_shot_grid10  one_shot_grid10  tuned        1.13x [1.06, 1.23]            win                         
+0.98    seconds  any_rule         one_shot_cap256  tuned        1.06x [1.01, 1.12]            win                         
+0.98    reads    one_shot_cap256  one_shot_cap256  tuned        1.09x [1.03, 1.17]            win                         
+0.98    reads    one_shot_grid10  one_shot_grid10  tuned        1.16x [1.08, 1.29]            win                         
+0.98    reads    any_rule         one_shot_cap256  tuned        1.09x [1.03, 1.17]            win                         
+0.99    disk     one_shot_cap256  one_shot_cap256  tuned        1.23x [no interval]           unknown                     
+0.99    disk     one_shot_grid10  one_shot_grid10  tuned        1.04x [0.84, 1.23]            tie                         
+0.99    disk     any_rule         one_shot         default      0.97x [0.80, 1.16]            tie                         
+0.99    seconds  one_shot_cap256  one_shot_cap256  tuned        1.12x [no interval]           unknown                     
+0.99    seconds  one_shot_grid10  one_shot_grid10  tuned        1.02x [0.86, 1.18]            tie                         
+0.99    seconds  any_rule         one_shot         default      0.96x [0.82, 1.12]            tie                         
+0.99    reads    one_shot_cap256  one_shot_cap256  tuned        1.23x [no interval]           unknown                     
+0.99    reads    one_shot_grid10  one_shot_grid10  tuned        1.04x [0.84, 1.24]            tie                         
+0.99    reads    any_rule         one_shot         default      0.97x [0.80, 1.16]            tie                         
+verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% interval holds 1; 'unknown' when it has no interval
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws
+rival_label: 'tuned' = a tuned row (one_shot_cap256, one_shot_grid10), 'default' = a default rule; against any_rule: the cheapest of all of them (ratio = the rival's cost / v1's)
+against: v1 or one_shot = the default row the tuned row changes (ratio = its cost / the tuned row's); best_rule = the cheapest other stopping rule at the target (ratio = the rival's cost / the tuned row's)

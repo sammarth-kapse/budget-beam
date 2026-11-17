@@ -1,0 +1,301 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_vamana",
+  "label": "tuned",
+  "tuned": true,
+  "change": "cap_per_target",
+  "caps": [
+    64,
+    96,
+    128,
+    192,
+    256,
+    384,
+    512,
+    768,
+    "none"
+  ],
+  "n_queries_a": 2500,
+  "n_queries": 2500,
+  "chosen_on": "half_a",
+  "reported_on": "half_b",
+  "kind": "tuned_caps",
+  "target": 0.95,
+  "policy": "one_shot",
+  "rule": "one_shot",
+  "chosen_cap": 64,
+  "reached_on_a": true,
+  "target_in_range": true,
+  "dist_a_at_target": 1310.1809317305497,
+  "dist_b_at_target": 1198.8137838156654,
+  "exp_b_at_target": 28.475599259894913,
+  "bracket": {
+    "below": 8.000135421748489e-05,
+    "above": 7.997751235966355e-05
+  },
+  "candidates": [
+    {
+      "cap": 64,
+      "dist_a": 1310.1809317305497,
+      "exp_a": 31.267053908540326,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.9165599346160889,
+        0.9674399495124817
+      ],
+      "dist_b": 1198.8137838156654,
+      "exp_b": 28.475599259894913,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.925000011920929,
+        0.9689199924468994
+      ]
+    },
+    {
+      "cap": 96,
+      "dist_a": 1338.3959830994022,
+      "exp_a": 31.838970386887336,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.9165599346160889,
+        0.9751999974250793
+      ],
+      "dist_b": 1222.6825236642776,
+      "exp_b": 29.01799307985765,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.925000011920929,
+        0.9773198962211609
+      ]
+    },
+    {
+      "cap": 128,
+      "dist_a": 1362.6579162720482,
+      "exp_a": 32.34921997926151,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.9165599346160889,
+        0.9807599782943726
+      ],
+      "dist_b": 1234.4824506397817,
+      "exp_b": 29.26820098195511,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.925000011920929,
+        0.9818000197410583
+      ]
+    },
+    {
+      "cap": 192,
+      "dist_a": 1397.3652556894265,
+      "exp_a": 33.20848468216407,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.9165599346160889,
+        0.986560046672821
+      ],
+      "dist_b": 1249.0266262031064,
+      "exp_b": 29.627476479863905,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.925000011920929,
+        0.987559974193573
+      ]
+    },
+    {
+      "cap": 256,
+      "dist_a": 1405.5225998755682,
+      "exp_a": 33.429842454890206,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.9165599346160889,
+        0.9886800050735474
+      ],
+      "dist_b": 1250.1873650851562,
+      "exp_b": 29.65640459473768,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.925000011920929,
+        0.9905599355697632
+      ]
+    },
+    {
+      "cap": 384,
+      "dist_a": 1405.9343179298112,
+      "exp_a": 33.44090867048225,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.9165599346160889,
+        0.9920799732208252
+      ],
+      "dist_b": 1250.1873650851562,
+      "exp_b": 29.65640459473768,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.925000011920929,
+        0.9931600689888
+      ]
+    },
+    {
+      "cap": 512,
+      "dist_a": 1405.9343179298112,
+      "exp_a": 33.44090867048225,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.9165599346160889,
+        0.9936000108718872
+      ],
+      "dist_b": 1250.1873650851562,
+      "exp_b": 29.65640459473768,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.925000011920929,
+        0.9943599700927734
+      ]
+    },
+    {
+      "cap": 768,
+      "dist_a": 1405.9343179298112,
+      "exp_a": 33.44090867048225,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.9165599346160889,
+        0.9958800673484802
+      ],
+      "dist_b": 1250.1873650851562,
+      "exp_b": 29.65640459473768,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.925000011920929,
+        0.9959599375724792
+      ]
+    },
+    {
+      "cap": "none",
+      "dist_a": 1405.9343179298112,
+      "exp_a": 33.44090867048225,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.9165599346160889,
+        0.9970400333404541
+      ],
+      "dist_b": 1250.1873650851562,
+      "exp_b": 29.65640459473768,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.925000011920929,
+        0.9968400597572327
+      ]
+    }
+  ],
+  "config": {
+    "name": "msmarco1m_vamana",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "vamana",
+      "r": 64,
+      "build_l": 100,
+      "alpha": 1.2
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "fcc5671",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-16"
+}
