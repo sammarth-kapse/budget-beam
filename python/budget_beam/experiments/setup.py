@@ -12,6 +12,7 @@ from ..config import DEFAULT_GRID, DEFAULT_HORIZONS, SearchConfig, data_dir
 from ..data import Bundle
 from ..data.checks import query_split_check, require_disjoint
 from ..data.synthetic import make_bundle
+from ..data.truth import at_k, require_k
 from ..index import (FaissHnswReference, FaissNsgReference, GraphIndex, HnswReference,
                      build_hnsw, build_nsg, build_vamana)
 from ..model import Models, train_models
@@ -20,6 +21,7 @@ from ..policies import (BudgetBeam, FixedEf, OneShot, OneShotStaged, Patience, P
 from ..records import write_record
 from ..timing import DEFAULT_REPS
 from ..traces import Traces, collect, list_curves
+from .graph_source import check_cached_traces, load_source_graph, load_source_reference
 
 # kind -> (builder, the libraries' own searches used as reference rows). The
 # first reference is the graph builder's own index, saved with the graph; any
@@ -59,10 +61,17 @@ class ExperimentConfig:
     load: dict = field(default_factory=dict)    # merged over DEFAULT_LOAD
     # Reference rows to time, by name; None = every one the graph kind has.
     references: tuple | None = None
+    # Another experiment whose graph and reference files are loaded read-only
+    # (DECISIONS 54); traces, models and records stay under this name. Left out
+    # of records while unset, so the records of every other config are unchanged.
+    graph_from: str | None = field(default=None, metadata={"omit_if_none": True})
 
     def __post_init__(self):
         self.timing = {**DEFAULT_TIMING, **self.timing}
         self.load = {**DEFAULT_LOAD, **self.load}
+        self.search  # refuses a k outside 1..MAX_K or a grid starting below k
+        if self.graph_from == self.name:
+            raise ValueError(f"graph_from names the experiment itself ({self.name})")
 
     @property
     def search(self) -> SearchConfig:
@@ -71,6 +80,11 @@ class ExperimentConfig:
     @property
     def results_dir(self) -> Path:
         return Path("results") / self.name
+
+    @property
+    def graph_folder(self) -> Path:
+        """Where the graph and reference files live; never written when graph_from is set."""
+        return data_dir() / (self.graph_from or self.name)
 
     @property
     def graph_spec(self) -> tuple[str, dict]:
@@ -117,12 +131,14 @@ class Workspace:
         if self._references is None:
             kind, params = self.config.graph_spec
             wanted = self.config.references
-            folder = data_dir() / self.config.name
+            folder = self.config.graph_folder
             refs = []
             for cls in GRAPH_KINDS[kind][1]:
                 if wanted is not None and cls.name not in wanted:
                     continue
-                if cls is FaissHnswReference:
+                if cls is FaissHnswReference and self.config.graph_from:
+                    refs.append(load_source_reference(cls, self.config, self.bundle.base))
+                elif cls is FaissHnswReference:
                     refs.append(cls.load_or_build(folder, self.bundle.base,
                                                   params.get("m", 16),
                                                   params.get("ef_construction", 200),
@@ -131,6 +147,9 @@ class Workspace:
                     refs.append(cls.load(folder, self.bundle.base.shape[1]))
             self._references = refs
         return self._references
+
+    def __post_init__(self):
+        require_k(self.bundle, self.config.k)
 
     def record(self, folder: Path, name: str, **fields) -> Path:
         """Writes a result record with this run's resolved config and data checks."""
@@ -147,6 +166,10 @@ class BundleWorkspace:
     half_a: np.ndarray
     half_b: np.ndarray
     split_check: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        if self.bundle is not None:
+            require_k(self.bundle, self.config.k)
 
     def release_bundle(self) -> None:
         """Drops the vectors once exported, so other processes can use the memory."""
@@ -190,16 +213,18 @@ def _check_cached_graph(cfg: ExperimentConfig, graph: GraphIndex, folder: Path) 
 
 
 def _load_or_make_bundle(cfg: ExperimentConfig) -> Bundle:
+    """The dataset bundle with exact ground truth at the config's k."""
     ds = dict(cfg.dataset)
     name, source = ds.pop("name"), ds.pop("source")
     if (data_dir() / f"{name}.npz").exists():
-        return Bundle.load(data_dir(), name)
-    if source != "synthetic":
+        bundle = Bundle.load(data_dir(), name)
+    elif source != "synthetic":
         raise FileNotFoundError(
             f"dataset bundle {name!r} not found in {data_dir()}; see docs/DATA.md")
-    bundle = make_bundle(name=name, **ds)
-    bundle.save(data_dir())
-    return bundle
+    else:
+        bundle = make_bundle(name=name, **ds)
+        bundle.save(data_dir())
+    return at_k(bundle, cfg.k)
 
 
 def _check_split(bundle: Bundle, half_a: np.ndarray, half_b: np.ndarray) -> dict:
@@ -221,7 +246,10 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
     half_a, half_b = split_ab(len(bundle.test))
     split_check = _check_split(bundle, half_a, half_b)
 
-    if (folder / "graph.npz").exists():
+    if cfg.graph_from:
+        graph = load_source_graph(cfg, bundle)
+        _check_cached_graph(cfg, graph, cfg.graph_folder)
+    elif (folder / "graph.npz").exists():
         graph = GraphIndex.load(folder, "graph", bundle.base)
         _check_cached_graph(cfg, graph, folder)
     else:
@@ -232,6 +260,7 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
         path = folder / f"traces_{split}.npz"
         if path.exists():
             traces[split] = Traces.load(path)
+            check_cached_traces(traces[split], cfg.search, path)
         else:
             traces[split] = collect(graph, bundle.queries(split), bundle.kth(split),
                                     cfg.search, cfg.threads, with_lists=split == "test")

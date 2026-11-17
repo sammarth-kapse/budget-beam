@@ -67,9 +67,9 @@ def test_model_calls_of_every_rule(workspace):
 
 @pytest.mark.parametrize("name", ["fixed", "one_shot", "one_shot_staged", "recall_target",
                                   "patience", "budget_beam"])
-def test_instrumented_pass_takes_the_timed_path(any_workspace, name):
+def test_instrumented_pass_takes_the_timed_path(any_k_workspace, name):
     """The probed loop is a copy of the timed one: same stops, work, policy calls."""
-    ws = any_workspace
+    ws = any_k_workspace
     spec = ws.specs()[name]
     knob = spec.knobs()[len(spec.knobs()) // 2]
     picked = ws.half_b[:120]

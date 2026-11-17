@@ -18,7 +18,7 @@ import argparse
 import numpy as np
 
 from .experiments.ablate import run_ablate
-from .experiments.baselines import run_baselines
+from .experiments.baselines import BASELINES_K, run_baselines
 from .experiments.cost import run_cost
 from .experiments.diagnose import run_diagnose
 from .experiments.disk import run_disk
@@ -382,19 +382,36 @@ def _one_table(title: str, cols, records: list[dict]) -> list[str]:
     return lines
 
 
-def format_table(step: str, records: list[dict]) -> str:
-    """Every table for the records of one step, grouped by record kind."""
+# Under the equal-tail tables when the records are at k = 1 (DECISIONS 54).
+TAIL_KINDS = ("pareto_tail", "tuned_pareto_tail")
+TAIL_AT_K1 = ("k = 1: per-query recall is 0 or 1, so the share below 0.8 is one minus the "
+              "mean recall and matching on it repeats the equal-mean view; recall_p5 is 0 or "
+              "1 at every curve point")
+
+
+def _record_k(records: list[dict]) -> int | None:
+    ks = {r["config"].get("k") for r in records if isinstance(r.get("config"), dict)}
+    return ks.pop() if len(ks) == 1 else None
+
+
+def format_table(step: str, records: list[dict], k: int | None = None) -> str:
+    """Every table for the records of one step, grouped by record kind. `k`
+    defaults to the k in the records' configs (records read back from JSON)."""
+    k = _record_k(records) if k is None else k
     kinds = list(dict.fromkeys(r.get("kind", step) for r in records)) or [step]
     blocks = []
     for kind in kinds:
         group = [r for r in records if r.get("kind", step) == kind]
         for title, cols in TABLES.get(kind, TABLES.get(step, [])):
-            blocks.append("\n".join(_one_table(title, cols, group)))
+            lines = _one_table(title, cols, group)
+            if kind in TAIL_KINDS and k == 1:
+                lines.append(TAIL_AT_K1)
+            blocks.append("\n".join(lines))
     return "\n\n".join(blocks)
 
 
 def _save_table(workspace, step: str, records: list[dict]) -> None:
-    table = format_table(step, records)
+    table = format_table(step, records, workspace.config.k)
     print("\n" + table)
     # Keep the latest table of each step next to its JSON records.
     folder = workspace.config.results_dir / FOLDERS.get(step, step)
@@ -417,6 +434,9 @@ def main() -> None:
     state = code_state()  # warns once if the tree has uncommitted changes
     print(f"commit {state['git_sha']}{' (dirty)' if state['git_dirty'] else ''}")
     config = load_config(args.config)
+    if "baselines" in args.steps and config.k != BASELINES_K:
+        parser.error(f"the baselines step runs at k = {BASELINES_K} only (config k = "
+                     f"{config.k}); see docs/BASELINES.md")
     bundle_only = set(args.steps) <= BUNDLE_STEPS
     workspace = open_bundle_workspace(config) if bundle_only else open_workspace(config)
     refused = []

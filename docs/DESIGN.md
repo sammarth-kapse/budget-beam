@@ -126,6 +126,38 @@ Consequences:
   pruned away later); the library does not repair this, so neither do we.
   `unreachable` in `graph.json` counts such nodes.
 
+## Result size k (task K: `data/truth.py`, `experiments/graph_source.py`)
+
+- Bundles hold exact top-10 ids and the 10th distance. When the config's `k`
+  differs, exact top-k ids and k-th distances for the train and test queries are
+  computed once by brute force and cached as `$BUDGET_BEAM_DATA/<bundle>_gt_k<k>.npz`,
+  with the bundle's name, a digest of its base and queries, and k in the meta
+  (a cache whose meta does not match is refused, never replaced). The workspace's
+  bundle then carries those arrays, so traces, list curves, calibration, timing,
+  disk and cost all score recall at the config's k. At the bundle's own k the
+  bundle is used untouched (no cache is written).
+- Guards: a workspace refuses a bundle whose ground truth is at another k than
+  the config (`require_k`), cached traces at another k or on another grid
+  (`check_cached_traces`), and a config whose grid starts below k or whose k is
+  outside 1 to 128 (`SearchConfig`, `kMaxK`). The C++ entry points check k and
+  that no list size in a schedule is below k: the core's `assert` is compiled out
+  in Release builds.
+- `graph_from: <experiment>` loads the graph and the reference index files
+  read-only from that experiment's cache folder, checks the builder settings as a
+  cached graph is checked, and checks that the source's test traces were made on
+  this bundle's vectors and queries (their stored distances are recomputed). A
+  missing file is an error, never built there. Traces, models, timings and
+  records stay under the new name. Records carry `graph_from`; configs without
+  it resolve as before (the field is left out while unset).
+- Grids (DECISIONS 54): k = 1 keeps the default grid; k = 100 uses L = 100 and the
+  default sizes above 100 (11 checkpoints). Fixed ef runs from L = k, the one-shot
+  candidates from the first checkpoint, the references from fixed ef's sizes.
+- At k = 1, `dk` = `d1` = `d_mid`, so `dk_minus_d1` is 0, `dk_over_d1` 1 and
+  `dk_drop` = `d1_drop`; every ratio divides by at least 1e-6, so features stay
+  finite. Per-query recall is 0 or 1: the share below 0.8 is one minus the mean,
+  so the equal-tail view on it repeats the equal-mean view (the tables say so),
+  and recall_p5 is 0 or 1 at every curve point.
+
 ## Disk model (G3 tier 1: `ssd.py`, `experiments/disk.py`)
 
 - On a disk index in DiskANN's layout a node's vector and neighbour list sit

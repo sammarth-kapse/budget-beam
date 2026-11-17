@@ -6,8 +6,8 @@ from budget_beam.metrics import recall_limit, tie_aware_recall
 from budget_beam.traces import list_curves
 
 
-def test_list_curves_equal_fresh_searches_at_every_list_size(any_workspace):
-    ws = any_workspace
+def test_list_curves_equal_fresh_searches_at_every_list_size(any_k_workspace):
+    ws = any_k_workspace
     k, top = ws.config.k, ws.config.grid[-1]
     queries, kth = ws.bundle.test[:40], ws.bundle.kth_test[:40]
     recall, work = list_curves(ws.graph, queries, kth, k, top, threads=2)

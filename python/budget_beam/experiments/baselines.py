@@ -44,6 +44,9 @@ from ..official.ladder import plan_ladder
 from ..official.runs import load_records, official_runs, refused_record, row_fields
 from .ladders import BracketError
 
+# The only k the export, the authors' pipelines and the driver are checked at.
+BASELINES_K = 10
+
 
 def _clean(value):
     """NaN (a cost the curve does not reach) is stored as null."""
@@ -88,6 +91,10 @@ def run_baselines(ws, rows=None, memory_gb: float | None = None) -> list[dict]:
     kind, _ = cfg.graph_spec
     if kind != "hnsw":
         raise ValueError("the authors' DARTH and LAET run on HNSW; use an HNSW experiment")
+    if cfg.k != BASELINES_K:
+        raise ValueError(f"the baselines step runs at k = {BASELINES_K} only (config k = "
+                         f"{cfg.k}): the export and the authors' pipelines are not checked at "
+                         "other k (DECISIONS 54, docs/BASELINES.md)")
     selected = baseline_rows.select(rows)
     build = load_build()
     targets, k, reps = tuple(cfg.curve_targets), cfg.k, cfg.timing["reps"]

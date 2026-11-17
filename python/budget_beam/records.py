@@ -75,7 +75,12 @@ def machine() -> dict:
 def resolved(config) -> dict:
     """A config as plain data: dataclasses become dicts, tuples lists."""
     if dataclasses.is_dataclass(config):
-        config = dataclasses.asdict(config)
+        # A field marked omit_if_none is left out while unset, so adding one
+        # leaves every earlier record's config as it was.
+        omit = {f.name for f in dataclasses.fields(config)
+                if f.metadata.get("omit_if_none") and getattr(config, f.name) is None}
+        config = {key: value for key, value in dataclasses.asdict(config).items()
+                  if key not in omit}
     return json.loads(json.dumps(config, default=float))
 
 

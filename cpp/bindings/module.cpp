@@ -82,6 +82,7 @@ std::shared_ptr<Forest> make_forest(std::vector<int32_t> feature,
 py::dict trace(const PyGraph& pg, Array<float> queries, std::vector<int> schedule,
                size_t k, int threads) {
   check_queries(pg, queries);
+  check_schedule(schedule, k);
   const size_t n = queries.shape(0), S = schedule.size();
   auto feats = zeros<float>({n, S, size_t(kNumFeatures)});
   auto ids = zeros<int32_t>({n, S, k});
@@ -102,6 +103,7 @@ py::dict trace(const PyGraph& pg, Array<float> queries, std::vector<int> schedul
 py::dict search(const PyGraph& pg, Array<float> queries, std::vector<int> schedule,
                 std::shared_ptr<Policy> policy, size_t k, int threads) {
   check_queries(pg, queries);
+  check_schedule(schedule, k);
   const size_t n = queries.shape(0);
   auto ids = zeros<int32_t>({n, k});
   auto dists = zeros<float>({n, k});
@@ -164,6 +166,7 @@ py::dict serve_requests(const PyGraph& pg, Array<float> queries,
                         std::vector<int> schedule, std::shared_ptr<Policy> policy,
                         size_t k, int workers, float load_gain) {
   check_queries(pg, queries);
+  check_schedule(schedule, k);
   const size_t n = query_index.shape(0);
   auto latency = zeros<double>({n});
   auto service = zeros<double>({n});
@@ -182,6 +185,7 @@ py::dict serve_requests(const PyGraph& pg, Array<float> queries,
 // Node ids in the order a single-stage search at `list_size` expands them.
 std::vector<NodeId> expansion_order(const PyGraph& pg, Array<float> query,
                                     size_t list_size, size_t k) {
+  check_schedule({static_cast<int>(list_size)}, k);
   Scratch scratch(pg.g.n, list_size);
   Searcher searcher(pg.g, scratch, k);
   StepLog log;
@@ -198,6 +202,7 @@ std::vector<NodeId> expansion_order(const PyGraph& pg, Array<float> query,
 PYBIND11_MODULE(_core, m) {
   m.doc() = "Budget Beam search core";
   m.attr("NUM_FEATURES") = static_cast<int>(kNumFeatures);
+  m.attr("MAX_K") = static_cast<int>(kMaxK);
   m.def("feature_names", [] {
     std::vector<std::string> names;
     for (int i = 0; i < kNumFeatures; ++i) names.emplace_back(feature_name(i));

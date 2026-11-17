@@ -16,7 +16,11 @@ namespace {
 // Holds the graph alive for as long as the timed search uses it.
 struct PyTimedSearch {
   PyTimedSearch(std::shared_ptr<PyGraph> graph, size_t k, size_t max_list)
-      : graph(std::move(graph)), search(this->graph->g, k, max_list), k(k) {}
+      : graph(std::move(graph)), search(this->graph->g, checked_k(k), max_list), k(k) {}
+  static size_t checked_k(size_t k) {
+    check_k(k);
+    return k;
+  }
   std::shared_ptr<PyGraph> graph;
   TimedSearch search;
   size_t k;
@@ -25,6 +29,7 @@ struct PyTimedSearch {
 py::dict run_pass(PyTimedSearch& ts, Array<float> queries, std::vector<int> schedule,
                   std::shared_ptr<Policy> policy) {
   check_queries(*ts.graph, queries);
+  check_schedule(schedule, ts.k);
   const size_t n = queries.shape(0), k = ts.k;
   auto seconds = zeros<double>({n});
   auto ids = zeros<int32_t>({n, k});
@@ -49,6 +54,7 @@ py::dict run_pass(PyTimedSearch& ts, Array<float> queries, std::vector<int> sche
 py::dict run_instrumented(PyTimedSearch& ts, Array<float> queries, std::vector<int> schedule,
                           std::shared_ptr<Policy> policy) {
   check_queries(*ts.graph, queries);
+  check_schedule(schedule, ts.k);
   const size_t n = queries.shape(0);
   auto seconds = zeros<double>({n});
   auto feature_s = zeros<double>({n});
@@ -74,6 +80,7 @@ py::dict run_instrumented(PyTimedSearch& ts, Array<float> queries, std::vector<i
 py::dict curves(const PyGraph& pg, Array<float> queries, Array<float> limits, size_t k,
                 size_t max_list, int threads) {
   check_queries(pg, queries);
+  check_k(k);
   const size_t n = queries.shape(0);
   if (static_cast<size_t>(limits.size()) != n) {
     throw std::invalid_argument("one limit per query");

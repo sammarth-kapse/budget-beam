@@ -255,6 +255,40 @@ Ours: `recall_target` (DARTH-style) and `one_shot` (LAET-style), `policies.py`,
 - DARTH+'s query-vector features are timed with the search (their pipeline leaves
   them out of its clock); the share is in every DARTH+ record.
 
+## k other than 10 (task K, DECISIONS 54)
+
+The step runs at k = 10 only: the CLI and `run_baselines` refuse any other k
+before anything is opened or exported. k is passed end to end (the pipelines'
+`--k`, the driver's `--k`, our recall against the bundle's k-th distance and its
+top-k ids, which are the config's k once the workspace swaps them in), but a run
+at k = 100 would still need:
+
+- an export folder per k: `<bundle>_fvecs/export.json` pins the digests of the
+  k = 10 ground-truth arrays, so a 100-column export into the same folder is
+  refused as a clash (base and queries would be written again, or linked);
+- the authors' HNSW index shared with the k = 10 run (`graph_from` for this step):
+  it is cached under the experiment's own name, so a k experiment would build a
+  second index, and their comparison would not be on the same graph;
+- a smoke run of every row at k = 100 against the pinned build: their loader
+  takes ground truth with at least k columns and their recall is the share of the
+  exact top-k ids (multiples of 0.01 at k = 100), which is untested here; the
+  memory probes were checked at k = 10 only;
+- at k = 1, DARTH rounds its predicted recall to 0 or 1 at 0.5
+  (`faiss/impl/DeclarativeRecall.cpp`), so its declared target enters only the
+  prediction interval.
+
+Why DARTH's interval settings are the same from declared 0.92 to 0.99 at k = 10
+(`results/*/baselines/table.txt`: ipi 448, mpi 90 on msmarco1m from 0.92 up): its
+per-query recall is the share of the exact top-k ids returned,
+`matches / k` (`DeclarativeRecallDataManager::get_recallk`), so at k = 10 every
+training label is one of 0, 0.1, ..., 1. The intervals come from the mean
+distances at which a training query's label first reaches the target
+(`darth_pipeline.cpp`, `intervals`: `y >= target`), and for every target above
+0.9 that is the first row with label 1, so ipi and mpi are identical there. The
+declared target itself is not rounded: the search compares it with the
+regressor's continuous prediction (`interval = mpi + (ipi - mpi) x
+max(0, target - predicted)`), so stops still differ between targets.
+
 ## Where we are weaker
 
 - The B3 rows (DARTH+, efSearch 1024) have run on the smoke only, which shows the

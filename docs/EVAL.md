@@ -38,7 +38,7 @@ project (`claude/budget-beam-eval-protocol.md`). Written Nov 14, 2026.
 | Overhead | Model calls per query; time spent in features and model | Savings in distances must survive the overhead | `timed` (one instrumented pass per run); model calls also in `offline` and `pareto` |
 | Cost of the method | Training queries needed; ground truth, tracing and training time; model size | Fixed ef needs none of this, apart from ground truth on its calibration queries | `cost` step |
 | Load | Latency including queue wait against offered load; capacity at saturation | Service time alone hides queueing | `loaded` |
-| k | k = 1, 10, 100 (default 10) | Not yet run | |
+| k | k = 1 and 100 beside the default 10, on the two HNSW experiments: every policy, target and view of `offline` and `pareto` (optionally `timed`, `disk`, `cost`), on the k = 10 experiment's own graph (`graph_from`), with exact ground truth at that k; grids fixed before any result (k = 1: the default grid; k = 100: L = 100 then the default sizes above 100), every other setting the default | Gains can depend on k: k = 1 is the classic nearest-neighbour case, k = 100 a reranking one | `msmarco1m_k1`, `msmarco1m_k100`, `gist1m_k1`, `gist1m_k100` (DECISIONS 54): configured and tested on synthetic data, not yet run; the authors' code refuses k other than 10 (`docs/BASELINES.md`) |
 | Scale, dataset, graph | 250K / 500K / 1M; MS MARCO and GIST1M; HNSW, NSG, Vamana | One setting proves little | configs |
 | Authors' code | Official DARTH, DARTH+ and LAET against their own plain HNSW at exactly equal recall (time and distance ratios within their codebase), with their distance counts beside ours; at the authors' efSearch 500, and at efSearch 1024 in rows labelled "not the authors' setting" | Our re-implementations might be weak; at efSearch 500 their code has no bar at 0.97 to 0.99 on GIST1M | `baselines` (`docs/BASELINES.md`); DARTH and LAET at 500 run on msmarco1m and gist1m (quiet run 4); DARTH+ and the efSearch 1024 rows (task B3) not yet run; a row that does not fit in memory is recorded as refused with the memory it needs; their code searches HNSW only |
 | Tuned variants | grid10 and cap256 (and the one_shot rival under each change) beside every default row, at the six curve targets, paired against v1 and the best other rule, with p99 and p99.9 over fixed ef's | Rule 4: tuned rows are separate and labelled | `tuned_pareto`, `tuned_disk` (`results/<exp>/tuned/pareto/`, `tuned/disk/`): quiet run 5 on all four experiments; v1 against one_shot_cap256, one_shot_grid10 and every rule at once (`v1_vs_*`), derived from quiet run 5's timings by `tuned_pairs` (`tuned/pairs/`), and the cap chosen per target on half A, counted (`tuned_caps`, `tuned/caps/`): not yet run |
@@ -98,6 +98,18 @@ project (`claude/budget-beam-eval-protocol.md`). Written Nov 14, 2026.
 - Some targets are out of reach: on GIST1M a plain search at L = 1024 reaches 0.982 on half B, so 0.99 has no cost for anyone, and 0.98 sits at the very end of every curve. On Vamana the first checkpoint is already at 0.917, so the staged rules have no cost at 0.90 (Budget Beam has one at 0.92, the others do not). On NSG Budget Beam's ladder now ends at price 0 (DECISIONS 42) and reaches 0.9901, the end of the grid: in quiet run 3 it has a cost at 0.99 (0.99x in time over fixed ef, no interval), where before its most thorough knob (price 1e-7) stopped at 0.98996.
 - On Vamana fixed ef cannot be placed within 0.3 points of 0.90 or 0.92: one integer ef moves recall by 0.44 and 0.33 points there. These brackets are printed as knob limits.
 - The best other rule is chosen on the point estimate, then its ratio gets an interval; a different rival could be cheapest in some bootstrap draws.
+- k (task K, not yet run). At k = 100 the one-shot rule's need model is trained on
+  the first checkpoint with perfect recall, and a query that never reaches it is
+  labelled twice the last list size. In an untimed probe of 500 training queries at
+  L = 1024 (not a record), 69.6% reached perfect recall@100 on MS MARCO and 30.6% on
+  GIST1M (94.6% and 88.6% at k = 10), so at k = 100 the label is censored for 30% of
+  MS MARCO and 69% of GIST1M training queries, and one_shot may be weaker than at
+  k = 10, which would flatter Budget Beam's margin over it; the policy is the default,
+  unchanged. At k = 100 mean recall at L = 1024 was
+  0.990 (MS MARCO) and 0.967 (GIST1M), so 0.99 there and 0.97 to 0.99 on GIST1M will be
+  out of range. At k = 1 the equal-tail view on the share below 0.8 repeats the
+  equal-mean view and recall_p5 is 0 or 1. The k runs search the k = 10 graph, so k is
+  the only change, but the defaults (model size, horizons) were chosen at k = 10.
 - With k = 10 per-query recall moves in steps of 0.1, so the equal-tail view on 5th-percentile recall is coarse: the level is one of a few values, and costs between them are interpolated.
 - The overhead split is measured on a slower, instrumented pass (one pass, after the timed ones); its shares, not its absolute times, are the numbers to quote.
 - The cost of the method is wall-clock time on one machine; ground truth uses NumPy's BLAS on all cores.

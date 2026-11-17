@@ -16,24 +16,25 @@ def _mid_knob(spec):
 
 
 @pytest.mark.parametrize("name", STAGED)
-def test_live_loop_matches_replay(any_workspace, name):
-    workspace = any_workspace
+def test_live_loop_matches_replay(any_k_workspace, name):
+    workspace = any_k_workspace
     spec = workspace.specs()[name]
-    knob = _mid_knob(spec)
-    live = _core.search(workspace.graph.core, workspace.bundle.test,
-                        spec.schedule(knob), spec.build(knob), workspace.config.k, 2)
-    assert np.array_equal(live["stop_stage"], spec.stops(workspace.test, knob))
-    assert np.array_equal(live["final_list"], spec.stop_lists(workspace.test, knob))
-    # and the live results are the traced results at that stage
+    knobs = spec.knobs()
     rows = np.arange(len(workspace.test))
-    assert np.array_equal(live["ids"], workspace.test.ids[rows, live["stop_stage"]])
+    for knob in (knobs[len(knobs) // 4], knobs[len(knobs) // 2], knobs[3 * len(knobs) // 4]):
+        live = _core.search(workspace.graph.core, workspace.bundle.test,
+                            spec.schedule(knob), spec.build(knob), workspace.config.k, 2)
+        assert np.array_equal(live["stop_stage"], spec.stops(workspace.test, knob))
+        assert np.array_equal(live["final_list"], spec.stop_lists(workspace.test, knob))
+        # and the live results are the traced results at that stage
+        assert np.array_equal(live["ids"], workspace.test.ids[rows, live["stop_stage"]])
 
 
 @pytest.mark.parametrize("offset", [-1.0, 0.0, 0.6, 2.0])
-def test_one_shot_finishes_with_one_plain_search(any_workspace, offset):
+def test_one_shot_finishes_with_one_plain_search(any_k_workspace, offset):
     """One prediction, then a plain search to any list size: the live loop ends
     at the predicted size, with the work and answers of a fresh search there."""
-    workspace = any_workspace
+    workspace = any_k_workspace
     spec, test = workspace.specs()["one_shot"], workspace.test
     k, grid = workspace.config.k, workspace.config.grid
     live = _core.search(workspace.graph.core, workspace.bundle.test, spec.schedule(offset),

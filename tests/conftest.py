@@ -4,6 +4,7 @@ Built on one thread, so every session gets the same graphs, traces and models:
 a multi-threaded build gave a different tiny graph each session, and on some of
 them one knob step jumped by more than the loosened bracket (flaky tests).
 """
+import dataclasses
 import os
 
 import pytest
@@ -57,6 +58,33 @@ WORKSPACES = {"hnsw": "workspace", "nsg": "nsg_workspace", "vamana": "vamana_wor
 def any_workspace(request):
     """The kernel invariants must hold on every graph kind."""
     return request.getfixturevalue(WORKSPACES[request.param])
+
+
+# Task K's grid rule (DECISIONS 54): k = 1 keeps the default grid, k = 100
+# starts at L = 100 and keeps the default grid's sizes above 100.
+K100_GRID = (100, 128, 160, 192, 256, 320, 384, 512, 640, 768, 1024)
+_K_WORKSPACES = {}
+
+
+def k_workspace(request, kind: str, k: int):
+    """The unit workspace of `kind` at k, searching its graph (`graph_from`)."""
+    source = request.getfixturevalue(WORKSPACES[kind])
+    if k == source.config.k:
+        return source
+    if (kind, k) not in _K_WORKSPACES:
+        source.references()  # as on real data, the source holds its reference files
+        cfg = source.config
+        config = dataclasses.replace(cfg, name=f"{cfg.name}_k{k}", k=k, graph_from=cfg.name,
+                                     grid=K100_GRID if k == 100 else cfg.grid)
+        _K_WORKSPACES[kind, k] = open_workspace(config)
+    return _K_WORKSPACES[kind, k]
+
+
+@pytest.fixture(params=[(kind, k) for k in (1, 10, 100) for kind in WORKSPACES],
+                ids=lambda p: f"{p[0]}-k{p[1]}")
+def any_k_workspace(request):
+    """The kernel invariants must hold on every graph kind at k = 1, 10 and 100."""
+    return k_workspace(request, *request.param)
 
 
 # Per graph kind, targets every unit curve spans on the steep part of fixed

@@ -21,6 +21,10 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   (and 500000 / msmarco500k): E3's nested corpus-size subsets (`docs/DATA.md`)
 - `PYTHONPATH=python python scripts/ablate_table.py <exp>`: reprint the `ablate` tables
   from the records
+- `python -m budget_beam.cli configs/msmarco1m_k1.yaml --steps offline` (also `_k100`,
+  `gist1m_k1`, `gist1m_k100`): task K, k = 1 and 100 on the k = 10 experiment's graph
+  (`graph_from`, read-only); the first run computes exact ground truth at that k into
+  `$BUDGET_BEAM_DATA/<bundle>_gt_k<k>.npz` (DECISIONS 54, 55)
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
@@ -121,6 +125,11 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   records yet; neither times anything.
 - The B3 rows of the `baselines` step (DARTH+, and efSearch 1024 rows labelled "not the
   authors' setting", DECISIONS 50) have no records on real data yet.
+- Task K (`msmarco1m_k1`, `msmarco1m_k100`, `gist1m_k1`, `gist1m_k100`, DECISIONS 54,
+  55) has no records yet. The `baselines` step refuses k other than 10. At k = 100 the
+  one-shot need model's label is censored for every training query without perfect
+  recall@100 within L = 1024: 30% on MS MARCO and 69% on GIST1M in an untimed probe (5%
+  and 11% at k = 10), which may weaken one_shot there (`docs/EVAL.md`).
 - E3 (`msmarco250k`, `msmarco500k`: nested subsets of the msmarco1m bundle with its
   queries) and the E8 `ablate` step (DECISIONS 53) have no records yet.
 

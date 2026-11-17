@@ -9,6 +9,20 @@ list curves existed get them added on first load (one search per test query).
 Every load compares train, half A and half B queries by content and refuses a
 bundle that shares a vector between them.
 
+Bundles hold exact ground truth at k = 10. An experiment at another k (task K)
+computes exact top-k ids and k-th distances for its train and test queries once
+and caches them as `$BUDGET_BEAM_DATA/<bundle>_gt_k<k>.npz` (meta: bundle name,
+digest of its base and queries, k); a cache that does not match its bundle is
+refused, so move it away to recompute. Brute force over 25K queries took about
+4 min (msmarco1m) and 5 min (gist1m) at k = 100, estimated from 200 queries.
+A config with `graph_from: <experiment>` reads the graph, `hnswlib.bin` and
+`faiss_hnsw.index` from that experiment's folder without writing there; its own
+traces and models go under its own name.
+
+```bash
+python -m budget_beam.cli configs/msmarco1m_k1.yaml --steps offline   # ground truth, traces, models
+```
+
 ## ESCI 200K (the pilot's data)
 
 Needs `esci_bge-small.npz` from the team drive (bge-small embeddings of 200K

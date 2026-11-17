@@ -10,6 +10,8 @@ DEFAULT_GRID = (16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 160, 192,
                 256, 320, 384, 512, 640, 768, 1024)
 # How many checkpoints ahead the gain model looks.
 DEFAULT_HORIZONS = (1, 2, 4, 8)
+# Largest result size the C++ core holds (kMaxK in cpp/include/bb/common.h).
+MAX_K = 128
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,17 @@ class SearchConfig:
     grid: tuple[int, ...] = DEFAULT_GRID
     horizons: tuple[int, ...] = DEFAULT_HORIZONS
     fixed_step: float = 1.06  # the fixed-ef baseline may pick any size on this fine grid
+
+    def __post_init__(self):
+        # A list size below k cannot hold k results, so no checkpoint, one_shot
+        # candidate or fixed ef may start below k (DECISIONS 54).
+        if not 1 <= self.k <= MAX_K:
+            raise ValueError(f"k = {self.k} is outside 1 to {MAX_K}")
+        grid = tuple(self.grid)
+        if not grid or any(b <= a for a, b in zip(grid, grid[1:])):
+            raise ValueError(f"the grid {grid} must be strictly increasing")
+        if grid[0] < self.k:
+            raise ValueError(f"the grid starts at {grid[0]}, below k = {self.k}")
 
     @property
     def n_stages(self) -> int:

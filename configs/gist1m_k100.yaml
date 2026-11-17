@@ -1,0 +1,19 @@
+# Task K (DECISIONS 54): gist1m at k = 100 on gist1m's graph; grid rule fixed in row 54.
+# GIST1M (TEXMEX, 960-d, raw vectors, squared L2): task D1 in docs/PLAN.md.
+# Import first: python -m budget_beam.data.gist /path/to/gist --name gist1m   (docs/DATA.md)
+# Train and test queries are disjoint samples of the learn set (20K / 5K).
+# Default configuration from docs/PLAN.md: distance pricing, no budget_beam overrides.
+# Peak memory is about 8 GB while the HNSW graph is built; close other apps. The timed
+# and pareto steps hold hnswlib's and Faiss's HNSW indexes too (about 12 GB in all,
+# docs/DATA.md).
+name: gist1m_k100
+k: 100
+graph_from: gist1m
+grid: [100, 128, 160, 192, 256, 320, 384, 512, 640, 768, 1024]
+dataset: {name: gist1m, source: bundle}
+graph: {kind: hnsw, m: 16, ef_construction: 200}
+targets: [0.95, 0.97]
+timing: {reps: 5, max_queries: 2500}
+load: {workers: 7, levels: [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], seconds: 15, seeds: 3, target: 0.97, load_gain: 0.5}
+cost: distance
+references: [faiss_hnsw_reference]
