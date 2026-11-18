@@ -1,0 +1,204 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m",
+  "kind": "ablation",
+  "query_set": "half_a",
+  "n_queries": 2500,
+  "target": 0.92,
+  "row": "one_shot_boot2",
+  "family": "rival",
+  "changed": "one_shot's need model on bootstrap resample 2 of the training queries",
+  "reachable": true,
+  "target_in_range": true,
+  "dist_at_target": 4331.37538387448,
+  "dist_speedup_vs_fixed": [
+    0.9972375263834388,
+    0.967978873683578,
+    1.0312715419343483
+  ],
+  "oracle_share_dist": [
+    -0.006209135885319209,
+    -0.0755612842052457,
+    0.06606700279012644
+  ],
+  "oracle_grid": "default",
+  "vs_v1": [
+    0.8735592673379732,
+    0.8522622671376926,
+    0.8967409032060286
+  ],
+  "model_calls_mean_at_target": 1.0,
+  "below_80_at_target": 0.07497773008776283,
+  "recall_p5_at_target": 0.699999988079071,
+  "bracket": {
+    "below": 0.0002000164985657138,
+    "above": 0.0001599359512328702
+  },
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.6482799649238586,
+    0.9818000197410583
+  ],
+  "fixed_dist_at_target": 4319.410073653104,
+  "oracle_dist_at_target": 2392.3608928376757,
+  "oracle_speedup_vs_fixed": 1.8055010373161873,
+  "gbdt": {},
+  "gbdt_backend": "sklearn",
+  "grid": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    80,
+    96,
+    128,
+    160,
+    192,
+    256,
+    320,
+    384,
+    512,
+    640,
+    768,
+    1024
+  ],
+  "horizons": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "needs_retrace": false,
+  "train_order_seed": null,
+  "features_changed": null,
+  "boot_seed": 2,
+  "boot_draws": 20000,
+  "boot_distinct_queries": 12623,
+  "train_queries": 20000,
+  "label": "default",
+  "label_censored_share": 0.13280000000000003,
+  "label_rule": "first checkpoint with perfect recall, twice the last list size where none (model/train.py)",
+  "label_mean_log2": 7.65704396938346,
+  "label_median_log2": 7.584962500721156,
+  "need_loss": "squared_error",
+  "need_quantile": null,
+  "predicts_at_list": 16,
+  "fit_queries": 20000,
+  "need_nodes": 870,
+  "max_list": 1024,
+  "cached_model": false,
+  "config": {
+    "name": "gist1m",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "a7adcfc",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-17"
+}
