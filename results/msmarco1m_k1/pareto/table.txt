@@ -1,0 +1,313 @@
+== pareto ==
+target  policy                ms_at_target  baseline  time_speedup         time_speedup_per_pass  time_speedup_vs_fixed  dist_at_target  dist_speedup_vs_fixed  exp_speedup_vs_fixed  bracket           draws_reaching_target  live_matches_replay
+0.9     fixed                 0.06528       fixed     1.00x [no interval]  1.00-1.00              1.00x [no interval]    696.3           1.00x [no interval]    1.00x [no interval]   0.16/0.12         0.971                  True               
+0.9     one_shot              0.05508       fixed     1.19x [no interval]  1.18-1.20              1.19x [no interval]    591.3           1.18x [no interval]    1.30x [no interval]   0.12/0.04         0.943                  True               
+0.9     one_shot_staged       0.05558       fixed     1.17x [no interval]  1.17-1.19              1.17x [no interval]    594             1.17x [no interval]    1.29x [no interval]   0.00/0.00         0.948                  True               
+0.9     recall_target         n/a           fixed                          n/a                                           n/a                                                          out of range      0.26                   True               
+0.9     patience              0.0648        fixed     1.01x [no interval]  1.01-1.02              1.01x [no interval]    672.3           1.04x [no interval]    1.06x [no interval]   0.00/0.00         0.951                  True               
+0.9     budget_beam           0.05404       fixed     1.21x [no interval]  1.21-1.23              1.21x [no interval]    573.3           1.21x [no interval]    1.34x [no interval]   0.00/0.00         0.947                  True               
+0.9     hnswlib_reference     0.1686        fixed     0.39x [no interval]  0.39-0.39              0.39x [no interval]                                                                 0.16/0.12         0.985                                     
+0.9     faiss_hnsw_reference  0.09631       fixed     0.68x [no interval]  0.68-0.69              0.68x [no interval]                                                                 0.12/0.32 (knob)  0.976                                     
+0.9     oracle                                                                                                           524.1           1.33x [no interval]    1.51x [no interval]   0.08/0.08         0.959                                     
+0.9     oracle_expansions                                                                                                524.3           1.33x [no interval]    1.52x [no interval]   0.24/0.04         0.949                                     
+0.92    fixed                 0.08142       fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     851.2           1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.24/0.08         1                      True               
+0.92    one_shot              0.06341       fixed     1.28x [1.20, 1.38]   1.28-1.33              1.28x [1.20, 1.38]     661.9           1.29x [1.20, 1.36]     1.46x [1.33, 1.58]    0.00/0.00         1                      True               
+0.92    one_shot_staged       0.06254       fixed     1.30x [1.21, 1.39]   1.29-1.30              1.30x [1.21, 1.39]     655.4           1.30x [1.21, 1.38]     1.48x [1.35, 1.60]    0.04/0.04         1                      True               
+0.92    recall_target         0.06797       fixed     1.20x [1.10, 1.33]   1.18-1.21              1.20x [1.10, 1.33]     703.2           1.21x [1.12, 1.33]     1.33x [1.19, 1.50]    0.00/0.00         0.995                  True               
+0.92    patience              0.08061       fixed     1.01x [0.95, 1.05]   1.01-1.05              1.01x [0.95, 1.05]     818.5           1.04x [0.98, 1.08]     1.06x [0.98, 1.11]    0.00/0.00         1                      True               
+0.92    budget_beam           0.05916       fixed     1.38x [1.26, 1.49]   1.37-1.39              1.38x [1.26, 1.49]     619             1.38x [1.27, 1.48]     1.58x [1.42, 1.74]    0.04/0.12         1                      True               
+0.92    hnswlib_reference     0.2103        fixed     0.39x [0.38, 0.39]   0.38-0.40              0.39x [0.38, 0.39]                                                                  0.24/0.08         1                                         
+0.92    faiss_hnsw_reference  0.1167        fixed     0.70x [0.62, 0.80]   0.70-0.70              0.70x [0.62, 0.80]                                                                  0.08/0.08         1                                         
+0.92    oracle                                                                                                           535             1.59x [1.42, 1.78]     1.93x [1.66, 2.24]    0.04/0.00         1                                         
+0.92    oracle_expansions                                                                                                535.4           1.59x [1.42, 1.78]     1.94x [1.66, 2.25]    0.08/0.08         1                                         
+0.95    fixed                 0.134         fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     1356            1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.08/0.04         1                      True               
+0.95    one_shot              0.1022        fixed     1.31x [1.22, 1.53]   1.29-1.33              1.31x [1.22, 1.53]     1031            1.32x [1.23, 1.52]     1.46x [1.35, 1.75]    0.00/0.00         1                      True               
+0.95    one_shot_staged       0.1004        fixed     1.33x [1.16, 1.51]   1.23-1.33              1.33x [1.16, 1.51]     998.2           1.36x [1.20, 1.53]     1.53x [1.30, 1.76]    0.00/0.00         1                      True               
+0.95    recall_target         0.09297       fixed     1.44x [1.24, 1.73]   1.39-1.49              1.44x [1.24, 1.73]     924.9           1.47x [1.28, 1.73]     1.67x [1.40, 2.04]    0.00/0.00         1                      True               
+0.95    patience              0.1432        fixed     0.94x [0.88, 1.07]   0.88-0.96              0.94x [0.88, 1.07]     1388            0.98x [0.92, 1.11]     0.98x [0.91, 1.15]    0.04/0.08         1                      True               
+0.95    budget_beam           0.07704       fixed     1.74x [1.58, 2.03]   1.74-1.79              1.74x [1.58, 2.03]     779.1           1.74x [1.59, 2.02]     2.08x [1.87, 2.48]    0.00/0.00         1                      True               
+0.95    hnswlib_reference     0.3479        fixed     0.39x [0.38, 0.41]   0.37-0.39              0.39x [0.38, 0.41]                                                                  0.08/0.04         1                                         
+0.95    faiss_hnsw_reference  0.186         fixed     0.72x [0.61, 0.92]   0.70-0.73              0.72x [0.61, 0.92]                                                                  0.00/0.00         1                                         
+0.95    oracle                                                                                                           562.9           2.41x [2.11, 2.99]     3.28x [2.78, 4.23]    0.00/0.04         1                                         
+0.95    oracle_expansions                                                                                                563.1           2.41x [2.11, 2.98]     3.28x [2.79, 4.25]    0.00/0.08         1                                         
+0.97    fixed                 0.2206        fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     2175            1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.04/0.04         1                      True               
+0.97    one_shot              0.1519        fixed     1.45x [1.32, 1.65]   1.45-1.47              1.45x [1.32, 1.65]     1508            1.44x [1.32, 1.63]     1.61x [1.45, 1.87]    0.00/0.00         1                      True               
+0.97    one_shot_staged       0.1646        fixed     1.34x [1.24, 1.55]   1.31-1.39              1.34x [1.24, 1.55]     1581            1.38x [1.28, 1.58]     1.52x [1.39, 1.79]    0.00/0.00         1                      True               
+0.97    recall_target         0.1564        fixed     1.41x [1.14, 1.82]   1.41-1.43              1.41x [1.14, 1.82]     1478            1.47x [1.21, 1.87]     1.59x [1.24, 2.15]    0.00/0.00         1                      True               
+0.97    patience              0.2541        fixed     0.87x [0.81, 1.04]   0.86-0.88              0.87x [0.81, 1.04]     2376            0.92x [0.85, 1.08]     0.91x [0.84, 1.11]    0.00/0.00         1                      True               
+0.97    budget_beam           0.1133        fixed     1.95x [1.76, 2.29]   1.93-1.96              1.95x [1.76, 2.29]     1099            1.98x [1.81, 2.30]     2.33x [2.07, 2.82]    0.00/0.00         1                      True               
+0.97    hnswlib_reference     0.5694        fixed     0.39x [0.35, 0.40]   0.39-0.40              0.39x [0.35, 0.40]                                                                  0.04/0.04         1                                         
+0.97    faiss_hnsw_reference  0.3494        fixed     0.63x [0.57, 0.82]   0.63-0.65              0.63x [0.57, 0.82]                                                                  0.08/0.04         1                                         
+0.97    oracle                                                                                                           600.3           3.62x [3.34, 4.48]     5.32x [4.85, 6.76]    0.08/0.00         1                                         
+0.97    oracle_expansions                                                                                                601             3.62x [3.34, 4.47]     5.33x [4.85, 6.82]    0.16/0.04         1                                         
+0.98    fixed                 0.3561        fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     3446            1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.00/0.00         1                      True               
+0.98    one_shot              0.2172        fixed     1.64x [1.36, 1.94]   1.62-1.79              1.64x [1.36, 1.94]     2119            1.63x [1.35, 1.91]     1.84x [1.49, 2.22]    0.00/0.00         1                      True               
+0.98    one_shot_staged       0.2123        fixed     1.68x [1.34, 1.94]   1.56-1.69              1.68x [1.34, 1.94]     2005            1.72x [1.38, 1.97]     1.97x [1.52, 2.31]    0.00/0.00         1                      True               
+0.98    recall_target         0.2424        fixed     1.47x [1.11, 1.99]   1.45-1.56              1.47x [1.11, 1.99]     2222            1.55x [1.19, 2.07]     1.65x [1.21, 2.33]    0.00/0.00         1                      True               
+0.98    patience              0.3504        fixed     1.02x [0.84, 1.20]   0.96-1.02              1.02x [0.84, 1.20]     3226            1.07x [0.89, 1.25]     1.10x [0.88, 1.31]    0.00/0.00         1                      True               
+0.98    budget_beam           0.1569        fixed     2.27x [1.67, 2.80]   2.22-2.38              2.27x [1.67, 2.80]     1481            2.33x [1.73, 2.85]     2.74x [1.92, 3.50]    0.00/0.00         1                      True               
+0.98    hnswlib_reference     0.918         fixed     0.39x [0.35, 0.40]   0.38-0.42              0.39x [0.35, 0.40]                                                                  0.00/0.00         1                                         
+0.98    faiss_hnsw_reference  0.5058        fixed     0.70x [0.49, 0.96]   0.70-0.77              0.70x [0.49, 0.96]                                                                  0.00/0.00         1                                         
+0.98    oracle                                                                                                           629.9           5.47x [4.20, 7.28]     8.55x [6.31, 11.87]   0.04/0.00         1                                         
+0.98    oracle_expansions                                                                                                631.2           5.46x [4.20, 7.29]     8.57x [6.34, 11.96]   0.08/0.04         1                                         
+0.99    fixed                 0.7715        fixed     1.00x [no interval]  1.00-1.00              1.00x [no interval]    7167            1.00x [no interval]    1.00x [no interval]   0.00/0.00         0.969                  True               
+0.99    one_shot              0.4176        fixed     1.85x [no interval]  1.74-1.88              1.85x [no interval]    3936            1.82x [no interval]    2.07x [no interval]   0.00/0.00         0.969                  True               
+0.99    one_shot_staged       0.4299        fixed     1.79x [no interval]  1.77-1.84              1.79x [no interval]    3937            1.82x [no interval]    2.07x [no interval]   0.00/0.00         0.969                  True               
+0.99    recall_target         0.5726        fixed     1.35x [no interval]  1.28-1.35              1.35x [no interval]    5067            1.41x [no interval]    1.50x [no interval]   0.08/0.04         0.969                  True               
+0.99    patience              0.7509        fixed     1.03x [no interval]  1.02-1.05              1.03x [no interval]    6703            1.07x [no interval]    1.09x [no interval]   0.00/0.00         0.969                  True               
+0.99    budget_beam           0.3152        fixed     2.45x [no interval]  2.44-2.50              2.45x [no interval]    2865            2.50x [no interval]    2.90x [no interval]   0.00/0.00         0.969                  True               
+0.99    hnswlib_reference     1.948         fixed     0.40x [no interval]  0.40-0.41              0.40x [no interval]                                                                 0.00/0.00         0.969                                     
+0.99    faiss_hnsw_reference  1.309         fixed     0.59x [no interval]  0.59-0.60              0.59x [no interval]                                                                 0.00/0.00         0.999                                     
+0.99    oracle                                                                                                           687.7           10.42x [no interval]   17.58x [no interval]  0.04/0.00         0.969                                     
+0.99    oracle_expansions                                                                                                689.8           10.39x [no interval]   17.64x [no interval]  0.04/0.00         0.969                                     
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+draws_reaching_target: share of bootstrap draws in which the curve reaches the target; '[no interval]': a curve misses it in more than 2.5% of draws
+
+== pareto: distribution at the target ==
+target  policy                recall_p1_at_target  recall_p5_at_target  recall_p10_at_target  below_80_at_target  below_target_at_target  model_calls_mean_at_target  svc_ms_p50_at_target  svc_ms_p95_at_target  svc_ms_p99_at_target  svc_ms_p999_at_target
+0.9     fixed                 0                    0                    0.5714                0.1                 0.1                     0                           0.06311               0.09135               0.1092                0.1304               
+0.9     one_shot              0                    0                    0.75                  0.1                 0.1                     1                           0.04583               0.1131                0.18                  0.2717               
+0.9     one_shot_staged       0                    0                    0.9                   0.1                 0.1                     1                           0.04569               0.115                 0.188                 0.3033               
+0.9     recall_target                                                                                                                                                                                                                                        
+0.9     patience              0                    0                    0.9                   0.1                 0.1                     0                           0.05996               0.101                 0.1457                0.2122               
+0.9     budget_beam           0                    0                    0.9                   0.1                 0.1                     4.587                       0.04677               0.09855               0.1196                0.1459               
+0.9     hnswlib_reference     0                    0                    0.5714                0.1                 0.1                                                 0.1634                0.2397                0.2883                0.3389               
+0.9     faiss_hnsw_reference  0                    0                    0.2727                0.1                 0.1                                                                                                                                        
+0.9     oracle                0                    0                    0.5                   0.1                 0.1                                                                                                                                        
+0.9     oracle_expansions     0                    0                    0.8571                0.1                 0.1                                                                                                                                        
+0.92    fixed                 0                    0                    1                     0.08                0.08                    0                           0.07954               0.1095                0.1306                0.1486               
+0.92    one_shot              0                    0                    1                     0.08                0.08                    1                           0.05098               0.1383                0.2315                0.3364               
+0.92    one_shot_staged       0                    0                    1                     0.08                0.08                    1                           0.0485                0.1485                0.2458                0.3521               
+0.92    recall_target         0                    0                    1                     0.08                0.08                    1.825                       0.04579               0.1663                0.3972                1.495                
+0.92    patience              0                    0                    1                     0.08                0.08                    0                           0.07367               0.132                 0.2002                0.3782               
+0.92    budget_beam           0                    0                    1                     0.08                0.08                    4.946                       0.04788               0.1237                0.1524                0.188                
+0.92    hnswlib_reference     0                    0                    1                     0.08                0.08                                                0.2063                0.2894                0.3414                0.3966               
+0.92    faiss_hnsw_reference  0                    0                    1                     0.08                0.08                                                                                                                                       
+0.92    oracle                0                    0                    1                     0.08                0.08                                                                                                                                       
+0.92    oracle_expansions     0                    0                    1                     0.08                0.08                                                                                                                                       
+0.95    fixed                 0                    0.6667               1                     0.05                0.05                    0                           0.1329                0.1727                0.1986                0.236                
+0.95    one_shot              0                    0.95                 1                     0.05                0.05                    1                           0.0799                0.2452                0.4235                0.6398               
+0.95    one_shot_staged       0                    0.95                 1                     0.05                0.05                    1                           0.07581               0.2586                0.4101                0.6604               
+0.95    recall_target         0                    0.95                 1                     0.05                0.05                    2.372                       0.04642               0.3271                0.941                 2.019                
+0.95    patience              0                    0.3333               1                     0.05                0.05                    0                           0.124                 0.2652                0.5046                1.423                
+0.95    budget_beam           0                    0.95                 1                     0.05                0.05                    5.86                        0.05102               0.2188                0.3251                0.4333               
+0.95    hnswlib_reference     0                    0.6667               1                     0.05                0.05                                                0.3466                0.4594                0.5242                0.6236               
+0.95    faiss_hnsw_reference  0                    0.95                 1                     0.05                0.05                                                                                                                                       
+0.95    oracle                0                    0.95                 1                     0.05                0.05                                                                                                                                       
+0.95    oracle_expansions     0                    0.95                 1                     0.05                0.05                                                                                                                                       
+0.97    fixed                 0                    1                    1                     0.03                0.03                    0                           0.22                  0.2803                0.3023                0.3581               
+0.97    one_shot              0                    1                    1                     0.03                0.03                    1                           0.1168                0.384                 0.6673                1.036                
+0.97    one_shot_staged       0                    1                    1                     0.03                0.03                    1                           0.1285                0.4006                0.672                 1.023                
+0.97    recall_target         0                    1                    1                     0.03                0.03                    3.261                       0.04806               0.8169                1.848                 2.042                
+0.97    patience              0                    1                    1                     0.03                0.03                    0                           0.1918                0.6119                1.478                 2.017                
+0.97    budget_beam           0                    1                    1                     0.03                0.03                    6.86                        0.05462               0.4001                0.6902                0.9479               
+0.97    hnswlib_reference     0                    1                    1                     0.03                0.03                                                0.5694                0.7452                0.8044                0.9609               
+0.97    faiss_hnsw_reference  0                    1                    1                     0.03                0.03                                                                                                                                       
+0.97    oracle                0                    1                    1                     0.03                0.03                                                                                                                                       
+0.97    oracle_expansions     0                    1                    1                     0.03                0.03                                                                                                                                       
+0.98    fixed                 0                    1                    1                     0.02                0.02                    0                           0.3561                0.4523                0.4847                0.5163               
+0.98    one_shot              0                    1                    1                     0.02                0.02                    1                           0.1653                0.5684                0.973                 1.546                
+0.98    one_shot_staged       0                    1                    1                     0.02                0.02                    1                           0.1571                0.576                 0.9817                1.506                
+0.98    recall_target         0                    1                    1                     0.02                0.02                    4.083                       0.0501                1.694                 1.947                 2.049                
+0.98    patience              0                    1                    1                     0.02                0.02                    0                           0.277                 0.9458                1.798                 2.069                
+0.98    budget_beam           0                    1                    1                     0.02                0.02                    7.6                         0.05937               0.6991                1.227                 1.948                
+0.98    hnswlib_reference     0                    1                    1                     0.02                0.02                                                0.9187                1.211                 1.303                 1.379                
+0.98    faiss_hnsw_reference  0                    1                    1                     0.02                0.02                                                                                                                                       
+0.98    oracle                0                    1                    1                     0.02                0.02                                                                                                                                       
+0.98    oracle_expansions     0                    1                    1                     0.02                0.02                                                                                                                                       
+0.99    fixed                 0.99                 1                    1                     0.01                0.01                    0                           0.77                  0.9929                1.058                 1.101                
+0.99    one_shot              0.99                 1                    1                     0.01                0.01                    1                           0.3219                1.125                 1.722                 1.987                
+0.99    one_shot_staged       0.99                 1                    1                     0.01                0.01                    1                           0.3313                1.124                 1.849                 2.039                
+0.99    recall_target         0.6667               1                    1                     0.01                0.01                    7.953                       0.07856               1.829                 1.999                 2.092                
+0.99    patience              0.99                 1                    1                     0.01                0.01                    0                           0.6414                1.65                  1.915                 2.075                
+0.99    budget_beam           0.99                 1                    1                     0.01                0.01                    10.64                       0.09177               1.527                 1.87                  2.033                
+0.99    hnswlib_reference     0.99                 1                    1                     0.01                0.01                                                1.947                 2.62                  2.808                 2.934                
+0.99    faiss_hnsw_reference  0.99                 1                    1                     0.01                0.01                                                                                                                                       
+0.99    oracle                0.99                 1                    1                     0.01                0.01                                                                                                                                       
+0.99    oracle_expansions     0.99                 1                    1                     0.01                0.01                                                                                                                                       
+
+== pareto: share of the oracle's saving (oracle priced in the same unit) ==
+target  policy                dist_at_target  oracle_share_dist    exp_at_target  oracle_share_exp   
+0.9     fixed                 696.3           0.00 [no interval]   31.48          0.00 [no interval] 
+0.9     one_shot              591.3           0.61 [no interval]   24.29          0.67 [no interval] 
+0.9     one_shot_staged       594             0.59 [no interval]   24.43          0.66 [no interval] 
+0.9     recall_target         n/a                                  n/a                               
+0.9     patience              672.3           0.14 [no interval]   29.83          0.15 [no interval] 
+0.9     budget_beam           573.3           0.71 [no interval]   23.56          0.74 [no interval] 
+0.9     hnswlib_reference                                                                            
+0.9     faiss_hnsw_reference                                                                         
+0.9     oracle                524.1           1.00 [no interval]   20.8           1.00 [no interval] 
+0.9     oracle_expansions     524.3           1.00 [no interval]   20.77          1.00 [no interval] 
+0.92    fixed                 851.2           0.00 [0.00, 0.00]    41.38          0.00 [0.00, 0.00]  
+0.92    one_shot              661.9           0.60 [0.46, 0.71]    28.43          0.65 [0.52, 0.75]  
+0.92    one_shot_staged       655.4           0.62 [0.50, 0.70]    27.95          0.67 [0.56, 0.74]  
+0.92    recall_target         703.2           0.47 [0.32, 0.61]    31.11          0.51 [0.38, 0.65]  
+0.92    patience              818.5           0.10 [-0.05, 0.20]   38.99          0.12 [-0.04, 0.21] 
+0.92    budget_beam           619             0.73 [0.67, 0.79]    26.22          0.76 [0.70, 0.81]  
+0.92    hnswlib_reference                                                                            
+0.92    faiss_hnsw_reference                                                                         
+0.92    oracle                535             1.00 [1.00, 1.00]    21.39          1.00 [1.00, 1.00]  
+0.92    oracle_expansions     535.4           1.00 [1.00, 1.00]    21.37          1.00 [1.00, 1.00]  
+0.95    fixed                 1356            0.00 [0.00, 0.00]    75.27          0.00 [0.00, 0.00]  
+0.95    one_shot              1031            0.41 [0.33, 0.56]    51.46          0.45 [0.38, 0.60]  
+0.95    one_shot_staged       998.2           0.45 [0.29, 0.56]    49.25          0.50 [0.34, 0.60]  
+0.95    recall_target         924.9           0.54 [0.38, 0.66]    45.21          0.57 [0.41, 0.69]  
+0.95    patience              1388            -0.04 [-0.15, 0.15]  76.93          -0.03 [-0.14, 0.17]
+0.95    budget_beam           779.1           0.73 [0.66, 0.79]    36.1           0.75 [0.69, 0.80]  
+0.95    hnswlib_reference                                                                            
+0.95    faiss_hnsw_reference                                                                         
+0.95    oracle                562.9           1.00 [1.00, 1.00]    22.92          1.00 [1.00, 1.00]  
+0.95    oracle_expansions     563.1           1.00 [1.00, 1.00]    22.92          1.00 [1.00, 1.00]  
+0.97    fixed                 2175            0.00 [0.00, 0.00]    133.8          0.00 [0.00, 0.00]  
+0.97    one_shot              1508            0.42 [0.33, 0.52]    82.84          0.47 [0.38, 0.56]  
+0.97    one_shot_staged       1581            0.38 [0.30, 0.49]    87.97          0.42 [0.35, 0.54]  
+0.97    recall_target         1478            0.44 [0.24, 0.63]    84.39          0.45 [0.24, 0.65]  
+0.97    patience              2376            -0.13 [-0.23, 0.11]  147.4          -0.13 [-0.24, 0.12]
+0.97    budget_beam           1099            0.68 [0.62, 0.77]    57.35          0.70 [0.64, 0.79]  
+0.97    hnswlib_reference                                                                            
+0.97    faiss_hnsw_reference                                                                         
+0.97    oracle                600.3           1.00 [1.00, 1.00]    25.16          1.00 [1.00, 1.00]  
+0.97    oracle_expansions     601             1.00 [1.00, 1.00]    25.11          1.00 [1.00, 1.00]  
+0.98    fixed                 3446            0.00 [0.00, 0.00]    230.7          0.00 [0.00, 0.00]  
+0.98    one_shot              2119            0.47 [0.34, 0.56]    125.2          0.52 [0.38, 0.61]  
+0.98    one_shot_staged       2005            0.51 [0.36, 0.58]    116.9          0.56 [0.40, 0.63]  
+0.98    recall_target         2222            0.43 [0.20, 0.61]    139.5          0.45 [0.20, 0.63]  
+0.98    patience              3226            0.08 [-0.16, 0.23]   210.5          0.10 [-0.17, 0.26] 
+0.98    budget_beam           1481            0.70 [0.54, 0.78]    84.26          0.72 [0.55, 0.80]  
+0.98    hnswlib_reference                                                                            
+0.98    faiss_hnsw_reference                                                                         
+0.98    oracle                629.9           1.00 [1.00, 1.00]    26.99          1.00 [1.00, 1.00]  
+0.98    oracle_expansions     631.2           1.00 [1.00, 1.00]    26.91          1.00 [1.00, 1.00]  
+0.99    fixed                 7167            0.00 [no interval]   541.1          0.00 [no interval] 
+0.99    one_shot              3936            0.50 [no interval]   261.2          0.55 [no interval] 
+0.99    one_shot_staged       3937            0.50 [no interval]   261.3          0.55 [no interval] 
+0.99    recall_target         5067            0.32 [no interval]   360.7          0.35 [no interval] 
+0.99    patience              6703            0.07 [no interval]   496.7          0.09 [no interval] 
+0.99    budget_beam           2865            0.66 [no interval]   186.9          0.69 [no interval] 
+0.99    hnswlib_reference                                                                            
+0.99    faiss_hnsw_reference                                                                         
+0.99    oracle                687.7           1.00 [no interval]   30.78          1.00 [no interval] 
+0.99    oracle_expansions     689.8           1.00 [no interval]   30.68          1.00 [no interval] 
+
+== pareto: Budget Beam vs the best other rule (paired) ==
+target  cost     rival            ratio                verdict
+0.9     seconds  one_shot         1.02x [no interval]  unknown
+0.9     ndist    one_shot         1.03x [no interval]  unknown
+0.9     nexp     one_shot         1.03x [no interval]  unknown
+0.92    seconds  one_shot_staged  1.06x [1.02, 1.14]   win    
+0.92    ndist    one_shot_staged  1.06x [1.03, 1.13]   win    
+0.92    nexp     one_shot_staged  1.07x [1.02, 1.16]   win    
+0.95    seconds  recall_target    1.21x [1.10, 1.36]   win    
+0.95    ndist    recall_target    1.19x [1.10, 1.32]   win    
+0.95    nexp     recall_target    1.25x [1.13, 1.45]   win    
+0.97    seconds  one_shot         1.34x [1.24, 1.52]   win    
+0.97    ndist    recall_target    1.34x [1.17, 1.61]   win    
+0.97    nexp     one_shot         1.44x [1.31, 1.68]   win    
+0.98    seconds  one_shot_staged  1.35x [1.10, 1.60]   win    
+0.98    ndist    one_shot_staged  1.35x [1.11, 1.59]   win    
+0.98    nexp     one_shot_staged  1.39x [1.09, 1.70]   win    
+0.99    seconds  one_shot         1.32x [no interval]  unknown
+0.99    ndist    one_shot         1.37x [no interval]  unknown
+0.99    nexp     one_shot         1.40x [no interval]  unknown
+verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% interval holds 1; 'unknown' when it has no interval
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws
+
+== pareto: equal tail (matched to fixed ef's tail at the target) ==
+target  matched_on  level   policy                time_at_level  time_speedup_vs_fixed  dist_speedup_vs_fixed  exp_speedup_vs_fixed
+0.9     below_80    0.1     fixed                 0.06528        1.00x [no interval]    1.00x [no interval]    1.00x [no interval] 
+0.9     below_80    0.1     one_shot              0.05508        1.19x [no interval]    1.18x [no interval]    1.30x [no interval] 
+0.9     below_80    0.1     one_shot_staged       0.05558        1.17x [no interval]    1.17x [no interval]    1.29x [no interval] 
+0.9     below_80    0.1     recall_target         n/a                                                                              
+0.9     below_80    0.1     patience              0.0648         1.01x [no interval]    1.04x [no interval]    1.06x [no interval] 
+0.9     below_80    0.1     budget_beam           0.05404        1.21x [no interval]    1.21x [no interval]    1.34x [no interval] 
+0.9     below_80    0.1     hnswlib_reference     0.1686         0.39x [no interval]                                               
+0.9     below_80    0.1     faiss_hnsw_reference  0.09631        0.68x [no interval]                                               
+0.9     recall_p5   0       fixed                 0.05962        1.00x [no interval]    1.00x [no interval]    1.00x [no interval] 
+0.9     recall_p5   0       one_shot              0.05253        1.14x [no interval]    1.13x [no interval]    1.22x [no interval] 
+0.9     recall_p5   0       one_shot_staged       0.05259        1.13x [no interval]    1.13x [no interval]    1.22x [no interval] 
+0.9     recall_p5   0       recall_target         0.06025        0.99x [no interval]    1.01x [no interval]    1.04x [no interval] 
+0.9     recall_p5   0       patience              0.06173        0.97x [no interval]    1.00x [no interval]    0.99x [no interval] 
+0.9     recall_p5   0       budget_beam           0.05178        1.15x [no interval]    1.16x [no interval]    1.25x [no interval] 
+0.9     recall_p5   0       hnswlib_reference     0.1493         0.40x [no interval]                                               
+0.9     recall_p5   0       faiss_hnsw_reference  0.08981        0.66x [no interval]                                               
+0.92    below_80    0.08    fixed                 0.08142        1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.92    below_80    0.08    one_shot              0.06341        1.28x [1.20, 1.38]     1.29x [1.20, 1.36]     1.46x [1.33, 1.58]  
+0.92    below_80    0.08    one_shot_staged       0.06254        1.30x [1.21, 1.39]     1.30x [1.21, 1.38]     1.48x [1.35, 1.60]  
+0.92    below_80    0.08    recall_target         0.06797        1.20x [1.10, 1.33]     1.21x [1.12, 1.33]     1.33x [1.19, 1.50]  
+0.92    below_80    0.08    patience              0.08061        1.01x [0.95, 1.05]     1.04x [0.98, 1.08]     1.06x [0.98, 1.11]  
+0.92    below_80    0.08    budget_beam           0.05916        1.38x [1.26, 1.49]     1.38x [1.27, 1.48]     1.58x [1.42, 1.74]  
+0.92    below_80    0.08    hnswlib_reference     0.2103         0.39x [0.38, 0.39]                                                
+0.92    below_80    0.08    faiss_hnsw_reference  0.1167         0.70x [0.62, 0.80]                                                
+0.92    recall_p5   0       fixed                 0.05962        1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.92    recall_p5   0       one_shot              0.05253        1.14x [1.12, 1.15]     1.13x [1.12, 1.14]     1.22x [1.20, 1.24]  
+0.92    recall_p5   0       one_shot_staged       0.05259        1.13x [1.12, 1.15]     1.13x [1.12, 1.15]     1.22x [1.20, 1.24]  
+0.92    recall_p5   0       recall_target         0.06025        0.99x [0.94, 1.03]     1.01x [0.97, 1.05]     1.04x [0.98, 1.09]  
+0.92    recall_p5   0       patience              0.06173        0.97x [0.96, 0.98]     1.00x [0.99, 1.00]     0.99x [0.99, 1.00]  
+0.92    recall_p5   0       budget_beam           0.05178        1.15x [1.14, 1.17]     1.16x [1.15, 1.17]     1.25x [1.24, 1.26]  
+0.92    recall_p5   0       hnswlib_reference     0.1493         0.40x [0.40, 0.41]                                                
+0.92    recall_p5   0       faiss_hnsw_reference  0.08981        0.66x [0.66, 0.67]                                                
+0.95    below_80    0.05    fixed                 0.134          1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.95    below_80    0.05    one_shot              0.1022         1.31x [1.22, 1.53]     1.32x [1.23, 1.52]     1.46x [1.35, 1.75]  
+0.95    below_80    0.05    one_shot_staged       0.1004         1.33x [1.16, 1.51]     1.36x [1.20, 1.53]     1.53x [1.30, 1.76]  
+0.95    below_80    0.05    recall_target         0.09297        1.44x [1.24, 1.73]     1.47x [1.28, 1.73]     1.67x [1.40, 2.04]  
+0.95    below_80    0.05    patience              0.1432         0.94x [0.88, 1.07]     0.98x [0.92, 1.11]     0.98x [0.91, 1.15]  
+0.95    below_80    0.05    budget_beam           0.07704        1.74x [1.58, 2.03]     1.74x [1.59, 2.02]     2.08x [1.87, 2.48]  
+0.95    below_80    0.05    hnswlib_reference     0.3479         0.39x [0.38, 0.41]                                                
+0.95    below_80    0.05    faiss_hnsw_reference  0.186          0.72x [0.61, 0.92]                                                
+0.95    recall_p5   0.6667  fixed                 0.1028         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.95    recall_p5   0.6667  one_shot              0.08383        1.23x [1.12, 1.41]     1.23x [1.13, 1.41]     1.35x [1.21, 1.60]  
+0.95    recall_p5   0.6667  one_shot_staged       0.08281        1.24x [1.12, 1.41]     1.26x [1.14, 1.42]     1.39x [1.23, 1.62]  
+0.95    recall_p5   0.6667  recall_target         0.08169        1.26x [1.01, 1.53]     1.28x [1.04, 1.55]     1.41x [1.07, 1.79]  
+0.95    recall_p5   0.6667  patience              0.109          0.94x [0.85, 1.06]     0.98x [0.89, 1.09]     0.98x [0.87, 1.12]  
+0.95    recall_p5   0.6667  budget_beam           0.06843        1.50x [1.19, 1.81]     1.51x [1.20, 1.80]     1.74x [1.30, 2.18]  
+0.95    recall_p5   0.6667  hnswlib_reference     0.263          0.39x [0.36, 0.42]                                                
+0.95    recall_p5   0.6667  faiss_hnsw_reference  0.1497         0.69x [0.60, 0.81]                                                
+0.97    below_80    0.03    fixed                 0.2206         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.97    below_80    0.03    one_shot              0.1519         1.45x [1.32, 1.65]     1.44x [1.32, 1.63]     1.61x [1.45, 1.87]  
+0.97    below_80    0.03    one_shot_staged       0.1646         1.34x [1.24, 1.55]     1.38x [1.28, 1.58]     1.52x [1.39, 1.79]  
+0.97    below_80    0.03    recall_target         0.1564         1.41x [1.14, 1.82]     1.47x [1.21, 1.87]     1.59x [1.24, 2.15]  
+0.97    below_80    0.03    patience              0.2541         0.87x [0.81, 1.04]     0.92x [0.85, 1.08]     0.91x [0.84, 1.11]  
+0.97    below_80    0.03    budget_beam           0.1133         1.95x [1.76, 2.29]     1.98x [1.81, 2.30]     2.33x [2.07, 2.82]  
+0.97    below_80    0.03    hnswlib_reference     0.5694         0.39x [0.35, 0.40]                                                
+0.97    below_80    0.03    faiss_hnsw_reference  0.3494         0.63x [0.57, 0.82]                                                
+0.97    recall_p5   1       fixed                 0.135          1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.97    recall_p5   1       one_shot              0.1042         1.30x [1.10, 1.88]     1.30x [1.11, 1.85]     1.44x [1.19, 2.22]  
+0.97    recall_p5   1       one_shot_staged       0.1114         1.21x [1.10, 1.70]     1.25x [1.14, 1.70]     1.36x [1.22, 2.00]  
+0.97    recall_p5   1       recall_target         0.09328        1.45x [1.14, 2.12]     1.47x [1.18, 2.12]     1.68x [1.25, 2.59]  
+0.97    recall_p5   1       patience              0.1449         0.93x [0.80, 1.34]     0.97x [0.84, 1.37]     0.97x [0.82, 1.48]  
+0.97    recall_p5   1       budget_beam           0.07851        1.72x [1.51, 2.48]     1.73x [1.53, 2.44]     2.06x [1.76, 3.15]  
+0.97    recall_p5   1       hnswlib_reference     0.3492         0.39x [0.33, 0.49]                                                
+0.97    recall_p5   1       faiss_hnsw_reference  0.2027         0.67x [0.56, 1.13]                                                
+0.98    below_80    0.02    fixed                 0.3561         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.98    below_80    0.02    one_shot              0.2172         1.64x [1.36, 1.94]     1.63x [1.35, 1.91]     1.84x [1.49, 2.22]  
+0.98    below_80    0.02    one_shot_staged       0.2123         1.68x [1.34, 1.94]     1.72x [1.38, 1.97]     1.97x [1.52, 2.31]  
+0.98    below_80    0.02    recall_target         0.2424         1.47x [1.11, 1.99]     1.55x [1.19, 2.07]     1.65x [1.21, 2.33]  
+0.98    below_80    0.02    patience              0.3504         1.02x [0.84, 1.20]     1.07x [0.89, 1.25]     1.10x [0.88, 1.31]  
+0.98    below_80    0.02    budget_beam           0.1569         2.27x [1.67, 2.80]     2.33x [1.73, 2.85]     2.74x [1.92, 3.50]  
+0.98    below_80    0.02    hnswlib_reference     0.918          0.39x [0.35, 0.40]                                                
+0.98    below_80    0.02    faiss_hnsw_reference  0.5058         0.70x [0.49, 0.96]                                                
+0.98    recall_p5   1       fixed                 0.135          1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.98    recall_p5   1       one_shot              0.1042         1.30x [1.10, 1.88]     1.30x [1.11, 1.85]     1.44x [1.19, 2.22]  
+0.98    recall_p5   1       one_shot_staged       0.1114         1.21x [1.10, 1.70]     1.25x [1.14, 1.70]     1.36x [1.22, 2.00]  
+0.98    recall_p5   1       recall_target         0.09328        1.45x [1.14, 2.12]     1.47x [1.18, 2.12]     1.68x [1.25, 2.59]  
+0.98    recall_p5   1       patience              0.1449         0.93x [0.80, 1.34]     0.97x [0.84, 1.37]     0.97x [0.82, 1.48]  
+0.98    recall_p5   1       budget_beam           0.07851        1.72x [1.51, 2.48]     1.73x [1.53, 2.44]     2.06x [1.76, 3.15]  
+0.98    recall_p5   1       hnswlib_reference     0.3492         0.39x [0.33, 0.49]                                                
+0.98    recall_p5   1       faiss_hnsw_reference  0.2027         0.67x [0.56, 1.13]                                                
+0.99    below_80    0.01    fixed                 0.7715         1.00x [no interval]    1.00x [no interval]    1.00x [no interval] 
+0.99    below_80    0.01    one_shot              0.4176         1.85x [no interval]    1.82x [no interval]    2.07x [no interval] 
+0.99    below_80    0.01    one_shot_staged       0.4299         1.79x [no interval]    1.82x [no interval]    2.07x [no interval] 
+0.99    below_80    0.01    recall_target         0.5726         1.35x [no interval]    1.41x [no interval]    1.50x [no interval] 
+0.99    below_80    0.01    patience              0.7509         1.03x [no interval]    1.07x [no interval]    1.09x [no interval] 
+0.99    below_80    0.01    budget_beam           0.3152         2.45x [no interval]    2.50x [no interval]    2.90x [no interval] 
+0.99    below_80    0.01    hnswlib_reference     1.948          0.40x [no interval]                                               
+0.99    below_80    0.01    faiss_hnsw_reference  1.309          0.59x [no interval]                                               
+0.99    recall_p5   1       fixed                 0.135          1.00x [no interval]    1.00x [no interval]    1.00x [no interval] 
+0.99    recall_p5   1       one_shot              0.1042         1.30x [no interval]    1.30x [no interval]    1.44x [no interval] 
+0.99    recall_p5   1       one_shot_staged       0.1114         1.21x [no interval]    1.25x [no interval]    1.36x [no interval] 
+0.99    recall_p5   1       recall_target         0.09328        1.45x [no interval]    1.47x [no interval]    1.68x [no interval] 
+0.99    recall_p5   1       patience              0.1449         0.93x [no interval]    0.97x [no interval]    0.97x [no interval] 
+0.99    recall_p5   1       budget_beam           0.07851        1.72x [no interval]    1.73x [no interval]    2.06x [no interval] 
+0.99    recall_p5   1       hnswlib_reference     0.3492         0.39x [no interval]                                               
+0.99    recall_p5   1       faiss_hnsw_reference  0.2027         0.67x [no interval]                                               
+k = 1: per-query recall is 0 or 1, so the share below 0.8 is one minus the mean recall and matching on it repeats the equal-mean view; recall_p5 is 0 or 1 at every curve point
