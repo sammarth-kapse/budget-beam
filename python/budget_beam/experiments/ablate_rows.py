@@ -23,6 +23,7 @@ from ..model.gbdt import FlatForest, _has_lightgbm, fit_forest
 from ..model.train import needed_log2_list, train_gain
 from ..policies import BudgetBeam, OneShot
 from ..traces import Traces
+from .ablate_bounds import BOUND_TEXT, BOUNDS, PRICE_A, bound_row, price_row
 from .ablate_floor import floor_row
 from .ablate_grids import check_search, grid_traces
 from .setup import Workspace
@@ -52,7 +53,7 @@ class Ablation:
     name: str
     family: str
     changed: str
-    kind: str = "budget_beam"       # budget_beam | one_shot | floor
+    kind: str = "budget_beam"       # budget_beam | one_shot | floor | bound | price
     horizons: tuple | None = None   # None: the default
     grid: str = "default"           # a key of grids(), or the default grid
     features: str | None = None     # a name in FEATURES
@@ -61,6 +62,8 @@ class Ablation:
     seed: int = 0                   # gain: table subsample and forest; need: forest
     max_list: int | None = None     # one_shot only
     floor: float | None = None
+    bound: str | None = None        # bound rows: "exact" or "done"
+    price_a: float | None = None    # price rows: a in exp(a * (n - m))
 
     @property
     def cached_model(self) -> bool:
@@ -93,7 +96,14 @@ def ablations() -> list[Ablation]:
              for s in SEEDS]
     rows += [A(f"one_shot_cap256_seed{s}", "seeds", f"need model seed {s}, max_list 256",
                kind="one_shot", seed=s, max_list=CAP) for s in SEEDS]
+    rows += [A(n, "bound", f"bound (sees the future): v1, but a query also stops at the "
+               f"first checkpoint where {BOUND_TEXT[b]}", kind="bound", bound=b)
+             for n, b in BOUNDS.items()]
+    rows += [A(n, "price", f"v1's price times exp({a:+g} * (need - training median)), the "
+               "need model's prediction at the first checkpoint; no refit", kind="price",
+               price_a=a) for n, a in PRICE_A.items()]
     return rows
+
 
 
 def _feature_change(name: str) -> str:
@@ -135,7 +145,7 @@ class Context:
     """What the rows share: half-A traces, training traces and grid traces."""
     ws: Workspace
     traces_a: Traces
-    sets: dict = field(default_factory=dict)   # grid -> (train, half A, search)
+    sets: dict = field(default_factory=dict)   # grid -> (train, half A, search); oracles
 
     def on_grid(self, grid: str) -> tuple[Traces, Traces, SearchConfig]:
         if grid not in self.sets:
@@ -143,9 +153,15 @@ class Context:
                                if grid == "default" else grid_traces(self.ws, grid))
         return self.sets[grid]
 
+    def oracle_sweep(self, grid: str) -> dg.Sweep:
+        key = ("oracle", grid)
+        if key not in self.sets:
+            self.sets[key] = dg.sweep_oracle(self.on_grid(grid)[1])
+        return self.sets[key]
+
     def oracle(self, grid: str) -> Curve:
         _, traces, _ = self.on_grid(grid)
-        o = dg.sweep_oracle(traces)
+        o = self.oracle_sweep(grid)
         rows = np.arange(len(traces))
         return Curve(traces.recall[rows, o.stop], {"ndist": traces.ndist[rows, o.stop]})
 
@@ -204,6 +220,10 @@ def build_row(ctx: Context, a: Ablation) -> Row:
     train = train_part(train, a.train_n)
     if a.kind == "floor":
         return floor_row(a, search, ws.models, traces, facts)
+    if a.kind == "bound":
+        return bound_row(a, search, ws.models, traces, facts)
+    if a.kind == "price":
+        return price_row(a, search, ws.models, train, traces, facts)
     if a.kind == "one_shot":
         need = ws.models.need if a.cached_model else need_model(ws, train, search.grid, params)
         spec = OneShot(search, Models(ws.models.gain, ws.models.recall, need,

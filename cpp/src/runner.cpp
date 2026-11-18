@@ -22,6 +22,10 @@ void copy_topk(const Searcher& s, int32_t* ids, float* dists) {
   }
 }
 
+float scale_of(const float* price_scale, size_t i) {
+  return price_scale ? price_scale[i] : 1.f;
+}
+
 void record_stage(const Searcher& s, const float* feats, int stage, TraceSink& sink) {
   const size_t k = s.k();
   if (sink.feats) {
@@ -110,7 +114,7 @@ void trace_batch(const Graph& graph, const float* queries, size_t n_queries,
 void search_batch(const Graph& graph, const float* queries, size_t n_queries,
                   const std::vector<int>& schedule, const Policy* policy, size_t k,
                   int threads, int32_t* ids, float* dists, int32_t* stop_stage,
-                  int32_t* final_list, uint32_t* work) {
+                  int32_t* final_list, uint32_t* work, const float* price_scale) {
   std::vector<Scratch> scratch(std::max(threads, 1),
                                Scratch(graph.n, max_list(schedule)));
   parallel_for(n_queries, threads, [&](size_t i, int w) {
@@ -118,7 +122,7 @@ void search_batch(const Graph& graph, const float* queries, size_t n_queries,
     FeatureExtractor fx;
     const QueryResult r = run_query(searcher, fx, schedule, policy,
                                     queries + i * graph.dim, ids + i * k,
-                                    dists + i * k);
+                                    dists + i * k, nullptr, scale_of(price_scale, i));
     stop_stage[i] = r.stop_stage;
     final_list[i] = r.final_list;
     work[2 * i] = r.work.ndist;
@@ -127,12 +131,14 @@ void search_batch(const Graph& graph, const float* queries, size_t n_queries,
 }
 
 void replay_batch(const Policy& policy, const float* feats, const uint32_t* work,
-                  size_t n_queries, int n_stages, int32_t* stop_stage) {
+                  size_t n_queries, int n_stages, int32_t* stop_stage,
+                  const float* price_scale) {
   for (size_t i = 0; i < n_queries; ++i) {
     int stage = 0;
     while (stage < n_stages - 1) {
       const size_t row = i * n_stages + stage;
-      const Checkpoint cp{feats + row * kNumFeatures, stage, n_stages, work[2 * row]};
+      const Checkpoint cp{feats + row * kNumFeatures, stage, n_stages, work[2 * row],
+                          scale_of(price_scale, i)};
       const int next = policy.next_stage(cp);
       if (next == kStop) break;
       stage = next;
@@ -142,12 +148,14 @@ void replay_batch(const Policy& policy, const float* feats, const uint32_t* work
 }
 
 void model_call_batch(const Policy& policy, const float* feats, const uint32_t* work,
-                      size_t n_queries, int n_stages, int32_t* calls) {
+                      size_t n_queries, int n_stages, int32_t* calls,
+                      const float* price_scale) {
   for (size_t i = 0; i < n_queries; ++i) {
     int stage = 0, total = 0;
     while (stage < n_stages - 1) {
       const size_t row = i * n_stages + stage;
-      const Checkpoint cp{feats + row * kNumFeatures, stage, n_stages, work[2 * row]};
+      const Checkpoint cp{feats + row * kNumFeatures, stage, n_stages, work[2 * row],
+                          scale_of(price_scale, i)};
       total += policy.model_calls(cp);
       if (stage == 0 && policy.finish_list(cp) > 0) break;
       const int next = policy.next_stage(cp);

@@ -54,20 +54,26 @@ void trace_batch(const Graph& graph, const float* queries, size_t n_queries,
                  float* feats, int32_t* ids, float* dists, uint32_t* work,
                  float* secs);
 
+// price_scale, when given, holds one multiplier on the price per query
+// (Checkpoint::price_scale); null means 1 for every query. The three untimed
+// batch entry points take it; the timed loop (bb/timed_search.h) does not.
 void search_batch(const Graph& graph, const float* queries, size_t n_queries,
                   const std::vector<int>& schedule, const Policy* policy, size_t k,
                   int threads, int32_t* ids, float* dists, int32_t* stop_stage,
-                  int32_t* final_list, uint32_t* work);
+                  int32_t* final_list, uint32_t* work,
+                  const float* price_scale = nullptr);
 
 // Re-plays a policy over saved trace features (no search). Used to check that
 // offline decisions match what the live loop does.
 void replay_batch(const Policy& policy, const float* feats, const uint32_t* work,
-                  size_t n_queries, int n_stages, int32_t* stop_stage);
+                  size_t n_queries, int n_stages, int32_t* stop_stage,
+                  const float* price_scale = nullptr);
 
 // Forest evaluations per query along the replayed path (the live loop's
 // path, including a one-shot finish at the first checkpoint).
 void model_call_batch(const Policy& policy, const float* feats, const uint32_t* work,
-                      size_t n_queries, int n_stages, int32_t* calls);
+                      size_t n_queries, int n_stages, int32_t* calls,
+                      const float* price_scale = nullptr);
 
 // Raw policy scores at every (query, stage) of a trace, for knob sweeps.
 void score_batch(const Policy& policy, const float* feats, const uint32_t* work,

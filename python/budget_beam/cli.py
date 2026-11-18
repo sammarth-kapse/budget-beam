@@ -6,6 +6,7 @@
     python -m budget_beam.cli configs/smoke.yaml --steps diagnose   # M0, half A, no timing
     python -m budget_beam.cli configs/smoke.yaml --steps variants   # V2a, half A, no timing
     python -m budget_beam.cli configs/smoke.yaml --steps ablate     # E8, half A, no timing
+    python -m budget_beam.cli configs/smoke.yaml --steps ablate --ablate-rows bb_exact depth
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1-B3, authors' code
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines --rows darth_plus
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
@@ -18,7 +19,7 @@ import argparse
 
 import numpy as np
 
-from .experiments.ablate import run_ablate
+from .experiments.ablate import filter_names, run_ablate
 from .experiments.baselines import BASELINES_K, run_baselines
 from .experiments.cost import run_cost
 from .experiments.diagnose import run_diagnose
@@ -204,8 +205,16 @@ TABLES = {
         "target", "one_shot_over_v1_min", "one_shot_over_v1_max", "one_shot_over_v1_mean",
         "one_shot_in_range", "one_shot_cap256_over_v1_min", "one_shot_cap256_over_v1_max",
         "one_shot_cap256_over_v1_mean", "one_shot_cap256_in_range"))],
-    "ablation_check": [("ablate: v1 and one_shot against the variants step's records",
-                        ("check", "equal", "n_compared", "missing_rows"))],
+    "ablation_check": [("ablate: v1 and one_shot against the variants step's records; with "
+                        "--ablate-rows, v1 against its committed records",
+                        ("check", "equal", "n_compared", "missing_rows", "rows_run"))],
+    "ablation_depth_group": [
+        ("ablate depth (half A, counted distances): queries grouped by the oracle's stop at "
+         "the target; each rule at exactly the target mean recall over all of half A, "
+         "captured share = (fixed - rule) / (fixed - oracle) in the group, saving_per_query "
+         "= share of queries x (fixed - rule) in the group (sums to the whole)", (
+            "target", "oracle_stages", "share_of_queries", "oracle_saves", "rule",
+            "dist_mean", "recall_mean", "captured_share", "saving_per_query"))],
     "baselines": [
         ("baselines (authors' code, half B): each method and its own plain HNSW at equal "
          "recall", ("target", "row", "setting", "recall_mean", "below_80", "below_target",
@@ -290,6 +299,11 @@ NOTES = {
     "ratio": "'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws",
     "vs_v1": "vs_v1: v1's distances at the target / this row's (above 1: fewer distances "
              "than v1), paired over half-A queries",
+    "captured_share": "captured_share: only a share of a saving where the oracle spends less "
+                      "than fixed ef in that group (oracle_saves); where it spends more (deep "
+                      "queries), read saving_per_query. Point estimates, no interval",
+    "family": "family 'bound': rules that see the true recall (bb_exact, bb_done), not "
+              "policies; they bound what knowing a query is finished is worth",
     "p99_vs_fixed": "p99_vs_fixed, p999_vs_fixed: the row's p99 (p99.9) latency over fixed "
                     "ef's, both at exactly the target (above 1: a longer tail), interval over "
                     "passes and queries",
@@ -359,7 +373,7 @@ def _derived(column: str, record: dict):
         return None if gib[column] is None else round(gib[column] / 2**30, 2)
     if column in ("pipeline_reused", "pipeline_seconds"):
         return pipeline.get(column[len("pipeline_"):])
-    if column == "rows_in_run" and isinstance(record.get(column), list):
+    if column in ("rows_in_run", "rows_run") and isinstance(record.get(column), list):
         return ",".join(record[column])
     return record.get(column)
 
@@ -470,6 +484,9 @@ def main() -> None:
     parser.add_argument("--rows", nargs="+", choices=[row.name for row in ROWS],
                         help="baselines: the rows to run (default: all); others keep their "
                              "records")
+    parser.add_argument("--ablate-rows", nargs="+", choices=filter_names(),
+                        help="ablate: write only these rows (and depth); v1 is read and must "
+                             "equal its committed records, every other record is kept")
     parser.add_argument("--caps", nargs="+", type=int,
                         help=f"{CAPS_TIMED} (required there): the caps to time, each one "
                              "that tuned_caps chose for one_shot at some curve target")
@@ -493,7 +510,8 @@ def main() -> None:
         try:
             options = ({"rows": args.rows, "memory_gb": args.memory_gb}
                        if step == "baselines" else
-                       {"caps": args.caps} if step == CAPS_TIMED else {})
+                       {"caps": args.caps} if step == CAPS_TIMED else
+                       {"only": args.ablate_rows} if step == "ablate" else {})
             records = STEPS[step](workspace, **options)
         except BracketError as err:
             if err.records:

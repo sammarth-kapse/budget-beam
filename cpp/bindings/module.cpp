@@ -4,6 +4,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include <optional>
 #include <thread>
 
 #include "bb/runner.h"
@@ -100,11 +101,22 @@ py::dict trace(const PyGraph& pg, Array<float> queries, std::vector<int> schedul
                   py::arg("secs") = secs);
 }
 
+// One price multiplier per query, or null (1 for every query).
+const float* per_query(const std::optional<Array<float>>& price_scale, size_t n) {
+  if (!price_scale) return nullptr;
+  if (price_scale->ndim() != 1 || static_cast<size_t>(price_scale->shape(0)) != n) {
+    throw std::invalid_argument("price_scale must hold one value per query");
+  }
+  return price_scale->data();
+}
+
 py::dict search(const PyGraph& pg, Array<float> queries, std::vector<int> schedule,
-                std::shared_ptr<Policy> policy, size_t k, int threads) {
+                std::shared_ptr<Policy> policy, size_t k, int threads,
+                std::optional<Array<float>> price_scale) {
   check_queries(pg, queries);
   check_schedule(schedule, k);
   const size_t n = queries.shape(0);
+  const float* scale = per_query(price_scale, n);
   auto ids = zeros<int32_t>({n, k});
   auto dists = zeros<float>({n, k});
   auto stop = zeros<int32_t>({n});
@@ -114,7 +126,8 @@ py::dict search(const PyGraph& pg, Array<float> queries, std::vector<int> schedu
     py::gil_scoped_release release;
     search_batch(pg.g, queries.data(), n, schedule, policy.get(), k,
                  default_threads(threads), ids.mutable_data(), dists.mutable_data(),
-                 stop.mutable_data(), final_list.mutable_data(), work.mutable_data());
+                 stop.mutable_data(), final_list.mutable_data(), work.mutable_data(),
+                 scale);
   }
   return py::dict(py::arg("ids") = ids, py::arg("dists") = dists,
                   py::arg("stop_stage") = stop, py::arg("final_list") = final_list,
@@ -129,11 +142,12 @@ void check_trace(const Array<float>& feats, const Array<uint32_t>& work) {
 }
 
 py::array_t<int32_t> replay(const Policy& policy, Array<float> feats,
-                            Array<uint32_t> work) {
+                            Array<uint32_t> work, std::optional<Array<float>> price_scale) {
   check_trace(feats, work);
+  const float* scale = per_query(price_scale, feats.shape(0));
   auto stop = zeros<int32_t>({size_t(feats.shape(0))});
   replay_batch(policy, feats.data(), work.data(), feats.shape(0),
-               static_cast<int>(feats.shape(1)), stop.mutable_data());
+               static_cast<int>(feats.shape(1)), stop.mutable_data(), scale);
   return stop;
 }
 
@@ -150,13 +164,15 @@ py::array_t<float> scores(const Policy& policy, Array<float> feats,
 }
 
 py::array_t<int32_t> model_calls(const Policy& policy, Array<float> feats,
-                                 Array<uint32_t> work) {
+                                 Array<uint32_t> work,
+                                 std::optional<Array<float>> price_scale) {
   check_trace(feats, work);
+  const float* scale = per_query(price_scale, feats.shape(0));
   auto calls = zeros<int32_t>({size_t(feats.shape(0))});
   {
     py::gil_scoped_release release;
     model_call_batch(policy, feats.data(), work.data(), feats.shape(0),
-                     static_cast<int>(feats.shape(1)), calls.mutable_data());
+                     static_cast<int>(feats.shape(1)), calls.mutable_data(), scale);
   }
   return calls;
 }
@@ -277,10 +293,13 @@ PYBIND11_MODULE(_core, m) {
   m.def("trace", &trace, py::arg("graph"), py::arg("queries"), py::arg("schedule"),
         py::arg("k"), py::arg("threads") = 0);
   m.def("search", &search, py::arg("graph"), py::arg("queries"), py::arg("schedule"),
-        py::arg("policy"), py::arg("k"), py::arg("threads") = 0);
-  m.def("replay", &replay);
+        py::arg("policy"), py::arg("k"), py::arg("threads") = 0,
+        py::arg("price_scale") = py::none());
+  m.def("replay", &replay, py::arg("policy"), py::arg("feats"), py::arg("work"),
+        py::arg("price_scale") = py::none());
   m.def("scores", &scores);
-  m.def("model_calls", &model_calls);
+  m.def("model_calls", &model_calls, py::arg("policy"), py::arg("feats"), py::arg("work"),
+        py::arg("price_scale") = py::none());
   m.def("serve", &serve_requests, py::arg("graph"), py::arg("queries"),
         py::arg("query_index"), py::arg("arrival"), py::arg("schedule"),
         py::arg("policy"), py::arg("k"), py::arg("workers"),

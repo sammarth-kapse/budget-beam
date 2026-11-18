@@ -21,7 +21,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   (else it refuses and writes nothing), records in `tuned/caps_timed/` only, DECISIONS 57;
   `ablate`: E8, v1 with one thing
   changed per row, half A only, counted, times nothing, records in `results/<exp>/ablate/`,
-  `docs/ABLATIONS.md`)
+  `docs/ABLATIONS.md`; `ablate --ablate-rows bb_exact bb_done price_need_m50 price_need_p50
+  depth`: IMP-A, writes only those rows and `ablate/depth/`, v1 read and checked against
+  its committed records, DECISIONS 58)
 - `PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
   (and 500000 / msmarco500k): E3's nested corpus-size subsets (`docs/DATA.md`)
 - `PYTHONPATH=python python scripts/ablate_table.py <exp>`: reprint the `ablate` tables

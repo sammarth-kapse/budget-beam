@@ -195,6 +195,10 @@ Consequences:
 - Policies decide in C++. Python sweeps a policy's knob by thresholding the
   scores the C++ policy produced. A test asserts that the live loop stops
   exactly where the offline replay says, for every policy.
+- A price multiplier per query (`Checkpoint::price_scale`) serves load control
+  (set at dequeue) and the ablate step's price rows (DECISIONS 58): the untimed
+  batch entry points (`search`, `replay`, `model_calls`) take an optional array
+  of one per query, null meaning 1. `run_query` and the timed loop are unchanged.
 
 ## Model
 

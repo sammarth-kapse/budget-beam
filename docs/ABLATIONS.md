@@ -4,8 +4,9 @@ Task E8. Each row is Budget Beam v1 (the default configuration) with one thing c
 or a one-shot rival under the same change. The step is `ablate`
 (`python/budget_beam/experiments/ablate.py`, rows in `ablate_rows.py`, grid rows in
 `ablate_grids.py`, recall floors in `ablate_floor.py`), under the rules of the
-`variants` step (`docs/V2.md`, `docs/DECISIONS.md` rows 47 and 53). This file says
-what each row is and how the table is printed. It holds no numbers; those live in the
+`variants` step (`docs/V2.md`, `docs/DECISIONS.md` rows 47, 53 and 58). Task IMP-A added the `bound` and `price`
+families and the `depth` records (`ablate_bounds.py`, `ablate_depth.py`) and a row
+filter (`ablate_filter.py`). This file says what each row is and how the table is printed. It holds no numbers; those live in the
 records.
 
 ## Rules
@@ -23,9 +24,10 @@ records.
   scoring. `FeatureExtractor`, the C++ core and every default model are unchanged.
 - **No default cache or record is written.** New traces (grid rows) go to
   `$BUDGET_BEAM_DATA/<exp>/ablate/`, records to `results/<exp>/ablate/<row>/<target>.json`,
-  the seed spread to `results/<exp>/ablate/seed_spread/<target>.json`, the check to
-  `results/<exp>/ablate/checks/variants_match.json`, and the table to
-  `results/<exp>/ablate/table.txt`.
+  the seed spread to `results/<exp>/ablate/seed_spread/<target>.json`, the depth records
+  to `results/<exp>/ablate/depth/<target>.json`, the check to
+  `results/<exp>/ablate/checks/variants_match.json` (with the row filter:
+  `checks/filter_v1_match.json`), and the table to `results/<exp>/ablate/table.txt`.
 - **Exhaustive.** Every row is read at exactly each of the six curve targets (0.90, 0.92,
   0.95, 0.97, 0.98, 0.99). A target outside a row's knob range on half A is
   "out of range" with no cost; a curve that misses the target in more than about 2.5% of
@@ -79,6 +81,9 @@ this step.
 | Seeds | `seed1` ... `seed4` | The gain model refitted with that seed (the table's query subsample and the forest's seed) |
 | | `one_shot_cap256` | one_shot with list sizes up to 256 (the tuned rival of `docs/DECISIONS.md` row 49), seed 0 |
 | | `one_shot_seed1` ... `one_shot_seed4`, `one_shot_cap256_seed1` ... `one_shot_cap256_seed4` | The need model refitted with that seed, without and with `max_list` 256 |
+| Bound (sees the future) | `bb_exact` | v1's scores and price ladder, but a query also stops at the first checkpoint whose tie-aware recall is 1; the stop is the earlier of the two |
+| | `bb_done` | v1's scores and price ladder, but a query also stops at the first checkpoint after which its recall never rises up to the last checkpoint; the earlier of the two |
+| Price | `price_need_m50`, `price_need_p50` | v1's cached scores, no refit; a query's price is v1's times exp(a (n - m)), a = -0.5 and +0.5, n the cached one-shot need model's prediction at the first checkpoint (log2 of the list size it predicts the query needs) and m its median over the training queries |
 
 Feature groups (the 21 features of `cpp/include/bb/features.h`; the step fails if a
 feature is in no group or in two):
@@ -108,11 +113,56 @@ Notes on the rows:
   the need model has one row per training query, so its seed rows can fit the same forest
   as seed 0. Every seed row records `gbdt_backend` and `same_forest_as_seed0`, so a seed
   that changed nothing is visible in the records rather than read as stability.
+- **Bound rows** are not policies: they read the true recall of the query being searched.
+  Every record of theirs has `bound: true` and `sees_future: true`, and the table prints
+  "bound" as their family. bb_exact stops a query before v1 does only where the query is
+  exact there, so at every price it has v1's recall per query or more, with fewer
+  distances; bb_done stops no later than bb_exact. Together they bound how much of the
+  gap is telling a finished query from an unfinished one (`docs/DIAGNOSIS.md` T1, T3).
+  Their model calls are v1's at every checkpoint before the stop, and v1's at the stop
+  only where v1's rule made it (the bound is checked first and needs no model).
+- **Price rows** apply the multiplier as the C++ policy's `price_scale`, one value per
+  query (`Checkpoint::price_scale`, the field load control scales at dequeue). The untimed
+  batch entry points (`search_batch`, `replay_batch`, `model_call_batch`) take an
+  optional per-query array; null is 1 for every query, and the timed loop and `run_query`
+  are unchanged (their machine code is identical, checked with objdump). Python
+  thresholds v1's C++ scores against the stage price times the query's multiplier in
+  float32, as the policy computes it, and the step checks the C++ replay with that
+  `price_scale` at every 40th ladder price and the last; a test checks the live loop
+  too. With a = 0 the row is v1. m is computed on the training queries only. Records give
+  a, m and the 10th, 50th and 90th percentile of the multiplier on half A.
 - **Seed spread** (`seed_spread/<target>.json`): over seeds 0 to 4, the smallest, largest
   and mean of one_shot's distances over v1's at the target, and of one_shot_cap256's over
   v1's, the same seed on both sides (point estimates; `*_per_seed` keeps each). Where a
   rival or v1 does not reach the target at some seed, that rival's spread is "out of range"
   (`*_in_range` false, no statistics).
+
+## Depth (`depth/<target>.json`, at 0.95 and 0.97)
+
+Not policy rows. Half-A queries are grouped by the oracle's stop at the target (the
+oracle at the highest price whose mean recall reaches it, as `diagnose`'s
+`by_oracle_stop`): checkpoints 0, 1 to 3, 4 to 8 and 9 to 18. For fixed ef, the oracle, v1,
+one_shot and one_shot_cap256, each read at exactly the target mean recall over all of
+half A, a group gets its share of queries, each rule's mean distances and mean recall in
+the group, and for v1, one_shot and one_shot_cap256 the captured share
+(fixed − rule) / (fixed − oracle) in the group and `saving_per_query`, the group's share
+of queries times (fixed − rule), which sums over the groups to the rule's whole saving.
+
+"At exactly the target" is read as every record reads it: between the two ladder points
+around the target on the cost frontier (`cost_at`). A group's value mixes those two
+points' group means. Distances mix with the weight that makes the all-queries mean the
+log-linear cost at the target (`dist_at_target`), and recall with the weight that makes
+it the target. These are two weights (`weight_dist`, `weight_recall`, both in the record),
+since a log-linear cost is not a linear mix of the two points. Where a dominated point
+prices the lower side, no mix has exactly the target's recall and `recall_exact` is
+false. The step stops unless the groups' weighted means give back each rule's
+`dist_at_target`, and the target where `recall_exact` holds, to 1e-9; the record keeps
+the largest relative error. `whole` repeats every number for all of half A (group
+"all" in the table), where v1's captured share is its `oracle_share_dist`.
+
+`oracle_saves` is false in a group where the oracle spends more distances than fixed ef
+(deep queries that fixed ef leaves short of their recall). There the captured share is a
+ratio of two costs, not a share of a saving; read `saving_per_query` instead.
 
 ## Running it and printing the table
 
@@ -120,7 +170,21 @@ Notes on the rows:
 python -m budget_beam.cli configs/<exp>.yaml --steps ablate
 ```
 
-The step prints the table and writes it to `results/<exp>/ablate/table.txt`. To print it
+The step prints the table and writes it to `results/<exp>/ablate/table.txt`.
+
+To run only some rows, keeping every other record as it is (task IMP-A):
+
+```bash
+python -m budget_beam.cli configs/<exp>.yaml --steps ablate \
+    --ablate-rows bb_exact bb_done price_need_m50 price_need_p50 depth
+```
+
+`--ablate-rows` takes any row but v1, and `depth`. v1 is still read, because every row
+is paired with it, and must equal its committed records in every field but the commit,
+date and machine (`checks/filter_v1_match.json`); otherwise, or if `results/<exp>/ablate/v1/`
+has uncommitted changes, the step stops before it writes anything. Only the named rows,
+the depth records and that check are written; `table.txt` is printed from every record on
+disk. The variants check and the seed spread run only in the whole step. To print it
 again from the records on disk, timing and fitting nothing:
 
 ```bash
@@ -140,3 +204,12 @@ traces.
   not include the variance of refitting a model (the seed rows show part of it).
 - The grid rows change the grid, the horizons and the model together; they do not say
   which of the three matters.
+- The bound rows see the future: they are ceilings for a rule that could tell a finished
+  query, never results. They keep v1's scores, so they do not bound a better gain model
+  that would also continue on unfinished queries differently.
+- The price rows try two values of a, chosen before any record, on one signal (the need
+  model at the first checkpoint); they say nothing about other per-query prices.
+- Depth has point estimates only, no intervals, and groups are fixed by the oracle at
+  one price; a rule's value in a group is a mix of two ladder points, not a single knob.
+  The group of 9 to 18 checkpoints can be small (its share of queries is in every
+  record).

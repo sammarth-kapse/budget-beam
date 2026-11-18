@@ -7,8 +7,10 @@ targets on half A, against fixed ef (every integer list size), the oracle (on
 the row's own grid for the grid rows) and v1, with paired bootstrap intervals
 over half-A queries. v1 and one_shot must reproduce the variants step's
 records where those exist. Records: `results/<exp>/ablate/<row>/<target>.json`,
-`seed_spread/<target>.json` and `checks/`; traces of the grid rows:
-`$BUDGET_BEAM_DATA/<exp>/ablate/`.
+`seed_spread/<target>.json`, `depth/<target>.json` and `checks/`; traces of the
+grid rows: `$BUDGET_BEAM_DATA/<exp>/ablate/`. With a row filter (`only`) the
+other records stay as they are and v1 must equal its committed records
+(`ablate_filter.py`).
 """
 from __future__ import annotations
 
@@ -17,6 +19,8 @@ import json
 import numpy as np
 
 from ..evaluate import Curve, Resamples, at_target, bracket, interval, reach_share, value_at
+from . import ablate_depth as D
+from . import ablate_filter as AF
 from . import ablate_rows as R
 from .pareto import BELOW
 from .setup import Workspace
@@ -29,6 +33,7 @@ SHARED = ("reachable", "dist_at_target", "dist_speedup_vs_fixed", "oracle_share_
           "fixed_dist_at_target", "oracle_dist_at_target", "oracle_speedup_vs_fixed")
 # Committed pareto policy of the rows whose half-B number the table prints beside.
 PARETO_POLICY = {"v1": "budget_beam", "one_shot": "one_shot"}
+DEPTH = "depth"  # the depth records (not a policy row); a name the filter accepts
 
 
 def summarize_row(row, target: float, rs: Resamples) -> dict:
@@ -126,8 +131,22 @@ def seed_spread(ws, sums: dict, target: float) -> dict:
     return out
 
 
-def run_ablate(ws: Workspace, names=None) -> list[dict]:
+def filter_names() -> list[str]:
+    """What `--ablate-rows` accepts: every row but v1 (always read), and depth."""
+    return [a.name for a in R.ablations() if a.name != "v1"] + [DEPTH]
+
+
+def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
+    """The whole step, or (`names`, for tests) a subset of it that holds v1 and
+    one_shot. `only` (the CLI's --ablate-rows) writes just those rows and depth;
+    v1 is read as their baseline and must equal its committed records."""
     cfg = ws.config
+    if only is not None:
+        unknown = sorted(set(only) - set(filter_names()))
+        if unknown:
+            raise ValueError(f"ablate: no such rows {unknown}")
+        names = ["v1", *only]
+    want_depth = names is None or DEPTH in names
     rows = [a for a in R.ablations() if names is None or a.name in names]
     R.feature_groups()  # fails at once if bb/features.h has a feature in no group
     ctx = R.Context(ws, ws.test.subset(ws.half_a))
@@ -136,7 +155,7 @@ def run_ablate(ws: Workspace, names=None) -> list[dict]:
     fixed_curve = V.build_rows(ws, ())[2]
     fixed = {t: (at_target(fixed_curve, t, "ndist"), at_target(fixed_curve, t, "ndist", rs))
              for t in targets}
-    oracles, sums, facts = {}, {}, {}
+    oracles, sums, facts, kept = {}, {}, {}, {}
 
     def records_of(a) -> list[dict]:
         out = []
@@ -166,16 +185,26 @@ def run_ablate(ws: Workspace, names=None) -> list[dict]:
                              for t in targets}
         sums[a.name] = {t: summarize_row(row, t, rs) for t in targets}
         facts[a.name] = row.facts
-        if check is None and PARETO_POLICY.keys() <= sums.keys():
+        if want_depth and a.name in D.CAPTURING:
+            kept[a.name] = row.curve
+        if a.name == "v1" and only is not None:
+            # every row is paired with v1: it must be the committed v1, or nothing is written
+            check = dict(check="filter_v1_match", rows_run=list(only),
+                         **AF.v1_matches_committed(ws, records_of(a), _same))
+        elif check is None and only is None and PARETO_POLICY.keys() <= sums.keys():
             # v1 and one_shot come first: a difference stops the step before the long fits
-            check = variants_check(ws, {(r["row"], r["target"]): r for a0 in rows
-                                        if a0.name in PARETO_POLICY for r in records_of(a0)})
+            check = dict(check="variants_match", **variants_check(
+                ws, {(r["row"], r["target"]): r for a0 in rows
+                     if a0.name in PARETO_POLICY for r in records_of(a0)}))
     if check is None:
         raise ValueError("the ablate step needs its v1 and one_shot rows")
     folder = cfg.results_dir / "ablate"
-    records = [rec for a in rows for rec in records_of(a)]
+    records = [rec for a in rows if not (only is not None and a.name == "v1")
+               for rec in records_of(a)]
     for rec in records:
         ws.record(folder / rec["row"], f"{rec['target']}", **rec)
+    if want_depth:
+        records += depth_records(ws, ctx, kept, fixed_curve, folder)
     seed_rows = {f"{p}{s}" for s in R.SEEDS for p in ("seed", "one_shot_seed",
                                                       "one_shot_cap256_seed")}
     if seed_rows | {"one_shot_cap256"} <= sums.keys():
@@ -183,7 +212,26 @@ def run_ablate(ws: Workspace, names=None) -> list[dict]:
             spread = seed_spread(ws, sums, t)
             ws.record(folder / "seed_spread", f"{t}", **spread)
             records.append(spread)
-    common = dict(experiment=cfg.name, kind="ablation_check", check="variants_match")
-    ws.record(folder / "checks", "variants_match", **common, **check)
+    common = dict(experiment=cfg.name, kind="ablation_check")
+    ws.record(folder / "checks", check["check"], **common, **check)
     records.append(dict(common, **check))
-    return records
+    return AF.records_on_disk(folder) if only is not None else AF.printable(records)
+
+
+def depth_records(ws: Workspace, ctx, kept: dict, fixed_curve: Curve, folder) -> list[dict]:
+    """The depth family: half A grouped by the oracle's stop at 0.95 and 0.97."""
+    curves = {"fixed": fixed_curve, "oracle": ctx.oracle("default")}
+    for name in D.CAPTURING:
+        if name not in kept:  # v1 is always built; the one-shots only when not run
+            a = next(a for a in R.ablations() if a.name == name)
+            kept[name] = R.build_row(ctx, a).curve
+        curves[name] = kept[name]
+    n_stages = ctx.traces_a.recall.shape[1]
+    out = []
+    for t in D.TARGETS:
+        rec = dict(experiment=ws.config.name, kind="ablation_depth", query_set="half_a",
+                   n_queries=len(ws.half_a), family=DEPTH,
+                   **D.depth_record(curves, ctx.oracle_sweep("default"), t, n_stages))
+        ws.record(folder / DEPTH, f"{t}", **rec)
+        out.append(rec)
+    return out
