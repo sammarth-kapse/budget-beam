@@ -1,0 +1,43 @@
+== tuned best (counted, read once): one_shot_best = the (row, cap) of the committed rival_choice record (R1 of Nov 17, chosen on half A), read on half B ==
+target  chosen_row      chosen_cap  dist_a_at_target  dist_b_at_target  exp_b_at_target  target_in_range  bracket       v1_dist_b_at_target  one_shot_chosen_cap  one_shot_chosen_dist_b_at_target  run
+0.9     label_oracle97  48          689               633.9             31.76            True             0.01/0.00     630.5                48                   657.1                             1  
+0.92    label_oracle97  128         818.9             748.6             38.45            True             0.02/0.02     730.5                64                   772.2                             1  
+0.95    label_final     128         1264              1160              64.45            True             0.00/0.00     1064                 128                  1179                              1  
+0.97    label_final     384         2077              1981              119.4            True             0.01/0.01     1892                 384                  2021                              1  
+0.98    label_final     none        3254              3092              199.8            True             0.01/0.00     3131                 768                  3112                              1  
+0.99    out of range                out of range      out of range      out of range     False            out of range  1.133e+04            out of range         out of range                      1  
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+
+== tuned best (counted, read once): paired over half-B queries ==
+target  pair                              cost   policy         row             cap           rival          rival_row          rival_cap          ratio               verdict            target_in_range  against_in_range
+0.9     v1_vs_one_shot_best               ndist  budget_beam    v1              none          one_shot_best  label_oracle97     48                 1.01x [0.99, 1.02]  tie                True             True            
+0.9     v1_vs_one_shot_best               nexp   budget_beam    v1              none          one_shot_best  label_oracle97     48                 0.99x [0.97, 1.01]  tie                True             True            
+0.9     one_shot_best_vs_one_shot_chosen  ndist  one_shot_best  label_oracle97  48            one_shot       one_shot           48                 1.04x [1.02, 1.05]  win                True             True            
+0.9     one_shot_best_vs_one_shot_chosen  nexp   one_shot_best  label_oracle97  48            one_shot       one_shot           48                 1.04x [1.02, 1.05]  win                True             True            
+0.92    v1_vs_one_shot_best               ndist  budget_beam    v1              none          one_shot_best  label_oracle97     128                1.02x [1.00, 1.04]  tie                True             True            
+0.92    v1_vs_one_shot_best               nexp   budget_beam    v1              none          one_shot_best  label_oracle97     128                1.01x [0.98, 1.03]  tie                True             True            
+0.92    one_shot_best_vs_one_shot_chosen  ndist  one_shot_best  label_oracle97  128           one_shot       one_shot           64                 1.03x [1.02, 1.05]  win                True             True            
+0.92    one_shot_best_vs_one_shot_chosen  nexp   one_shot_best  label_oracle97  128           one_shot       one_shot           64                 1.03x [1.01, 1.06]  win                True             True            
+0.95    v1_vs_one_shot_best               ndist  budget_beam    v1              none          one_shot_best  label_final        128                1.09x [1.04, 1.16]  win                True             True            
+0.95    v1_vs_one_shot_best               nexp   budget_beam    v1              none          one_shot_best  label_final        128                1.08x [1.02, 1.19]  win                True             True            
+0.95    one_shot_best_vs_one_shot_chosen  ndist  one_shot_best  label_final     128           one_shot       one_shot           128                1.02x [0.99, 1.05]  tie                True             True            
+0.95    one_shot_best_vs_one_shot_chosen  nexp   one_shot_best  label_final     128           one_shot       one_shot           128                1.01x [0.98, 1.05]  tie                True             True            
+0.97    v1_vs_one_shot_best               ndist  budget_beam    v1              none          one_shot_best  label_final        384                1.05x [0.96, 1.12]  tie                True             True            
+0.97    v1_vs_one_shot_best               nexp   budget_beam    v1              none          one_shot_best  label_final        384                1.03x [0.93, 1.11]  tie                True             True            
+0.97    one_shot_best_vs_one_shot_chosen  ndist  one_shot_best  label_final     384           one_shot       one_shot           384                1.02x [0.99, 1.06]  tie                True             True            
+0.97    one_shot_best_vs_one_shot_chosen  nexp   one_shot_best  label_final     384           one_shot       one_shot           384                1.02x [0.98, 1.07]  tie                True             True            
+0.98    v1_vs_one_shot_best               ndist  budget_beam    v1              none          one_shot_best  label_final        none               0.99x [0.93, 1.07]  tie                True             True            
+0.98    v1_vs_one_shot_best               nexp   budget_beam    v1              none          one_shot_best  label_final        none               0.96x [0.89, 1.05]  tie                True             True            
+0.98    one_shot_best_vs_one_shot_chosen  ndist  one_shot_best  label_final     none          one_shot       one_shot           768                1.01x [0.96, 1.05]  tie                True             True            
+0.98    one_shot_best_vs_one_shot_chosen  nexp   one_shot_best  label_final     none          one_shot       one_shot           768                1.00x [0.95, 1.06]  tie                True             True            
+0.99    v1_vs_one_shot_best               ndist  budget_beam    v1              none          one_shot_best  None out of range  None out of range  None out of range   None out of range  True             False           
+0.99    v1_vs_one_shot_best               nexp   budget_beam    v1              none          one_shot_best  None out of range  None out of range  None out of range   None out of range  True             False           
+0.99    one_shot_best_vs_one_shot_chosen  ndist  one_shot_best  out of range    out of range  one_shot       out of range       out of range       out of range        out of range       False            False           
+0.99    one_shot_best_vs_one_shot_chosen  nexp   one_shot_best  out of range    out of range  one_shot       out of range       out of range       out of range        out of range       False            False           
+verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% interval holds 1; 'unknown' when it has no interval
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws
+cap, rival_cap: the list size a search stops at the latest ('none': no cap); chosen per target on half A; ratio = the rival's cost / ours
+
+== tuned best: runs on this experiment (half B is read once; a later run needs --again) ==
+experiment     n_runs
+msmarco1m_nsg  1     
