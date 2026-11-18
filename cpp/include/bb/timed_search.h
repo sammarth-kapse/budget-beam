@@ -32,6 +32,15 @@ class TimedSearch {
                 double* seconds, int32_t* ids, float* dists, int32_t* stop_stage,
                 int32_t* final_list, uint32_t* work, int32_t* n_checks);
 
+  // As run_pass, but query i follows schedules[i], so every query can end at a
+  // list size of its own (the `overhead` step, task IMP-O). The same run_query,
+  // timed the same way; defined in timed_search_each.cpp so run_pass's file is
+  // unchanged.
+  void run_pass_each(const float* queries, size_t n_queries,
+                     const std::vector<std::vector<int>>& schedules, const Policy* policy,
+                     double* seconds, int32_t* ids, float* dists, int32_t* stop_stage,
+                     int32_t* final_list, uint32_t* work, int32_t* n_checks);
+
   // One instrumented pass: as run_pass, plus each query's time in features
   // and in policy calls, and its model calls (bb/runner.h: QueryProbe). The
   // extra clocks make it slower, so its times are never the reported ones.

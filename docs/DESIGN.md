@@ -450,6 +450,22 @@ Consequences:
   register allocation. Records give each part as a share of the instrumented
   pass's own total (its clocks make it slower), the counts, and whether the
   pass took the same path as the timed one (`instrumented_matches_timed`).
+- **Where the staged time goes** (`overhead` step, `experiments/overhead.py`, task IMP-O,
+  DECISIONS 65). The instrumented pass clocks features and policy but not the cost of
+  pausing and resuming, and its clocks slow it down. The `overhead` step instead times
+  arms that end every query of half B where v1 ends it (at v1's committed `timed` knob),
+  so all of them count the same distances and return the same top-k (checked per query):
+  `plain` (one plain stage to v1's stop list size), `resume` (v1's checkpoints up to it,
+  no features or policy), `features` (as resume with `ContinuePolicy`: FeatureExtractor
+  at every checkpoint, no model) and `v1`. Differences of neighbouring arms, paired over
+  the same passes and queries, give the resume, feature and model parts on the same
+  work, with no depth mix (AUDIT section T, cause f). `plain_pile` (schedule [L, L])
+  splits resume into the pile's adds plus one seal and the rest (taking from the pile,
+  repeated candidates, stage restarts); `v1_timed_path` checks the per-query driver
+  (`TimedSearch::run_pass_each`, the same run_query with one schedule per query).
+  run_query keeps no pile for a one-stage schedule, so for queries v1 stops at the first
+  checkpoint resume is plain and v1's first-stage pile adds land in the model part;
+  every part is also given over the queries v1 stops later.
 - **Cost of the method** (`cost` step): wall-clock time on this machine of
   exact ground truth for training and half-A queries, traces of both, fixed
   ef's own calibration (list curves on half A), and training each model; the

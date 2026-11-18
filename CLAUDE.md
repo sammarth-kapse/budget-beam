@@ -61,6 +61,12 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   `$BUDGET_BEAM_DATA/gist1m/baselines/hnsw_M16_efC200.index`, which the gist1m `baselines`
   step builds; DECISIONS 60); `counted` times nothing, checks our plain search against the
   authors' saved plain HNSW runs, and writes `results/<exp>/counted/` (any experiment)
+- `python -m budget_beam.cli configs/msmarco1m.yaml --steps overhead` (also gist1m; add
+  `--provisional` on a machine that is not quiet): task IMP-O, where v1's extra time per
+  distance goes, timed on half B at v1's committed `timed` knobs (0.95, 0.97, never
+  retuned): arms plain, resume, features and v1 that end every query at v1's stop list
+  size with the same distances and top-k (checked), plus plain_pile, v1_timed_path and
+  one_shot; paired parts per subset in `results/<exp>/overhead/` only, DECISIONS 65
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);

@@ -35,6 +35,15 @@ class KernelRun:
 
 
 @dataclass
+class EachRun:
+    """Our kernel with a schedule per query (task IMP-O), so each query can end at
+    its own list size; the same run_query, timed the same way as a KernelRun.
+    A pass over the first n queries uses the first n schedules."""
+    schedules: list[list[int]]
+    policy: object = None
+
+
+@dataclass
 class ReferenceRun:
     """A graph library's own search at one list size."""
     reference: object
@@ -55,27 +64,40 @@ def _kernel_pass(session, queries, run: KernelRun) -> dict:
             "nexp": out["work"][:, 1].astype(np.float64), "n_checks": out["n_checks"]}
 
 
+def _each_pass(session, queries, run: EachRun) -> dict:
+    out = session.run_pass_each(queries, run.schedules[: len(queries)], run.policy)
+    return {"seconds": out["seconds"], "dists": out["dists"], "ids": out["ids"],
+            "stop_stage": out["stop_stage"], "final_list": out["final_list"],
+            "ndist": out["work"][:, 0].astype(np.float64),
+            "nexp": out["work"][:, 1].astype(np.float64), "n_checks": out["n_checks"]}
+
+
 def _reference_pass(queries, k, run: ReferenceRun) -> dict:
     return run.reference.time_pass(queries, k, run.list_size)
 
 
 def time_runs(graph: GraphIndex, queries: np.ndarray, kth_true: np.ndarray,
               runs: dict, k: int, reps: int = DEFAULT_REPS, warmup: int = WARMUP) -> dict:
-    """Times every run in `runs` ({name: KernelRun | ReferenceRun}) for `reps` passes.
+    """Times every run in `runs` ({name: KernelRun | EachRun | ReferenceRun}) for
+    `reps` passes.
 
     Returns {name: result}. A result holds per-query "recall"; "pass_means"
     (reps,) seconds per query of each pass; "svc_s" (the statistic above);
-    and, when timed per query, "pass_seconds" (reps, n) and "seconds" (n,)
-    the per-query minimum. Kernel runs also hold stop_stage, final_list,
+    "ids" and "dists", the top-k of the last pass; and, when timed per query,
+    "pass_seconds" (reps, n) and "seconds" (n,) the per-query minimum. Kernel runs also hold stop_stage, final_list,
     ndist, nexp and n_checks.
     """
     queries = np.ascontiguousarray(queries, np.float32)
-    widest = max([max(r.schedule) for r in runs.values() if isinstance(r, KernelRun)] + [k])
+    widest = max([max(r.schedule) for r in runs.values() if isinstance(r, KernelRun)] +
+                 [max(map(max, r.schedules)) for r in runs.values() if isinstance(r, EachRun)]
+                 + [k])
     session = _core.TimedSearch(graph.core, k, widest)
 
     def one_pass(run, qs):
         if isinstance(run, KernelRun):
             return _kernel_pass(session, qs, run)
+        if isinstance(run, EachRun):
+            return _each_pass(session, qs, run)
         return _reference_pass(qs, k, run)
 
     for run in runs.values():  # warm caches and allocations
@@ -112,7 +134,7 @@ def _summarize(passes: list[dict], kth_true) -> dict:
     result = {key: value for key, value in last.items()
               if key not in ("seconds", "dists", "ids", "total_s")}
     result["recall"] = tie_aware_recall(last["dists"], kth_true)
-    result["ids"] = last["ids"]
+    result["ids"], result["dists"] = last["ids"], last["dists"]
     if last.get("seconds") is not None:
         result["pass_seconds"] = np.stack([p["seconds"] for p in passes])
         result["seconds"] = result["pass_seconds"].min(0)

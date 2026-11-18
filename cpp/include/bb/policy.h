@@ -123,4 +123,13 @@ class PatiencePolicy final : public Policy {
   float patience_;
 };
 
+// Never stops and calls no model: with a schedule that ends where a query
+// should stop, the live loop runs FeatureExtractor at every checkpoint and
+// nothing else (the `overhead` step's features arm, task IMP-O).
+class ContinuePolicy final : public Policy {
+ public:
+  int next_stage(const Checkpoint& cp) const override { return cp.stage + 1; }
+  float score(const Checkpoint&) const override { return 0.f; }
+};
+
 }  // namespace bb

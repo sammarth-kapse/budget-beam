@@ -16,6 +16,7 @@
     python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64 128 --best  # T2b
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_best  # T1d, counted, once
     python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted  # G
+    python -m budget_beam.cli configs/msmarco1m.yaml --steps overhead [--provisional]  # IMP-O
 """
 from __future__ import annotations
 
@@ -32,6 +33,8 @@ from .experiments.disk import run_disk
 from .experiments.loaded import run_loaded
 from .experiments.model_size import run_model_size
 from .experiments.offline import run_offline
+from .experiments.overhead import STEP as OVERHEAD
+from .experiments.overhead import PROVISIONAL, OverheadRefused, run_overhead
 from .experiments.ladders import BracketError
 from .experiments.pareto import run_pareto
 from .experiments.tail import run_jump, run_tail
@@ -55,7 +58,7 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk,
          "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps,
          CAPS_TIMED: run_tuned_caps_timed, BEST: run_tuned_best, "ablate": run_ablate,
-         "counted": run_counted}
+         "counted": run_counted, OVERHEAD: run_overhead}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
 FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
            "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps",
@@ -93,6 +96,20 @@ TABLES = {
         ("pareto: share of the oracle's saving (oracle priced in the same unit)",
          ("target", "policy", "dist_at_target", "oracle_share_dist", "exp_at_target",
           "oracle_share_exp"))],
+    "overhead": [(
+        "overhead: arms that end each query where v1 does (same distances and top-k; "
+        "one_shot at its own knob); us per query and per distance, intervals over passes "
+        "and queries",
+        ("target", "arm", "timing_label", "n_queries", "dist_mean", "stages_mean",
+         "n_checks_mean", "us_per_query", "us_per_dist", "live_matches_replay"))],
+    "overhead_split": [(
+        "overhead: parts (high arm - low arm, paired); subset first / later: queries v1 "
+        "stops at / after the first checkpoint",
+        ("target", "subset", "n_queries", "part", "high", "low", "us_per_query",
+         "us_per_dist", "per_dist_ratio", "time_ratio"))],
+    "overhead_check": [("overhead: checks (every same-work arm against plain, per query)",
+                        ("target", "all_same_results", "all_live_matches_replay",
+                         "v1_stops_at_first_share", "core_l2_kernel"))],
     "pareto_vs_rule": [("pareto: Budget Beam vs the best other rule (paired)",
                         ("target", "cost", "rival", "ratio", "verdict"))],
     "pareto_tail": [("pareto: equal tail (matched to fixed ef's tail at the target)",
@@ -503,6 +520,10 @@ def _cell(column: str, record: dict) -> str:
     if column.endswith("_per_pass"):  # the spread of one ratio over the passes
         finite = [v for v in value if v is not None and np.isfinite(v)]
         return f"{min(finite):.2f}-{max(finite):.2f}" if finite else "n/a"
+    if isinstance(value, (tuple, list)) and column.startswith("us_"):  # microseconds
+        if value[1] is None:
+            return f"{value[0]:.4g} [no interval]"
+        return f"{value[0]:.4g} [{value[1]:.4g}, {value[2]:.4g}]"
     if isinstance(value, (tuple, list)):  # (value, low, high): a ratio, or a share
         unit = "" if column.startswith("oracle_share") else "x"
         if value[1] is None:  # unbounded: the target is missed in too many draws
@@ -582,6 +603,9 @@ def main() -> None:
     parser.add_argument("--again", action="store_true",
                         help=f"{BEST}: read half B again although the step has run on this "
                              "experiment before (the records say which run they are)")
+    parser.add_argument("--provisional", action="store_true",
+                        help=f"{OVERHEAD}: label the records '{PROVISIONAL}' (a machine "
+                             "that is not quiet)")
     parser.add_argument("--memory-gb", type=float, default=None,
                         help="baselines: refuse a pipeline estimated above this peak "
                              "(default: physical memory minus 3 GiB)")
@@ -607,6 +631,7 @@ def main() -> None:
                             **({"plan_only": True} if args.plan_only else {}))
                        if step == CAPS_TIMED else
                        {"again": args.again} if step == BEST else
+                       {"provisional": args.provisional} if step == OVERHEAD else
                        {"only": args.ablate_rows} if step == "ablate" else {})
             records = STEPS[step](workspace, **options)
             if options.get("plan_only"):
@@ -615,7 +640,7 @@ def main() -> None:
             if err.records:
                 _save_table(workspace, step, err.records)
             raise SystemExit(f"{step} failed: {err}") from err
-        except (TimingsRefused, CapsRefused, BestRefused) as err:  # nothing written; later steps run
+        except (TimingsRefused, CapsRefused, BestRefused, OverheadRefused) as err:  # nothing written; later steps run
             print(err)
             refused.append(step)
             continue

@@ -51,6 +51,33 @@ py::dict run_pass(PyTimedSearch& ts, Array<float> queries, std::vector<int> sche
                   py::arg("n_checks") = checks);
 }
 
+py::dict run_pass_each(PyTimedSearch& ts, Array<float> queries,
+                       std::vector<std::vector<int>> schedules,
+                       std::shared_ptr<Policy> policy) {
+  check_queries(*ts.graph, queries);
+  const size_t n = queries.shape(0), k = ts.k;
+  if (schedules.size() != n) throw std::invalid_argument("one schedule per query");
+  for (const auto& schedule : schedules) check_schedule(schedule, k);
+  auto seconds = zeros<double>({n});
+  auto ids = zeros<int32_t>({n, k});
+  auto dists = zeros<float>({n, k});
+  auto stop = zeros<int32_t>({n});
+  auto final_list = zeros<int32_t>({n});
+  auto work = zeros<uint32_t>({n, 2});
+  auto checks = zeros<int32_t>({n});
+  {
+    py::gil_scoped_release release;
+    ts.search.run_pass_each(queries.data(), n, schedules, policy.get(),
+                            seconds.mutable_data(), ids.mutable_data(), dists.mutable_data(),
+                            stop.mutable_data(), final_list.mutable_data(),
+                            work.mutable_data(), checks.mutable_data());
+  }
+  return py::dict(py::arg("seconds") = seconds, py::arg("ids") = ids,
+                  py::arg("dists") = dists, py::arg("stop_stage") = stop,
+                  py::arg("final_list") = final_list, py::arg("work") = work,
+                  py::arg("n_checks") = checks);
+}
+
 py::dict run_instrumented(PyTimedSearch& ts, Array<float> queries, std::vector<int> schedule,
                           std::shared_ptr<Policy> policy) {
   check_queries(*ts.graph, queries);
@@ -108,6 +135,8 @@ void bind_timing(py::module_& m) {
       .def(py::init<std::shared_ptr<PyGraph>, size_t, size_t>(), py::arg("graph"),
            py::arg("k"), py::arg("max_list"))
       .def("run_pass", &run_pass, py::arg("queries"), py::arg("schedule"),
+           py::arg("policy"))
+      .def("run_pass_each", &run_pass_each, py::arg("queries"), py::arg("schedules"),
            py::arg("policy"))
       .def("run_instrumented_pass", &run_instrumented, py::arg("queries"),
            py::arg("schedule"), py::arg("policy"));

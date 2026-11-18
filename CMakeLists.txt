@@ -55,7 +55,8 @@ add_library(bb_core STATIC
   cpp/src/vamana_builder.cpp
   cpp/src/ssd_reader.cpp
   cpp/src/list_curves.cpp
-  cpp/src/timed_search.cpp)
+  cpp/src/timed_search.cpp
+  cpp/src/timed_search_each.cpp)
 target_include_directories(bb_core PUBLIC cpp/include)
 target_include_directories(bb_core SYSTEM PRIVATE ${BB_HNSWLIB_DIR})
 target_link_libraries(bb_core PUBLIC Threads::Threads)

@@ -305,6 +305,8 @@ PYBIND11_MODULE(_core, m) {
   py::class_<PatiencePolicy, Policy, std::shared_ptr<PatiencePolicy>>(
       m, "PatiencePolicy")
       .def(py::init<float>());
+  py::class_<ContinuePolicy, Policy, std::shared_ptr<ContinuePolicy>>(m, "ContinuePolicy")
+      .def(py::init<>());
 
   m.def("trace", &trace, py::arg("graph"), py::arg("queries"), py::arg("schedule"),
         py::arg("k"), py::arg("threads") = 0, py::arg("ext") = false);
