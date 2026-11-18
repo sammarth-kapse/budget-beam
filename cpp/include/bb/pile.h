@@ -33,6 +33,11 @@ class Pile {
   // Entries held (sealed or not).
   size_t size() const;
 
+  // Entries added since the last take(), in the order added. Read only by the
+  // pile microbenchmark's logger (bb/pile_bench.h), never by a search.
+  const uint64_t* recent() const { return items_.data() + open_; }
+  size_t n_recent() const { return items_.size() - open_; }
+
  private:
   struct Run {
     uint32_t begin, end;

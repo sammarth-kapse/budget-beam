@@ -7,10 +7,32 @@
 
 #include "bb/distance.h"
 #include "bb/pile.h"
+#include "bb/pile_eager.h"
 #include "py_common.h"
 
 using namespace bb;
 using namespace bb_py;
+
+namespace {
+
+template <class P>
+void bind_pile(py::module_& m, const char* name) {
+  py::class_<P>(m, name)
+      .def(py::init<>())
+      .def("add", [](P& p, float dist, NodeId node) { p.add(Neighbor{dist, node}); })
+      .def("take", [](P& p, size_t n) {
+        std::vector<Neighbor> out;
+        p.take(n, out);
+        std::vector<std::pair<float, NodeId>> pairs;
+        for (const Neighbor& x : out) pairs.emplace_back(x.dist, x.node);
+        return pairs;
+      })
+      .def("count_within", &P::count_within)
+      .def("clear", &P::clear)
+      .def("__len__", &P::size);
+}
+
+}  // namespace
 
 void bind_kernel(py::module_& m) {
 #ifdef BB_L2_NEON
@@ -34,17 +56,6 @@ void bind_kernel(py::module_& m) {
     }
     return out;
   });
-  py::class_<Pile>(m, "Pile")
-      .def(py::init<>())
-      .def("add", [](Pile& p, float dist, NodeId node) { p.add(Neighbor{dist, node}); })
-      .def("take", [](Pile& p, size_t n) {
-        std::vector<Neighbor> out;
-        p.take(n, out);
-        std::vector<std::pair<float, NodeId>> pairs;
-        for (const Neighbor& x : out) pairs.emplace_back(x.dist, x.node);
-        return pairs;
-      })
-      .def("count_within", &Pile::count_within)
-      .def("clear", &Pile::clear)
-      .def("__len__", &Pile::size);
+  bind_pile<Pile>(m, "Pile");
+  bind_pile<EagerPile>(m, "EagerPile");  // the pre-IMP-O2 pile, for tests
 }
