@@ -1,0 +1,319 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "kind": "pile_split",
+  "target": 0.95,
+  "knob": {
+    "knob": 5.11717300711461e-05,
+    "record": "results/msmarco1m/timed/0.95_budget_beam.json",
+    "git_sha": "cedd3e7"
+  },
+  "n_queries": 2500,
+  "reps": 21,
+  "timing_label": "provisional, counted microbenchmark (pile replayed alone, no search around it)",
+  "queries": "half B, first 2500",
+  "resume": {
+    "counts": {
+      "added": 1003.802,
+      "eager_sealed": 833.1604,
+      "lazy_sealed": 808.6336,
+      "eager_seals": 4.4184,
+      "lazy_seals": 3.968,
+      "batches_never_reached": 0.4504,
+      "entries_never_reached": 24.5268
+    },
+    "checks": {
+      "takes_equal_log": {
+        "eager": true,
+        "current": true
+      },
+      "counts_equal": true
+    },
+    "us_per_query": {
+      "eager": {
+        "adds": {
+          "median": 0.9035332,
+          "min": 0.5671336,
+          "max": 28.162
+        },
+        "adds_seals": {
+          "median": 3.8594668,
+          "min": 3.75055,
+          "max": 4.8055168
+        },
+        "full": {
+          "median": 5.9929332,
+          "min": 5.8301164000000005,
+          "max": 15.5893168
+        },
+        "full_counts": {
+          "median": 6.4555831999999995,
+          "min": 6.299449999999999,
+          "max": 13.01735
+        }
+      },
+      "current": {
+        "adds": {
+          "median": 0.6378835999999999,
+          "min": 0.5663663999999999,
+          "max": 1.1988832
+        },
+        "adds_seals": {
+          "median": 3.8577168000000004,
+          "min": 3.8061332,
+          "max": 4.8860332
+        },
+        "full": {
+          "median": 5.9674,
+          "min": 5.9175664,
+          "max": 12.6148164
+        },
+        "full_counts": {
+          "median": 6.4109663999999995,
+          "min": 6.3200668,
+          "max": 16.1839332
+        }
+      }
+    }
+  },
+  "v1_path": {
+    "counts": {
+      "added": 1025.8896,
+      "eager_sealed": 833.1604,
+      "lazy_sealed": 808.6336,
+      "eager_seals": 4.4184,
+      "lazy_seals": 3.968,
+      "batches_never_reached": 0.4504,
+      "entries_never_reached": 24.5268
+    },
+    "checks": {
+      "takes_equal_log": {
+        "eager": true,
+        "current": true
+      },
+      "counts_equal": true
+    },
+    "us_per_query": {
+      "eager": {
+        "adds": {
+          "median": 1.0275832,
+          "min": 0.5810168,
+          "max": 1.1833832
+        },
+        "adds_seals": {
+          "median": 3.8796668,
+          "min": 3.7893668,
+          "max": 4.2641168
+        },
+        "full": {
+          "median": 6.0102668,
+          "min": 5.9110332,
+          "max": 8.39605
+        },
+        "full_counts": {
+          "median": 6.4285,
+          "min": 6.3335168,
+          "max": 6.6595
+        }
+      },
+      "current": {
+        "adds": {
+          "median": 0.82305,
+          "min": 0.5815668,
+          "max": 1.1963668
+        },
+        "adds_seals": {
+          "median": 3.8678332,
+          "min": 3.8036832,
+          "max": 4.2356332
+        },
+        "full": {
+          "median": 5.9598,
+          "min": 5.882183199999999,
+          "max": 6.13015
+        },
+        "full_counts": {
+          "median": 6.407366400000001,
+          "min": 6.2893168,
+          "max": 7.58775
+        }
+      }
+    }
+  },
+  "plain_pile": {
+    "counts": {
+      "added": 985.0816,
+      "eager_sealed": 985.0816,
+      "lazy_sealed": 0.0,
+      "eager_seals": 1.0,
+      "lazy_seals": 0.0,
+      "batches_never_reached": 1.0,
+      "entries_never_reached": 985.0816
+    },
+    "checks": {
+      "takes_equal_log": {
+        "eager": true,
+        "current": true
+      },
+      "counts_equal": true
+    },
+    "us_per_query": {
+      "eager": {
+        "adds": {
+          "median": 1.07935,
+          "min": 0.52545,
+          "max": 1.39445
+        },
+        "adds_seals": {
+          "median": 4.4734164,
+          "min": 4.3941336,
+          "max": 5.5516832
+        },
+        "full": {
+          "median": 4.5125168,
+          "min": 4.3908332,
+          "max": 6.7740832
+        },
+        "full_counts": {
+          "median": 4.4776,
+          "min": 4.40405,
+          "max": 10.948583200000002
+        }
+      },
+      "current": {
+        "adds": {
+          "median": 0.6155336,
+          "min": 0.5318332,
+          "max": 1.3563336000000001
+        },
+        "adds_seals": {
+          "median": 4.486,
+          "min": 4.39145,
+          "max": 7.89985
+        },
+        "full": {
+          "median": 4.44755,
+          "min": 4.378166800000001,
+          "max": 6.368450000000001
+        },
+        "full_counts": {
+          "median": 4.49505,
+          "min": 4.3739832000000005,
+          "max": 4.6506664
+        }
+      }
+    }
+  },
+  "seal_us_per_query": 2.9559336,
+  "committed_v1_us_per_query": 123.0618172,
+  "committed_resume_part_us": 3.5498923999999956,
+  "committed_pile_adds_part_us": 3.84117159999999,
+  "seal_share_of_v1": 0.024019908589485706,
+  "config": {
+    "name": "msmarco1m",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "0a9cb5e",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-18"
+}
