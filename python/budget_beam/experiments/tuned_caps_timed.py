@@ -74,27 +74,28 @@ def committed_in(path: Path) -> str | None:
     return (out.strip() or None) if out else None
 
 
-def read_choices(ws: Workspace) -> dict:
+def read_choices(ws: Workspace, refuse=CapsRefused) -> dict:
     """{target: one_shot's choice in the committed tuned_caps record}: the cap (an
-    int, "none", or None when no cap reaches the target on half A) and the record."""
+    int, "none", or None when no cap reaches the target on half A) and the record.
+    `refuse(detail)` makes the exception raised when a record cannot be used."""
     cfg = ws.config
     folder = cfg.results_dir / CAPS_FOLDER
     changed = uncommitted([folder])
     if changed:
-        raise CapsRefused(f"uncommitted changes in {folder}: {changed[:5]}")
+        raise refuse(f"uncommitted changes in {folder}: {changed[:5]}")
     config, caps = rec.resolved(cfg), [cap_name(c) for c in CAPS]
     choices = {}
     for t in cfg.curve_targets:
         path = folder / f"choice_{t}_one_shot.json"
         if not path.exists():
-            raise CapsRefused(f"no choice record {path}; run tuned_caps and commit it")
+            raise refuse(f"no choice record {path}; run tuned_caps and commit it")
         record = json.loads(path.read_text())
         if record.get("git_dirty") is not False:
-            raise CapsRefused(f"{path} was made on a dirty tree")
+            raise refuse(f"{path} was made on a dirty tree")
         if record.get("config") != config:
-            raise CapsRefused(f"{path} was made with another config")
+            raise refuse(f"{path} was made with another config")
         if record.get("caps") != caps:
-            raise CapsRefused(f"{path} chose among other caps ({record.get('caps')})")
+            raise refuse(f"{path} chose among other caps ({record.get('caps')})")
         choices[t] = dict(chosen_cap=record.get("chosen_cap"), record=str(path),
                           git_sha=record.get("git_sha"), committed_in=committed_in(path))
     return choices

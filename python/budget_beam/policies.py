@@ -311,9 +311,14 @@ def oracle_outcome(traces: Traces, price: float, unit: str = "ndist") -> Outcome
     an oracle priced in distances is not the cheapest allocation in
     expansions (or SSD reads, which are expansions times a constant).
     """
+    rows, stops = np.arange(len(traces)), oracle_stops(traces, price, unit)
+    return Outcome(traces.recall[rows, stops], traces.ndist[rows, stops],
+                   traces.nexp[rows, stops])
+
+
+def oracle_stops(traces: Traces, price: float, unit: str = "ndist") -> np.ndarray:
+    """The checkpoint `oracle_outcome` stops each query at."""
     if unit not in ORACLE_UNITS:
         raise ValueError(f"unit must be one of {ORACLE_UNITS}")
     work = traces.ndist if unit == "ndist" else traces.nexp
-    rows, stops = np.arange(len(traces)), (traces.recall - price * work).argmax(1)
-    return Outcome(traces.recall[rows, stops], traces.ndist[rows, stops],
-                   traces.nexp[rows, stops])
+    return (traces.recall - price * work).argmax(1)

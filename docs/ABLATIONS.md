@@ -4,9 +4,10 @@ Task E8. Each row is Budget Beam v1 (the default configuration) with one thing c
 or a one-shot rival under the same change. The step is `ablate`
 (`python/budget_beam/experiments/ablate.py`, rows in `ablate_rows.py`, grid rows in
 `ablate_grids.py`, recall floors in `ablate_floor.py`), under the rules of the
-`variants` step (`docs/V2.md`, `docs/DECISIONS.md` rows 47, 53 and 58). Task IMP-A added the `bound` and `price`
+`variants` step (`docs/V2.md`, `docs/DECISIONS.md` rows 47, 53, 58 and 59). Task IMP-A added the `bound` and `price`
 families and the `depth` records (`ablate_bounds.py`, `ablate_depth.py`) and a row
-filter (`ablate_filter.py`). This file says what each row is and how the table is printed. It holds no numbers; those live in the
+filter (`ablate_filter.py`). Task R1 added the `rival` family (stronger one-shot rivals,
+`ablate_rival.py`) and its `rival_choice` and `boot_spread` records (`ablate_choice.py`). This file says what each row is and how the table is printed. It holds no numbers; those live in the
 records.
 
 ## Rules
@@ -25,7 +26,9 @@ records.
 - **No default cache or record is written.** New traces (grid rows) go to
   `$BUDGET_BEAM_DATA/<exp>/ablate/`, records to `results/<exp>/ablate/<row>/<target>.json`,
   the seed spread to `results/<exp>/ablate/seed_spread/<target>.json`, the depth records
-  to `results/<exp>/ablate/depth/<target>.json`, the check to
+  to `results/<exp>/ablate/depth/<target>.json`, R1's choice and bootstrap spread to
+  `results/<exp>/ablate/rival/rival_choice_<target>.json` and `boot_spread_<target>.json`,
+  the check to
   `results/<exp>/ablate/checks/variants_match.json` (with the row filter:
   `checks/filter_v1_match.json`), and the table to `results/<exp>/ablate/table.txt`.
 - **Exhaustive.** Every row is read at exactly each of the six curve targets (0.90, 0.92,
@@ -84,6 +87,15 @@ this step.
 | Bound (sees the future) | `bb_exact` | v1's scores and price ladder, but a query also stops at the first checkpoint whose tie-aware recall is 1; the stop is the earlier of the two |
 | | `bb_done` | v1's scores and price ladder, but a query also stops at the first checkpoint after which its recall never rises up to the last checkpoint; the earlier of the two |
 | Price | `price_need_m50`, `price_need_p50` | v1's cached scores, no refit; a query's price is v1's times exp(a (n - m)), a = -0.5 and +0.5, n the cached one-shot need model's prediction at the first checkpoint (log2 of the list size it predicts the query needs) and m its median over the training queries |
+| Rival (task R1) | `label_final` | one_shot with its need model fitted on the first checkpoint whose recall equals the query's recall at the last checkpoint (nothing censored) |
+| | `label_r90` | ... on the first checkpoint with recall >= 0.9; a query that never gets there takes label_final's value |
+| | `label_cens1024` | ... on the default label with the censored value at the last list size (1024) instead of twice it |
+| | `label_oracle95`, `label_oracle97` | ... on log2 of the list size where the distance-priced oracle stops (`policies.oracle_outcome`'s rule), at the highest price of diagnose's oracle grid whose mean recall over the training queries is at least 0.95 / 0.97 |
+| | `q50`, `q70` | ... on the default label with quantile loss at 0.5 / 0.7 (`need_loss`, `need_quantile` in the record) |
+| | `m200x31` | ... on the default label with 200 trees x 31 leaves |
+| | `at32`, `at48` | one_shot predicting once at L = 32 / 48: checkpoints the default grid from that size on, training queries and half A retraced as the grid rows are, the need model fitted on those traces (default label on that grid), candidate list sizes from that size to 1024 |
+| | `boot1` ... `boot5` | v1's gain model and work multipliers refitted on bootstrap resample i of the training queries (20,000 draws with replacement, NumPy's default generator seeded with i) |
+| | `one_shot_boot1` ... `one_shot_boot5` | one_shot's need model (default label) refitted on the same resample |
 
 Feature groups (the 21 features of `cpp/include/bb/features.h`; the step fails if a
 feature is in no group or in two):
@@ -131,11 +143,46 @@ Notes on the rows:
   `price_scale` at every 40th ladder price and the last; a test checks the live loop
   too. With a = 0 the row is v1. m is computed on the training queries only. Records give
   a, m and the 10th, 50th and 90th percentile of the multiplier on half A.
+- **Rival rows** are one_shot rivals, not changes to v1: each is paired with v1 like every
+  row (`vs_v1`; above 1, v1 needs fewer distances). Every model is fitted inside the step
+  on the training queries; the cached models and `model/train.py`'s defaults
+  (`needed_log2_list`, `DEFAULT_PARAMS`) are not changed. Their records carry the label
+  (`label`, `label_rule`), its censored share on the training queries (queries without
+  perfect recall at L = 1024 for the default and label_cens1024 labels; 0 for the others),
+  label_r90's fallback share, the oracle labels' price, training mean recall and whether
+  the level was reached (else price 0), the need model's loss and quantile, and for the
+  resample rows `boot_seed`, `boot_draws` and `boot_distinct_queries`. Within a resample the
+  gain model's table subsample is drawn from the 20,000 drawn rows as v1's is from the
+  training queries (table and forest seed 0), so the resample is the only change. The
+  at<L> rows have no rule at a cap below their first list size; those candidates are kept
+  in `rival_choice` with `available: false`.
 - **Seed spread** (`seed_spread/<target>.json`): over seeds 0 to 4, the smallest, largest
   and mean of one_shot's distances over v1's at the target, and of one_shot_cap256's over
   v1's, the same seed on both sides (point estimates; `*_per_seed` keeps each). Where a
   rival or v1 does not reach the target at some seed, that rival's spread is "out of range"
   (`*_in_range` false, no statistics).
+
+## Rival choice and bootstrap spread (`rival/`, task R1)
+
+`rival_choice_<target>.json`, at each of the six curve targets: every one-shot row of the
+rival family (labels, quantiles, m200x31, at32, at48, one_shot_boot1 to 5) and the
+default one_shot, each at every cap of `tuned_caps.CAPS` (24 to 768 and none), is read on
+half A at exactly the target by `tuned_caps`' own reading (`_summary`: log-linear
+interpolation on float64 mean recalls). The record keeps every candidate's distances
+(`candidates`: row, cap, available, dist_a, reaches_a, recall range) and names the one
+with the fewest distances among those that reach the target (the earlier row, then the
+smaller cap, on a tie). `one_shot_tuned_over_chosen` is the default one_shot at the cap
+that the committed `results/<exp>/tuned/caps/choice_<target>_one_shot.json` names over
+the chosen candidate, paired over half-A queries (above 1: the chosen candidate needs
+fewer distances); `vs_v1` is v1 over the chosen candidate, paired. The choice records are
+read by T2's reader (clean, committed, the config being run, today's cap list), and the
+default one_shot's half-A distances at that cap must equal the committed
+`dist_a_at_target` to 1e-9, or the step stops before it writes anything.
+
+`boot_spread_<target>.json`: for i = 1 to 5, one_shot_boot<i>'s distances at cap 256 and at
+the committed tuned_caps cap over boot<i>'s (v1 refitted on the same resample), point
+estimates read as the seed spread reads them, each value with its min and max; a value a
+curve does not reach is null and that spread is `in_range: false`.
 
 ## Depth (`depth/<target>.json`, at 0.95 and 0.97)
 
@@ -181,7 +228,19 @@ python -m budget_beam.cli configs/<exp>.yaml --steps ablate \
     --ablate-rows bb_exact bb_done price_need_m50 price_need_p50 depth
 ```
 
-`--ablate-rows` takes any row but v1, and `depth`. v1 is still read, because every row
+Task R1's rows and records (half A, counted; nothing timed):
+
+```bash
+python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
+    label_final label_r90 label_cens1024 label_oracle95 label_oracle97 q50 q70 m200x31 \
+    at32 at48 boot1 boot2 boot3 boot4 boot5 \
+    one_shot_boot1 one_shot_boot2 one_shot_boot3 one_shot_boot4 one_shot_boot5 \
+    rival_choice boot_spread
+```
+
+`--ablate-rows` takes any row but v1, and `depth`, `rival_choice` and `boot_spread`. A
+row that `rival_choice` or `boot_spread` reads but the run does not name (one_shot always)
+is built for them and not written. v1 is still read, because every row
 is paired with it, and must equal its committed records in every field but the commit,
 date and machine (`checks/filter_v1_match.json`); otherwise, or if `results/<exp>/ablate/v1/`
 has uncommitted changes, the step stops before it writes anything. Only the named rows,
@@ -211,6 +270,18 @@ traces.
   that would also continue on unfinished queries differently.
 - The price rows try two values of a, chosen before any record, on one signal (the need
   model at the first checkpoint); they say nothing about other per-query prices.
+- The rival rows were fixed before any record (task R1) and are read on the half A they
+  are compared on. `rival_choice` picks the cheapest of up to 208 candidates on those same
+  queries and pairs it with the default one_shot there, so its ratio is biased upward (the
+  winner of many noisy candidates); it says how strong a one-shot rival might be, and a
+  candidate that wins there is a candidate for a labelled row on half B, not a result.
+  The bootstrap rows resample the training queries only, 5 times: a spread over 5 refits,
+  not an interval. The intervals of every other row still resample half-A queries only.
+- The oracle labels use the highest price whose training mean recall reaches the level
+  (the cheapest oracle there, as `diagnose` and `depth` read it); the most thorough price
+  would label nearly every query at its final recall, which is label_final.
+- With the scikit-learn backend (LightGBM is not installed on the Mac) the quantile rows use
+  `HistGradientBoostingRegressor`'s quantile loss; LightGBM's would fit other trees.
 - Depth has point estimates only, no intervals, and groups are fixed by the oracle at
   one price; a rule's value in a group is a mix of two ladder points, not a single knob.
   The group of 9 to 18 checkpoints can be small (its share of queries is in every

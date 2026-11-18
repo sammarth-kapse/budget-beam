@@ -239,6 +239,17 @@ def _check_split(bundle: Bundle, half_a: np.ndarray, half_b: np.ndarray) -> dict
     return check
 
 
+def check_cached_models(models: Models, search: SearchConfig, path) -> None:
+    """Refuses cached models whose work multipliers are for other horizons: the
+    file's name does not hold the horizons, so a config that changes them would
+    otherwise reuse a gain model fitted for others."""
+    cols = models.work_mult.shape[1] if models.work_mult.ndim == 2 else None
+    if cols != len(search.horizons):
+        raise ValueError(f"{path} has work multipliers of shape {models.work_mult.shape}; the "
+                         f"config has {len(search.horizons)} horizons {search.horizons}: give "
+                         "the experiment its own name")
+
+
 def open_workspace(cfg: ExperimentConfig) -> Workspace:
     """Builds whatever is missing (graph, traces, models) and caches it on disk."""
     folder = data_dir() / cfg.name
@@ -276,6 +287,7 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
     model_path = folder / f"models_{tag}.npz"
     if model_path.exists():
         models = Models.load(model_path)
+        check_cached_models(models, cfg.search, model_path)
     else:
         models = train_models(traces["train"], cfg.search, cfg.backend, cfg.cost, **cfg.model)
         models.save(model_path)

@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..config import SearchConfig, data_dir
+from ..config import DEFAULT_HORIZONS, SearchConfig, data_dir
+from .ablate_rival import AT, at_grid
 from ..traces import Traces, collect
 from .setup import Workspace
 
@@ -21,8 +22,12 @@ def fine_grid(grid) -> tuple:
 
 
 def grids(default) -> dict:
-    """Grid rows: name -> (checkpoints, horizons)."""
-    return {"coarse": (COARSE, (1, 2, 4)), "fine": (fine_grid(default), (2, 4, 8, 16))}
+    """Grid rows: name -> (checkpoints, horizons). The at<L> grids are R1's one-shot
+    rows (their horizons are the default's and only serve the limit check)."""
+    out = {"coarse": (COARSE, (1, 2, 4)), "fine": (fine_grid(default), (2, 4, 8, 16))}
+    out.update({name: (at_grid(tuple(default), start), DEFAULT_HORIZONS)
+                for name, start in AT.items()})
+    return out
 
 
 def check_search(search: SearchConfig, traces: Traces, max_list: int) -> None:

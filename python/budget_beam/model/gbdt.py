@@ -76,8 +76,17 @@ class FlatForest:
 
 def fit_forest(x: np.ndarray, y: np.ndarray, backend: str = "auto",
                **overrides) -> FlatForest:
-    """Fits a regressor on (x, y) and returns it flattened."""
+    """Fits a regressor on (x, y) and returns it flattened.
+
+    Squared error unless `loss="quantile"` with `quantile` in (0, 1) is given
+    (task R1's q rows); no default model passes either.
+    """
     params = {**DEFAULT_PARAMS, **overrides}
+    loss = params.setdefault("loss", "squared_error")
+    if loss not in ("squared_error", "quantile"):
+        raise ValueError(f"unknown loss {loss!r}")
+    if loss == "quantile" and not 0 < params.get("quantile", -1) < 1:
+        raise ValueError("a quantile loss needs a quantile in (0, 1)")
     if backend == "auto":
         backend = "lightgbm" if _has_lightgbm() else "sklearn"
     if backend == "lightgbm":
@@ -129,7 +138,9 @@ def _fit_lightgbm(x, y, p) -> FlatForest:
     model = lgb.LGBMRegressor(
         n_estimators=p["n_estimators"], learning_rate=p["learning_rate"],
         num_leaves=p["num_leaves"], min_child_samples=p["min_child_samples"],
-        subsample=0.7, subsample_freq=1, random_state=p["seed"], verbose=-1)
+        subsample=0.7, subsample_freq=1, random_state=p["seed"], verbose=-1,
+        **({"objective": "quantile", "alpha": p["quantile"]} if p["loss"] == "quantile"
+           else {}))
     model.fit(x, y)
     b = _Builder()
 
@@ -151,7 +162,9 @@ def _fit_sklearn(x, y, p) -> FlatForest:
     model = HistGradientBoostingRegressor(
         max_iter=p["n_estimators"], learning_rate=p["learning_rate"],
         max_leaf_nodes=p["num_leaves"], min_samples_leaf=p["min_child_samples"],
-        early_stopping=False, random_state=p["seed"])
+        early_stopping=False, random_state=p["seed"],
+        **({"loss": "quantile", "quantile": p["quantile"]} if p["loss"] == "quantile"
+           else {}))
     model.fit(x, y)
     b = _Builder()
     for (predictor,) in model._predictors:

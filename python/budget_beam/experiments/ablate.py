@@ -7,8 +7,9 @@ targets on half A, against fixed ef (every integer list size), the oracle (on
 the row's own grid for the grid rows) and v1, with paired bootstrap intervals
 over half-A queries. v1 and one_shot must reproduce the variants step's
 records where those exist. Records: `results/<exp>/ablate/<row>/<target>.json`,
-`seed_spread/<target>.json`, `depth/<target>.json` and `checks/`; traces of the
-grid rows: `$BUDGET_BEAM_DATA/<exp>/ablate/`. With a row filter (`only`) the
+`seed_spread/<target>.json`, `depth/<target>.json`, `rival/` (task R1,
+`ablate_choice.py`) and `checks/`; traces of the grid rows:
+`$BUDGET_BEAM_DATA/<exp>/ablate/`. With a row filter (`only`) the
 other records stay as they are and v1 must equal its committed records
 (`ablate_filter.py`).
 """
@@ -19,8 +20,10 @@ import json
 import numpy as np
 
 from ..evaluate import Curve, Resamples, at_target, bracket, interval, reach_share, value_at
+from . import ablate_choice as C
 from . import ablate_depth as D
 from . import ablate_filter as AF
+from . import ablate_rival as RV
 from . import ablate_rows as R
 from .pareto import BELOW
 from .setup import Workspace
@@ -132,8 +135,9 @@ def seed_spread(ws, sums: dict, target: float) -> dict:
 
 
 def filter_names() -> list[str]:
-    """What `--ablate-rows` accepts: every row but v1 (always read), and depth."""
-    return [a.name for a in R.ablations() if a.name != "v1"] + [DEPTH]
+    """What `--ablate-rows` accepts: every row but v1 (always read), depth, and R1's
+    rival_choice and boot_spread records."""
+    return [a.name for a in R.ablations() if a.name != "v1"] + [DEPTH, C.CHOICE, C.SPREAD]
 
 
 def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
@@ -147,6 +151,7 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
             raise ValueError(f"ablate: no such rows {unknown}")
         names = ["v1", *only]
     want_depth = names is None or DEPTH in names
+    want_rival = {n for n in (C.CHOICE, C.SPREAD) if names is None or n in names}
     rows = [a for a in R.ablations() if names is None or a.name in names]
     R.feature_groups()  # fails at once if bb/features.h has a feature in no group
     ctx = R.Context(ws, ws.test.subset(ws.half_a))
@@ -155,7 +160,7 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
     fixed_curve = V.build_rows(ws, ())[2]
     fixed = {t: (at_target(fixed_curve, t, "ndist"), at_target(fixed_curve, t, "ndist", rs))
              for t in targets}
-    oracles, sums, facts, kept = {}, {}, {}, {}
+    oracles, sums, facts, kept, one_shots = {}, {}, {}, {}, {}
 
     def records_of(a) -> list[dict]:
         out = []
@@ -185,8 +190,10 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
                              for t in targets}
         sums[a.name] = {t: summarize_row(row, t, rs) for t in targets}
         facts[a.name] = row.facts
-        if want_depth and a.name in D.CAPTURING:
+        if (want_depth and a.name in D.CAPTURING) or (want_rival and a.name == "v1"):
             kept[a.name] = row.curve
+        if want_rival and a.kind == "one_shot":
+            one_shots[a.name] = (row.spec, ctx.on_grid(a.grid)[1])
         if a.name == "v1" and only is not None:
             # every row is paired with v1: it must be the committed v1, or nothing is written
             check = dict(check="filter_v1_match", rows_run=list(only),
@@ -199,12 +206,18 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
     if check is None:
         raise ValueError("the ablate step needs its v1 and one_shot rows")
     folder = cfg.results_dir / "ablate"
+    # before anything is written: a committed tuned_caps record they cannot use stops the step
+    rival = rival_records(ws, ctx, rs, sums, one_shots, kept["v1"], want_rival) \
+        if want_rival else []
     records = [rec for a in rows if not (only is not None and a.name == "v1")
                for rec in records_of(a)]
     for rec in records:
         ws.record(folder / rec["row"], f"{rec['target']}", **rec)
     if want_depth:
         records += depth_records(ws, ctx, kept, fixed_curve, folder)
+    for name, rec in rival:
+        ws.record(folder / C.FOLDER, f"{name}_{rec['target']}", **rec)
+        records.append(rec)
     seed_rows = {f"{p}{s}" for s in R.SEEDS for p in ("seed", "one_shot_seed",
                                                       "one_shot_cap256_seed")}
     if seed_rows | {"one_shot_cap256"} <= sums.keys():
@@ -216,6 +229,25 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
     ws.record(folder / "checks", check["check"], **common, **check)
     records.append(dict(common, **check))
     return AF.records_on_disk(folder) if only is not None else AF.printable(records)
+
+
+def rival_records(ws: Workspace, ctx, rs, sums: dict, one_shots: dict, v1_curve,
+                  want: set) -> list[tuple[str, dict]]:
+    """R1's rival_choice and boot_spread records, (name, record), unwritten. A row they
+    read that this run did not include is built for them only and not written."""
+    targets = tuple(ws.config.curve_targets)
+    needed = set(C.candidates_of()) if C.CHOICE in want else set()
+    if C.SPREAD in want:
+        needed |= {f(i) for i in RV.BOOTS for f in (RV.boot_name, RV.one_shot_boot_name)}
+    for a in R.ablations():
+        if a.name in needed and a.name not in sums and a.name not in one_shots:
+            print(f"ablate: {a.name} (for {sorted(want)}, not written): {a.changed}")
+            row = R.build_row(ctx, a)
+            if a.kind == "one_shot":
+                one_shots[a.name] = (row.spec, ctx.on_grid(a.grid)[1])
+            else:
+                sums[a.name] = {t: {"w": at_target(row.curve, t, "ndist")} for t in targets}
+    return C.rival_records(ws, one_shots, sums, v1_curve, rs, want)
 
 
 def depth_records(ws: Workspace, ctx, kept: dict, fixed_curve: Curve, folder) -> list[dict]:

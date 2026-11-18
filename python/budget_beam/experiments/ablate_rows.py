@@ -23,6 +23,7 @@ from ..model.gbdt import FlatForest, _has_lightgbm, fit_forest
 from ..model.train import needed_log2_list, train_gain
 from ..policies import BudgetBeam, OneShot
 from ..traces import Traces
+from . import ablate_rival as RV
 from .ablate_bounds import BOUND_TEXT, BOUNDS, PRICE_A, bound_row, price_row
 from .ablate_floor import floor_row
 from .ablate_grids import check_search, grid_traces
@@ -64,12 +65,16 @@ class Ablation:
     floor: float | None = None
     bound: str | None = None        # bound rows: "exact" or "done"
     price_a: float | None = None    # price rows: a in exp(a * (n - m))
+    label: str | None = None        # rival rows: a key of ablate_rival.LABELS
+    quantile: float | None = None   # rival rows: the need model's quantile loss
+    boot: int | None = None         # rival rows: bootstrap resample seed
 
     @property
     def cached_model(self) -> bool:
         """Whether this row is v1's or one_shot's own cached model, unchanged."""
         return (self.horizons is None and self.grid == "default" and self.features is None
-                and self.train_n is None and self.trees_leaves is None and self.seed == 0)
+                and self.train_n is None and self.trees_leaves is None and self.seed == 0
+                and self.label is None and self.quantile is None and self.boot is None)
 
 
 def ablations() -> list[Ablation]:
@@ -102,6 +107,25 @@ def ablations() -> list[Ablation]:
     rows += [A(n, "price", f"v1's price times exp({a:+g} * (need - training median)), the "
                "need model's prediction at the first checkpoint; no refit", kind="price",
                price_a=a) for n, a in PRICE_A.items()]
+    return rows + rival_rows()
+
+
+def rival_rows() -> list[Ablation]:
+    """Task R1: one_shot with one thing changed, and v1 and one_shot on resamples."""
+    A, f = Ablation, RV.FAMILY
+    rows = [A(n, f, f"one_shot, need model label: {text}", kind="one_shot", label=n)
+            for n, text in RV.LABELS.items()]
+    rows += [A(n, f, f"one_shot, need model fitted with quantile loss at {q}",
+               kind="one_shot", quantile=q) for n, q in RV.QUANTILES.items()]
+    rows += [A(n, f, f"one_shot, need model {t} trees x {leaves} leaves", kind="one_shot",
+               trees_leaves=(t, leaves)) for n, (t, leaves) in RV.SIZES.items()]
+    rows += [A(n, f, f"one_shot predicting once at L = {L}: checkpoints the default grid "
+               f"from {L} on, retraced, list sizes {L} to the last", kind="one_shot", grid=n)
+             for n, L in RV.AT.items()]
+    rows += [A(RV.boot_name(i), f, f"v1's gain model on bootstrap resample {i} of the "
+               "training queries", boot=i) for i in RV.BOOTS]
+    rows += [A(RV.one_shot_boot_name(i), f, f"one_shot's need model on bootstrap resample "
+               f"{i} of the training queries", kind="one_shot", boot=i) for i in RV.BOOTS]
     return rows
 
 
@@ -181,6 +205,8 @@ def gbdt_params(ws: Workspace, a: Ablation) -> dict:
         params.update(n_estimators=a.trees_leaves[0], num_leaves=a.trees_leaves[1])
     if a.seed:
         params["seed"] = a.seed
+    if a.quantile is not None:
+        params.update(loss="quantile", quantile=a.quantile)
     return params
 
 
@@ -218,6 +244,9 @@ def build_row(ctx: Context, a: Ablation) -> Row:
         traces = dataclasses.replace(traces, feats=ablated_feats(traces.feats, a.features))
         facts["features_set_to_first"] = a.features == "frozen_first"
     train = train_part(train, a.train_n)
+    if a.boot is not None:
+        train, boot_facts = RV.boot_part(train, a.boot)
+        facts.update(boot_facts)
     if a.kind == "floor":
         return floor_row(a, search, ws.models, traces, facts)
     if a.kind == "bound":
@@ -225,7 +254,13 @@ def build_row(ctx: Context, a: Ablation) -> Row:
     if a.kind == "price":
         return price_row(a, search, ws.models, train, traces, facts)
     if a.kind == "one_shot":
-        need = ws.models.need if a.cached_model else need_model(ws, train, search.grid, params)
+        if a.family == RV.FAMILY:
+            need, label_facts = RV.fit_need(ws.config.backend, train, search.grid, a.label,
+                                            params)
+            facts.update(label_facts)
+        else:
+            need = ws.models.need if a.cached_model else need_model(ws, train, search.grid,
+                                                                    params)
         spec = OneShot(search, Models(ws.models.gain, ws.models.recall, need,
                                       ws.models.work_mult), max_list=a.max_list)
         facts.update(fit_queries=len(train), need_nodes=need.n_nodes,

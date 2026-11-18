@@ -7,6 +7,7 @@
     python -m budget_beam.cli configs/smoke.yaml --steps variants   # V2a, half A, no timing
     python -m budget_beam.cli configs/smoke.yaml --steps ablate     # E8, half A, no timing
     python -m budget_beam.cli configs/smoke.yaml --steps ablate --ablate-rows bb_exact depth
+    python -m budget_beam.cli configs/smoke.yaml --steps ablate --ablate-rows q50 rival_choice
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1-B3, authors' code
     python -m budget_beam.cli configs/gist1m.yaml --steps baselines --rows darth_plus
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
@@ -205,6 +206,19 @@ TABLES = {
         "target", "one_shot_over_v1_min", "one_shot_over_v1_max", "one_shot_over_v1_mean",
         "one_shot_in_range", "one_shot_cap256_over_v1_min", "one_shot_cap256_over_v1_max",
         "one_shot_cap256_over_v1_mean", "one_shot_cap256_in_range"))],
+    "ablation_rival_choice": [("ablate rival (half A, counted distances): among every one-shot "
+                               "rival row and one_shot, each at every tuned_caps cap, the "
+                               "cheapest at exactly the target; ratio = one_shot at its "
+                               "committed tuned_caps cap / the chosen, paired", (
+        "target", "chosen_row", "chosen_cap", "chosen_dist_a", "one_shot_tuned_cap",
+        "one_shot_tuned_dist_a", "one_shot_tuned_over_chosen", "verdict", "vs_v1",
+        "vs_v1_verdict", "n_reaching", "n_candidates"))],
+    "ablation_boot_spread": [("ablate rival: one_shot_boot<i>'s distances over boot<i>'s (v1 "
+                              "refitted on the same resample) at the target, i = 1 to 5", (
+        "target", "one_shot_tuned_cap", "one_shot_cap256_over_v1_min",
+        "one_shot_cap256_over_v1_max", "one_shot_cap256_in_range",
+        "one_shot_tuned_cap_over_v1_min", "one_shot_tuned_cap_over_v1_max",
+        "one_shot_tuned_cap_in_range"))],
     "ablation_check": [("ablate: v1 and one_shot against the variants step's records; with "
                         "--ablate-rows, v1 against its committed records",
                         ("check", "equal", "n_compared", "missing_rows", "rows_run"))],
@@ -485,8 +499,9 @@ def main() -> None:
                         help="baselines: the rows to run (default: all); others keep their "
                              "records")
     parser.add_argument("--ablate-rows", nargs="+", choices=filter_names(),
-                        help="ablate: write only these rows (and depth); v1 is read and must "
-                             "equal its committed records, every other record is kept")
+                        help="ablate: write only these rows (and depth, rival_choice, "
+                             "boot_spread); v1 is read and must equal its committed records, "
+                             "every other record is kept")
     parser.add_argument("--caps", nargs="+", type=int,
                         help=f"{CAPS_TIMED} (required there): the caps to time, each one "
                              "that tuned_caps chose for one_shot at some curve target")
