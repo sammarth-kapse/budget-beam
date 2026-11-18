@@ -32,6 +32,15 @@ void log_query(Searcher& s, const Scratch& scratch, const float* query,
   out.query_end.push_back(static_cast<uint32_t>(out.take_n.size()));
 }
 
+// One stage's adds. Not inlined, so every mode and both piles run the same
+// add loop (inlined, each mode's copy was compiled differently, and the
+// difference between modes was the compiler's, not the pile's).
+template <class P>
+__attribute__((noinline)) void add_batch(P& pile, const uint64_t* begin,
+                                         const uint64_t* end) {
+  for (const uint64_t* k = begin; k != end; ++k) pile.add(from_order_key(*k));
+}
+
 // One pass over every logged query on one pile, as a search reuses its
 // scratch pile. `taken` and `counts`, when given, receive what it returned.
 template <class P, ReplayMode M>
@@ -52,7 +61,8 @@ uint64_t replay(const PileLog& log, P& pile, std::vector<Neighbor>& out,
           for (const Neighbor& x : out) taken->push_back(order_key(x));
         }
       }
-      for (; key < log.add_end[stage]; ++key) pile.add(from_order_key(log.keys[key]));
+      add_batch(pile, log.keys.data() + key, log.keys.data() + log.add_end[stage]);
+      key = log.add_end[stage];
       if (M == ReplayMode::kFullCounts) {
         const float limit = log.count_limit[stage];
         const size_t c = limit >= 0 ? pile.count_within(limit) : 0;
