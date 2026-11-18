@@ -25,6 +25,8 @@ from . import ablate_depth as D
 from . import ablate_filter as AF
 from . import ablate_rival as RV
 from . import ablate_rows as R
+from . import ablate_signal as SG
+from . import ablate_zero as Z
 from .pareto import BELOW
 from .setup import Workspace
 from . import variants as V
@@ -177,11 +179,16 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
                 rec["vs_one_shot_same_n"] = _paired(rival["w"], rival["w_d"], s)
             if a.name in PARETO_POLICY:
                 rec.update(pareto_half_b(ws, a.name, t))
+            if a.family == SG.FAMILY:  # IMP-B: against the zero-column row (= no_change)
+                base = sums[SG.ZERO][t]
+                rec["vs_no_change"] = _paired(base["w"], base["w_d"], s)
             out.append(rec)
         return out
 
-    check = None
+    check, zero = None, None
     for a in rows:
+        if a.family == SG.FAMILY and zero is None:
+            zero = zero_row(ws, ctx, rs, targets, sums, facts, records_of, rows)
         print(f"ablate: {a.name}: {a.changed}")
         row = R.build_row(ctx, a)
         for grid in {"default", a.grid} - oracles.keys():
@@ -226,9 +233,26 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
             ws.record(folder / "seed_spread", f"{t}", **spread)
             records.append(spread)
     common = dict(experiment=cfg.name, kind="ablation_check")
-    ws.record(folder / "checks", check["check"], **common, **check)
-    records.append(dict(common, **check))
+    for c in (check, zero):
+        if c is not None:
+            ws.record(folder / "checks", c["check"], **common, **c)
+            records.append(dict(common, **c))
     return AF.records_on_disk(folder) if only is not None else AF.printable(records)
+
+
+def zero_row(ws, ctx, rs, targets, sums, facts, records_of, rows) -> dict:
+    """Builds the zero-column signal row (every signal row's pair) and checks it
+    equals no_change: this run's records if it has the row, else the committed ones."""
+    a = R.signal_zero()
+    print(f"ablate: {a.name} (checked against no_change, not written): {a.changed}")
+    row = R.build_row(ctx, a)
+    sums[a.name] = {t: summarize_row(row, t, rs) for t in targets}
+    facts[a.name] = row.facts
+    theirs = None
+    if Z.BASE in sums:  # the run has no_change: compare with it, before anything is written
+        base = next(b for b in rows if b.name == Z.BASE)
+        theirs = {r["target"]: r for r in records_of(base)}
+    return Z.zero_check(ws, records_of(a), theirs, _same)
 
 
 def rival_records(ws: Workspace, ctx, rs, sums: dict, one_shots: dict, v1_curve,

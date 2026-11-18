@@ -75,11 +75,12 @@ class FlatForest:
 
 
 def fit_forest(x: np.ndarray, y: np.ndarray, backend: str = "auto",
-               **overrides) -> FlatForest:
+               sample_weight: np.ndarray | None = None, **overrides) -> FlatForest:
     """Fits a regressor on (x, y) and returns it flattened.
 
     Squared error unless `loss="quantile"` with `quantile` in (0, 1) is given
-    (task R1's q rows); no default model passes either.
+    (task R1's q rows); `sample_weight` weights rows (task IMP-B's p_final
+    rows). No default model passes any of them.
     """
     params = {**DEFAULT_PARAMS, **overrides}
     loss = params.setdefault("loss", "squared_error")
@@ -89,10 +90,12 @@ def fit_forest(x: np.ndarray, y: np.ndarray, backend: str = "auto",
         raise ValueError("a quantile loss needs a quantile in (0, 1)")
     if backend == "auto":
         backend = "lightgbm" if _has_lightgbm() else "sklearn"
+    if sample_weight is not None and len(sample_weight) != len(y):
+        raise ValueError("sample_weight needs one weight per row")
     if backend == "lightgbm":
-        return _fit_lightgbm(x, y, params)
+        return _fit_lightgbm(x, y, params, sample_weight)
     if backend == "sklearn":
-        return _fit_sklearn(x, y, params)
+        return _fit_sklearn(x, y, params, sample_weight)
     raise ValueError(f"unknown backend {backend!r}")
 
 
@@ -133,7 +136,7 @@ class _Builder:
                           np.array(self.roots, np.int32), base)
 
 
-def _fit_lightgbm(x, y, p) -> FlatForest:
+def _fit_lightgbm(x, y, p, weight=None) -> FlatForest:
     import lightgbm as lgb
     model = lgb.LGBMRegressor(
         n_estimators=p["n_estimators"], learning_rate=p["learning_rate"],
@@ -141,7 +144,7 @@ def _fit_lightgbm(x, y, p) -> FlatForest:
         subsample=0.7, subsample_freq=1, random_state=p["seed"], verbose=-1,
         **({"objective": "quantile", "alpha": p["quantile"]} if p["loss"] == "quantile"
            else {}))
-    model.fit(x, y)
+    model.fit(x, y, sample_weight=weight)
     b = _Builder()
 
     def walk(node) -> int:
@@ -157,7 +160,7 @@ def _fit_lightgbm(x, y, p) -> FlatForest:
     return b.finish(base=0.0)  # LightGBM folds the average into the first tree
 
 
-def _fit_sklearn(x, y, p) -> FlatForest:
+def _fit_sklearn(x, y, p, weight=None) -> FlatForest:
     from sklearn.ensemble import HistGradientBoostingRegressor
     model = HistGradientBoostingRegressor(
         max_iter=p["n_estimators"], learning_rate=p["learning_rate"],
@@ -165,7 +168,7 @@ def _fit_sklearn(x, y, p) -> FlatForest:
         early_stopping=False, random_state=p["seed"],
         **({"loss": "quantile", "quantile": p["quantile"]} if p["loss"] == "quantile"
            else {}))
-    model.fit(x, y)
+    model.fit(x, y, sample_weight=weight)
     b = _Builder()
     for (predictor,) in model._predictors:
         nodes = predictor.nodes

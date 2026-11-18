@@ -23,7 +23,11 @@ from ..model.gbdt import FlatForest, _has_lightgbm, fit_forest
 from ..model.train import needed_log2_list, train_gain
 from ..policies import BudgetBeam, OneShot
 from ..traces import Traces
+from . import ablate_final as FN
 from . import ablate_rival as RV
+from . import ablate_signal as SG
+from .ablate_families import rival_rows, signal_rows, signal_zero  # noqa: F401
+from .ablate_spec import CAP, Ablation
 from .ablate_bounds import BOUND_TEXT, BOUNDS, PRICE_A, bound_row, price_row
 from .ablate_floor import floor_row
 from .ablate_grids import check_search, grid_traces
@@ -46,35 +50,6 @@ TRAIN_ORDER_SEED = 0
 MODELS = {"m10x7": (10, 7), "m30x7": (30, 7), "m60x15": (60, 15)}
 FLOORS = {"floor50": 0.5, "floor70": 0.7, "floor90": 0.9}
 SEEDS = (1, 2, 3, 4)
-CAP = 256
-
-
-@dataclass(frozen=True)
-class Ablation:
-    name: str
-    family: str
-    changed: str
-    kind: str = "budget_beam"       # budget_beam | one_shot | floor | bound | price
-    horizons: tuple | None = None   # None: the default
-    grid: str = "default"           # a key of grids(), or the default grid
-    features: str | None = None     # a name in FEATURES
-    train_n: int | None = None      # fit on the first n of a fixed permutation
-    trees_leaves: tuple | None = None
-    seed: int = 0                   # gain: table subsample and forest; need: forest
-    max_list: int | None = None     # one_shot only
-    floor: float | None = None
-    bound: str | None = None        # bound rows: "exact" or "done"
-    price_a: float | None = None    # price rows: a in exp(a * (n - m))
-    label: str | None = None        # rival rows: a key of ablate_rival.LABELS
-    quantile: float | None = None   # rival rows: the need model's quantile loss
-    boot: int | None = None         # rival rows: bootstrap resample seed
-
-    @property
-    def cached_model(self) -> bool:
-        """Whether this row is v1's or one_shot's own cached model, unchanged."""
-        return (self.horizons is None and self.grid == "default" and self.features is None
-                and self.train_n is None and self.trees_leaves is None and self.seed == 0
-                and self.label is None and self.quantile is None and self.boot is None)
 
 
 def ablations() -> list[Ablation]:
@@ -107,27 +82,7 @@ def ablations() -> list[Ablation]:
     rows += [A(n, "price", f"v1's price times exp({a:+g} * (need - training median)), the "
                "need model's prediction at the first checkpoint; no refit", kind="price",
                price_a=a) for n, a in PRICE_A.items()]
-    return rows + rival_rows()
-
-
-def rival_rows() -> list[Ablation]:
-    """Task R1: one_shot with one thing changed, and v1 and one_shot on resamples."""
-    A, f = Ablation, RV.FAMILY
-    rows = [A(n, f, f"one_shot, need model label: {text}", kind="one_shot", label=n)
-            for n, text in RV.LABELS.items()]
-    rows += [A(n, f, f"one_shot, need model fitted with quantile loss at {q}",
-               kind="one_shot", quantile=q) for n, q in RV.QUANTILES.items()]
-    rows += [A(n, f, f"one_shot, need model {t} trees x {leaves} leaves", kind="one_shot",
-               trees_leaves=(t, leaves)) for n, (t, leaves) in RV.SIZES.items()]
-    rows += [A(n, f, f"one_shot predicting once at L = {L}: checkpoints the default grid "
-               f"from {L} on, retraced, list sizes {L} to the last", kind="one_shot", grid=n)
-             for n, L in RV.AT.items()]
-    rows += [A(RV.boot_name(i), f, f"v1's gain model on bootstrap resample {i} of the "
-               "training queries", boot=i) for i in RV.BOOTS]
-    rows += [A(RV.one_shot_boot_name(i), f, f"one_shot's need model on bootstrap resample "
-               f"{i} of the training queries", kind="one_shot", boot=i) for i in RV.BOOTS]
-    return rows
-
+    return rows + rival_rows() + signal_rows()
 
 
 def _feature_change(name: str) -> str:
@@ -170,6 +125,13 @@ class Context:
     ws: Workspace
     traces_a: Traces
     sets: dict = field(default_factory=dict)   # grid -> (train, half A, search); oracles
+
+    def signal(self, name: str) -> SG.SignalSet:
+        key = ("signal", name)
+        if key not in self.sets:
+            train, traces, search = self.on_grid("default")
+            self.sets[key] = SG.signal_set(self.ws, train, traces, name, search.grid)
+        return self.sets[key]
 
     def on_grid(self, grid: str) -> tuple[Traces, Traces, SearchConfig]:
         if grid not in self.sets:
@@ -239,6 +201,10 @@ def build_row(ctx: Context, a: Ablation) -> Row:
              "horizons": list(search.horizons), "needs_retrace": a.grid != "default",
              "train_order_seed": TRAIN_ORDER_SEED if a.train_n else None,
              "features_changed": a.features}
+    if a.signal is not None:
+        sig = ctx.signal(a.signal)
+        train, traces = sig.train, sig.half_a
+        facts.update(sig.facts)
     if a.features is not None:
         train = dataclasses.replace(train, feats=ablated_feats(train.feats, a.features))
         traces = dataclasses.replace(traces, feats=ablated_feats(traces.feats, a.features))
@@ -253,6 +219,10 @@ def build_row(ctx: Context, a: Ablation) -> Row:
         return bound_row(a, search, ws.models, traces, facts)
     if a.kind == "price":
         return price_row(a, search, ws.models, train, traces, facts)
+    if a.kind == "final":
+        forest, fit = FN.fit_final(train, ws.config.backend, params, a.final_weight)
+        facts.update(fit, gbdt={**params, **FN.SIZE}, fit_queries=len(train))
+        return FN.final_row(a.name, search, ws.models, forest, traces, a.grid, facts)
     if a.kind == "one_shot":
         if a.family == RV.FAMILY:
             need, label_facts = RV.fit_need(ws.config.backend, train, search.grid, a.label,

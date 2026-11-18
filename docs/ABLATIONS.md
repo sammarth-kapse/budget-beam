@@ -7,7 +7,11 @@ or a one-shot rival under the same change. The step is `ablate`
 `variants` step (`docs/V2.md`, `docs/DECISIONS.md` rows 47, 53, 58 and 59). Task IMP-A added the `bound` and `price`
 families and the `depth` records (`ablate_bounds.py`, `ablate_depth.py`) and a row
 filter (`ablate_filter.py`). Task R1 added the `rival` family (stronger one-shot rivals,
-`ablate_rival.py`) and its `rival_choice` and `boot_spread` records (`ablate_choice.py`). This file says what each row is and how the table is printed. It holds no numbers; those live in the
+`ablate_rival.py`) and its `rival_choice` and `boot_spread` records (`ablate_choice.py`). Task
+IMP-B added the `signal` family (new inputs in the change columns, `ablate_signal.py`,
+`ablate_cohesion.py`, checked against no_change by `ablate_zero.py`), the `final` family
+(`ablate_final.py`) and verdicts across the four experiments (`ablate_verdicts.py`,
+`scripts/ablate_table.py --verdicts`; DECISIONS 63). This file says what each row is and how the table is printed. It holds no numbers; those live in the
 records.
 
 ## Rules
@@ -30,7 +34,8 @@ records.
   `results/<exp>/ablate/rival/rival_choice_<target>.json` and `boot_spread_<target>.json`,
   the check to
   `results/<exp>/ablate/checks/variants_match.json` (with the row filter:
-  `checks/filter_v1_match.json`), and the table to `results/<exp>/ablate/table.txt`.
+  `checks/filter_v1_match.json`; with a signal row also `checks/signal_zero_match.json`),
+  and the table to `results/<exp>/ablate/table.txt`.
 - **Exhaustive.** Every row is read at exactly each of the six curve targets (0.90, 0.92,
   0.95, 0.97, 0.98, 0.99). A target outside a row's knob range on half A is
   "out of range" with no cost; a curve that misses the target in more than about 2.5% of
@@ -50,6 +55,7 @@ recall by log-linear interpolation, as `pareto`, `diagnose` and `variants` do.
 | `oracle_share_dist` | (fixed − row) / (fixed − oracle) in distances; the oracle on the row's own grid for the grid rows (`oracle_grid`), which also carry `oracle_share_default_grid` |
 | `vs_v1` | v1's distances over the row's, paired over half-A queries (above 1: fewer distances than v1) |
 | `vs_one_shot_same_n` | Training-size rows only: one_shot_n<N>'s distances over the row's, both fitted on the same N training queries, paired |
+| `vs_no_change` | Signal rows only: no_change's distances over the row's, paired like `vs_v1` (above 1: fewer distances than no_change); no_change is the zero-column signal row, checked equal to the committed no_change record |
 | `model_calls_mean_at_target` | Forest evaluations per query, counted by the C++ policy along the replayed path, linear between the two curve points around the target |
 | `below_80_at_target`, `recall_p5_at_target` | Share of queries below 0.8 recall and the 5th-percentile recall, read linearly between the two curve points around the target, as `pareto` reads its distribution fields |
 | `bracket`, `draws_reaching_target`, `recall_range` | As in the variants step |
@@ -96,6 +102,14 @@ this step.
 | | `at32`, `at48` | one_shot predicting once at L = 32 / 48: checkpoints the default grid from that size on, training queries and half A retraced as the grid rows are, the need model fitted on those traces (default label on that grid), candidate list sizes from that size to 1024 |
 | | `boot1` ... `boot5` | v1's gain model and work multipliers refitted on bootstrap resample i of the training queries (20,000 draws with replacement, NumPy's default generator seeded with i) |
 | | `one_shot_boot1` ... `one_shot_boot5` | one_shot's need model (default label) refitted on the same resample |
+| Signal (task IMP-B) | `mem_first` | The seven change columns hold the first checkpoint's worst_over_dk, frontier_close, d1, dk, d_mid and dk_over_d1 at every checkpoint (the seventh is 0); the gain model is refitted with v1's settings |
+| | `need_feat` | ... the one-shot need model's predicted log2 need in one column: out of fold on the training queries (5 folds of one permutation, seed 0, the need model's default label and settings), the cached need model on half A |
+| | `mem_need` | ... both (all seven columns) |
+| | `profile` | ... from the top-k (`Traces.dists`, `Traces.ids`): d(k-1)/dk, d(k-2)/dk, d3/dk; the best rank (1..k, 0 if none) of a member that entered since the previous checkpoint; members that entered in ranks 1-5 and in ranks 6-10; checkpoints since the rank-1 member last changed |
+| | `cohesion` | ... from the top-k and the graph's bottom-layer out-rows: members that are an out-neighbour of another member; ordered edges inside the top-k; members in the best member's out-row; of the members that entered since the previous checkpoint, those in the out-row of a member present at it; log1p in-degree of the best member; log1p mean in-degree of the members |
+| | `<row>_h1` | Each of the five with horizons (1,) |
+| | `one_shot_profile`, `one_shot_cap256_profile`, `one_shot_cohesion`, `one_shot_cap256_cohesion` | Their one-shot twins: one_shot without and with max_list 256, the need model (default label and settings) fitted on the first checkpoint's features with the same columns |
+| Final (task IMP-B) | `p_final_w1`, `p_final_w8` | A 30 x 15 forest on the 21 features, one row per (training query, checkpoint), label 1 if the query's recall never rises after that checkpoint (bb_done's rule), squared loss with weight 1 or 8 on the label-0 rows; it decides through the recall-target policy (stop once the score reaches the knob), the knob swept over 1,201 quantiles (0 to 1) of its half-A scores at every checkpoint but the last |
 
 Feature groups (the 21 features of `cpp/include/bb/features.h`; the step fails if a
 feature is in no group or in two):
@@ -161,6 +175,74 @@ Notes on the rows:
   v1's, the same seed on both sides (point estimates; `*_per_seed` keeps each). Where a
   rival or v1 does not reach the target at some seed, that rival's spread is "out of range"
   (`*_in_range` false, no statistics).
+
+## Signal and final rows (task IMP-B)
+
+- **Mechanism.** The forest's 21 inputs and the C++ policy are unchanged. A signal row
+  writes its values into the seven columns of the change group, in the group's order
+  (dk_drop, d1_drop, overlap_prev, stable, overlap_first, since_change, stage_inserts),
+  sets the group's other columns to 0, refits the gain model on the training queries with
+  v1's settings and scores half A through the C++ Budget Beam policy, as the feature rows
+  do. Every record has `signal_columns`, which change column holds which value ("0":
+  unused). The values exist only in the arrays these rows fit and score; no extractor
+  computes them, so the rows say whether a signal is worth building, not what serving it
+  costs.
+- **The zero row.** Before any signal row, the step builds the same path with all seven
+  columns 0 (`signal_zero`, not written) and checks that its records equal the no_change
+  records in every field but the row's name and description and the provenance fields:
+  this run's no_change when the run has it, else the committed `ablate/no_change/` records,
+  which must have no uncommitted change. Otherwise nothing is written. The check goes to
+  `checks/signal_zero_match.json`, and `vs_no_change` pairs every signal row with this
+  zero row over the same half-A draws.
+- **First checkpoint.** For profile and cohesion "entered since the previous checkpoint"
+  at the first checkpoint means every member (nothing came before), the rank-1 count is 0
+  there, and no member is "present at the previous checkpoint". A member is a valid id
+  (-1 never is). Ratios divide by max(dk, 1e-6), as the features do. profile needs k >= 3.
+- **Out-rows.** The C++ graph views `GraphIndex.adj` in place (int32, C-contiguous, so the
+  binding copies nothing), and `Searcher::expand` reads a row up to its first -1.
+  `ablate_cohesion.OutRows` reads the same rows, cut at the first -1, never writes, and
+  reads the bottom layer only (HNSW's upper layers are not used). None of the four graphs
+  holds an id after a -1 (`out_rows_cut_after_negative`), and a test checks the cut, that
+  the rows equal the stored ones, and that a search traced before and after reading them is
+  the same, on HNSW, NSG and Vamana. Self-loops (240 NSG rows on MS MARCO) are not edges
+  between members and do not count toward in-degree.
+- **Id comparisons** (`id_comparisons_per_checkpoint_train`, `_half_a`): per checkpoint, a
+  linear scan of every entry of each member's out-row against the k members, plus every
+  entry of the previous members' rows against the new members; in-degrees are a per-node
+  table. It is a size for a live version, not a measured cost.
+- **need_feat** on training queries is out of fold, so no training query's value comes
+  from a model fitted on it; on half A it is the cached need model (fitted on all training
+  queries, never on half A). The value is the same at every checkpoint of a query.
+- **Twins** are rivals under the same change: one_shot (and one_shot_cap256) whose need
+  model sees the row's columns at the first checkpoint. The verdicts print profile's and
+  cohesion's distances against their better twin beside v1's against the better of
+  one_shot and one_shot_cap256.
+- **p_final** is a classifier of "finished" (its score, not a probability, since the loss
+  is squared error) read through the recall-target path; its comparator is v1. Records
+  carry its rows, label-1 share, weight and knob range.
+
+## Verdicts (task IMP-B)
+
+`PYTHONPATH=python python scripts/ablate_table.py --verdicts` reads the signal and final
+rows of `gist1m`, `msmarco1m`, `msmarco1m_nsg` and `msmarco1m_vamana` (`--experiments`
+changes the list) and prints per row, with the comparator `vs_no_change` (signal rows) or
+`vs_v1` (final rows):
+
+- **PASS-A**: on at least two of the four experiments, at both 0.95 and 0.97, the
+  comparator's interval has its lower end above 1 and its estimate at least 1.03, and
+  `vs_v1`'s lower end is above 1; and on no experiment is an interval of either wholly
+  below 1 at 0.95 or 0.97.
+- **EFFECT**: not PASS-A, and the comparator's interval excludes 1 in the same direction at
+  both 0.95 and 0.97 on at least two experiments. Directions are counted apart (two
+  experiments up, or two down; the table prints `+`, `-` or `+/-`).
+- **DROP**: anything else. A missing record, or an interval with no ends, meets no
+  condition.
+
+Beside each verdict (information only, no verdict uses it): at 0.90, 0.92, 0.95 and 0.97 the
+row's half-A distances over the committed `rival/rival_choice_<t>.json`'s `chosen_dist_a`,
+a ratio of means labelled "unpaired, vs R1's best one-shot" (below 1: the row needs fewer).
+rival_choice was chosen on those same half-A queries among up to 208 candidates, so this
+flatters the rival.
 
 ## Rival choice and bootstrap spread (`rival/`, task R1)
 
@@ -240,6 +322,17 @@ python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
     rival_choice boot_spread
 ```
 
+Task IMP-B's rows (half A, counted; nothing timed), then the verdicts:
+
+```bash
+python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
+    mem_first mem_first_h1 need_feat need_feat_h1 mem_need mem_need_h1 \
+    profile profile_h1 cohesion cohesion_h1 \
+    one_shot_profile one_shot_cap256_profile one_shot_cohesion one_shot_cap256_cohesion \
+    p_final_w1 p_final_w8
+PYTHONPATH=python python scripts/ablate_table.py --verdicts
+```
+
 `--ablate-rows` takes any row but v1, and `depth`, `rival_choice` and `boot_spread`. A
 row that `rival_choice` or `boot_spread` reads but the run does not name (one_shot always)
 is built for them and not written. v1 is still read, because every row
@@ -267,6 +360,19 @@ traces.
   not include the variance of refitting a model (the seed rows show part of it).
 - The grid rows change the grid, the horizons and the model together; they do not say
   which of the three matters.
+- The signal rows replace the change group, so a signal is compared with no_change (the
+  same model without the group), not added to v1; `vs_v1` says whether the swap beats v1.
+  Their values are computed in Python from cached traces and the graph; nothing serves
+  them, so a row that passes still needs an extractor, the cost of its id comparisons and
+  a timed row. The thresholds of the verdicts (1.03, two of four experiments, 0.95 and
+  0.97) were fixed before any record; the five signals, the twins and the two weights
+  were fixed before any record too.
+- need_feat's half-A value comes from a model fitted on all training queries while the
+  training values are out of fold, so the gain model sees a slightly noisier column in
+  training than on half A.
+- p_final's knob ladder is placed by quantiles of half-A scores, the queries it is read on
+  (as every row's knob is swept on half A); the score of its highest quantile is the
+  largest score, so its most thorough knob need not send every query to the end.
 - The bound rows see the future: they are ceilings for a rule that could tell a finished
   query, never results. They keep v1's scores, so they do not bound a better gain model
   that would also continue on unfinished queries differently.

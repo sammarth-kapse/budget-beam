@@ -241,7 +241,7 @@ TABLES = {
          "exactly each target", (
             "target", "row", "family", "dist_at_target", "dist_speedup_vs_fixed",
             "pareto_half_b_dist_speedup", "oracle_share_dist", "vs_v1", "vs_one_shot_same_n",
-            "model_calls_mean_at_target", "below_80_at_target", "recall_p5_at_target",
+            "vs_no_change", "model_calls_mean_at_target", "below_80_at_target", "recall_p5_at_target",
             "bracket", "draws_reaching_target")),
         ("ablate: what each row changes", ("target", "row", "family", "changed",
                                            "oracle_grid", "fit_queries"))],
@@ -264,8 +264,10 @@ TABLES = {
         "one_shot_tuned_cap_over_v1_min", "one_shot_tuned_cap_over_v1_max",
         "one_shot_tuned_cap_in_range"))],
     "ablation_check": [("ablate: v1 and one_shot against the variants step's records; with "
-                        "--ablate-rows, v1 against its committed records",
-                        ("check", "equal", "n_compared", "missing_rows", "rows_run"))],
+                        "--ablate-rows, v1 against its committed records; signal_zero_match: "
+                        "the zero-column signal row against no_change",
+                        ("check", "equal", "n_compared", "missing_rows", "rows_run",
+                         "against"))],
     "ablation_depth_group": [
         ("ablate depth (half A, counted distances): queries grouped by the oracle's stop at "
          "the target; each rule at exactly the target mean recall over all of half A, "

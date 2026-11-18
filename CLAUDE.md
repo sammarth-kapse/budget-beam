@@ -27,7 +27,13 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   changed per row, half A only, counted, times nothing, records in `results/<exp>/ablate/`,
   `docs/ABLATIONS.md`; `ablate --ablate-rows bb_exact bb_done price_need_m50 price_need_p50
   depth`: IMP-A, writes only those rows and `ablate/depth/`, v1 read and checked against
-  its committed records, DECISIONS 58; `ablate --ablate-rows label_final label_r90
+  its committed records, DECISIONS 58; `ablate --ablate-rows mem_first mem_first_h1
+  need_feat need_feat_h1 mem_need mem_need_h1 profile profile_h1 cohesion cohesion_h1
+  one_shot_profile one_shot_cap256_profile one_shot_cohesion one_shot_cap256_cohesion
+  p_final_w1 p_final_w8`: task IMP-B, new inputs written into the change columns (family
+  signal, each with `vs_no_change`; the zero-column row must equal the committed no_change
+  records, `ablate/checks/signal_zero_match.json`) and the p_final classifier rows (family
+  final), half A, counted, DECISIONS 63; `ablate --ablate-rows label_final label_r90
   label_cens1024 label_oracle95 label_oracle97 q50 q70 m200x31 at32 at48 boot1 ... boot5
   one_shot_boot1 ... one_shot_boot5 rival_choice boot_spread` (spelled out, no `...`):
   task R1 of Nov 17, stronger one-shot rivals, records in `ablate/rival/`, reads the
@@ -39,7 +45,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 - `PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
   (and 500000 / msmarco500k): E3's nested corpus-size subsets (`docs/DATA.md`)
 - `PYTHONPATH=python python scripts/ablate_table.py <exp>`: reprint the `ablate` tables
-  from the records
+  from the records; `--verdicts` (no experiment): IMP-B's PASS-A / EFFECT / DROP per signal
+  and final row from the four experiments' records (`docs/ABLATIONS.md`)
 - `python -m budget_beam.cli configs/msmarco1m_k1.yaml --steps offline` (also `_k100`,
   `gist1m_k1`, `gist1m_k100`): task K, k = 1 and 100 on the k = 10 experiment's graph
   (`graph_from`, read-only); the first run computes exact ground truth at that k into
