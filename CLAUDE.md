@@ -33,7 +33,12 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   p_final_w1 p_final_w8`: task IMP-B, new inputs written into the change columns (family
   signal, each with `vs_no_change`; the zero-column row must equal the committed no_change
   records, `ablate/checks/signal_zero_match.json`) and the p_final classifier rows (family
-  final), half A, counted, DECISIONS 63; `ablate --ablate-rows label_final label_r90
+  final), half A, counted, DECISIONS 63; `ablate --ablate-rows frontier_plus
+  frontier_plus_h1 one_shot_frontier_plus one_shot_cap256_frontier_plus`: task IMP-C2, the
+  seven frontier values of `bb/frontier_ext.h` in the change columns (family signal, IMP-B's
+  mechanism and thresholds), from a separate trace of the training queries and half A
+  (`_core.trace(..., ext=True)`) cached as `ablate/traces_ext_*.npz` and checked bit for bit
+  against the default traces, DECISIONS 64; `ablate --ablate-rows label_final label_r90
   label_cens1024 label_oracle95 label_oracle97 q50 q70 m200x31 at32 at48 boot1 ... boot5
   one_shot_boot1 ... one_shot_boot5 rival_choice boot_spread` (spelled out, no `...`):
   task R1 of Nov 17, stronger one-shot rivals, records in `ablate/rival/`, reads the

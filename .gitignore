@@ -11,3 +11,5 @@ __pycache__/
 results/smoke*/
 results/dryrun/
 results/unit/
+# clangd index (build/compile_commands.json)
+.cache/

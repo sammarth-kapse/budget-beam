@@ -201,6 +201,11 @@ Consequences:
 
 - `FeatureExtractor` computes the 21 checkpoint features for both the offline
   traces and the live loop, so the model never sees features computed two ways.
+- `bb::frontier_ext` (`bb/frontier_ext.h`, task IMP-C2) reads seven more values from the
+  results and pile for one offline ablate row. Only a separate trace entry point
+  (`trace_batch_ext`, `_core.trace(..., ext=True)`) calls it; no policy, serving path or
+  default trace does, and that trace's features, top-k and work are checked equal to the
+  default traces bit for bit.
 - Policies decide in C++. Python sweeps a policy's knob by thresholding the
   scores the C++ policy produced. A test asserts that the live loop stops
   exactly where the offline replay says, for every policy.

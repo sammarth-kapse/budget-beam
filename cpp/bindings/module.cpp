@@ -7,6 +7,7 @@
 #include <optional>
 #include <thread>
 
+#include "bb/frontier_ext.h"
 #include "bb/runner.h"
 #include "bb/server.h"
 #include "py_common.h"
@@ -80,8 +81,10 @@ std::shared_ptr<Forest> make_forest(std::vector<int32_t> feature,
   return f;
 }
 
+// ext = true: the separate trace_batch_ext (bb/frontier_ext.h), which also
+// returns the seven frontier values and no seconds; otherwise trace_batch.
 py::dict trace(const PyGraph& pg, Array<float> queries, std::vector<int> schedule,
-               size_t k, int threads) {
+               size_t k, int threads, bool ext) {
   check_queries(pg, queries);
   check_schedule(schedule, k);
   const size_t n = queries.shape(0), S = schedule.size();
@@ -89,6 +92,18 @@ py::dict trace(const PyGraph& pg, Array<float> queries, std::vector<int> schedul
   auto ids = zeros<int32_t>({n, S, k});
   auto dists = zeros<float>({n, S, k});
   auto work = zeros<uint32_t>({n, S, 2});
+  if (ext) {
+    auto values = zeros<float>({n, S, size_t(kNumExt)});
+    {
+      py::gil_scoped_release release;
+      trace_batch_ext(pg.g, queries.data(), n, schedule, k, default_threads(threads),
+                      feats.mutable_data(), ids.mutable_data(), dists.mutable_data(),
+                      work.mutable_data(), values.mutable_data());
+    }
+    return py::dict(py::arg("feats") = feats, py::arg("ids") = ids,
+                    py::arg("dists") = dists, py::arg("work") = work,
+                    py::arg("ext") = values);
+  }
   auto secs = zeros<float>({n, S});
   {
     py::gil_scoped_release release;
@@ -218,6 +233,7 @@ std::vector<NodeId> expansion_order(const PyGraph& pg, Array<float> query,
 PYBIND11_MODULE(_core, m) {
   m.doc() = "Budget Beam search core";
   m.attr("NUM_FEATURES") = static_cast<int>(kNumFeatures);
+  m.attr("NUM_EXT") = static_cast<int>(kNumExt);
   m.attr("MAX_K") = static_cast<int>(kMaxK);
   m.def("feature_names", [] {
     std::vector<std::string> names;
@@ -291,7 +307,12 @@ PYBIND11_MODULE(_core, m) {
       .def(py::init<float>());
 
   m.def("trace", &trace, py::arg("graph"), py::arg("queries"), py::arg("schedule"),
-        py::arg("k"), py::arg("threads") = 0);
+        py::arg("k"), py::arg("threads") = 0, py::arg("ext") = false);
+  m.def("ext_names", [] {
+    std::vector<std::string> names;
+    for (int i = 0; i < kNumExt; ++i) names.emplace_back(ext_name(i));
+    return names;
+  });
   m.def("search", &search, py::arg("graph"), py::arg("queries"), py::arg("schedule"),
         py::arg("policy"), py::arg("k"), py::arg("threads") = 0,
         py::arg("price_scale") = py::none());

@@ -11,7 +11,10 @@ filter (`ablate_filter.py`). Task R1 added the `rival` family (stronger one-shot
 IMP-B added the `signal` family (new inputs in the change columns, `ablate_signal.py`,
 `ablate_cohesion.py`, checked against no_change by `ablate_zero.py`), the `final` family
 (`ablate_final.py`) and verdicts across the four experiments (`ablate_verdicts.py`,
-`scripts/ablate_table.py --verdicts`; DECISIONS 63). This file says what each row is and how the table is printed. It holds no numbers; those live in the
+`scripts/ablate_table.py --verdicts`; DECISIONS 63). Task IMP-C2 added the signal row
+`frontier_plus` (a wider frontier profile from a separate C++ trace of the results and
+pile, `cpp/include/bb/frontier_ext.h`, `ablate_frontier.py`), its `_h1` and its one-shot
+twins (DECISIONS 64). This file says what each row is and how the table is printed. It holds no numbers; those live in the
 records.
 
 ## Rules
@@ -27,7 +30,8 @@ records.
   thresholds them, and for the recall floors combines two of them. Feature rows change the
   feature arrays that the forest is fitted on and that are handed to the C++ policy for
   scoring. `FeatureExtractor`, the C++ core and every default model are unchanged.
-- **No default cache or record is written.** New traces (grid rows) go to
+- **No default cache or record is written.** New traces (grid rows, and frontier_plus's
+  `traces_ext_train.npz` and `traces_ext_half_a.npz`) go to
   `$BUDGET_BEAM_DATA/<exp>/ablate/`, records to `results/<exp>/ablate/<row>/<target>.json`,
   the seed spread to `results/<exp>/ablate/seed_spread/<target>.json`, the depth records
   to `results/<exp>/ablate/depth/<target>.json`, R1's choice and bootstrap spread to
@@ -109,6 +113,9 @@ this step.
 | | `cohesion` | ... from the top-k and the graph's bottom-layer out-rows: members that are an out-neighbour of another member; ordered edges inside the top-k; members in the best member's out-row; of the members that entered since the previous checkpoint, those in the out-row of a member present at it; log1p in-degree of the best member; log1p mean in-degree of the members |
 | | `<row>_h1` | Each of the five with horizons (1,) |
 | | `one_shot_profile`, `one_shot_cap256_profile`, `one_shot_cohesion`, `one_shot_cap256_cohesion` | Their one-shot twins: one_shot without and with max_list 256, the need model (default label and settings) fitted on the first checkpoint's features with the same columns |
+| Signal (task IMP-C2) | `frontier_plus` | ... from the results and pile at each checkpoint (`bb/frontier_ext.h`): log1p of the scored nodes outside the top-k within 5%, 20% and 50% of dk; log1p of the pile entries within 10% and 50% of dk; the list's distance at rank min(2k, L) over dk and at rank min(4k, L) over dk |
+| | `frontier_plus_h1` | frontier_plus with horizons (1,) |
+| | `one_shot_frontier_plus`, `one_shot_cap256_frontier_plus` | Its one-shot twins, as profile's and cohesion's |
 | Final (task IMP-B) | `p_final_w1`, `p_final_w8` | A 30 x 15 forest on the 21 features, one row per (training query, checkpoint), label 1 if the query's recall never rises after that checkpoint (bb_done's rule), squared loss with weight 1 or 8 on the label-0 rows; it decides through the recall-target policy (stop once the score reaches the knob), the knob swept over 1,201 quantiles (0 to 1) of its half-A scores at every checkpoint but the last |
 
 Feature groups (the 21 features of `cpp/include/bb/features.h`; the step fails if a
@@ -185,8 +192,8 @@ Notes on the rows:
   v1's settings and scores half A through the C++ Budget Beam policy, as the feature rows
   do. Every record has `signal_columns`, which change column holds which value ("0":
   unused). The values exist only in the arrays these rows fit and score; no extractor
-  computes them, so the rows say whether a signal is worth building, not what serving it
-  costs.
+  computes them (frontier_plus's come from a separate offline trace, below), so the rows
+  say whether a signal is worth building, not what serving it costs.
 - **The zero row.** Before any signal row, the step builds the same path with all seven
   columns 0 (`signal_zero`, not written) and checks that its records equal the no_change
   records in every field but the row's name and description and the provenance fields:
@@ -214,9 +221,27 @@ Notes on the rows:
   from a model fitted on it; on half A it is the cached need model (fitted on all training
   queries, never on half A). The value is the same at every checkpoint of a query.
 - **Twins** are rivals under the same change: one_shot (and one_shot_cap256) whose need
-  model sees the row's columns at the first checkpoint. The verdicts print profile's and
-  cohesion's distances against their better twin beside v1's against the better of
+  model sees the row's columns at the first checkpoint. The verdicts print profile's,
+  cohesion's and frontier_plus's distances against their better twin beside v1's against the better of
   one_shot and one_shot_cap256.
+- **frontier_plus** (task IMP-C2). "Outside the top-k" is `frontier_close`'s meaning
+  (`bb/features.h`: list entries beyond the top-k plus pile entries), so at 10% it would
+  be frontier_close itself; the pile counts leave out the list. L in the ranks is the
+  number of entries in the list (the list size once it is full). Bands multiply dk in
+  float32 and count `dist <= limit`; ratios divide by max(dk, 1e-6), as the features do.
+  The values come from `frontier_ext`, a read-only function that is not part of
+  `FeatureExtractor` or any serving path, called only by `trace_batch_ext`, a separate
+  trace entry point (`_core.trace(..., ext=True)`; `run_query`, `trace_batch` and the
+  timed loop are untouched). That trace runs run_query's trace path step for step and
+  returns features, top-k ids, distances and work beside `ext` (n, S, 7), but no
+  seconds. The training queries and half A are traced with it once, cached under
+  `$BUDGET_BEAM_DATA/<exp>/ablate/`, and every read checks that its features, ids,
+  distances and work equal the default traces bit for bit, or the row stops. Tests:
+  `ext` equals a brute-force count over the scored set (rebuilt from the expansion order
+  and the out-rows, with the kernel's distances) on HNSW, NSG and Vamana; it does not
+  depend on the thread count; the default trace is the same with and without the option;
+  a half-B poison of the test traces and of the bundle's query vectors, with the caches
+  removed, changes no record (`tests/test_frontier_ext.py`).
 - **p_final** is a classifier of "finished" (its score, not a probability, since the loss
   is squared error) read through the recall-target path; its comparator is v1. Records
   carry its rows, label-1 share, weight and knob range.
@@ -238,7 +263,8 @@ changes the list) and prints per row, with the comparator `vs_no_change` (signal
 - **DROP**: anything else. A missing record, or an interval with no ends, meets no
   condition.
 
-Beside each verdict (information only, no verdict uses it): at 0.90, 0.92, 0.95 and 0.97 the
+The frontier_plus rows (task IMP-C2) are read with the same thresholds, which were not
+changed. Beside each verdict (information only, no verdict uses it): at 0.90, 0.92, 0.95 and 0.97 the
 row's half-A distances over the committed `rival/rival_choice_<t>.json`'s `chosen_dist_a`,
 a ratio of means labelled "unpaired, vs R1's best one-shot" (below 1: the row needs fewer).
 rival_choice was chosen on those same half-A queries among up to 208 candidates, so this
@@ -333,6 +359,15 @@ python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
 PYTHONPATH=python python scripts/ablate_table.py --verdicts
 ```
 
+Task IMP-C2's rows (half A, counted; nothing timed; the first run on an experiment traces
+the training queries and half A once with the frontier values):
+
+```bash
+python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
+    frontier_plus frontier_plus_h1 one_shot_frontier_plus one_shot_cap256_frontier_plus
+PYTHONPATH=python python scripts/ablate_table.py --verdicts
+```
+
 `--ablate-rows` takes any row but v1, and `depth`, `rival_choice` and `boot_spread`. A
 row that `rival_choice` or `boot_spread` reads but the run does not name (one_shot always)
 is built for them and not written. v1 is still read, because every row
@@ -367,6 +402,12 @@ traces.
   a timed row. The thresholds of the verdicts (1.03, two of four experiments, 0.95 and
   0.97) were fixed before any record; the five signals, the twins and the two weights
   were fixed before any record too.
+- frontier_plus's values are computed in C++ by the search's own results and pile, but
+  only in a separate trace: no serving path computes them, so their cost (two
+  selections over the list and pile walks to 50% of dk at every checkpoint; mean counts in
+  `ext_count_means_half_a`) is not measured, and a row that passed would still need an
+  extractor and a timed row. Its seven values, bands and ranks were fixed by the task
+  before any record.
 - need_feat's half-A value comes from a model fitted on all training queries while the
   training values are out of fold, so the gain model sees a slightly noisier column in
   training than on half A.

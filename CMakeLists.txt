@@ -46,6 +46,7 @@ add_library(bb_core STATIC
   cpp/src/searcher.cpp
   cpp/src/pile.cpp
   cpp/src/features.cpp
+  cpp/src/frontier_ext.cpp
   cpp/src/policy.cpp
   cpp/src/runner.cpp
   cpp/src/probed_query.cpp

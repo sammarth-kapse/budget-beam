@@ -15,8 +15,9 @@ fewer distances):
 A missing record or an interval without ends satisfies no condition. Beside them,
 for information only (no verdict uses it): the row's half-A distances at 0.90 to
 0.97 over the committed rival_choice candidate's (`chosen_dist_a`), a ratio of
-means, unpaired; and for profile and cohesion, the row against its best one-shot
-twin beside v1 against the better of one_shot and one_shot_cap256 (point estimates).
+means, unpaired; and for profile, cohesion and frontier_plus (task IMP-C2), the row
+against its best one-shot twin beside v1 against the better of one_shot and
+one_shot_cap256 (point estimates).
 """
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ CURVE_TARGETS = (0.9, 0.92, 0.95, 0.97, 0.98, 0.99)
 MIN_ESTIMATE = 1.03
 MIN_EXPERIMENTS = 2
 COMPARATOR = {"signal": "vs_no_change", "final": "vs_v1"}
-TWINS = ("profile", "cohesion")
+TWINS = ("profile", "cohesion", "frontier_plus")
 UNPAIRED = "unpaired, vs R1's best one-shot"
 
 
@@ -159,7 +160,7 @@ def tables(results: Path, experiments=EXPERIMENTS) -> str:
     recs = verdict_records(results, experiments)
     kind = lambda k: [r for r in recs if r["kind"] == k]  # noqa: E731
     blocks = [table(
-        "ablate verdicts (IMP-B; half A, counted distances; comparator: vs_no_change for "
+        "ablate verdicts (IMP-B, IMP-C2; half A, counted distances; comparator: vs_no_change for "
         "signal rows, vs_v1 for final rows; at 0.95 and 0.97 on the four experiments)",
         ("row", "family", "comparator", "verdict", "direction", "pass_on", "effect_up_on",
          "effect_down_on", "wholly_below_1_on", "missing_on"), kind("ablation_verdict"))]

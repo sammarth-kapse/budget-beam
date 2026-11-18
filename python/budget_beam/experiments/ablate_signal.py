@@ -7,8 +7,9 @@ model with v1's settings and scores through the C++ policy, as the feature
 rows do. With no values (all seven columns 0) the row is the committed
 no_change row, which the step checks. Values come from the traces already
 cached (features, top-k ids and distances), the cached or out-of-fold need
-model, and the graph's bottom-layer out-rows (`ablate_cohesion.py`).
-Training queries and half A only.
+model, the graph's bottom-layer out-rows (`ablate_cohesion.py`) and, for task
+IMP-C2's frontier_plus, a separate C++ trace of the results and pile
+(`ablate_frontier.py`). Training queries and half A only.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from ..model.gbdt import fit_forest
 from ..model.train import needed_log2_list
 from ..traces import Traces
 from . import ablate_cohesion as CO
+from . import ablate_frontier as FX
 
 FAMILY = "signal"
 ZERO = "signal_zero"   # all seven columns 0: must be the committed no_change row
@@ -35,6 +37,7 @@ SIGNALS = {
     "profile": ["d(k-1)/dk", "d(k-2)/dk", "d3/dk", "best_new_rank", "new_in_ranks_1_5",
                 "new_in_ranks_6_10", "checkpoints_since_rank1_changed"],
     "cohesion": list(CO.VALUES),
+    "frontier_plus": list(FX.NAMES),
 }
 TEXT = {
     "mem_first": "the first checkpoint's worst_over_dk, frontier_close, d1, dk, d_mid and "
@@ -45,8 +48,12 @@ TEXT = {
     "profile": "the top-k's distance profile and its turnover since the previous checkpoint",
     "cohesion": "graph edges among the top-k members (bottom-layer out-rows) and their "
                 "in-degrees",
+    "frontier_plus": "a wider frontier profile from the results and pile: scored nodes "
+                     "outside the top-k within 5%, 20% and 50% of dk, pile entries within "
+                     "10% and 50%, the list's distances at ranks min(2k, L) and min(4k, L) "
+                     "over dk",
 }
-TWINS = ("profile", "cohesion")   # rows with one-shot twins on the same columns
+TWINS = ("profile", "cohesion", "frontier_plus")   # rows with one-shot twins
 
 
 def column_map(signal: str) -> dict:
@@ -170,6 +177,10 @@ def signal_set(ws, train: Traces, half_a: Traces, signal: str, grid) -> SignalSe
         vals = {"train": v_train, "half_a": v_a}
         facts.update(id_comparisons_per_checkpoint_train=c_train,
                      id_comparisons_per_checkpoint_half_a=c_a, **rows.facts())
+    elif signal == "frontier_plus":
+        v_train, v_a, ext_facts = FX.ext_values(ws, train, half_a)
+        vals = {"train": v_train, "half_a": v_a}
+        facts.update(ext_facts)
     else:
         raise ValueError(f"unknown signal {signal!r}")
     return SignalSet(with_values(train, vals["train"]), with_values(half_a, vals["half_a"]),
