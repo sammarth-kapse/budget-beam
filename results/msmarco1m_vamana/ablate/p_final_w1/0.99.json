@@ -1,0 +1,202 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_vamana",
+  "kind": "ablation",
+  "query_set": "half_a",
+  "n_queries": 2500,
+  "target": 0.99,
+  "row": "p_final_w1",
+  "family": "final",
+  "changed": "recall-target path on a classifier of 'recall never rises after this checkpoint', weight 1 on label-0 rows",
+  "reachable": true,
+  "target_in_range": true,
+  "dist_at_target": 4718.875509928246,
+  "dist_speedup_vs_fixed": [
+    1.670927259564344,
+    1.4368030790692596,
+    1.8674810270348878
+  ],
+  "oracle_share_dist": [
+    0.508307948512989,
+    0.3921247196431565,
+    0.5828317300645293
+  ],
+  "oracle_grid": "default",
+  "vs_v1": [
+    0.8400373088373286,
+    0.7638914889252657,
+    0.9362241436245903
+  ],
+  "model_calls_mean_at_target": 6.357993333333328,
+  "below_80_at_target": 0.006,
+  "recall_p5_at_target": 0.8999999761581421,
+  "bracket": {
+    "below": 4.0044784545889556e-05,
+    "above": 4.0063858032235444e-05
+  },
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.9052799940109253,
+    0.9972000122070312
+  ],
+  "fixed_dist_at_target": 7884.897724029701,
+  "oracle_dist_at_target": 1656.3462654830082,
+  "oracle_speedup_vs_fixed": 4.760416277891254,
+  "gbdt": {
+    "n_estimators": 30,
+    "num_leaves": 15
+  },
+  "gbdt_backend": "sklearn",
+  "grid": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    80,
+    96,
+    128,
+    160,
+    192,
+    256,
+    320,
+    384,
+    512,
+    640,
+    768,
+    1024
+  ],
+  "horizons": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "needs_retrace": false,
+  "train_order_seed": null,
+  "features_changed": null,
+  "final_rows": 380000,
+  "final_label_one_share": 0.8916526315789474,
+  "final_weight_label0": 1.0,
+  "final_label": "recall never rises after the checkpoint (bb_done's rule)",
+  "final_loss": "squared_error",
+  "fit_queries": 20000,
+  "final_nodes": 870,
+  "knob_rule": "1201 quantiles of the half-A scores at every checkpoint but the last",
+  "knob_min": -0.043586473912000656,
+  "knob_max": 1.0374983549118042,
+  "policy_path": "RecallTargetPolicy",
+  "cached_model": false,
+  "config": {
+    "name": "msmarco1m_vamana",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "vamana",
+      "r": 64,
+      "build_l": 100,
+      "alpha": 1.2
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "324593b",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-18"
+}
