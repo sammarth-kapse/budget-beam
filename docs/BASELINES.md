@@ -289,6 +289,76 @@ declared target itself is not rounded: the search compares it with the
 regressor's continuous prediction (`interval = mpi + (ipi - mpi) x
 max(0, target - predicted)`), so stops still differ between targets.
 
+## Budget Beam on the authors' graph (task G, DECISIONS 60)
+
+Everything above compares each side with its own plain search on its own graph:
+their methods on their Faiss graph, ours on our hnswlib graph. `gist1m_faissgraph`
+removes the graph difference. It searches the authors' own `IndexHNSWFlat` of GIST1M
+(the index above, M 16, efConstruction 200, built by their fork; 1M nodes on 6 levels,
+entry 118295) with our kernel. The graph is imported read-only with all its levels
+(`graph_import`, never built or written). Traces, models and records are kept under
+the new name. Everything else is the default configuration. Nothing is timed: the
+`counted` step reads every policy at pareto's ladder on half B, from the offline
+replay, at exactly each target. Records are in `results/gist1m_faissgraph/counted/`
+and labelled "counted, imported graph", made at `11a7036` and committed in `f4608b3`.
+
+**Check: our plain search against theirs on the same graph** (`import_check`). This
+covers the first 500 half-B queries at every efSearch of the committed `plain_hnsw`
+brackets (180 to 891) and at 500 and 1024. Their side is the driver's saved runs,
+which reproduce the committed recall at every efSearch the committed ladder holds. The
+tolerance, fixed before the run, was the same top-10 ids on at least 99% of queries
+and distances within 1%.
+- Ids: the same top-10 set on 99.8% to 100% of queries (mean overlap at least 0.9998).
+- Distances: ours / theirs is 1.0001 to 1.0003. Per query, ours is theirs plus 1 on
+  98.6% to 99.4% of queries: our kernel scores the node the descent ends at once more.
+  The rest differ by -12 to +65 distances, from ties or the last bit of the two
+  distance kernels.
+- At exactly 0.90 to 0.98 on all of half B, our fixed ef needs 1.0001x to 1.0003x the
+  distances of the committed `plain_hnsw_<target>`. At 0.99 neither reaches the target.
+
+Both tolerances hold, so their plain HNSW and our fixed ef are the same baseline on
+this graph.
+
+**Budget Beam's saving over plain search, by graph** (distances at exactly the
+target, fixed ef / Budget Beam; their graph: `counted`, intervals over half-B
+queries; our graph: the committed gist1m pareto records, quiet run 3, `282d174`, a
+different graph and different traces, not paired):
+
+| Target | Their graph | Our graph | Over one_shot, their graph | Over the best other rule, their graph |
+| --- | --- | --- | --- | --- |
+| 0.90 | 1.10x [1.08, 1.12] | 1.10x [1.08, 1.12] | 1.16x [1.14, 1.19] | one_shot 1.16x [1.14, 1.19] |
+| 0.92 | 1.10x [1.08, 1.12] | 1.12x [1.10, 1.14] | 1.14x [1.12, 1.17] | one_shot_staged 1.14x [1.12, 1.17] |
+| 0.95 | 1.14x [1.11, 1.17] | 1.15x [1.13, 1.19] | 1.13x [1.10, 1.16] | one_shot_staged 1.12x [1.10, 1.15] |
+| 0.97 | 1.21x [1.16, 1.24] | 1.20x [1.16, 1.24] | 1.10x [1.06, 1.13] | recall_target 1.09x [1.05, 1.11] |
+| 0.98 | 1.12x [1.04, 1.16] | 1.14x [no interval] | tie 1.01x [0.97, 1.04] | tie, recall_target 1.00x [0.97, 1.03] |
+| 0.99 | out of range | out of range | | |
+
+The saving survives on their graph: at every target it is within 0.02 of the saving
+on our graph. In expansions it is 1.15x to 1.31x.
+
+**The authors' methods on their graph, against our rules at the same recall**
+(`authors_<row>_<target>`). For each committed `baselines` record, fixed ef,
+one_shot and Budget Beam are read at exactly that method's mean recall, on the same
+graph and queries. The ratio is the method's distances / ours, paired over the
+queries; above 1 means ours needs fewer. Our fixed ef there is 0.997x to 1.013x their
+own plain HNSW at the same recall.
+- Budget Beam needs fewer distances than every method at every recall it reaches:
+  - DARTH 1.06x to 1.12x;
+  - DARTH+ (efSearch 500) 1.08x to 1.16x;
+  - LAET 1.10x to 1.14x (0.90 to 0.95);
+  - LAET at efSearch 1024 1.13x to 1.20x;
+  - DARTH+ at efSearch 1024 1.18x [1.15, 1.22] at recall 0.953.
+- The exception is DARTH+ at efSearch 1024 at recall 0.977 (declared target 0.92),
+  where Budget Beam is a tie (1.03x [0.99, 1.07]). The tie seen in quiet run 6 across
+  graphs therefore holds on one graph too. There one_shot ties it (1.01x [0.98, 1.03]),
+  and our fixed ef needs 0.89x its distances.
+- At declared targets 0.95 to 0.99, DARTH+ at efSearch 1024 reaches 0.9829. That is
+  above the end of every curve of ours on this graph (L = 1024), so it has no
+  comparison there.
+- DARTH at efSearch 1024 has no record: it was refused for memory.
+- LAET at 0.97 and above has no record (efSearch 500), and at 0.98 and above none at
+  1024: no multiplier reached the target on half A.
+
 ## Where we are weaker
 
 - The B3 rows (DARTH+, efSearch 1024) have run on the smoke only, which shows the
@@ -308,3 +378,12 @@ max(0, target - predicted)`), so stops still differ between targets.
   so their models, are deeper than the authors', which may help or hurt them.
 - Timing is per pass; with 5 passes the time interval is coarse.
 - MS MARCO runs under the GIST1M slot of their loader (paths only).
+- Task G is counted only, on GIST1M only, and on one graph of theirs (M 16,
+  efConstruction 200; their scripts use 32 and 500). Time on their graph is not
+  measured, and time margins have been below distance margins in every timed run.
+  MS MARCO's authors' index was not imported.
+- On their graph Budget Beam's models are trained on traces of that graph, with the
+  frozen defaults. The `authors_*` reading compares a method's one point with our
+  curves read at its recall, so the bracket of our curve around that recall applies.
+  Their counts come from their counter, and they match ours within 0.03% on plain
+  search.

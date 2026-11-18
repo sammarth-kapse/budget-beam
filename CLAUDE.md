@@ -205,6 +205,17 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   0.65x to 0.96x). In `depth` the queries the oracle stops at the first checkpoint carry
   most of v1's saving on MS MARCO, where v1 captures about as much of the oracle's saving
   there as one_shot (HNSW at 0.95: 0.68 against 0.69).
+- Task G (DECISIONS 60: `gist1m_faissgraph`, the authors' Faiss HNSW graph of GIST1M
+  imported read-only, `counted` step, nothing timed) has `offline` and `counted` records
+  made at 11a7036 and committed in f4608b3.
+  - Our plain search there returns their plain HNSW's top-10 on >= 99.8% of queries,
+    with 1.0001x to 1.0003x their distances.
+  - Budget Beam over fixed ef in distances: 1.10x to 1.21x at 0.90 to 0.98 (1.10x to
+    1.20x on our graph); a tie with the best other rule at 0.98.
+  - At each authors' method's recall: 1.06x to 1.20x fewer distances, except a tie with
+    DARTH+ at efSearch 1024 at recall 0.977 (1.03x [0.99, 1.07]).
+  - Not timed; MS MARCO's authors' index not imported; no reference rows on that
+    experiment.
 - R1 of Nov 17 (DECISIONS 59: the `rival` family of `ablate`, `rival/rival_choice_*` and
   `rival/boot_spread_*`; not the ladder task R1 of Nov 15) has records (half A, counted,
   nothing timed), all made at a7adcfc and committed in cbf4d41 (msmarco1m), 745829e
