@@ -13,6 +13,7 @@
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pairs tuned_caps  # T1, no timing
     python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64  # T2
+    python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64 128 --best  # T2b
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_best  # T1d, counted, once
     python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted  # G
 """
@@ -347,6 +348,12 @@ TABLES[f"{CAPS_TIMED}_committed"] = [("tuned caps timed: re-timed values beside 
                                       "ones (another night; read, never recomputed)", (
     "target", "row", "cost", "value", "retimed", "baseline", "committed", "committed_baseline",
     "committed_git_sha", "committed_source"))]
+TABLES[f"{CAPS_TIMED}_best"] = [("tuned caps timed --best: one_shot_best (R1 of Nov 17's rule "
+                                 "in the committed tuned/best records, chosen on half A) "
+                                 "timed, paired; counted_ratio: tuned/best's, copied", (
+    "target", "pair", "cost", "policy", "rival", "best_status", "one_shot_chosen_status",
+    "ratio", "verdict", "rival_p99_over_ours", "counted_cost", "counted_ratio",
+    "best_git_sha"))]
 # tuned_best (T1d): R1's half-A rule read once on half B, counted.
 TABLES[BEST] = [("tuned best (counted, read once): one_shot_best = the (row, cap) of the "
                  "committed rival_choice record (R1 of Nov 17, chosen on half A), read on "
@@ -564,6 +571,12 @@ def main() -> None:
     parser.add_argument("--caps", nargs="+", type=int,
                         help=f"{CAPS_TIMED} (required there): the caps to time, each one "
                              "that tuned_caps chose for one_shot at some curve target")
+    parser.add_argument("--best", action="store_true",
+                        help=f"{CAPS_TIMED}: also time one_shot_best (the committed tuned/best "
+                             "rules at 0.90 to 0.97, default grid only; T2b)")
+    parser.add_argument("--plan-only", action="store_true",
+                        help=f"{CAPS_TIMED}: print the ladder plan and run-time estimate, "
+                             "then stop (times no ladder, writes nothing)")
     parser.add_argument("--again", action="store_true",
                         help=f"{BEST}: read half B again although the step has run on this "
                              "experiment before (the records say which run they are)")
@@ -587,10 +600,15 @@ def main() -> None:
         try:
             options = ({"rows": args.rows, "memory_gb": args.memory_gb}
                        if step == "baselines" else
-                       {"caps": args.caps} if step == CAPS_TIMED else
+                       dict({"caps": args.caps},
+                            **({"best": True} if args.best else {}),
+                            **({"plan_only": True} if args.plan_only else {}))
+                       if step == CAPS_TIMED else
                        {"again": args.again} if step == BEST else
                        {"only": args.ablate_rows} if step == "ablate" else {})
             records = STEPS[step](workspace, **options)
+            if options.get("plan_only"):
+                continue
         except BracketError as err:
             if err.records:
                 _save_table(workspace, step, err.records)

@@ -404,6 +404,11 @@ Consequences:
   choice record names, with the rival's p99 over v1's. The committed pareto and
   `tuned/pairs` values are copied beside the re-timed ones. Records in
   `results/<exp>/tuned/caps_timed/`, timings in `tuned_caps_timed_timings.npz` (DECISIONS 57).
+- `--best` (task T2b, `experiments/tuned_caps_best.py`): also times one_shot_best, the (row, cap)
+  of each committed `tuned/best/choice_<t>_one_shot_best.json` at 0.90 to 0.97, read from the
+  records, checked against R1's rival_choice and refitted by T1d's `fit_rules`; rows on another
+  grid are reported "not timed (grid <name>)". Pairs v1 and one_shot at the tuned cap with it, each
+  beside tuned/best's counted ratio (DECISIONS 62).
 
 ## Authors' code (`experiments/baselines.py`, `official/`, task B1, B2)
 

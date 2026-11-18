@@ -166,18 +166,32 @@ def _committed(path: Path, keys) -> dict:
             "committed_in": committed_in(path), **{key: record.get(key) for key in keys}}
 
 
-def run_tuned_caps_timed(ws: Workspace, caps=None, bracket_max: float = BRACKET_MAX) -> list:
+def run_tuned_caps_timed(ws: Workspace, caps=None, bracket_max: float = BRACKET_MAX,
+                         best: bool = False, plan_only: bool = False) -> list:
+    """`best` (T2b) also times one_shot_best's rows (tuned_caps_best); `plan_only`
+    prints the ladder plan and its estimate, then stops, timing and writing nothing."""
     cfg, targets = ws.config, ws.config.curve_targets
     choices = read_choices(ws)
     at = check_caps(list(caps or []), choices)
-    rows, facts = cap_rows(ws, at, choices)  # every refusal happens before this line
+    rows, facts = cap_rows(ws, at, choices)
+    rules = {}
+    if best:
+        from . import tuned_caps_best as B  # here: tuned_best imports this module
+        best_rows, best_facts, rules = B.best_rows(ws, choices, CapsRefused)
+        rows.update(best_rows)
+        facts.update(best_facts)  # every refusal happens before this line
     folder = cfg.results_dir / FOLDER
     print(f"{STEP}: one_shot at caps " + ", ".join(f"{cap} (chosen at {t})"
                                                    for cap, t in at.items()) +
           f", from the choice records in {cfg.results_dir / CAPS_FOLDER} (made at "
           f"{_one_or_all([c['git_sha'] for c in choices.values()])})")
+    if rules:
+        print(f"{STEP} --best: " + "; ".join(f"{t}: {r['row']} cap {r['cap']} ({r['status']})"
+                                             for t, r in rules.items()))
     plan = plan_ladders(ws, False, bracket_max, rows)
     print_plan(ws, STEP, plan)
+    if plan_only:
+        return []
     timed = time_ladders(ws, plan)
     timings_id = save_timings(cfg, plan.picked, plan.ladders, timed, list(plan.specs), STEP)
     extra = lambda name: {**label(name), **facts.get(name, {})}  # noqa: E731
@@ -197,6 +211,10 @@ def run_tuned_caps_timed(ws: Workspace, caps=None, bracket_max: float = BRACKET_
             out.append(record)
     check_brackets(out, bracket_max)
     pairs = pair_records(ws, plan, folder, curves, rs, choices, tuple(at), bracket_max)
+    if best:
+        pairs += B.best_pair_records(ws, plan, folder, curves, rs, rules, choices,
+                                     lambda cap: chosen_rival(cap, tuple(at)), f"{STEP}_best",
+                                     bracket_max)
     return out + pairs + night_to_night(out, pairs) + row_facts(out)
 
 

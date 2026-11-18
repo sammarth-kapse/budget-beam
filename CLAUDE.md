@@ -19,6 +19,10 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   T2, times fixed, v1, one_shot, one_shot_cap256 and one_shot at each given cap, which
   must be one_shot's chosen cap in a committed `tuned/caps/choice_<target>_one_shot.json`
   (else it refuses and writes nothing), records in `tuned/caps_timed/` only, DECISIONS 57;
+  `tuned_caps_timed --caps 48 64 128 --best`: T2b, also times one_shot_best, the rule of the
+  committed `tuned/best/choice_<t>_one_shot_best.json` at 0.90 to 0.97 (default grid only; at32 /
+  at48 reported "not timed (grid <name>)"), refitted by T1d's code, same records folder,
+  DECISIONS 62; `--plan-only` prints the plan and run-time estimate and writes nothing;
   `ablate`: E8, v1 with one thing
   changed per row, half A only, counted, times nothing, records in `results/<exp>/ablate/`,
   `docs/ABLATIONS.md`; `ablate --ablate-rows bb_exact bb_done price_need_m50 price_need_p50
@@ -169,6 +173,10 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   labelled tuned and are never the headline; its records go to `tuned/caps_timed/` and
   its timings to `tuned_caps_timed_timings.npz`, so quiet run 5's tuned records and
   `tuned_timings.npz` (read by `tuned_pairs`) stay as they are.
+- T2b (`tuned_caps_timed --best`, DECISIONS 62: one_shot_best timed beside T2's rows) has no
+  records yet. On msmarco1m it would time label_oracle97 at caps 96, 64 and 192 (0.90, 0.92, 0.95;
+  0.97 is at32, not timed); on msmarco1m_nsg label_oracle97 at 48 and 128 and label_final at 128
+  and 384 (from the committed tuned/best records).
 - The B3 rows of the `baselines` step (DECISIONS 50) have records from quiet run 6
   (Nov 16), made at a00d639 (msmarco1m) and c4642b1 (gist1m), committed in c4642b1 and
   5bcb2c5. Over their own plain HNSW at equal recall (distances; time against the faster

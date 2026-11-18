@@ -33,6 +33,7 @@ TUNED = {"grid10": ("budget_beam", "grid10"), "one_shot_grid10": ("one_shot", "g
 BUDGET_BEAM_ROWS = ("budget_beam", "grid10", "cap256")
 GRID10_ORACLES = "_grid10"  # suffix of the oracle rows on E4's grid
 CAP_ROW = "one_shot_cap"  # one_shot_cap<L>: one_shot with list sizes up to L
+BEST_ROW = "one_shot_best_"  # one_shot_best_<row>_cap<L>: T2b, R1 of Nov 17
 
 
 def label(name: str) -> dict:
@@ -46,6 +47,9 @@ def label(name: str) -> dict:
     if name.startswith(CAP_ROW) and name[len(CAP_ROW):].isdigit():  # tuned_caps_timed's rows
         return {"label": "tuned", "tuned": True, "variant_of": "one_shot",
                 "change": name[len("one_shot_"):]}
+    if name.startswith(BEST_ROW):  # tuned_caps_timed --best: one_shot_best_<row>_cap<L>
+        return {"label": "tuned", "tuned": True, "variant_of": "one_shot",
+                "change": name[len(BEST_ROW):]}
     return {"label": "default", "tuned": False}
 
 
