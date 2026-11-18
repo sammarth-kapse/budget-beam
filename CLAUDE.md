@@ -285,6 +285,27 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   No row is a candidate for a timed row. cohesion's linear scan would cost about 2,200
   id comparisons per checkpoint on MS MARCO HNSW and NSG, 2,400 on GIST1M and 5,500 on
   Vamana (`id_comparisons_per_checkpoint_half_a`).
+- IMP-C2 (DECISIONS 64: `frontier_plus`, `frontier_plus_h1` and their one-shot twins in
+  family `signal`, the seven values of `bb/frontier_ext.h` from a separate trace, half A,
+  counted, nothing timed) has records made at 591de8d (msmarco1m), 9b47549 (msmarco1m_nsg),
+  2653256 (msmarco1m_vamana) and f4e8f88 (gist1m), which differ only in committed results,
+  and committed in 9b47549, 2653256, f4e8f88 and cd95a00; on each the ext traces equal the
+  default traces bit for bit, v1 equals its committed records and the zero-column row equals
+  no_change. Verdicts (`--verdicts`, IMP-B's thresholds, at 0.95 and 0.97):
+  - frontier_plus is DROP: `vs_no_change` 0.96x to 1.02x, `vs_v1` 0.96x to 1.02x; at 0.95 it
+    needs more distances than no_change on msmarco1m (0.979x [0.959, 0.996]) and than v1 on
+    NSG (0.963x [0.949, 0.995]); every other interval holds 1;
+  - frontier_plus_h1 is DROP: 0.98x to 1.03x against both, every interval holding 1 except
+    on Vamana at 0.97 (1.030x [1.001, 1.055] against no_change, 1.031x [1.002, 1.054]
+    against v1; one experiment and an estimate of 1.0296, below 1.03, so not PASS-A);
+  - the twins are EFFECT (-): `vs_no_change` 0.78x to 0.94x; the better twin over
+    frontier_plus is within 0.05 of the better of one_shot and one_shot_cap256 over v1 at
+    0.90 to 0.97 (point estimates, twin table);
+  - information only: frontier_plus's half-A distances are 0.93 to 1.00 of R1's
+    rival_choice (unpaired, chosen on the same queries; Vamana 0.90 out of range).
+  No row is a candidate for a timed row. Mean counts per half-A checkpoint at the 50% band:
+  about 1,400 entries on MS MARCO HNSW and NSG, 2,200 on Vamana, 2,700 on GIST1M
+  (`ext_count_means_half_a`).
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).
