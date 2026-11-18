@@ -17,11 +17,28 @@
   "kind": "ablation_check",
   "check": "filter_v1_match",
   "rows_run": [
-    "bb_exact",
-    "bb_done",
-    "price_need_m50",
-    "price_need_p50",
-    "depth"
+    "label_final",
+    "label_r90",
+    "label_cens1024",
+    "label_oracle95",
+    "label_oracle97",
+    "q50",
+    "q70",
+    "m200x31",
+    "at32",
+    "at48",
+    "boot1",
+    "boot2",
+    "boot3",
+    "boot4",
+    "boot5",
+    "one_shot_boot1",
+    "one_shot_boot2",
+    "one_shot_boot3",
+    "one_shot_boot4",
+    "one_shot_boot5",
+    "rival_choice",
+    "boot_spread"
   ],
   "compared": [
     {
@@ -150,7 +167,7 @@
     },
     "references": null
   },
-  "git_sha": "5883483",
+  "git_sha": "a7adcfc",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
