@@ -1,0 +1,163 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m_faissgraph",
+  "label": "counted, imported graph",
+  "timed": false,
+  "imported_graph": "gist1m/baselines/hnsw_M16_efC200.index",
+  "reported_on": "half_b",
+  "n_queries": 2500,
+  "kind": "counted_vs_authors",
+  "row": "darth",
+  "method": "darth",
+  "efSearch": null,
+  "setting": "authors",
+  "target": 0.9,
+  "ran": true,
+  "refused": null,
+  "committed": {
+    "record": "results/gist1m/baselines/darth_0.9.json",
+    "git_sha": "cc2dffc"
+  },
+  "their_files": "/Users/sammarth/bb-data/gist1m/baselines/driver/official_count/darth_0.9",
+  "files_reproduce_committed": true,
+  "recall_mean": 0.9164,
+  "dist_mean": 4061.756,
+  "their_plain_dist_mean": 4015.7451543086486,
+  "their_dist_speedup_vs_plain": [
+    0.9886721788085372,
+    0.9595276737449565,
+    1.0141733925953385
+  ],
+  "fixed_dist_at_their_recall": 4009.564559686299,
+  "their_dist_over_fixed": [
+    1.0130167352431367,
+    0.9867137191215807,
+    1.0425456343993764
+  ],
+  "fixed_reaches_their_recall": true,
+  "one_shot_dist_at_their_recall": 4145.392655017966,
+  "their_dist_over_one_shot": [
+    0.9798241898950816,
+    0.9556139928435904,
+    0.9975472302398
+  ],
+  "one_shot_reaches_their_recall": true,
+  "budget_beam_dist_at_their_recall": 3619.8587102178208,
+  "their_dist_over_budget_beam": [
+    1.1220758391853334,
+    1.091144592158045,
+    1.1473847130981625
+  ],
+  "budget_beam_reaches_their_recall": true,
+  "fixed_over_their_plain": 0.9984609096481837,
+  "config": {
+    "name": "gist1m_faissgraph",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "faiss_hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [],
+    "graph_import": "gist1m/baselines/hnsw_M16_efC200.index"
+  },
+  "git_sha": "11a7036",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-17"
+}

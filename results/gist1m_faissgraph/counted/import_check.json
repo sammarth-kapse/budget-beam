@@ -1,0 +1,488 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m_faissgraph",
+  "label": "counted, imported graph",
+  "timed": false,
+  "imported_graph": "gist1m/baselines/hnsw_M16_efC200.index",
+  "reported_on": "half_b",
+  "n_queries": 2500,
+  "kind": "counted_import_check",
+  "imported_from": "gist1m",
+  "n_queries_per_ef": 500,
+  "n_queries_at_target": 2500,
+  "tolerance": {
+    "ids_identical_share_min": 0.99,
+    "dist_relative": 0.01
+  },
+  "committed_setup": {
+    "record": "results/gist1m/baselines/setup.json",
+    "git_sha": "cc2dffc"
+  },
+  "efs_missing": [],
+  "per_ef": [
+    {
+      "ef": 180,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_4/plain_180",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_180"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.8998800000000001,
+      "committed_recall": 0.8998800000000001,
+      "matches_committed": true,
+      "ids_identical_share": 1.0,
+      "ids_overlap_mean": 1.0,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.9062,
+      "recall_theirs": 0.9062,
+      "dist_ours_mean": 3354.908,
+      "dist_theirs_mean": 3353.76,
+      "dist_ratio": 1.00034230237107,
+      "dist_diff_mean": 1.148,
+      "dist_diff_min": 0,
+      "dist_diff_max": 65,
+      "dist_diff_is_one_share": 0.99,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 181,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_3/plain_181",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_181"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.9002399999999999,
+      "committed_recall": 0.9002399999999999,
+      "matches_committed": true,
+      "ids_identical_share": 1.0,
+      "ids_overlap_mean": 1.0,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.9064000000000001,
+      "recall_theirs": 0.9064000000000001,
+      "dist_ours_mean": 3370.456,
+      "dist_theirs_mean": 3369.39,
+      "dist_ratio": 1.0003163777419652,
+      "dist_diff_mean": 1.066,
+      "dist_diff_min": 0,
+      "dist_diff_max": 22,
+      "dist_diff_is_one_share": 0.99,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 227,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_4/plain_227",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_227"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.92,
+      "committed_recall": 0.92,
+      "matches_committed": true,
+      "ids_identical_share": 1.0,
+      "ids_overlap_mean": 1.0,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.9242,
+      "recall_theirs": 0.9242,
+      "dist_ours_mean": 4049.552,
+      "dist_theirs_mean": 4048.538,
+      "dist_ratio": 1.0002504607836211,
+      "dist_diff_mean": 1.014,
+      "dist_diff_min": -3,
+      "dist_diff_max": 13,
+      "dist_diff_is_one_share": 0.994,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 367,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_6/plain_367",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_367"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.94996,
+      "committed_recall": 0.94996,
+      "matches_committed": true,
+      "ids_identical_share": 1.0,
+      "ids_overlap_mean": 1.0,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.9508000000000001,
+      "recall_theirs": 0.9508000000000001,
+      "dist_ours_mean": 5989.374,
+      "dist_theirs_mean": 5988.332,
+      "dist_ratio": 1.0001740050484842,
+      "dist_diff_mean": 1.042,
+      "dist_diff_min": -1,
+      "dist_diff_max": 13,
+      "dist_diff_is_one_share": 0.988,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 368,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_4/plain_368",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_368"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.9501200000000001,
+      "committed_recall": 0.9501200000000001,
+      "matches_committed": true,
+      "ids_identical_share": 1.0,
+      "ids_overlap_mean": 1.0,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.951,
+      "recall_theirs": 0.951,
+      "dist_ours_mean": 6002.552,
+      "dist_theirs_mean": 6001.536,
+      "dist_ratio": 1.0001692899950945,
+      "dist_diff_mean": 1.016,
+      "dist_diff_min": -6,
+      "dist_diff_max": 20,
+      "dist_diff_is_one_share": 0.992,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 500,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_6/plain_500",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_500"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.96316,
+      "committed_recall": null,
+      "matches_committed": null,
+      "ids_identical_share": 0.998,
+      "ids_overlap_mean": 0.9997999999999999,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.9638000000000001,
+      "recall_theirs": 0.9638000000000001,
+      "dist_ours_mean": 7689.562,
+      "dist_theirs_mean": 7688.536,
+      "dist_ratio": 1.0001334454309636,
+      "dist_diff_mean": 1.026,
+      "dist_diff_min": 0,
+      "dist_diff_max": 12,
+      "dist_diff_is_one_share": 0.994,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 625,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_7/plain_625",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_625"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.9699200000000001,
+      "committed_recall": 0.9699200000000001,
+      "matches_committed": true,
+      "ids_identical_share": 0.998,
+      "ids_overlap_mean": 0.9997999999999999,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.9684,
+      "recall_theirs": 0.9684,
+      "dist_ours_mean": 9190.178,
+      "dist_theirs_mean": 9189.126,
+      "dist_ratio": 1.0001144831401811,
+      "dist_diff_mean": 1.052,
+      "dist_diff_min": -4,
+      "dist_diff_max": 16,
+      "dist_diff_is_one_share": 0.986,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 626,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_1/plain_626",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_626"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.9700000000000002,
+      "committed_recall": 0.9700000000000002,
+      "matches_committed": true,
+      "ids_identical_share": 0.998,
+      "ids_overlap_mean": 0.9997999999999999,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.9686,
+      "recall_theirs": 0.9686,
+      "dist_ours_mean": 9201.678,
+      "dist_theirs_mean": 9200.662,
+      "dist_ratio": 1.0001104268366776,
+      "dist_diff_mean": 1.016,
+      "dist_diff_min": 0,
+      "dist_diff_max": 9,
+      "dist_diff_is_one_share": 0.994,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 890,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_7/plain_890",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_890"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.9799200000000001,
+      "committed_recall": 0.9799200000000001,
+      "matches_committed": true,
+      "ids_identical_share": 0.998,
+      "ids_overlap_mean": 0.9997999999999999,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.979,
+      "recall_theirs": 0.979,
+      "dist_ours_mean": 12146.936,
+      "dist_theirs_mean": 12145.842,
+      "dist_ratio": 1.0000900719768955,
+      "dist_diff_mean": 1.094,
+      "dist_diff_min": -12,
+      "dist_diff_max": 15,
+      "dist_diff_is_one_share": 0.986,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 891,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_5/plain_891",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_891"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.9800399999999999,
+      "committed_recall": 0.9800399999999999,
+      "matches_committed": true,
+      "ids_identical_share": 0.998,
+      "ids_overlap_mean": 0.9997999999999999,
+      "ids_order_identical_share": 0.994,
+      "recall_ours": 0.979,
+      "recall_theirs": 0.979,
+      "dist_ours_mean": 12156.898,
+      "dist_theirs_mean": 12155.88,
+      "dist_ratio": 1.000083745479554,
+      "dist_diff_mean": 1.018,
+      "dist_diff_min": 1,
+      "dist_diff_max": 6,
+      "dist_diff_is_one_share": 0.994,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    },
+    {
+      "ef": 1024,
+      "their_files": [
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/plan_1/plain_1024",
+        "/Users/sammarth/bb-data/gist1m/baselines/driver/timed/baseline_1024"
+      ],
+      "their_copies_agree": true,
+      "their_recall_all": 0.98288,
+      "committed_recall": 0.98288,
+      "matches_committed": true,
+      "ids_identical_share": 1.0,
+      "ids_overlap_mean": 1.0,
+      "ids_order_identical_share": 0.996,
+      "recall_ours": 0.981,
+      "recall_theirs": 0.981,
+      "dist_ours_mean": 13559.146,
+      "dist_theirs_mean": 13558.146,
+      "dist_ratio": 1.0000737563970767,
+      "dist_diff_mean": 1.0,
+      "dist_diff_min": -1,
+      "dist_diff_max": 4,
+      "dist_diff_is_one_share": 0.994,
+      "ids_within_tolerance": true,
+      "dist_within_tolerance": true
+    }
+  ],
+  "at_target": [
+    {
+      "target": 0.9,
+      "record": "results/gist1m/baselines/plain_hnsw_0.9.json",
+      "git_sha": "cc2dffc",
+      "their_efs": [
+        180,
+        181
+      ],
+      "dist_theirs_at_target": 3433.145416518722,
+      "dist_ours_at_target": 3434.2139873797764,
+      "dist_ratio": 1.000311251267107,
+      "dist_within_tolerance": true
+    },
+    {
+      "target": 0.92,
+      "record": "results/gist1m/baselines/plain_hnsw_0.92.json",
+      "git_sha": "cc2dffc",
+      "their_efs": [
+        227,
+        227
+      ],
+      "dist_theirs_at_target": 4140.111599999998,
+      "dist_ours_at_target": 4141.153910558164,
+      "dist_ratio": 1.0002517590487574,
+      "dist_within_tolerance": true
+    },
+    {
+      "target": 0.95,
+      "record": "results/gist1m/baselines/plain_hnsw_0.95.json",
+      "git_sha": "cc2dffc",
+      "their_efs": [
+        367,
+        368
+      ],
+      "dist_theirs_at_target": 6125.804318648899,
+      "dist_ours_at_target": 6126.826733412282,
+      "dist_ratio": 1.000166902942079,
+      "dist_within_tolerance": true
+    },
+    {
+      "target": 0.97,
+      "record": "results/gist1m/baselines/plain_hnsw_0.97.json",
+      "git_sha": "cc2dffc",
+      "their_efs": [
+        625,
+        626
+      ],
+      "dist_theirs_at_target": 9405.139999999963,
+      "dist_ours_at_target": 9406.164160183693,
+      "dist_ratio": 1.0001088936670512,
+      "dist_within_tolerance": true
+    },
+    {
+      "target": 0.98,
+      "record": "results/gist1m/baselines/plain_hnsw_0.98.json",
+      "git_sha": "cc2dffc",
+      "their_efs": [
+        890,
+        891
+      ],
+      "dist_theirs_at_target": 12422.680017561406,
+      "dist_ours_at_target": 12423.713109027154,
+      "dist_ratio": 1.0000831617222925,
+      "dist_within_tolerance": true
+    },
+    {
+      "target": 0.99,
+      "record": "results/gist1m/baselines/plain_hnsw_0.99.json",
+      "git_sha": "cc2dffc",
+      "their_efs": null,
+      "dist_theirs_at_target": null,
+      "dist_ours_at_target": null,
+      "dist_ratio": null,
+      "dist_within_tolerance": null
+    }
+  ],
+  "ids_within_tolerance": true,
+  "dist_within_tolerance": true,
+  "config": {
+    "name": "gist1m_faissgraph",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "faiss_hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [],
+    "graph_import": "gist1m/baselines/hnsw_M16_efC200.index"
+  },
+  "git_sha": "11a7036",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-17"
+}

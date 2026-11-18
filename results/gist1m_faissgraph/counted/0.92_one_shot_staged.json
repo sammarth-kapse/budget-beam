@@ -1,0 +1,184 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m_faissgraph",
+  "label": "counted, imported graph",
+  "timed": false,
+  "imported_graph": "gist1m/baselines/hnsw_M16_efC200.index",
+  "reported_on": "half_b",
+  "n_queries": 2500,
+  "kind": "counted",
+  "target": 0.92,
+  "policy": "one_shot_staged",
+  "bracket": {
+    "below": 0.0002400051593780539,
+    "above": 0.0001199948549269747
+  },
+  "bracket_ok": true,
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.6724400520324707,
+    0.9828799962997437
+  ],
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 0.0002400112152100009,
+    "above": 0.00012000083923335847
+  },
+  "bracket_knob_limit": false,
+  "below_80_at_target": 0.0705333276112876,
+  "below_target_at_target": 0.489866638056438,
+  "recall_p1_at_target": 0.6000000238418579,
+  "recall_p5_at_target": 0.699999988079071,
+  "recall_p10_at_target": 0.800000011920929,
+  "model_calls_mean_at_target": 1.0,
+  "dist_at_target": 4303.287377577007,
+  "exp_at_target": 234.1380432178029,
+  "dist_speedup_vs_fixed": [
+    0.9623235006239269,
+    0.9334993312348275,
+    0.9917700584109096
+  ],
+  "exp_speedup_vs_fixed": [
+    0.9751324830758522,
+    0.9384897379435443,
+    1.0121983519803028
+  ],
+  "n_ladder_points": 23,
+  "on_source_graph": {
+    "record": "results/gist1m/pareto/0.92_one_shot_staged.json",
+    "git_sha": "282d174",
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "target_in_range": true,
+    "dist_at_target": 4404.835596844036,
+    "dist_speedup_vs_fixed": [
+      0.9853830797470303,
+      0.9590875630866668,
+      1.0095359284855667
+    ],
+    "exp_speedup_vs_fixed": [
+      1.005132242397793,
+      0.9719982999085858,
+      1.037572018185498
+    ],
+    "time_speedup": [
+      0.9568824014172435,
+      0.9300551961194071,
+      0.9827518032378738
+    ],
+    "note": "another graph and other traces (the source experiment's own); not paired"
+  },
+  "config": {
+    "name": "gist1m_faissgraph",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "faiss_hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [],
+    "graph_import": "gist1m/baselines/hnsw_M16_efC200.index"
+  },
+  "git_sha": "11a7036",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-17"
+}
