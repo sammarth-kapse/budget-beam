@@ -67,6 +67,10 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   retuned): arms plain, resume, features and v1 that end every query at v1's stop list
   size with the same distances and top-k (checked), plus plain_pile, v1_timed_path and
   one_shot; paired parts per subset in `results/<exp>/overhead/` only, DECISIONS 65
+- `python -m budget_beam.pile_split configs/msmarco1m.yaml [--folder pile_split/after]`: task
+  IMP-O2, the pile's adds, seals and takes priced apart by replaying v1's logged pile
+  operations alone (counted microbenchmark, untimed searches, both piles on the same logs),
+  records in `results/<exp>/<folder>/`, DECISIONS 66
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
@@ -319,5 +323,14 @@ Every task follows docs/EVAL.md (true, not inflated results).
   6f89922, labelled "provisional, non-quiet"; gist1m not run). On the same work v1 costs
   1.06x plain search's time per distance at 0.95 and 0.97: resume (pile adds and seals)
   +3.1% / +3.4%, features +0.9% / +0.8%, model +2.1% / +1.7%; taking from the pile and
-  restarting stages net -0.3 / -0.1 us (`results/msmarco1m/overhead/`, `docs/DESIGN.md`).
+  restarting stages net -0.3 / -0.1 us (`results/msmarco1m/overhead/` in main; on branch
+  `lazy-seal` that folder holds IMP-O2's run; `docs/DESIGN.md`).
   Needs a quiet run on msmarco1m and gist1m.
+- IMP-O2 (DECISIONS 66, branch `lazy-seal`, not merged): the pile makes a batch a heap only
+  when a widen first takes from it; every output is bit-identical, so only time can change,
+  and every timed record before it is from the old pile. Seals were 2.40% / 2.52% of v1's
+  time at 0.95 / 0.97 (`results/msmarco1m/pile_split/`, made at 0a9cb5e); on the same logs
+  the lazy pile saves 0.58 / 0.96 us per query on v1's path (`pile_split/after/`, a5d0520).
+  The overhead step's records on the branch (made at 35a2d32, provisional, non-quiet, not
+  paired with main's): resume 2.79 / 4.93 us against 3.55 / 5.78 on main. Needs a quiet
+  overhead run, and a quiet `timed` / `pareto` before any time claim uses the new pile.

@@ -13,8 +13,10 @@ the same top-k (checked; the step fails otherwise):
               that always continues and calls no model, `ContinuePolicy`);
   v1          Budget Beam at its knob on the whole grid: the model on top.
 Beside them, not one of the four: plain_pile, the plain search with the pile
-kept (schedule [L_i, L_i]: pile adds and one seal of the pile, no resume), which
-splits resume in two; v1_timed_path, v1 through the timed steps' own driver
+kept (schedule [L_i, L_i]: the pile's adds, and a widen that takes nothing, no
+resume), which splits resume in two. Before IMP-O2 (DECISIONS 66) that widen
+sealed the whole pile once; the lazy pile never seals a batch no widen takes
+from, so plain_pile - plain is now the adds alone; v1_timed_path, v1 through the timed steps' own driver
 (TimedSearch::run_pass), a check that the per-query driver adds nothing; and
 one_shot at its committed knob, with its own distances, as a reference.
 

@@ -24,13 +24,17 @@ Consequences:
   ends when the closest candidate is farther than the worst result.
 - **Pile** (`cpp/include/bb/pile.h`): scored nodes that fell out of the
   results, so no distance is ever computed twice. Entries added during a stage
-  are made into one min-heap at the next checkpoint; widening pops the closest
-  entries across those heaps, and the `frontier_close` feature counts pile
-  entries within its band by walking each heap from the top. A checkpoint
-  therefore costs about the entries added since the previous one plus those
-  it takes or counts. Before K1 (Nov 15) widening ran `nth_element` over the
-  whole pile and the feature scanned all of it, so every checkpoint cost about
-  everything scored so far (`docs/AUDIT.md` section T).
+  form one batch, whose closest entry is kept as they are added. Widening pops
+  the closest entries across the batches, merged by their closest entries, and
+  makes a batch a min-heap only when it first takes from it (IMP-O2, DECISIONS
+  66; before that every checkpoint made the new batch a heap, reached or not:
+  `bb/pile_eager.h`). The `frontier_close` feature counts pile entries within
+  its band by walking each heap from the top, scanning each batch not yet a
+  heap, and skipping a batch whose closest entry is outside the band. A
+  checkpoint therefore costs about the entries added since the previous one
+  plus those it takes or counts. Before K1 (Nov 15) widening ran `nth_element`
+  over the whole pile and the feature scanned all of it, so every checkpoint
+  cost about everything scored so far (`docs/AUDIT.md` section T).
 - A small sorted array of the top `k` is kept on the side, so a checkpoint
   never has to sort the heap.
 - The first kernel used a sorted array instead of heaps. Inserts shifted
@@ -467,7 +471,8 @@ Consequences:
   checkpoint resume is plain and v1's first-stage pile adds land in the model part;
   every part is also given over the queries v1 stops later.
   - First run (msmarco1m, made at efb4aaf, committed in 6f89922, provisional,
-    non-quiet; `results/msmarco1m/overhead/`). On the same work v1 costs 1.06x plain
+    non-quiet; `results/msmarco1m/overhead/` in main; on branch `lazy-seal` that folder
+    holds IMP-O2's run, below). On the same work v1 costs 1.06x plain
     search's time per distance at 0.95 and at 0.97 (+7.0 us [6.6, 7.4] on 116 us, +9.9
     us [9.0, 10.2] on 168 us). Resume is +3.1% / +3.4% (3.6 / 5.8 us), features +0.9% /
     +0.8% (1.1 / 1.3 us), the model +2.1% / +1.7% (2.4 / 2.9 us). All of resume is the
@@ -478,23 +483,62 @@ Consequences:
     at its own knob costs 0.96x / 0.97x v1's time per distance (another depth mix, not
     paired work).
   - Changes that could cut resume with every distance, expansion order, trace and stop
-    unchanged (not implemented):
-    1. Seal a batch lazily. Keep the open batch's closest key as entries are added (one
-       comparison per add). At a checkpoint, make the batch a heap only if that key could
-       be among the entries taken; otherwise merge it into the next batch. take() returns
-       the same entries in the same order, so the results and candidate heaps see the
-       same pushes. It saves the make_heap of batches that are never reached, mostly the
-       last ones before v1 stops. That is at most the seal share of the 3.8 / 5.9 us;
-       the run does not split adds from seals.
+    unchanged:
+    1. Seal a batch lazily (implemented in IMP-O2, below). Keep the open batch's closest
+       key as entries are added (one comparison per add). At a checkpoint, make the batch
+       a heap only if that key could be among the entries taken. take() returns the same
+       entries in the same order, so the results and candidate heaps see the same pushes.
+       It saves the make_heap of batches that are never reached.
     2. Push no repeated candidates. A pile entry that was evicted from the results is
        still in the candidates heap, so widening pushes it again and the copy is popped
        and skipped later. A third mark state per epoch ("in candidates") would skip that
        push. Pops return the same nodes in the same order, and features never read the
        candidates. The saving is bounded by resume_rest, which measured at most 0 (-0.3
        / -0.1 us), so it is expected to be under 0.3% and is likely not worth the
-       smaller epoch range.
+       smaller epoch range (not implemented).
     The add itself (one 8-byte store per scored node that misses the results) is the
     floor of a pile that never re-scores a node.
+- **Lazy seal** (task IMP-O2, DECISIONS 66, branch `lazy-seal`). First the resume part
+  was split without touching the timed loop (`python -m budget_beam.pile_split`, records
+  in `results/msmarco1m/pile_split/`, made at 0a9cb5e): every pile operation of v1's
+  searches on half B (to its stop at its committed knob) is logged from untimed
+  searches and replayed alone on a fresh pile, with one clock around each whole
+  replay: adds only, adds plus an empty take where each widen is (a seal, nothing
+  popped), and the full log. A replay prices the pile's own instructions with its data
+  in cache and no search around it, so it is a counted microbenchmark, labelled
+  provisional.
+  - Before (the pre-IMP-O2 pile): per query 1,004 / 1,509 adds and 833 / 1,255 entries
+    sealed in 4.4 / 6.0 seals at 0.95 / 0.97. Seals cost 2.96 / 4.50 us per query,
+    2.40% / 2.52% of v1's 123.1 / 178.2 us in the committed overhead records (another
+    run), against a gate of 0.5%; adds cost 0.4 to 1.3 us in the replay. One seal
+    of the whole pile (plain_pile's log) costs 3.4 / 5.6 us, against the in-situ
+    pile_adds part of 3.8 / 5.9 us: in the search, seals are nearly all of the pile's
+    cost and adds nearly free.
+  - Only 24.5 / 30.4 of those sealed entries per query (0.45 / 0.50 batches) are in
+    batches no widen ever reaches: a widen nearly always takes from the newest batch,
+    which holds the entries just evicted at the list's edge. So candidate 1 skips under
+    3% of the seals, and the seals of reached batches stay.
+  - On the same logs, in the same rotated repetitions (`pile_split/after/`, made at
+    a5d0520), the lazy pile against the old one: adds +0.24 / +0.31 us (the min
+    tracking), whole log -0.52 / -0.84 us, with frontier_close's counts (v1's path)
+    -0.58 / -0.96 us per query, about 0.5% of v1's time. More than the skipped seals:
+    take() also merges by a stored top (one dependent load fewer per comparison), a
+    likely cause that was not isolated.
+  - The overhead step on msmarco1m with the lazy pile (made at 35a2d32, provisional,
+    non-quiet; another run than main's records of 6f89922, so not paired): resume
+    (resume - plain) 2.79 [1.92, 3.49] / 4.93 [4.36, 5.27] us per query, against 3.55
+    [3.32, 3.70] / 5.78 [5.08, 6.01] before; staged_total (v1 - plain) 6.51 [5.56, 7.52]
+    / 8.90 [8.27, 9.18] against 7.04 / 9.90; v1 1.06x / 1.05x plain search's time per
+    distance (1.06x / 1.06x before). The intervals overlap, so the runs agree with the
+    replay's saving without establishing it.
+  - plain_pile's one batch is never reached (its widen takes nothing), so with the lazy
+    pile pile_adds (plain_pile - plain) is the adds alone: 0.37 [-0.41, 1.48] / 0.31
+    [-0.22, 0.64] us, and resume_rest (resume - plain_pile) now holds the seals of the
+    reached batches with the takes and restarts: 2.42 [1.89, 2.70] / 4.61 [4.33, 4.89]
+    us. Before IMP-O2 pile_adds held one seal of the whole pile.
+  - What would cut more: the seals of the reached batches, which hold 97% of the sealed
+    entries. A widen takes few entries of a batch it reaches (the grid steps by 4 to 256),
+    so a seal that orders only what a widen can take might save most of them; not tried.
 - **Cost of the method** (`cost` step): wall-clock time on this machine of
   exact ground truth for training and half-A queries, traces of both, fixed
   ef's own calibration (list curves on half A), and training each model; the
