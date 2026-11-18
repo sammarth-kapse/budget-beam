@@ -466,6 +466,35 @@ Consequences:
   run_query keeps no pile for a one-stage schedule, so for queries v1 stops at the first
   checkpoint resume is plain and v1's first-stage pile adds land in the model part;
   every part is also given over the queries v1 stops later.
+  - First run (msmarco1m, made at efb4aaf, committed in 6f89922, provisional,
+    non-quiet; `results/msmarco1m/overhead/`). On the same work v1 costs 1.06x plain
+    search's time per distance at 0.95 and at 0.97 (+7.0 us [6.6, 7.4] on 116 us, +9.9
+    us [9.0, 10.2] on 168 us). Resume is +3.1% / +3.4% (3.6 / 5.8 us), features +0.9% /
+    +0.8% (1.1 / 1.3 us), the model +2.1% / +1.7% (2.4 / 2.9 us). All of resume is the
+    pile's adds and seals (plain_pile - plain, +3.8 / +5.9 us). The rest (taking from the
+    pile, repeated candidates, stage restarts) is -0.3 us [-0.4, -0.1] / -0.1 us [-0.4,
+    0.1]: early stages run with a smaller results heap, which pays for it. The clocks of
+    the instrumented pass give features 1.05 / 1.25 us and policy 1.50 / 1.71 us. one_shot
+    at its own knob costs 0.96x / 0.97x v1's time per distance (another depth mix, not
+    paired work).
+  - Changes that could cut resume with every distance, expansion order, trace and stop
+    unchanged (not implemented):
+    1. Seal a batch lazily. Keep the open batch's closest key as entries are added (one
+       comparison per add). At a checkpoint, make the batch a heap only if that key could
+       be among the entries taken; otherwise merge it into the next batch. take() returns
+       the same entries in the same order, so the results and candidate heaps see the
+       same pushes. It saves the make_heap of batches that are never reached, mostly the
+       last ones before v1 stops. That is at most the seal share of the 3.8 / 5.9 us;
+       the run does not split adds from seals.
+    2. Push no repeated candidates. A pile entry that was evicted from the results is
+       still in the candidates heap, so widening pushes it again and the copy is popped
+       and skipped later. A third mark state per epoch ("in candidates") would skip that
+       push. Pops return the same nodes in the same order, and features never read the
+       candidates. The saving is bounded by resume_rest, which measured at most 0 (-0.3
+       / -0.1 us), so it is expected to be under 0.3% and is likely not worth the
+       smaller epoch range.
+    The add itself (one 8-byte store per scored node that misses the results) is the
+    floor of a pile that never re-scores a node.
 - **Cost of the method** (`cost` step): wall-clock time on this machine of
   exact ground truth for training and half-A queries, traces of both, fixed
   ef's own calibration (list curves on half A), and training each model; the

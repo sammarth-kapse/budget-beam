@@ -315,3 +315,9 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).
+- IMP-O (`overhead`, DECISIONS 65) has one run, on msmarco1m (made at efb4aaf, committed in
+  6f89922, labelled "provisional, non-quiet"; gist1m not run). On the same work v1 costs
+  1.06x plain search's time per distance at 0.95 and 0.97: resume (pile adds and seals)
+  +3.1% / +3.4%, features +0.9% / +0.8%, model +2.1% / +1.7%; taking from the pile and
+  restarting stages net -0.3 / -0.1 us (`results/msmarco1m/overhead/`, `docs/DESIGN.md`).
+  Needs a quiet run on msmarco1m and gist1m.
