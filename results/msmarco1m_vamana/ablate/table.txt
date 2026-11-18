@@ -258,272 +258,381 @@ target  row                    family         dist_at_target  dist_speedup_vs_fi
 0.97    one_shot_cap256_seed4  seeds          1948            1.31x [1.21, 1.43]                                 0.44 [0.35, 0.52]    0.89x [0.86, 0.93]                        1                           0.02808             0.8                  0.02/0.04     1                    
 0.98    one_shot_cap256_seed4  seeds          2453            1.59x [1.45, 1.71]                                 0.56 [0.48, 0.61]    0.91x [0.85, 0.95]                        1                           0.0156              0.9                  0.01/0.00     1                    
 0.99    one_shot_cap256_seed4  seeds                                                                                                                                                                                                                 out of range  0.06                 
+0.9     bb_exact               bound                                                                                                                                                                                                                 out of range  0.086                
+0.92    bb_exact               bound          988             1.08x [1.05, 1.12]                                 0.71 [0.64, 0.79]    1.00x [1.00, 1.01]                        1.487                       0.1152              0.6                  0.04/0.00     1                    
+0.95    bb_exact               bound          1172            1.33x [1.28, 1.39]                                 0.74 [0.71, 0.78]    1.06x [1.04, 1.08]                        1.946                       0.06424             0.7                  0.01/0.01     1                    
+0.97    bb_exact               bound          1453            1.75x [1.63, 1.91]                                 0.80 [0.77, 0.83]    1.19x [1.17, 1.23]                        2.234                       0.0292              0.8                  0.01/0.00     1                    
+0.98    bb_exact               bound          1671            2.33x [2.16, 2.55]                                 0.87 [0.84, 0.89]    1.33x [1.29, 1.37]                        2.332                       0.01513             0.9                  0.00/0.04     1                    
+0.99    bb_exact               bound          2162            3.65x [3.22, 3.91]                                 0.92 [0.90, 0.93]    1.83x [1.68, 2.00]                        2.458                       0.0064              0.9                  0.01/0.00     1                    
+0.9     bb_done                bound                                                                                                                                                                                                                 out of range  0.086                
+0.92    bb_done                bound          987.9           1.08x [1.05, 1.13]                                 0.71 [0.65, 0.79]    1.00x [1.00, 1.01]                        1.462                       0.1152              0.6                  0.04/0.00     1                    
+0.95    bb_done                bound          1169            1.33x [1.28, 1.39]                                 0.74 [0.71, 0.78]    1.06x [1.04, 1.08]                        1.9                         0.06424             0.7                  0.01/0.01     1                    
+0.97    bb_done                bound          1442            1.77x [1.64, 1.93]                                 0.81 [0.78, 0.83]    1.20x [1.18, 1.24]                        2.161                       0.0292              0.8                  0.01/0.00     1                    
+0.98    bb_done                bound          1648            2.36x [2.18, 2.59]                                 0.87 [0.85, 0.89]    1.35x [1.30, 1.40]                        2.231                       0.01513             0.9                  0.00/0.04     1                    
+0.99    bb_done                bound          2047            3.85x [3.38, 4.14]                                 0.94 [0.92, 0.95]    1.94x [1.76, 2.16]                        2.291                       0.0064              0.9                  0.01/0.00     1                    
+0.9     price_need_m50         price                                                                                                                                                                                                                 out of range  0.086                
+0.92    price_need_m50         price          1004            1.06x [1.04, 1.10]                                 0.56 [0.45, 0.74]    0.99x [0.98, 1.00]                        4.237                       0.116               0.6                  0.01/0.00     1                    
+0.95    price_need_m50         price          1294            1.20x [1.15, 1.26]                                 0.50 [0.41, 0.61]    0.96x [0.93, 0.99]                        5.113                       0.0556              0.7                  0.00/0.01     1                    
+0.97    price_need_m50         price          1834            1.39x [1.29, 1.51]                                 0.52 [0.45, 0.59]    0.95x [0.92, 0.99]                        6.368                       0.0268              0.8                  0.02/0.00     1                    
+0.98    price_need_m50         price          2597            1.50x [1.36, 1.67]                                 0.51 [0.41, 0.60]    0.86x [0.80, 0.93]                        7.523                       0.01256             0.9                  0.01/0.01     1                    
+0.99    price_need_m50         price          4493            1.75x [1.53, 1.94]                                 0.54 [0.45, 0.61]    0.88x [0.83, 0.97]                        9.249                       0.0056              0.9                  0.02/0.00     1                    
+0.9     price_need_p50         price                                                                                                                                                                                                                 out of range  0.086                
+0.92    price_need_p50         price          1028            1.03x [1.02, 1.07]                                 0.33 [0.17, 0.58]    0.96x [0.95, 0.99]                        4.666                       0.1088              0.5                  0.00/0.02     1                    
+0.95    price_need_p50         price          1331            1.17x [1.12, 1.21]                                 0.43 [0.36, 0.49]    0.93x [0.91, 0.95]                        6.165                       0.0677              0.7                  0.02/0.01     1                    
+0.97    price_need_p50         price          1881            1.35x [1.29, 1.45]                                 0.49 [0.44, 0.55]    0.92x [0.89, 0.96]                        7.924                       0.0344              0.8                  0.03/0.00     1                    
+0.98    price_need_p50         price          2530            1.54x [1.44, 1.66]                                 0.53 [0.48, 0.58]    0.88x [0.84, 0.92]                        9.429                       0.02                0.9                  0.01/0.01     1                    
+0.99    price_need_p50         price          4289            1.84x [1.63, 1.98]                                 0.58 [0.50, 0.62]    0.92x [0.87, 1.01]                        11.72                       0.0068              0.9                  0.00/0.00     1                    
 bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
 vs_v1: v1's distances at the target / this row's (above 1: fewer distances than v1), paired over half-A queries
+family 'bound': rules that see the true recall (bb_exact, bb_done), not policies; they bound what knowing a query is finished is worth
 pareto_half_b_dist_speedup: half B, copied from the committed pareto record (v1 = budget_beam, one_shot), never recomputed; every other number of this table is half A
 vs_one_shot_same_n: one_shot_n<N>'s distances at the target / this row's, both fitted on the same N training queries, paired
 draws_reaching_target: share of bootstrap draws in which the curve reaches the target; '[no interval]': a curve misses it in more than 2.5% of draws
 
 == ablate: what each row changes ==
-target  row                    family         changed                                                                   oracle_grid  fit_queries
-0.9     v1                     baseline       nothing (the default Budget Beam)                                         default      20000      
-0.92    v1                     baseline       nothing (the default Budget Beam)                                         default      20000      
-0.95    v1                     baseline       nothing (the default Budget Beam)                                         default      20000      
-0.97    v1                     baseline       nothing (the default Budget Beam)                                         default      20000      
-0.98    v1                     baseline       nothing (the default Budget Beam)                                         default      20000      
-0.99    v1                     baseline       nothing (the default Budget Beam)                                         default      20000      
-0.9     one_shot               baseline       nothing (the default one_shot)                                            default      20000      
-0.92    one_shot               baseline       nothing (the default one_shot)                                            default      20000      
-0.95    one_shot               baseline       nothing (the default one_shot)                                            default      20000      
-0.97    one_shot               baseline       nothing (the default one_shot)                                            default      20000      
-0.98    one_shot               baseline       nothing (the default one_shot)                                            default      20000      
-0.99    one_shot               baseline       nothing (the default one_shot)                                            default      20000      
-0.9     h1                     horizons       horizons (1,)                                                             default      20000      
-0.92    h1                     horizons       horizons (1,)                                                             default      20000      
-0.95    h1                     horizons       horizons (1,)                                                             default      20000      
-0.97    h1                     horizons       horizons (1,)                                                             default      20000      
-0.98    h1                     horizons       horizons (1,)                                                             default      20000      
-0.99    h1                     horizons       horizons (1,)                                                             default      20000      
-0.9     h12                    horizons       horizons (1, 2)                                                           default      20000      
-0.92    h12                    horizons       horizons (1, 2)                                                           default      20000      
-0.95    h12                    horizons       horizons (1, 2)                                                           default      20000      
-0.97    h12                    horizons       horizons (1, 2)                                                           default      20000      
-0.98    h12                    horizons       horizons (1, 2)                                                           default      20000      
-0.99    h12                    horizons       horizons (1, 2)                                                           default      20000      
-0.9     h124                   horizons       horizons (1, 2, 4)                                                        default      20000      
-0.92    h124                   horizons       horizons (1, 2, 4)                                                        default      20000      
-0.95    h124                   horizons       horizons (1, 2, 4)                                                        default      20000      
-0.97    h124                   horizons       horizons (1, 2, 4)                                                        default      20000      
-0.98    h124                   horizons       horizons (1, 2, 4)                                                        default      20000      
-0.99    h124                   horizons       horizons (1, 2, 4)                                                        default      20000      
-0.9     h8                     horizons       horizons (8,)                                                             default      20000      
-0.92    h8                     horizons       horizons (8,)                                                             default      20000      
-0.95    h8                     horizons       horizons (8,)                                                             default      20000      
-0.97    h8                     horizons       horizons (8,)                                                             default      20000      
-0.98    h8                     horizons       horizons (8,)                                                             default      20000      
-0.99    h8                     horizons       horizons (8,)                                                             default      20000      
-0.9     no_distance            features       the distance group set to 0                                               default      20000      
-0.92    no_distance            features       the distance group set to 0                                               default      20000      
-0.95    no_distance            features       the distance group set to 0                                               default      20000      
-0.97    no_distance            features       the distance group set to 0                                               default      20000      
-0.98    no_distance            features       the distance group set to 0                                               default      20000      
-0.99    no_distance            features       the distance group set to 0                                               default      20000      
-0.9     no_change              features       the change group set to 0                                                 default      20000      
-0.92    no_change              features       the change group set to 0                                                 default      20000      
-0.95    no_change              features       the change group set to 0                                                 default      20000      
-0.97    no_change              features       the change group set to 0                                                 default      20000      
-0.98    no_change              features       the change group set to 0                                                 default      20000      
-0.99    no_change              features       the change group set to 0                                                 default      20000      
-0.9     no_frontier            features       the frontier group set to 0                                               default      20000      
-0.92    no_frontier            features       the frontier group set to 0                                               default      20000      
-0.95    no_frontier            features       the frontier group set to 0                                               default      20000      
-0.97    no_frontier            features       the frontier group set to 0                                               default      20000      
-0.98    no_frontier            features       the frontier group set to 0                                               default      20000      
-0.99    no_frontier            features       the frontier group set to 0                                               default      20000      
-0.9     no_progress            features       the progress group set to 0                                               default      20000      
-0.92    no_progress            features       the progress group set to 0                                               default      20000      
-0.95    no_progress            features       the progress group set to 0                                               default      20000      
-0.97    no_progress            features       the progress group set to 0                                               default      20000      
-0.98    no_progress            features       the progress group set to 0                                               default      20000      
-0.99    no_progress            features       the progress group set to 0                                               default      20000      
-0.9     only_progress          features       every feature outside the progress group set to 0                         default      20000      
-0.92    only_progress          features       every feature outside the progress group set to 0                         default      20000      
-0.95    only_progress          features       every feature outside the progress group set to 0                         default      20000      
-0.97    only_progress          features       every feature outside the progress group set to 0                         default      20000      
-0.98    only_progress          features       every feature outside the progress group set to 0                         default      20000      
-0.99    only_progress          features       every feature outside the progress group set to 0                         default      20000      
-0.9     frozen_first           features       features outside the progress group held at their first-checkpoint value  default      20000      
-0.92    frozen_first           features       features outside the progress group held at their first-checkpoint value  default      20000      
-0.95    frozen_first           features       features outside the progress group held at their first-checkpoint value  default      20000      
-0.97    frozen_first           features       features outside the progress group held at their first-checkpoint value  default      20000      
-0.98    frozen_first           features       features outside the progress group held at their first-checkpoint value  default      20000      
-0.99    frozen_first           features       features outside the progress group held at their first-checkpoint value  default      20000      
-0.9     n500                   training_size  gain model on 500 training queries                                        default      500        
-0.92    n500                   training_size  gain model on 500 training queries                                        default      500        
-0.95    n500                   training_size  gain model on 500 training queries                                        default      500        
-0.97    n500                   training_size  gain model on 500 training queries                                        default      500        
-0.98    n500                   training_size  gain model on 500 training queries                                        default      500        
-0.99    n500                   training_size  gain model on 500 training queries                                        default      500        
-0.9     n1000                  training_size  gain model on 1000 training queries                                       default      1000       
-0.92    n1000                  training_size  gain model on 1000 training queries                                       default      1000       
-0.95    n1000                  training_size  gain model on 1000 training queries                                       default      1000       
-0.97    n1000                  training_size  gain model on 1000 training queries                                       default      1000       
-0.98    n1000                  training_size  gain model on 1000 training queries                                       default      1000       
-0.99    n1000                  training_size  gain model on 1000 training queries                                       default      1000       
-0.9     n2000                  training_size  gain model on 2000 training queries                                       default      2000       
-0.92    n2000                  training_size  gain model on 2000 training queries                                       default      2000       
-0.95    n2000                  training_size  gain model on 2000 training queries                                       default      2000       
-0.97    n2000                  training_size  gain model on 2000 training queries                                       default      2000       
-0.98    n2000                  training_size  gain model on 2000 training queries                                       default      2000       
-0.99    n2000                  training_size  gain model on 2000 training queries                                       default      2000       
-0.9     n5000                  training_size  gain model on 5000 training queries                                       default      5000       
-0.92    n5000                  training_size  gain model on 5000 training queries                                       default      5000       
-0.95    n5000                  training_size  gain model on 5000 training queries                                       default      5000       
-0.97    n5000                  training_size  gain model on 5000 training queries                                       default      5000       
-0.98    n5000                  training_size  gain model on 5000 training queries                                       default      5000       
-0.99    n5000                  training_size  gain model on 5000 training queries                                       default      5000       
-0.9     n10000                 training_size  gain model on 10000 training queries                                      default      10000      
-0.92    n10000                 training_size  gain model on 10000 training queries                                      default      10000      
-0.95    n10000                 training_size  gain model on 10000 training queries                                      default      10000      
-0.97    n10000                 training_size  gain model on 10000 training queries                                      default      10000      
-0.98    n10000                 training_size  gain model on 10000 training queries                                      default      10000      
-0.99    n10000                 training_size  gain model on 10000 training queries                                      default      10000      
-0.9     one_shot_n500          training_size  need model on 500 training queries                                        default      500        
-0.92    one_shot_n500          training_size  need model on 500 training queries                                        default      500        
-0.95    one_shot_n500          training_size  need model on 500 training queries                                        default      500        
-0.97    one_shot_n500          training_size  need model on 500 training queries                                        default      500        
-0.98    one_shot_n500          training_size  need model on 500 training queries                                        default      500        
-0.99    one_shot_n500          training_size  need model on 500 training queries                                        default      500        
-0.9     one_shot_n1000         training_size  need model on 1000 training queries                                       default      1000       
-0.92    one_shot_n1000         training_size  need model on 1000 training queries                                       default      1000       
-0.95    one_shot_n1000         training_size  need model on 1000 training queries                                       default      1000       
-0.97    one_shot_n1000         training_size  need model on 1000 training queries                                       default      1000       
-0.98    one_shot_n1000         training_size  need model on 1000 training queries                                       default      1000       
-0.99    one_shot_n1000         training_size  need model on 1000 training queries                                       default      1000       
-0.9     one_shot_n2000         training_size  need model on 2000 training queries                                       default      2000       
-0.92    one_shot_n2000         training_size  need model on 2000 training queries                                       default      2000       
-0.95    one_shot_n2000         training_size  need model on 2000 training queries                                       default      2000       
-0.97    one_shot_n2000         training_size  need model on 2000 training queries                                       default      2000       
-0.98    one_shot_n2000         training_size  need model on 2000 training queries                                       default      2000       
-0.99    one_shot_n2000         training_size  need model on 2000 training queries                                       default      2000       
-0.9     one_shot_n5000         training_size  need model on 5000 training queries                                       default      5000       
-0.92    one_shot_n5000         training_size  need model on 5000 training queries                                       default      5000       
-0.95    one_shot_n5000         training_size  need model on 5000 training queries                                       default      5000       
-0.97    one_shot_n5000         training_size  need model on 5000 training queries                                       default      5000       
-0.98    one_shot_n5000         training_size  need model on 5000 training queries                                       default      5000       
-0.99    one_shot_n5000         training_size  need model on 5000 training queries                                       default      5000       
-0.9     one_shot_n10000        training_size  need model on 10000 training queries                                      default      10000      
-0.92    one_shot_n10000        training_size  need model on 10000 training queries                                      default      10000      
-0.95    one_shot_n10000        training_size  need model on 10000 training queries                                      default      10000      
-0.97    one_shot_n10000        training_size  need model on 10000 training queries                                      default      10000      
-0.98    one_shot_n10000        training_size  need model on 10000 training queries                                      default      10000      
-0.99    one_shot_n10000        training_size  need model on 10000 training queries                                      default      10000      
-0.9     m10x7                  model_size     gain model 10 trees x 7 leaves                                            default      20000      
-0.92    m10x7                  model_size     gain model 10 trees x 7 leaves                                            default      20000      
-0.95    m10x7                  model_size     gain model 10 trees x 7 leaves                                            default      20000      
-0.97    m10x7                  model_size     gain model 10 trees x 7 leaves                                            default      20000      
-0.98    m10x7                  model_size     gain model 10 trees x 7 leaves                                            default      20000      
-0.99    m10x7                  model_size     gain model 10 trees x 7 leaves                                            default      20000      
-0.9     m30x7                  model_size     gain model 30 trees x 7 leaves                                            default      20000      
-0.92    m30x7                  model_size     gain model 30 trees x 7 leaves                                            default      20000      
-0.95    m30x7                  model_size     gain model 30 trees x 7 leaves                                            default      20000      
-0.97    m30x7                  model_size     gain model 30 trees x 7 leaves                                            default      20000      
-0.98    m30x7                  model_size     gain model 30 trees x 7 leaves                                            default      20000      
-0.99    m30x7                  model_size     gain model 30 trees x 7 leaves                                            default      20000      
-0.9     m60x15                 model_size     gain model 60 trees x 15 leaves                                           default      20000      
-0.92    m60x15                 model_size     gain model 60 trees x 15 leaves                                           default      20000      
-0.95    m60x15                 model_size     gain model 60 trees x 15 leaves                                           default      20000      
-0.97    m60x15                 model_size     gain model 60 trees x 15 leaves                                           default      20000      
-0.98    m60x15                 model_size     gain model 60 trees x 15 leaves                                           default      20000      
-0.99    m60x15                 model_size     gain model 60 trees x 15 leaves                                           default      20000      
-0.9     coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model           coarse       20000      
-0.92    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model           coarse       20000      
-0.95    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model           coarse       20000      
-0.97    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model           coarse       20000      
-0.98    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model           coarse       20000      
-0.99    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model           coarse       20000      
-0.9     fine                   grid           fine checkpoint grid, its own horizons, traces and gain model             fine         20000      
-0.92    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model             fine         20000      
-0.95    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model             fine         20000      
-0.97    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model             fine         20000      
-0.98    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model             fine         20000      
-0.99    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model             fine         20000      
-0.9     floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                      default                 
-0.92    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                      default                 
-0.95    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                      default                 
-0.97    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                      default                 
-0.98    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                      default                 
-0.99    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                      default                 
-0.9     floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                      default                 
-0.92    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                      default                 
-0.95    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                      default                 
-0.97    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                      default                 
-0.98    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                      default                 
-0.99    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                      default                 
-0.9     floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                      default                 
-0.92    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                      default                 
-0.95    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                      default                 
-0.97    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                      default                 
-0.98    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                      default                 
-0.99    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                      default                 
-0.9     seed1                  seeds          gain model seed 1                                                         default      20000      
-0.92    seed1                  seeds          gain model seed 1                                                         default      20000      
-0.95    seed1                  seeds          gain model seed 1                                                         default      20000      
-0.97    seed1                  seeds          gain model seed 1                                                         default      20000      
-0.98    seed1                  seeds          gain model seed 1                                                         default      20000      
-0.99    seed1                  seeds          gain model seed 1                                                         default      20000      
-0.9     seed2                  seeds          gain model seed 2                                                         default      20000      
-0.92    seed2                  seeds          gain model seed 2                                                         default      20000      
-0.95    seed2                  seeds          gain model seed 2                                                         default      20000      
-0.97    seed2                  seeds          gain model seed 2                                                         default      20000      
-0.98    seed2                  seeds          gain model seed 2                                                         default      20000      
-0.99    seed2                  seeds          gain model seed 2                                                         default      20000      
-0.9     seed3                  seeds          gain model seed 3                                                         default      20000      
-0.92    seed3                  seeds          gain model seed 3                                                         default      20000      
-0.95    seed3                  seeds          gain model seed 3                                                         default      20000      
-0.97    seed3                  seeds          gain model seed 3                                                         default      20000      
-0.98    seed3                  seeds          gain model seed 3                                                         default      20000      
-0.99    seed3                  seeds          gain model seed 3                                                         default      20000      
-0.9     seed4                  seeds          gain model seed 4                                                         default      20000      
-0.92    seed4                  seeds          gain model seed 4                                                         default      20000      
-0.95    seed4                  seeds          gain model seed 4                                                         default      20000      
-0.97    seed4                  seeds          gain model seed 4                                                         default      20000      
-0.98    seed4                  seeds          gain model seed 4                                                         default      20000      
-0.99    seed4                  seeds          gain model seed 4                                                         default      20000      
-0.9     one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                        default      20000      
-0.92    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                        default      20000      
-0.95    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                        default      20000      
-0.97    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                        default      20000      
-0.98    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                        default      20000      
-0.99    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                        default      20000      
-0.9     one_shot_seed1         seeds          need model seed 1                                                         default      20000      
-0.92    one_shot_seed1         seeds          need model seed 1                                                         default      20000      
-0.95    one_shot_seed1         seeds          need model seed 1                                                         default      20000      
-0.97    one_shot_seed1         seeds          need model seed 1                                                         default      20000      
-0.98    one_shot_seed1         seeds          need model seed 1                                                         default      20000      
-0.99    one_shot_seed1         seeds          need model seed 1                                                         default      20000      
-0.9     one_shot_seed2         seeds          need model seed 2                                                         default      20000      
-0.92    one_shot_seed2         seeds          need model seed 2                                                         default      20000      
-0.95    one_shot_seed2         seeds          need model seed 2                                                         default      20000      
-0.97    one_shot_seed2         seeds          need model seed 2                                                         default      20000      
-0.98    one_shot_seed2         seeds          need model seed 2                                                         default      20000      
-0.99    one_shot_seed2         seeds          need model seed 2                                                         default      20000      
-0.9     one_shot_seed3         seeds          need model seed 3                                                         default      20000      
-0.92    one_shot_seed3         seeds          need model seed 3                                                         default      20000      
-0.95    one_shot_seed3         seeds          need model seed 3                                                         default      20000      
-0.97    one_shot_seed3         seeds          need model seed 3                                                         default      20000      
-0.98    one_shot_seed3         seeds          need model seed 3                                                         default      20000      
-0.99    one_shot_seed3         seeds          need model seed 3                                                         default      20000      
-0.9     one_shot_seed4         seeds          need model seed 4                                                         default      20000      
-0.92    one_shot_seed4         seeds          need model seed 4                                                         default      20000      
-0.95    one_shot_seed4         seeds          need model seed 4                                                         default      20000      
-0.97    one_shot_seed4         seeds          need model seed 4                                                         default      20000      
-0.98    one_shot_seed4         seeds          need model seed 4                                                         default      20000      
-0.99    one_shot_seed4         seeds          need model seed 4                                                         default      20000      
-0.9     one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                           default      20000      
-0.92    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                           default      20000      
-0.95    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                           default      20000      
-0.97    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                           default      20000      
-0.98    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                           default      20000      
-0.99    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                           default      20000      
-0.9     one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                           default      20000      
-0.92    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                           default      20000      
-0.95    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                           default      20000      
-0.97    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                           default      20000      
-0.98    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                           default      20000      
-0.99    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                           default      20000      
-0.9     one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                           default      20000      
-0.92    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                           default      20000      
-0.95    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                           default      20000      
-0.97    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                           default      20000      
-0.98    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                           default      20000      
-0.99    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                           default      20000      
-0.9     one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                           default      20000      
-0.92    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                           default      20000      
-0.95    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                           default      20000      
-0.97    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                           default      20000      
-0.98    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                           default      20000      
-0.99    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                           default      20000      
+target  row                    family         changed                                                                                                                                   oracle_grid  fit_queries
+0.9     v1                     baseline       nothing (the default Budget Beam)                                                                                                         default      20000      
+0.92    v1                     baseline       nothing (the default Budget Beam)                                                                                                         default      20000      
+0.95    v1                     baseline       nothing (the default Budget Beam)                                                                                                         default      20000      
+0.97    v1                     baseline       nothing (the default Budget Beam)                                                                                                         default      20000      
+0.98    v1                     baseline       nothing (the default Budget Beam)                                                                                                         default      20000      
+0.99    v1                     baseline       nothing (the default Budget Beam)                                                                                                         default      20000      
+0.9     one_shot               baseline       nothing (the default one_shot)                                                                                                            default      20000      
+0.92    one_shot               baseline       nothing (the default one_shot)                                                                                                            default      20000      
+0.95    one_shot               baseline       nothing (the default one_shot)                                                                                                            default      20000      
+0.97    one_shot               baseline       nothing (the default one_shot)                                                                                                            default      20000      
+0.98    one_shot               baseline       nothing (the default one_shot)                                                                                                            default      20000      
+0.99    one_shot               baseline       nothing (the default one_shot)                                                                                                            default      20000      
+0.9     h1                     horizons       horizons (1,)                                                                                                                             default      20000      
+0.92    h1                     horizons       horizons (1,)                                                                                                                             default      20000      
+0.95    h1                     horizons       horizons (1,)                                                                                                                             default      20000      
+0.97    h1                     horizons       horizons (1,)                                                                                                                             default      20000      
+0.98    h1                     horizons       horizons (1,)                                                                                                                             default      20000      
+0.99    h1                     horizons       horizons (1,)                                                                                                                             default      20000      
+0.9     h12                    horizons       horizons (1, 2)                                                                                                                           default      20000      
+0.92    h12                    horizons       horizons (1, 2)                                                                                                                           default      20000      
+0.95    h12                    horizons       horizons (1, 2)                                                                                                                           default      20000      
+0.97    h12                    horizons       horizons (1, 2)                                                                                                                           default      20000      
+0.98    h12                    horizons       horizons (1, 2)                                                                                                                           default      20000      
+0.99    h12                    horizons       horizons (1, 2)                                                                                                                           default      20000      
+0.9     h124                   horizons       horizons (1, 2, 4)                                                                                                                        default      20000      
+0.92    h124                   horizons       horizons (1, 2, 4)                                                                                                                        default      20000      
+0.95    h124                   horizons       horizons (1, 2, 4)                                                                                                                        default      20000      
+0.97    h124                   horizons       horizons (1, 2, 4)                                                                                                                        default      20000      
+0.98    h124                   horizons       horizons (1, 2, 4)                                                                                                                        default      20000      
+0.99    h124                   horizons       horizons (1, 2, 4)                                                                                                                        default      20000      
+0.9     h8                     horizons       horizons (8,)                                                                                                                             default      20000      
+0.92    h8                     horizons       horizons (8,)                                                                                                                             default      20000      
+0.95    h8                     horizons       horizons (8,)                                                                                                                             default      20000      
+0.97    h8                     horizons       horizons (8,)                                                                                                                             default      20000      
+0.98    h8                     horizons       horizons (8,)                                                                                                                             default      20000      
+0.99    h8                     horizons       horizons (8,)                                                                                                                             default      20000      
+0.9     no_distance            features       the distance group set to 0                                                                                                               default      20000      
+0.92    no_distance            features       the distance group set to 0                                                                                                               default      20000      
+0.95    no_distance            features       the distance group set to 0                                                                                                               default      20000      
+0.97    no_distance            features       the distance group set to 0                                                                                                               default      20000      
+0.98    no_distance            features       the distance group set to 0                                                                                                               default      20000      
+0.99    no_distance            features       the distance group set to 0                                                                                                               default      20000      
+0.9     no_change              features       the change group set to 0                                                                                                                 default      20000      
+0.92    no_change              features       the change group set to 0                                                                                                                 default      20000      
+0.95    no_change              features       the change group set to 0                                                                                                                 default      20000      
+0.97    no_change              features       the change group set to 0                                                                                                                 default      20000      
+0.98    no_change              features       the change group set to 0                                                                                                                 default      20000      
+0.99    no_change              features       the change group set to 0                                                                                                                 default      20000      
+0.9     no_frontier            features       the frontier group set to 0                                                                                                               default      20000      
+0.92    no_frontier            features       the frontier group set to 0                                                                                                               default      20000      
+0.95    no_frontier            features       the frontier group set to 0                                                                                                               default      20000      
+0.97    no_frontier            features       the frontier group set to 0                                                                                                               default      20000      
+0.98    no_frontier            features       the frontier group set to 0                                                                                                               default      20000      
+0.99    no_frontier            features       the frontier group set to 0                                                                                                               default      20000      
+0.9     no_progress            features       the progress group set to 0                                                                                                               default      20000      
+0.92    no_progress            features       the progress group set to 0                                                                                                               default      20000      
+0.95    no_progress            features       the progress group set to 0                                                                                                               default      20000      
+0.97    no_progress            features       the progress group set to 0                                                                                                               default      20000      
+0.98    no_progress            features       the progress group set to 0                                                                                                               default      20000      
+0.99    no_progress            features       the progress group set to 0                                                                                                               default      20000      
+0.9     only_progress          features       every feature outside the progress group set to 0                                                                                         default      20000      
+0.92    only_progress          features       every feature outside the progress group set to 0                                                                                         default      20000      
+0.95    only_progress          features       every feature outside the progress group set to 0                                                                                         default      20000      
+0.97    only_progress          features       every feature outside the progress group set to 0                                                                                         default      20000      
+0.98    only_progress          features       every feature outside the progress group set to 0                                                                                         default      20000      
+0.99    only_progress          features       every feature outside the progress group set to 0                                                                                         default      20000      
+0.9     frozen_first           features       features outside the progress group held at their first-checkpoint value                                                                  default      20000      
+0.92    frozen_first           features       features outside the progress group held at their first-checkpoint value                                                                  default      20000      
+0.95    frozen_first           features       features outside the progress group held at their first-checkpoint value                                                                  default      20000      
+0.97    frozen_first           features       features outside the progress group held at their first-checkpoint value                                                                  default      20000      
+0.98    frozen_first           features       features outside the progress group held at their first-checkpoint value                                                                  default      20000      
+0.99    frozen_first           features       features outside the progress group held at their first-checkpoint value                                                                  default      20000      
+0.9     n500                   training_size  gain model on 500 training queries                                                                                                        default      500        
+0.92    n500                   training_size  gain model on 500 training queries                                                                                                        default      500        
+0.95    n500                   training_size  gain model on 500 training queries                                                                                                        default      500        
+0.97    n500                   training_size  gain model on 500 training queries                                                                                                        default      500        
+0.98    n500                   training_size  gain model on 500 training queries                                                                                                        default      500        
+0.99    n500                   training_size  gain model on 500 training queries                                                                                                        default      500        
+0.9     n1000                  training_size  gain model on 1000 training queries                                                                                                       default      1000       
+0.92    n1000                  training_size  gain model on 1000 training queries                                                                                                       default      1000       
+0.95    n1000                  training_size  gain model on 1000 training queries                                                                                                       default      1000       
+0.97    n1000                  training_size  gain model on 1000 training queries                                                                                                       default      1000       
+0.98    n1000                  training_size  gain model on 1000 training queries                                                                                                       default      1000       
+0.99    n1000                  training_size  gain model on 1000 training queries                                                                                                       default      1000       
+0.9     n2000                  training_size  gain model on 2000 training queries                                                                                                       default      2000       
+0.92    n2000                  training_size  gain model on 2000 training queries                                                                                                       default      2000       
+0.95    n2000                  training_size  gain model on 2000 training queries                                                                                                       default      2000       
+0.97    n2000                  training_size  gain model on 2000 training queries                                                                                                       default      2000       
+0.98    n2000                  training_size  gain model on 2000 training queries                                                                                                       default      2000       
+0.99    n2000                  training_size  gain model on 2000 training queries                                                                                                       default      2000       
+0.9     n5000                  training_size  gain model on 5000 training queries                                                                                                       default      5000       
+0.92    n5000                  training_size  gain model on 5000 training queries                                                                                                       default      5000       
+0.95    n5000                  training_size  gain model on 5000 training queries                                                                                                       default      5000       
+0.97    n5000                  training_size  gain model on 5000 training queries                                                                                                       default      5000       
+0.98    n5000                  training_size  gain model on 5000 training queries                                                                                                       default      5000       
+0.99    n5000                  training_size  gain model on 5000 training queries                                                                                                       default      5000       
+0.9     n10000                 training_size  gain model on 10000 training queries                                                                                                      default      10000      
+0.92    n10000                 training_size  gain model on 10000 training queries                                                                                                      default      10000      
+0.95    n10000                 training_size  gain model on 10000 training queries                                                                                                      default      10000      
+0.97    n10000                 training_size  gain model on 10000 training queries                                                                                                      default      10000      
+0.98    n10000                 training_size  gain model on 10000 training queries                                                                                                      default      10000      
+0.99    n10000                 training_size  gain model on 10000 training queries                                                                                                      default      10000      
+0.9     one_shot_n500          training_size  need model on 500 training queries                                                                                                        default      500        
+0.92    one_shot_n500          training_size  need model on 500 training queries                                                                                                        default      500        
+0.95    one_shot_n500          training_size  need model on 500 training queries                                                                                                        default      500        
+0.97    one_shot_n500          training_size  need model on 500 training queries                                                                                                        default      500        
+0.98    one_shot_n500          training_size  need model on 500 training queries                                                                                                        default      500        
+0.99    one_shot_n500          training_size  need model on 500 training queries                                                                                                        default      500        
+0.9     one_shot_n1000         training_size  need model on 1000 training queries                                                                                                       default      1000       
+0.92    one_shot_n1000         training_size  need model on 1000 training queries                                                                                                       default      1000       
+0.95    one_shot_n1000         training_size  need model on 1000 training queries                                                                                                       default      1000       
+0.97    one_shot_n1000         training_size  need model on 1000 training queries                                                                                                       default      1000       
+0.98    one_shot_n1000         training_size  need model on 1000 training queries                                                                                                       default      1000       
+0.99    one_shot_n1000         training_size  need model on 1000 training queries                                                                                                       default      1000       
+0.9     one_shot_n2000         training_size  need model on 2000 training queries                                                                                                       default      2000       
+0.92    one_shot_n2000         training_size  need model on 2000 training queries                                                                                                       default      2000       
+0.95    one_shot_n2000         training_size  need model on 2000 training queries                                                                                                       default      2000       
+0.97    one_shot_n2000         training_size  need model on 2000 training queries                                                                                                       default      2000       
+0.98    one_shot_n2000         training_size  need model on 2000 training queries                                                                                                       default      2000       
+0.99    one_shot_n2000         training_size  need model on 2000 training queries                                                                                                       default      2000       
+0.9     one_shot_n5000         training_size  need model on 5000 training queries                                                                                                       default      5000       
+0.92    one_shot_n5000         training_size  need model on 5000 training queries                                                                                                       default      5000       
+0.95    one_shot_n5000         training_size  need model on 5000 training queries                                                                                                       default      5000       
+0.97    one_shot_n5000         training_size  need model on 5000 training queries                                                                                                       default      5000       
+0.98    one_shot_n5000         training_size  need model on 5000 training queries                                                                                                       default      5000       
+0.99    one_shot_n5000         training_size  need model on 5000 training queries                                                                                                       default      5000       
+0.9     one_shot_n10000        training_size  need model on 10000 training queries                                                                                                      default      10000      
+0.92    one_shot_n10000        training_size  need model on 10000 training queries                                                                                                      default      10000      
+0.95    one_shot_n10000        training_size  need model on 10000 training queries                                                                                                      default      10000      
+0.97    one_shot_n10000        training_size  need model on 10000 training queries                                                                                                      default      10000      
+0.98    one_shot_n10000        training_size  need model on 10000 training queries                                                                                                      default      10000      
+0.99    one_shot_n10000        training_size  need model on 10000 training queries                                                                                                      default      10000      
+0.9     m10x7                  model_size     gain model 10 trees x 7 leaves                                                                                                            default      20000      
+0.92    m10x7                  model_size     gain model 10 trees x 7 leaves                                                                                                            default      20000      
+0.95    m10x7                  model_size     gain model 10 trees x 7 leaves                                                                                                            default      20000      
+0.97    m10x7                  model_size     gain model 10 trees x 7 leaves                                                                                                            default      20000      
+0.98    m10x7                  model_size     gain model 10 trees x 7 leaves                                                                                                            default      20000      
+0.99    m10x7                  model_size     gain model 10 trees x 7 leaves                                                                                                            default      20000      
+0.9     m30x7                  model_size     gain model 30 trees x 7 leaves                                                                                                            default      20000      
+0.92    m30x7                  model_size     gain model 30 trees x 7 leaves                                                                                                            default      20000      
+0.95    m30x7                  model_size     gain model 30 trees x 7 leaves                                                                                                            default      20000      
+0.97    m30x7                  model_size     gain model 30 trees x 7 leaves                                                                                                            default      20000      
+0.98    m30x7                  model_size     gain model 30 trees x 7 leaves                                                                                                            default      20000      
+0.99    m30x7                  model_size     gain model 30 trees x 7 leaves                                                                                                            default      20000      
+0.9     m60x15                 model_size     gain model 60 trees x 15 leaves                                                                                                           default      20000      
+0.92    m60x15                 model_size     gain model 60 trees x 15 leaves                                                                                                           default      20000      
+0.95    m60x15                 model_size     gain model 60 trees x 15 leaves                                                                                                           default      20000      
+0.97    m60x15                 model_size     gain model 60 trees x 15 leaves                                                                                                           default      20000      
+0.98    m60x15                 model_size     gain model 60 trees x 15 leaves                                                                                                           default      20000      
+0.99    m60x15                 model_size     gain model 60 trees x 15 leaves                                                                                                           default      20000      
+0.9     coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model                                                                           coarse       20000      
+0.92    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model                                                                           coarse       20000      
+0.95    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model                                                                           coarse       20000      
+0.97    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model                                                                           coarse       20000      
+0.98    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model                                                                           coarse       20000      
+0.99    coarse                 grid           coarse checkpoint grid, its own horizons, traces and gain model                                                                           coarse       20000      
+0.9     fine                   grid           fine checkpoint grid, its own horizons, traces and gain model                                                                             fine         20000      
+0.92    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model                                                                             fine         20000      
+0.95    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model                                                                             fine         20000      
+0.97    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model                                                                             fine         20000      
+0.98    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model                                                                             fine         20000      
+0.99    fine                   grid           fine checkpoint grid, its own horizons, traces and gain model                                                                             fine         20000      
+0.9     floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                                                                                      default                 
+0.92    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                                                                                      default                 
+0.95    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                                                                                      default                 
+0.97    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                                                                                      default                 
+0.98    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                                                                                      default                 
+0.99    floor50                recall_floor   stop only where v1 stops and predicted recall >= 0.5                                                                                      default                 
+0.9     floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                                                                                      default                 
+0.92    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                                                                                      default                 
+0.95    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                                                                                      default                 
+0.97    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                                                                                      default                 
+0.98    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                                                                                      default                 
+0.99    floor70                recall_floor   stop only where v1 stops and predicted recall >= 0.7                                                                                      default                 
+0.9     floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                                                                                      default                 
+0.92    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                                                                                      default                 
+0.95    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                                                                                      default                 
+0.97    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                                                                                      default                 
+0.98    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                                                                                      default                 
+0.99    floor90                recall_floor   stop only where v1 stops and predicted recall >= 0.9                                                                                      default                 
+0.9     seed1                  seeds          gain model seed 1                                                                                                                         default      20000      
+0.92    seed1                  seeds          gain model seed 1                                                                                                                         default      20000      
+0.95    seed1                  seeds          gain model seed 1                                                                                                                         default      20000      
+0.97    seed1                  seeds          gain model seed 1                                                                                                                         default      20000      
+0.98    seed1                  seeds          gain model seed 1                                                                                                                         default      20000      
+0.99    seed1                  seeds          gain model seed 1                                                                                                                         default      20000      
+0.9     seed2                  seeds          gain model seed 2                                                                                                                         default      20000      
+0.92    seed2                  seeds          gain model seed 2                                                                                                                         default      20000      
+0.95    seed2                  seeds          gain model seed 2                                                                                                                         default      20000      
+0.97    seed2                  seeds          gain model seed 2                                                                                                                         default      20000      
+0.98    seed2                  seeds          gain model seed 2                                                                                                                         default      20000      
+0.99    seed2                  seeds          gain model seed 2                                                                                                                         default      20000      
+0.9     seed3                  seeds          gain model seed 3                                                                                                                         default      20000      
+0.92    seed3                  seeds          gain model seed 3                                                                                                                         default      20000      
+0.95    seed3                  seeds          gain model seed 3                                                                                                                         default      20000      
+0.97    seed3                  seeds          gain model seed 3                                                                                                                         default      20000      
+0.98    seed3                  seeds          gain model seed 3                                                                                                                         default      20000      
+0.99    seed3                  seeds          gain model seed 3                                                                                                                         default      20000      
+0.9     seed4                  seeds          gain model seed 4                                                                                                                         default      20000      
+0.92    seed4                  seeds          gain model seed 4                                                                                                                         default      20000      
+0.95    seed4                  seeds          gain model seed 4                                                                                                                         default      20000      
+0.97    seed4                  seeds          gain model seed 4                                                                                                                         default      20000      
+0.98    seed4                  seeds          gain model seed 4                                                                                                                         default      20000      
+0.99    seed4                  seeds          gain model seed 4                                                                                                                         default      20000      
+0.9     one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                                                                                        default      20000      
+0.92    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                                                                                        default      20000      
+0.95    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                                                                                        default      20000      
+0.97    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                                                                                        default      20000      
+0.98    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                                                                                        default      20000      
+0.99    one_shot_cap256        seeds          one_shot with max_list 256, seed 0                                                                                                        default      20000      
+0.9     one_shot_seed1         seeds          need model seed 1                                                                                                                         default      20000      
+0.92    one_shot_seed1         seeds          need model seed 1                                                                                                                         default      20000      
+0.95    one_shot_seed1         seeds          need model seed 1                                                                                                                         default      20000      
+0.97    one_shot_seed1         seeds          need model seed 1                                                                                                                         default      20000      
+0.98    one_shot_seed1         seeds          need model seed 1                                                                                                                         default      20000      
+0.99    one_shot_seed1         seeds          need model seed 1                                                                                                                         default      20000      
+0.9     one_shot_seed2         seeds          need model seed 2                                                                                                                         default      20000      
+0.92    one_shot_seed2         seeds          need model seed 2                                                                                                                         default      20000      
+0.95    one_shot_seed2         seeds          need model seed 2                                                                                                                         default      20000      
+0.97    one_shot_seed2         seeds          need model seed 2                                                                                                                         default      20000      
+0.98    one_shot_seed2         seeds          need model seed 2                                                                                                                         default      20000      
+0.99    one_shot_seed2         seeds          need model seed 2                                                                                                                         default      20000      
+0.9     one_shot_seed3         seeds          need model seed 3                                                                                                                         default      20000      
+0.92    one_shot_seed3         seeds          need model seed 3                                                                                                                         default      20000      
+0.95    one_shot_seed3         seeds          need model seed 3                                                                                                                         default      20000      
+0.97    one_shot_seed3         seeds          need model seed 3                                                                                                                         default      20000      
+0.98    one_shot_seed3         seeds          need model seed 3                                                                                                                         default      20000      
+0.99    one_shot_seed3         seeds          need model seed 3                                                                                                                         default      20000      
+0.9     one_shot_seed4         seeds          need model seed 4                                                                                                                         default      20000      
+0.92    one_shot_seed4         seeds          need model seed 4                                                                                                                         default      20000      
+0.95    one_shot_seed4         seeds          need model seed 4                                                                                                                         default      20000      
+0.97    one_shot_seed4         seeds          need model seed 4                                                                                                                         default      20000      
+0.98    one_shot_seed4         seeds          need model seed 4                                                                                                                         default      20000      
+0.99    one_shot_seed4         seeds          need model seed 4                                                                                                                         default      20000      
+0.9     one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                                                                                           default      20000      
+0.92    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                                                                                           default      20000      
+0.95    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                                                                                           default      20000      
+0.97    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                                                                                           default      20000      
+0.98    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                                                                                           default      20000      
+0.99    one_shot_cap256_seed1  seeds          need model seed 1, max_list 256                                                                                                           default      20000      
+0.9     one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                                                                                           default      20000      
+0.92    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                                                                                           default      20000      
+0.95    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                                                                                           default      20000      
+0.97    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                                                                                           default      20000      
+0.98    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                                                                                           default      20000      
+0.99    one_shot_cap256_seed2  seeds          need model seed 2, max_list 256                                                                                                           default      20000      
+0.9     one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                                                                                           default      20000      
+0.92    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                                                                                           default      20000      
+0.95    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                                                                                           default      20000      
+0.97    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                                                                                           default      20000      
+0.98    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                                                                                           default      20000      
+0.99    one_shot_cap256_seed3  seeds          need model seed 3, max_list 256                                                                                                           default      20000      
+0.9     one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                                                                                           default      20000      
+0.92    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                                                                                           default      20000      
+0.95    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                                                                                           default      20000      
+0.97    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                                                                                           default      20000      
+0.98    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                                                                                           default      20000      
+0.99    one_shot_cap256_seed4  seeds          need model seed 4, max_list 256                                                                                                           default      20000      
+0.9     bb_exact               bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall is 1                                         default                 
+0.92    bb_exact               bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall is 1                                         default                 
+0.95    bb_exact               bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall is 1                                         default                 
+0.97    bb_exact               bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall is 1                                         default                 
+0.98    bb_exact               bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall is 1                                         default                 
+0.99    bb_exact               bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall is 1                                         default                 
+0.9     bb_done                bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall never rises again up to the last checkpoint  default                 
+0.92    bb_done                bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall never rises again up to the last checkpoint  default                 
+0.95    bb_done                bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall never rises again up to the last checkpoint  default                 
+0.97    bb_done                bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall never rises again up to the last checkpoint  default                 
+0.98    bb_done                bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall never rises again up to the last checkpoint  default                 
+0.99    bb_done                bound          bound (sees the future): v1, but a query also stops at the first checkpoint where its recall never rises again up to the last checkpoint  default                 
+0.9     price_need_m50         price          v1's price times exp(-0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.92    price_need_m50         price          v1's price times exp(-0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.95    price_need_m50         price          v1's price times exp(-0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.97    price_need_m50         price          v1's price times exp(-0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.98    price_need_m50         price          v1's price times exp(-0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.99    price_need_m50         price          v1's price times exp(-0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.9     price_need_p50         price          v1's price times exp(+0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.92    price_need_p50         price          v1's price times exp(+0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.95    price_need_p50         price          v1's price times exp(+0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.97    price_need_p50         price          v1's price times exp(+0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.98    price_need_p50         price          v1's price times exp(+0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+0.99    price_need_p50         price          v1's price times exp(+0.5 * (need - training median)), the need model's prediction at the first checkpoint; no refit                      default                 
+family 'bound': rules that see the true recall (bb_exact, bb_done), not policies; they bound what knowing a query is finished is worth
+
+== ablate depth (half A, counted distances): queries grouped by the oracle's stop at the target; each rule at exactly the target mean recall over all of half A, captured share = (fixed - rule) / (fixed - oracle) in the group, saving_per_query = share of queries x (fixed - rule) in the group (sums to the whole) ==
+target  oracle_stages  share_of_queries  oracle_saves  rule             dist_mean  recall_mean  captured_share  saving_per_query
+0.95    0-0            0.8304            True          fixed            1493       0.9641                                       
+0.95    0-0            0.8304            True          oracle           916.5      0.9575                       478.9           
+0.95    0-0            0.8304            True          v1               1119       0.9639       0.6487          310.7           
+0.95    0-0            0.8304            True          one_shot         1183       0.9693       0.5383          257.8           
+0.95    0-0            0.8304            True          one_shot_cap256  1182       0.9693       0.5392          258.2           
+0.95    1-3            0.1404            True          fixed            1832       0.9191                                       
+0.95    1-3            0.1404            True          oracle           1459       0.9118                       52.37           
+0.95    1-3            0.1404            True          v1               1771       0.8981       0.1633          8.552           
+0.95    1-3            0.1404            True          one_shot         2411       0.8751       -1.552          -81.28          
+0.95    1-3            0.1404            True          one_shot_cap256  2411       0.8751       -1.552          -81.28          
+0.95    4-8            0.0292            False         fixed            1919       0.6968                                       
+0.95    4-8            0.0292            False         oracle           2372       0.9215                       -13.24          
+0.95    4-8            0.0292            False         v1               2220       0.8055       0.6639          -8.791          
+0.95    4-8            0.0292            False         one_shot         2920       0.7603       2.208           -29.23          
+0.95    4-8            0.0292            False         one_shot_cap256  2920       0.7603       2.208           -29.23          
+0.95    9-18           0                               fixed                                                                    
+0.95    9-18           0                               oracle                                                                   
+0.95    9-18           0                               v1                                                                       
+0.95    9-18           0                               one_shot                                                                 
+0.95    9-18           0                               one_shot_cap256                                                          
+0.95    all            1                 True          fixed            1553       0.95                                         
+0.95    all            1                 True          oracle           1035       0.95                         518             
+0.95    all            1                 True          v1               1243       0.95         0.5993          310.4           
+0.95    all            1                 True          one_shot         1406       0.95         0.2843          147.3           
+0.95    all            1                 True          one_shot_cap256  1406       0.95         0.2851          147.7           
+0.97    0-0            0.7492            True          fixed            2386       0.9866                                       
+0.97    0-0            0.7492            True          oracle           896.3      0.9829                       1116            
+0.97    0-0            0.7492            True          v1               1316       0.9869       0.7183          801.8           
+0.97    0-0            0.7492            True          one_shot         1313       0.988        0.7204          804.2           
+0.97    0-0            0.7492            True          one_shot_cap256  1318       0.988        0.7169          800.4           
+0.97    1-3            0.1448            True          fixed            2965       0.9472                                       
+0.97    1-3            0.1448            True          oracle           1521       0.9367                       209.1           
+0.97    1-3            0.1448            True          v1               2628       0.945        0.233           48.73           
+0.97    1-3            0.1448            True          one_shot         3550       0.9431       -0.405          -84.71          
+0.97    1-3            0.1448            True          one_shot_cap256  3375       0.9441       -0.2838         -59.36          
+0.97    4-8            0.0992            True          fixed            3111       0.9115                                       
+0.97    4-8            0.0992            True          oracle           2555       0.9275                       55.23           
+0.97    4-8            0.0992            True          v1               3410       0.9035       -0.5364         -29.62          
+0.97    4-8            0.0992            True          one_shot         4641       0.8964       -2.748          -151.8          
+0.97    4-8            0.0992            True          one_shot_cap256  4395       0.8948       -2.306          -127.3          
+0.97    9-18           0.0068            False         fixed            2820       0.4765                                       
+0.97    9-18           0.0068            False         oracle           4953       0.8809                       -14.5           
+0.97    9-18           0.0068            False         v1               4468       0.6059       0.7727          -11.21          
+0.97    9-18           0.0068            False         one_shot         6252       0.6294       1.609           -23.33          
+0.97    9-18           0.0068            False         one_shot_cap256  5293       0.6294       1.159           -16.81          
+0.97    all            1                 True          fixed            2545       0.97                                         
+0.97    all            1                 True          oracle           1179       0.97                         1366            
+0.97    all            1                 True          v1               1735       0.97         0.5927          809.8           
+0.97    all            1                 True          one_shot         2001       0.97         0.3985          544.4           
+0.97    all            1                 True          one_shot_cap256  1948       0.97         0.4369          596.9           
+captured_share: only a share of a saving where the oracle spends less than fixed ef in that group (oracle_saves); where it spends more (deep queries), read saving_per_query. Point estimates, no interval
+
+== ablate: v1 and one_shot against the variants step's records; with --ablate-rows, v1 against its committed records ==
+check            equal  n_compared  missing_rows          rows_run                                            
+filter_v1_match  True   6           none                  bb_exact,bb_done,price_need_m50,price_need_p50,depth
+variants_match   True   10          v1/0.9, one_shot/0.9                                                      
 
 == ablate: one-shot's distances over v1's at the target, over seeds 0 to 4 (the same seed on both sides) ==
 target  one_shot_over_v1_min  one_shot_over_v1_max  one_shot_over_v1_mean  one_shot_in_range  one_shot_cap256_over_v1_min  one_shot_cap256_over_v1_max  one_shot_cap256_over_v1_mean  one_shot_cap256_in_range
@@ -533,7 +642,3 @@ target  one_shot_over_v1_min  one_shot_over_v1_max  one_shot_over_v1_mean  one_s
 0.97    1.147                 1.158                 1.153                  True               1.117                        1.128                        1.123                         True                    
 0.98    1.129                 1.171                 1.15                   True               1.064                        1.104                        1.084                         True                    
 0.99    1.069                 1.105                 1.088                  True                                                                                                       False                   
-
-== ablate: v1 and one_shot against the variants step's records ==
-check           equal  n_compared  missing_rows        
-variants_match  True   10          v1/0.9, one_shot/0.9
