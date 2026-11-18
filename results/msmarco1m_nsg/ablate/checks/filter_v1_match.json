@@ -17,22 +17,10 @@
   "kind": "ablation_check",
   "check": "filter_v1_match",
   "rows_run": [
-    "mem_first",
-    "mem_first_h1",
-    "need_feat",
-    "need_feat_h1",
-    "mem_need",
-    "mem_need_h1",
-    "profile",
-    "profile_h1",
-    "cohesion",
-    "cohesion_h1",
-    "one_shot_profile",
-    "one_shot_cap256_profile",
-    "one_shot_cohesion",
-    "one_shot_cap256_cohesion",
-    "p_final_w1",
-    "p_final_w8"
+    "frontier_plus",
+    "frontier_plus_h1",
+    "one_shot_frontier_plus",
+    "one_shot_cap256_frontier_plus"
   ],
   "compared": [
     {
@@ -159,7 +147,7 @@
     },
     "references": null
   },
-  "git_sha": "a25ce21",
+  "git_sha": "9b47549",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
