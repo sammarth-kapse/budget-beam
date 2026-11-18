@@ -23,7 +23,11 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   changed per row, half A only, counted, times nothing, records in `results/<exp>/ablate/`,
   `docs/ABLATIONS.md`; `ablate --ablate-rows bb_exact bb_done price_need_m50 price_need_p50
   depth`: IMP-A, writes only those rows and `ablate/depth/`, v1 read and checked against
-  its committed records, DECISIONS 58)
+  its committed records, DECISIONS 58; `ablate --ablate-rows label_final label_r90
+  label_cens1024 label_oracle95 label_oracle97 q50 q70 m200x31 at32 at48 boot1 ... boot5
+  one_shot_boot1 ... one_shot_boot5 rival_choice boot_spread` (spelled out, no `...`):
+  task R1 of Nov 17, stronger one-shot rivals, records in `ablate/rival/`, reads the
+  committed `tuned/caps/choice_*_one_shot.json`, DECISIONS 59)
 - `PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
   (and 500000 / msmarco500k): E3's nested corpus-size subsets (`docs/DATA.md`)
 - `PYTHONPATH=python python scripts/ablate_table.py <exp>`: reprint the `ablate` tables
@@ -196,6 +200,18 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   0.65x to 0.96x). In `depth` the queries the oracle stops at the first checkpoint carry
   most of v1's saving on MS MARCO, where v1 captures about as much of the oracle's saving
   there as one_shot (HNSW at 0.95: 0.68 against 0.69).
+- R1 of Nov 17 (DECISIONS 59: the `rival` family of `ablate`, `rival/rival_choice_*` and
+  `rival/boot_spread_*`; not the ladder task R1 of Nov 15) has records (half A, counted,
+  nothing timed), all made at a7adcfc and committed in cbf4d41 (msmarco1m), 745829e
+  (msmarco1m_nsg), e04ed02 (msmarco1m_vamana) and 5b72f51 (gist1m); on each, v1 equals
+  its committed E8 records. The cheapest (row, cap) among 15 one-shot rivals and one_shot
+  at every tuned_caps cap beats one_shot at its tuned cap by up to 1.03x on MS MARCO HNSW
+  and NSG and 1.035x to 1.058x on GIST1M (ties on Vamana), and no `vs_v1` interval of it lies above 1 (at 0.90 on NSG its point
+  is 0.5% below v1's, a tie): v1's
+  counted margin over it is 0.995x to 1.07x (point estimates), against 1.03x to 1.30x over
+  the default one_shot. Chosen and read on the same half-A queries, so an upper estimate
+  of the rival; untimed. Over five bootstrap refits one_shot at its tuned cap over v1
+  stays above 1 (smallest 1.005, Vamana at 0.92).
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

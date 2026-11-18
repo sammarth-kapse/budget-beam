@@ -174,7 +174,9 @@ with the fewest distances among those that reach the target (the earlier row, th
 smaller cap, on a tie). `one_shot_tuned_over_chosen` is the default one_shot at the cap
 that the committed `results/<exp>/tuned/caps/choice_<target>_one_shot.json` names over
 the chosen candidate, paired over half-A queries (above 1: the chosen candidate needs
-fewer distances); `vs_v1` is v1 over the chosen candidate, paired. The choice records are
+fewer distances); `vs_v1` is v1's distances over the chosen candidate's, paired (as in
+every row: above 1, the candidate needs fewer distances than v1). Both verdicts are the
+candidate's: `vs_v1_verdict` "loss" means v1 needs fewer distances. The choice records are
 read by T2's reader (clean, committed, the config being run, today's cap list), and the
 default one_shot's half-A distances at that cap must equal the committed
 `dist_a_at_target` to 1e-9, or the step stops before it writes anything.
