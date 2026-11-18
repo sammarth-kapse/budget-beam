@@ -36,6 +36,11 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   `gist1m_k1`, `gist1m_k100`): task K, k = 1 and 100 on the k = 10 experiment's graph
   (`graph_from`, read-only); the first run computes exact ground truth at that k into
   `$BUDGET_BEAM_DATA/<bundle>_gt_k<k>.npz` (DECISIONS 54, 55)
+- `python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted`: task G,
+  Budget Beam on the authors' own Faiss HNSW graph of GIST1M (`graph_import`, read-only from
+  `$BUDGET_BEAM_DATA/gist1m/baselines/hnsw_M16_efC200.index`, which the gist1m `baselines`
+  step builds; DECISIONS 60); `counted` times nothing, checks our plain search against the
+  authors' saved plain HNSW runs, and writes `results/<exp>/counted/` (any experiment)
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);

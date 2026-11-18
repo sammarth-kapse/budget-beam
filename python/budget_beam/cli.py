@@ -13,6 +13,7 @@
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pairs tuned_caps  # T1, no timing
     python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64  # T2
+    python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted  # G
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ import numpy as np
 from .experiments.ablate import filter_names, run_ablate
 from .experiments.baselines import BASELINES_K, run_baselines
 from .experiments.cost import run_cost
+from .experiments.counted import run_counted
 from .experiments.diagnose import run_diagnose
 from .experiments.disk import run_disk
 from .experiments.loaded import run_loaded
@@ -48,7 +50,7 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "diagnose": run_diagnose, "variants": run_variants, "baselines": run_baselines,
          "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk,
          "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps,
-         CAPS_TIMED: run_tuned_caps_timed, "ablate": run_ablate}
+         CAPS_TIMED: run_tuned_caps_timed, "ablate": run_ablate, "counted": run_counted}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
 FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
            "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps",
@@ -92,6 +94,43 @@ TABLES = {
                      ("target", "matched_on", "level", "policy", "time_at_level",
                       "time_speedup_vs_fixed", "dist_speedup_vs_fixed",
                       "exp_speedup_vs_fixed"))],
+    "counted_import_check": [(
+        "counted: our plain search on the imported graph against the authors' plain HNSW "
+        "(tolerance: the same top-k ids on >= 99% of queries, distances within 1%)",
+        ("imported_from", "n_queries_per_ef", "n_queries_at_target", "efs_missing",
+         "ids_within_tolerance", "dist_within_tolerance"))],
+    "counted_check_ef": [(
+        "counted check: per efSearch, first 500 queries of half B (dist_diff = ours - theirs "
+        "per query; ours scores the descent's end node once more)",
+        ("ef", "ids_identical_share", "ids_overlap_mean", "recall_ours", "recall_theirs",
+         "dist_ours_mean", "dist_theirs_mean", "dist_ratio", "dist_diff_mean",
+         "dist_diff_min", "dist_diff_max", "dist_diff_is_one_share", "ids_within_tolerance",
+         "dist_within_tolerance", "matches_committed"))],
+    "counted_check_target": [(
+        "counted check: plain distances at exactly the target, all of half B (theirs: the "
+        "committed plain_hnsw records)",
+        ("target", "their_efs", "dist_theirs_at_target", "dist_ours_at_target", "dist_ratio",
+         "dist_within_tolerance"))],
+    "counted": [
+        ("counted (nothing timed; half B, at exactly the target)",
+         ("target", "policy", "label", "dist_at_target", "dist_speedup_vs_fixed",
+          "exp_at_target", "exp_speedup_vs_fixed", "on_source_graph_dist_speedup",
+          "bracket", "draws_reaching_target")),
+        ("counted: distribution at the target",
+         ("target", "policy", "recall_p1_at_target", "recall_p5_at_target",
+          "recall_p10_at_target", "below_80_at_target", "below_target_at_target",
+          "model_calls_mean_at_target"))],
+    "counted_vs": [("counted: Budget Beam against fixed ef and one_shot (paired; rival / ours)",
+                    ("target", "cost", "label", "rival", "ratio", "verdict"))],
+    "counted_vs_rule": [("counted: Budget Beam vs the best other rule (paired)",
+                         ("target", "cost", "label", "rival", "ratio", "verdict"))],
+    "counted_vs_authors": [(
+        "counted: the authors' methods on this graph (committed baselines records) and our "
+        "rules at exactly each method's recall, same queries (their distances / ours, paired)",
+        ("row", "setting", "target", "ran", "recall_mean", "dist_mean",
+         "their_dist_speedup_vs_plain", "fixed_over_their_plain", "their_dist_over_fixed",
+         "their_dist_over_one_shot", "their_dist_over_budget_beam",
+         "budget_beam_reaches_their_recall", "files_reproduce_committed", "refused"))],
     "disk": [("disk (modelled)", (
         "target", "policy", "reads_at_target", "reads_speedup_vs_fixed", "oracle_share_reads",
         "cpu_ms_at_target", "disk_ms_at_target", "time_speedup_vs_fixed",
@@ -362,6 +401,10 @@ NOTES = {
 
 def _derived(column: str, record: dict):
     """Cells of the baselines tables that sit inside nested record fields."""
+    if column == "on_source_graph_dist_speedup":  # counted: the source graph's pareto
+        return (record.get("on_source_graph") or {}).get("dist_speedup_vs_fixed")
+    if column in ("their_efs", "efs_missing"):  # counted check: lists of efSearch values
+        return ",".join(str(ef) for ef in record.get(column) or []) or "none"
     ours = record.get("ours") or {}
     for policy in ("recall_target", "one_shot", "fixed"):
         row = ours.get(policy) or {}

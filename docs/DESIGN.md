@@ -122,6 +122,15 @@ Consequences:
   says "L = 125, R = 70, C = 3000, alpha = 2"; the authors' copy
   (suhasjs.github.io) says "R = 70, L = 75, alpha = 1.2". Both are one config
   change away.
+- **An imported Faiss HNSW graph** (`graph: {kind: faiss_hnsw, ...}` with `graph_import:
+  <file under the data directory>`, task G, DECISIONS 60): the authors' `IndexHNSWFlat`
+  from the gist1m `baselines` step is parsed in place (`index/faiss_import.py`), never
+  built or written. Faiss's layout is ours (2M base slots, M per upper level, its entry
+  point and top level), and our descent is Faiss's greedy walk, so the kernel is
+  unchanged; rows are copied as stored (both searches stop at a list's first -1). The
+  stored vectors must equal the bundle's base; the converted arrays are cached under the
+  new experiment's name with the file's size, modification time and graph digest, and a
+  changed file is refused (`experiments/graph_import.py`). It has no reference rows.
 - A Vamana node can end up with no in-edges (an outlier whose back-edges are
   pruned away later); the library does not repair this, so neither do we.
   `unreachable` in `graph.json` counts such nodes.

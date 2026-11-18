@@ -21,14 +21,21 @@ from ..policies import (BudgetBeam, FixedEf, OneShot, OneShotStaged, Patience, P
 from ..records import write_record
 from ..timing import DEFAULT_REPS
 from ..traces import Traces, collect, list_curves
+from .graph_import import load_imported_graph
 from .graph_source import check_cached_traces, load_source_graph, load_source_reference
+
+
+def _never_built(*args, **kwargs):
+    raise RuntimeError("a faiss_hnsw graph is imported (graph_import), never built")
 
 # kind -> (builder, the libraries' own searches used as reference rows). The
 # first reference is the graph builder's own index, saved with the graph; any
 # other is built from the vectors when first needed.
 GRAPH_KINDS = {"hnsw": (build_hnsw, (HnswReference, FaissHnswReference)),
                "nsg": (build_nsg, (FaissNsgReference,)),
-               "vamana": (build_vamana, ())}
+               "vamana": (build_vamana, ()),
+               # Another codebase's saved Faiss HNSW index, read with graph_import (task G).
+               "faiss_hnsw": (_never_built, ())}
 
 DEFAULT_TIMING = {"reps": DEFAULT_REPS, "max_queries": 2500}
 # Targets of the equal-recall views (pareto, disk); the calibrated views use `targets`.
@@ -65,6 +72,10 @@ class ExperimentConfig:
     # (DECISIONS 54); traces, models and records stay under this name. Left out
     # of records while unset, so the records of every other config are unchanged.
     graph_from: str | None = field(default=None, metadata={"omit_if_none": True})
+    # A saved Faiss IndexHNSWFlat file, relative to the data directory, whose graph
+    # is imported read-only (graph kind faiss_hnsw, task G); left out of records
+    # while unset, like graph_from.
+    graph_import: str | None = field(default=None, metadata={"omit_if_none": True})
 
     def __post_init__(self):
         self.timing = {**DEFAULT_TIMING, **self.timing}
@@ -72,6 +83,12 @@ class ExperimentConfig:
         self.search  # refuses a k outside 1..MAX_K or a grid starting below k
         if self.graph_from == self.name:
             raise ValueError(f"graph_from names the experiment itself ({self.name})")
+        imported = self.graph_spec[0] == "faiss_hnsw"
+        if imported != (self.graph_import is not None):
+            raise ValueError("graph kind faiss_hnsw and graph_import go together: the graph "
+                             "is read from that file and never built")
+        if self.graph_import and self.graph_from:
+            raise ValueError("graph_import and graph_from both name a graph; give one")
 
     @property
     def search(self) -> SearchConfig:
@@ -260,6 +277,9 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
     if cfg.graph_from:
         graph = load_source_graph(cfg, bundle)
         _check_cached_graph(cfg, graph, cfg.graph_folder)
+    elif cfg.graph_import:
+        graph = load_imported_graph(cfg, bundle)
+        _check_cached_graph(cfg, graph, folder)
     elif (folder / "graph.npz").exists():
         graph = GraphIndex.load(folder, "graph", bundle.base)
         _check_cached_graph(cfg, graph, folder)
