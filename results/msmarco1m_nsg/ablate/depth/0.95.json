@@ -1,0 +1,377 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_nsg",
+  "kind": "ablation_depth",
+  "query_set": "half_a",
+  "n_queries": 2500,
+  "family": "depth",
+  "target": 0.95,
+  "reachable": true,
+  "oracle_price": 0.00014499427150293782,
+  "oracle_recall": 0.9501600861549377,
+  "stage_edges": [
+    0,
+    1,
+    4,
+    9
+  ],
+  "rules": {
+    "fixed": {
+      "knobs": [
+        95,
+        96
+      ],
+      "weight_dist": 4.242716485948495e-05,
+      "weight_recall": 5.917889691846221e-06,
+      "recall_exact": true,
+      "dist_at_target": 1754.4929382649552,
+      "in_range": true
+    },
+    "oracle": {
+      "knobs": [
+        419,
+        420
+      ],
+      "weight_dist": 0.7771371894953077,
+      "weight_recall": 0.7777804875813986,
+      "recall_exact": true,
+      "dist_at_target": 758.0476771197406,
+      "in_range": true
+    },
+    "v1": {
+      "knobs": [
+        547,
+        548
+      ],
+      "weight_dist": 0.39958626304450773,
+      "weight_recall": 0.40001152753940944,
+      "recall_exact": true,
+      "dist_at_target": 1188.5797351378853,
+      "in_range": true
+    },
+    "one_shot": {
+      "knobs": [
+        545,
+        546
+      ],
+      "weight_dist": 9.913324176001869e-05,
+      "weight_recall": 2.7765823755743677e-05,
+      "recall_exact": true,
+      "dist_at_target": 1543.9747779752242,
+      "in_range": true
+    },
+    "one_shot_cap256": {
+      "knobs": [
+        584,
+        585
+      ],
+      "weight_dist": 0.00014891804728882482,
+      "weight_recall": 3.71411465405001e-05,
+      "recall_exact": true,
+      "dist_at_target": 1407.49391892289,
+      "in_range": true
+    }
+  },
+  "groups": [
+    {
+      "oracle_stages": [
+        0,
+        0
+      ],
+      "n_queries": 1557,
+      "share_of_queries": 0.6228,
+      "rules": {
+        "fixed": {
+          "dist_mean": 1609.8739744374168,
+          "recall_mean": 0.9778420029539441
+        },
+        "oracle": {
+          "dist_mean": 476.689145793192,
+          "recall_mean": 0.9712909428054657,
+          "saving_per_query": 705.7475112796233
+        },
+        "v1": {
+          "dist_mean": 803.940664191554,
+          "recall_mean": 0.977418111248053,
+          "captured_share": 0.7112108191654002,
+          "saving_per_query": 501.9352656211234
+        },
+        "one_shot": {
+          "dist_mean": 812.3893540394301,
+          "recall_mean": 0.9797045586196443,
+          "captured_share": 0.7037551158817758,
+          "saving_per_query": 496.6734215838661
+        },
+        "one_shot_cap256": {
+          "dist_mean": 817.4305108740624,
+          "recall_mean": 0.9791265239433057,
+          "captured_share": 0.6993064533977716,
+          "saving_per_query": 493.5337891072571
+        }
+      },
+      "oracle_saves": true
+    },
+    {
+      "oracle_stages": [
+        1,
+        3
+      ],
+      "n_queries": 408,
+      "share_of_queries": 0.1632,
+      "rules": {
+        "fixed": {
+          "dist_mean": 1871.8044858083247,
+          "recall_mean": 0.9409313745958424
+        },
+        "oracle": {
+          "dist_mean": 758.4730392156863,
+          "recall_mean": 0.9306372526996569,
+          "saving_per_query": 181.69569208391857
+        },
+        "v1": {
+          "dist_mean": 1436.9154572907871,
+          "recall_mean": 0.9416176497943538,
+          "captured_share": 0.39061954986407654,
+          "saving_per_query": 70.97388945406213
+        },
+        "one_shot": {
+          "dist_mean": 1932.4538806307942,
+          "recall_mean": 0.926470582190828,
+          "captured_share": -0.0544755966501149,
+          "saving_per_query": -9.897981235027023
+        },
+        "one_shot_cap256": {
+          "dist_mean": 1786.5813309320592,
+          "recall_mean": 0.930147063197096,
+          "captured_share": 0.07654787362477879,
+          "saving_per_query": 13.908418875806518
+        }
+      },
+      "oracle_saves": true
+    },
+    {
+      "oracle_stages": [
+        4,
+        8
+      ],
+      "n_queries": 470,
+      "share_of_queries": 0.188,
+      "rules": {
+        "fixed": {
+          "dist_mean": 2079.443196278984,
+          "recall_mean": 0.912340425498398
+        },
+        "oracle": {
+          "dist_mean": 1377.6719658363295,
+          "recall_mean": 0.9046335717629412,
+          "saving_per_query": 131.93299132321906
+        },
+        "v1": {
+          "dist_mean": 2032.2430151570697,
+          "recall_mean": 0.9012340415069414,
+          "captured_share": 0.06725864366389306,
+          "saving_per_query": 8.873634050919886
+        },
+        "one_shot": {
+          "dist_mean": 3165.290348605188,
+          "recall_mean": 0.8927659681978378,
+          "captured_share": -1.54729505175253,
+          "saving_per_query": -204.1392646373263
+        },
+        "one_shot_cap256": {
+          "dist_mean": 2723.8367956685643,
+          "recall_mean": 0.8944680864427295,
+          "captured_share": -0.9182388382936668,
+          "saving_per_query": -121.14599668524109
+        }
+      },
+      "oracle_saves": true
+    },
+    {
+      "oracle_stages": [
+        9,
+        18
+      ],
+      "n_queries": 65,
+      "share_of_queries": 0.026,
+      "rules": {
+        "fixed": {
+          "dist_mean": 2132.6774615755544,
+          "recall_mean": 0.6123077012516661
+        },
+        "oracle": {
+          "dist_mean": 3014.636443942719,
+          "recall_mean": 0.8895726803361145,
+          "saving_per_query": -22.930933541546274
+        },
+        "v1": {
+          "dist_mean": 2743.0461538461536,
+          "recall_mean": 0.6984615409603485,
+          "captured_share": 0.6920601802051826,
+          "saving_per_query": -15.86958599903558
+        },
+        "one_shot": {
+          "dist_mean": 4906.447285490236,
+          "recall_mean": 0.7999999944980328,
+          "captured_share": 3.1450100054198957,
+          "saving_per_query": -72.11801542178172
+        },
+        "one_shot_cap256": {
+          "dist_mean": 3644.10792141238,
+          "recall_mean": 0.7784615355042311,
+          "captured_share": 1.7137196741056704,
+          "saving_per_query": -39.29719195575747
+        }
+      },
+      "oracle_saves": false
+    }
+  ],
+  "whole": {
+    "oracle_stages": [
+      0,
+      18
+    ],
+    "n_queries": 2500,
+    "share_of_queries": 1.0,
+    "rules": {
+      "fixed": {
+        "dist_mean": 1754.4929382649552,
+        "recall_mean": 0.95
+      },
+      "oracle": {
+        "dist_mean": 758.0476771197406,
+        "recall_mean": 0.95,
+        "saving_per_query": 996.4452611452147
+      },
+      "v1": {
+        "dist_mean": 1188.5797351378853,
+        "recall_mean": 0.95,
+        "captured_share": 0.5679320532636843,
+        "saving_per_query": 565.9132031270699
+      },
+      "one_shot": {
+        "dist_mean": 1543.9747779752242,
+        "recall_mean": 0.95,
+        "captured_share": 0.21126916700650716,
+        "saving_per_query": 210.518160289731
+      },
+      "one_shot_cap256": {
+        "dist_mean": 1407.4939189228903,
+        "recall_mean": 0.95,
+        "captured_share": 0.3482369106189124,
+        "saving_per_query": 346.9990193420649
+      }
+    },
+    "oracle_saves": true
+  },
+  "weighted_means_reproduce": true,
+  "weighted_means_max_rel_error": 1.4997320241594533e-16,
+  "config": {
+    "name": "msmarco1m_nsg",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "nsg",
+      "r": 32
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "5883483",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-17"
+}
