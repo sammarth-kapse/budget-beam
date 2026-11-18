@@ -1,7 +1,9 @@
 """Task E8: the grid rows' checkpoints, their traces, and the limits they must respect.
 
-Training queries and half A only are traced on a grid row's checkpoints (half B
-is never traced), cached apart under `$BUDGET_BEAM_DATA/<exp>/ablate/`.
+The ablate step traces training queries and half A only on a grid row's
+checkpoints (half B never), cached apart under `$BUDGET_BEAM_DATA/<exp>/ablate/`.
+Task T1d (`tuned_best`) traces half B on one such grid through `traced` and
+`with_plain_lists`, into its own cache.
 """
 from __future__ import annotations
 
@@ -48,26 +50,41 @@ def grid_folder(ws: Workspace):
     return data_dir() / ws.config.name / "ablate"
 
 
+def grid_search(ws: Workspace, name: str) -> SearchConfig:
+    grid, horizons = grids(ws.config.grid)[name]
+    return SearchConfig(ws.config.k, grid, horizons)
+
+
+def traced(ws: Workspace, search: SearchConfig, path, queries, kth) -> Traces:
+    """Traces of `queries` on `search`'s checkpoints, collected once and cached at `path`."""
+    if path.exists():
+        return Traces.load(path)
+    out = collect(ws.graph, queries, kth, search, ws.config.threads)
+    out.save(path)
+    return out
+
+
+def with_plain_lists(traces: Traces, plain: Traces, search: SearchConfig, where) -> Traces:
+    """`traces` with the list curves of the default traces of the same queries
+    (`plain`), checked: a staged search paused at L has done exactly a plain
+    search's work at L."""
+    traces.list_recall, traces.list_work = plain.list_recall, plain.list_work
+    lists = np.asarray(search.grid)
+    if len(traces) != len(plain) or traces.recall.shape[1] != len(lists) or \
+            not np.array_equal(traces.work[:, :, 0], plain.list_work[:, lists, 0]):
+        raise ValueError(f"{where} holds traces that do not match the grid {list(search.grid)}")
+    return traces
+
+
 def grid_traces(ws: Workspace, name: str) -> tuple[Traces, Traces, SearchConfig]:
     """(train, half A) traces on a grid row's checkpoints, collected once and cached
-    apart; half B is not traced. Checked against the default list curves: a staged
-    search paused at L has done exactly a plain search's work at L."""
-    grid, horizons = grids(ws.config.grid)[name]
-    search = SearchConfig(ws.config.k, grid, horizons)
-    out = {}
-    for split, queries, kth in (("train", ws.bundle.queries("train"), ws.bundle.kth("train")),
-                                ("half_a", ws.bundle.test[ws.half_a],
-                                 ws.bundle.kth_test[ws.half_a])):
-        path = grid_folder(ws) / f"traces_{name}_{split}.npz"
-        if path.exists():
-            out[split] = Traces.load(path)
-        else:
-            out[split] = collect(ws.graph, queries, kth, search, ws.config.threads)
-            out[split].save(path)
-    half_a, plain = out["half_a"], ws.test.subset(ws.half_a)
-    half_a.list_recall, half_a.list_work = plain.list_recall, plain.list_work
-    lists = np.asarray(grid)
-    if half_a.recall.shape[1] != len(lists) or out["train"].recall.shape[1] != len(lists) or \
-            not np.array_equal(half_a.work[:, :, 0], plain.list_work[:, lists, 0]):
+    apart; half B is not traced here."""
+    search = grid_search(ws, name)
+    train = traced(ws, search, grid_folder(ws) / f"traces_{name}_train.npz",
+                   ws.bundle.queries("train"), ws.bundle.kth("train"))
+    half_a = traced(ws, search, grid_folder(ws) / f"traces_{name}_half_a.npz",
+                    ws.bundle.test[ws.half_a], ws.bundle.kth_test[ws.half_a])
+    if train.recall.shape[1] != len(search.grid):
         raise ValueError(f"{grid_folder(ws)} holds {name} traces that do not match its grid")
-    return out["train"], half_a, search
+    return train, with_plain_lists(half_a, ws.test.subset(ws.half_a), search,
+                                   f"{grid_folder(ws)} ({name})"), search

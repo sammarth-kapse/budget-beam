@@ -13,6 +13,7 @@
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pairs tuned_caps  # T1, no timing
     python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64  # T2
+    python -m budget_beam.cli configs/gist1m.yaml --steps tuned_best  # T1d, counted, once
     python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted  # G
 """
 from __future__ import annotations
@@ -39,6 +40,8 @@ from .experiments.tuned import run_tuned_disk, run_tuned_pareto
 from .experiments.tuned_caps import run_tuned_caps
 from .experiments.tuned_caps_timed import STEP as CAPS_TIMED
 from .experiments.tuned_caps_timed import CapsRefused, run_tuned_caps_timed
+from .experiments.tuned_best import STEP as BEST
+from .experiments.tuned_best import BestRefused, run_tuned_best
 from .experiments.tuned_pairs import TimingsRefused, run_tuned_pairs
 from .experiments.variants import run_variants
 from .official.rows import ROWS
@@ -50,11 +53,12 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "diagnose": run_diagnose, "variants": run_variants, "baselines": run_baselines,
          "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk,
          "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps,
-         CAPS_TIMED: run_tuned_caps_timed, "ablate": run_ablate, "counted": run_counted}
+         CAPS_TIMED: run_tuned_caps_timed, BEST: run_tuned_best, "ablate": run_ablate,
+         "counted": run_counted}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
 FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
            "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps",
-           CAPS_TIMED: "tuned/caps_timed"}
+           CAPS_TIMED: "tuned/caps_timed", BEST: "tuned/best"}
 # Steps that need only the bundle and its halves (they run other codebases).
 BUNDLE_STEPS = {"baselines"}
 # Record kind -> the tables printed from records of that kind: (title, columns).
@@ -343,6 +347,18 @@ TABLES[f"{CAPS_TIMED}_committed"] = [("tuned caps timed: re-timed values beside 
                                       "ones (another night; read, never recomputed)", (
     "target", "row", "cost", "value", "retimed", "baseline", "committed", "committed_baseline",
     "committed_git_sha", "committed_source"))]
+# tuned_best (T1d): R1's half-A rule read once on half B, counted.
+TABLES[BEST] = [("tuned best (counted, read once): one_shot_best = the (row, cap) of the "
+                 "committed rival_choice record (R1 of Nov 17, chosen on half A), read on "
+                 "half B", (
+    "target", "chosen_row", "chosen_cap", "dist_a_at_target", "dist_b_at_target",
+    "exp_b_at_target", "target_in_range", "bracket", "v1_dist_b_at_target",
+    "one_shot_chosen_cap", "one_shot_chosen_dist_b_at_target", "run"))]
+TABLES[f"{BEST}_vs"] = [("tuned best (counted, read once): paired over half-B queries", (
+    "target", "pair", "cost", "policy", "row", "cap", "rival", "rival_row", "rival_cap",
+    "ratio", "verdict", "target_in_range", "against_in_range"))]
+TABLES[f"{BEST}_runs"] = [("tuned best: runs on this experiment (half B is read once; a "
+                           "later run needs --again)", ("experiment", "n_runs"))]
 NOTES = {
     "bracket": "bracket: recall points from the target to the nearest curve point below / "
                "above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets "
@@ -548,6 +564,9 @@ def main() -> None:
     parser.add_argument("--caps", nargs="+", type=int,
                         help=f"{CAPS_TIMED} (required there): the caps to time, each one "
                              "that tuned_caps chose for one_shot at some curve target")
+    parser.add_argument("--again", action="store_true",
+                        help=f"{BEST}: read half B again although the step has run on this "
+                             "experiment before (the records say which run they are)")
     parser.add_argument("--memory-gb", type=float, default=None,
                         help="baselines: refuse a pipeline estimated above this peak "
                              "(default: physical memory minus 3 GiB)")
@@ -569,13 +588,14 @@ def main() -> None:
             options = ({"rows": args.rows, "memory_gb": args.memory_gb}
                        if step == "baselines" else
                        {"caps": args.caps} if step == CAPS_TIMED else
+                       {"again": args.again} if step == BEST else
                        {"only": args.ablate_rows} if step == "ablate" else {})
             records = STEPS[step](workspace, **options)
         except BracketError as err:
             if err.records:
                 _save_table(workspace, step, err.records)
             raise SystemExit(f"{step} failed: {err}") from err
-        except (TimingsRefused, CapsRefused) as err:  # nothing written; later steps run
+        except (TimingsRefused, CapsRefused, BestRefused) as err:  # nothing written; later steps run
             print(err)
             refused.append(step)
             continue
