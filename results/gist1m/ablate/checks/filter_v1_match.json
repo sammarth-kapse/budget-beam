@@ -17,28 +17,22 @@
   "kind": "ablation_check",
   "check": "filter_v1_match",
   "rows_run": [
-    "label_final",
-    "label_r90",
-    "label_cens1024",
-    "label_oracle95",
-    "label_oracle97",
-    "q50",
-    "q70",
-    "m200x31",
-    "at32",
-    "at48",
-    "boot1",
-    "boot2",
-    "boot3",
-    "boot4",
-    "boot5",
-    "one_shot_boot1",
-    "one_shot_boot2",
-    "one_shot_boot3",
-    "one_shot_boot4",
-    "one_shot_boot5",
-    "rival_choice",
-    "boot_spread"
+    "mem_first",
+    "mem_first_h1",
+    "need_feat",
+    "need_feat_h1",
+    "mem_need",
+    "mem_need_h1",
+    "profile",
+    "profile_h1",
+    "cohesion",
+    "cohesion_h1",
+    "one_shot_profile",
+    "one_shot_cap256_profile",
+    "one_shot_cohesion",
+    "one_shot_cap256_cohesion",
+    "p_final_w1",
+    "p_final_w8"
   ],
   "compared": [
     {
@@ -168,7 +162,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "a7adcfc",
+  "git_sha": "8be548b",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
@@ -178,5 +172,5 @@
   "memory_gb": 16.0,
   "system": "macOS-27.0.1-arm64-arm-64bit",
   "python": "3.12.16",
-  "date": "2026-11-17"
+  "date": "2026-11-18"
 }
