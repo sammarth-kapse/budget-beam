@@ -15,7 +15,7 @@
   },
   "experiment": "msmarco1m",
   "target": 0.95,
-  "timing_label": "provisional, non-quiet",
+  "timing_label": "quiet (the operator's statement; not checked)",
   "queries": "half B, first 2500",
   "n_passes": 5,
   "knobs": {
@@ -182,7 +182,7 @@
     },
     "references": null
   },
-  "git_sha": "efb4aaf",
+  "git_sha": "29826e2",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
