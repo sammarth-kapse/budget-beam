@@ -185,6 +185,17 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   5e888ea (gist1m), committed in 2a6847e, 6a234ee, 5fc9350 and f9adb72. On each, v1 and
   one_shot equal the variants records at the 10 rows both read
   (`ablate/checks/variants_match.json`). `docs/ABLATIONS.md` has no results section yet.
+- IMP-A (DECISIONS 58: `bound`, `price` and `depth` in `ablate`, `--ablate-rows`) has
+  records from Nov 17 (half A, counted, nothing timed), all made at 5883483 and committed
+  in 9ca99e3 (msmarco1m), a2eb210 (msmarco1m_nsg), 44ed6b4 (msmarco1m_vamana) and
+  19be78f (gist1m); on each, v1 equals its committed E8 records
+  (`ablate/checks/filter_v1_match.json`). vs_v1 at 0.90 to 0.99: the bounds (they see the
+  true recall, never a result) bb_exact 1.04x to 2.14x on MS MARCO HNSW, 1.04x to 1.69x on
+  NSG, 1.00x to 1.83x on Vamana, 1.16x to 1.91x on GIST1M, bb_done up to 2.52x; the
+  per-query prices lose or tie everywhere (price_need_m50 0.86x to 0.99x, price_need_p50
+  0.65x to 0.96x). In `depth` the queries the oracle stops at the first checkpoint carry
+  most of v1's saving on MS MARCO, where v1 captures about as much of the oracle's saving
+  there as one_shot (HNSW at 0.95: 0.68 against 0.69).
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).
