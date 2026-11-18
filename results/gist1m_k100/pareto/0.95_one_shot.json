@@ -1,0 +1,193 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m_k100",
+  "kind": "pareto",
+  "target": 0.95,
+  "policy": "one_shot",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": true,
+  "bracket": {
+    "below": 9.200000000009201e-05,
+    "above": 0.00016399999999994197
+  },
+  "bracket_ok": true,
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.8224920034408569,
+    0.9649959802627563
+  ],
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 9.19818878173384e-05,
+    "above": 0.00016407966613773972
+  },
+  "bracket_knob_limit": false,
+  "below_80_at_target": 0.0116,
+  "below_target_at_target": 0.3436812499999994,
+  "recall_p1_at_target": 0.79,
+  "recall_p5_at_target": 0.8535937500000031,
+  "recall_p10_at_target": 0.89,
+  "svc_ms_p50_at_target": 2.570589625000002,
+  "svc_ms_p95_at_target": 3.6078184890625034,
+  "svc_ms_p99_at_target": 3.7557194273437537,
+  "svc_ms_p999_at_target": 3.8844690053125035,
+  "model_calls_mean_at_target": 1.0,
+  "dist_at_target": 10008.342352265689,
+  "exp_at_target": 655.6431133748727,
+  "dist_speedup_vs_fixed": [
+    1.0590009460652787,
+    1.0487679873098157,
+    1.0673484509477904
+  ],
+  "exp_speedup_vs_fixed": [
+    1.1272245782344354,
+    1.1125578235363538,
+    1.1390804320655568
+  ],
+  "oracle_share_dist": [
+    0.2931314307143472,
+    0.24953479139978513,
+    0.3264742753544347
+  ],
+  "oracle_share_exp": [
+    0.4332271243086957,
+    0.39901811745288884,
+    0.4608146077863815
+  ],
+  "ms_at_target": 2.346083295716325,
+  "baseline": "fixed",
+  "time_speedup": [
+    1.0543731192874044,
+    1.0440020547781925,
+    1.0636531950116253
+  ],
+  "time_speedup_per_pass": [
+    1.0600362906426628,
+    1.055503321067425,
+    1.0517919671143703,
+    1.057064214936984,
+    1.054228093562244
+  ],
+  "time_speedup_vs_fixed": [
+    1.0543731192874044,
+    1.0440020547781925,
+    1.0636531950116253
+  ],
+  "time_speedup_vs_plain": {
+    "fixed": [
+      1.0543731192874044,
+      1.0440020547781925,
+      1.0636531950116253
+    ],
+    "faiss_hnsw_reference": [
+      1.5539497807617992,
+      1.5126641838420551,
+      1.5906252038265805
+    ]
+  },
+  "config": {
+    "name": "gist1m_k100",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 100,
+    "grid": [
+      100,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ],
+    "graph_from": "gist1m"
+  },
+  "git_sha": "856eb78",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-18"
+}

@@ -1,0 +1,193 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m_k100",
+  "kind": "pareto",
+  "target": 0.95,
+  "policy": "one_shot_staged",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": true,
+  "bracket": {
+    "below": 9.599999999987396e-05,
+    "above": 0.0006080000000000529
+  },
+  "bracket_ok": true,
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.8341881036758423,
+    0.9649959802627563
+  ],
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 9.597539901728958e-05,
+    "above": 0.0006080150604248491
+  },
+  "bracket_knob_limit": false,
+  "below_80_at_target": 0.007945454545454611,
+  "below_target_at_target": 0.35443636363636455,
+  "recall_p1_at_target": 0.8,
+  "recall_p5_at_target": 0.86,
+  "recall_p10_at_target": 0.89,
+  "svc_ms_p50_at_target": 2.5788319090909066,
+  "svc_ms_p95_at_target": 4.062148820454539,
+  "svc_ms_p99_at_target": 4.305406468181814,
+  "svc_ms_p999_at_target": 4.517506740909098,
+  "model_calls_mean_at_target": 1.0,
+  "dist_at_target": 10002.50514104906,
+  "exp_at_target": 656.0865605526672,
+  "dist_speedup_vs_fixed": [
+    1.0596189524660378,
+    1.0490250609462748,
+    1.0688733964584476
+  ],
+  "exp_speedup_vs_fixed": [
+    1.1264626901117196,
+    1.1116379163268115,
+    1.1399910781451257
+  ],
+  "oracle_share_dist": [
+    0.2960290856575623,
+    0.25066131877248843,
+    0.333827863544273
+  ],
+  "oracle_share_exp": [
+    0.4309239913434916,
+    0.39496460128879074,
+    0.46204882970493816
+  ],
+  "ms_at_target": 2.4139840838204285,
+  "baseline": "fixed",
+  "time_speedup": [
+    1.0247156057042608,
+    1.0145353327291093,
+    1.0363301387048243
+  ],
+  "time_speedup_per_pass": [
+    1.0550322686179299,
+    1.024404630545185,
+    1.0304106100529091,
+    1.023008464635389,
+    1.024738861834157
+  ],
+  "time_speedup_vs_fixed": [
+    1.0247156057042608,
+    1.0145353327291093,
+    1.0363301387048243
+  ],
+  "time_speedup_vs_plain": {
+    "fixed": [
+      1.0247156057042608,
+      1.0145353327291093,
+      1.0363301387048243
+    ],
+    "faiss_hnsw_reference": [
+      1.510240124391184,
+      1.4718816090879883,
+      1.5480901859939777
+    ]
+  },
+  "config": {
+    "name": "gist1m_k100",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 100,
+    "grid": [
+      100,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ],
+    "graph_from": "gist1m"
+  },
+  "git_sha": "856eb78",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-18"
+}

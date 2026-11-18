@@ -1,0 +1,193 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m_k100",
+  "kind": "pareto",
+  "target": 0.95,
+  "policy": "budget_beam",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": true,
+  "bracket": {
+    "below": 9.600000000009601e-05,
+    "above": 0.00018800000000018802
+  },
+  "bracket_ok": true,
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.7019440531730652,
+    0.9649959802627563
+  ],
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 9.597539901728958e-05,
+    "above": 0.00018798112869267136
+  },
+  "bracket_knob_limit": false,
+  "below_80_at_target": 0.0076,
+  "below_target_at_target": 0.3595943661971831,
+  "recall_p1_at_target": 0.8,
+  "recall_p5_at_target": 0.86,
+  "recall_p10_at_target": 0.89,
+  "svc_ms_p50_at_target": 2.400426147887324,
+  "svc_ms_p95_at_target": 3.920457306338028,
+  "svc_ms_p99_at_target": 4.26180265619718,
+  "svc_ms_p999_at_target": 4.496794054352113,
+  "model_calls_mean_at_target": 11.208411267605634,
+  "dist_at_target": 9689.520181565791,
+  "exp_at_target": 637.9998378774644,
+  "dist_speedup_vs_fixed": [
+    1.0938461163184066,
+    1.0839387561710856,
+    1.102099545705444
+  ],
+  "exp_speedup_vs_fixed": [
+    1.1583968961575941,
+    1.1440855465558233,
+    1.1714769442382527
+  ],
+  "oracle_share_dist": [
+    0.45139821336961955,
+    0.4200797140008388,
+    0.4759818441507268
+  ],
+  "oracle_share_exp": [
+    0.524861058285587,
+    0.49729898677502776,
+    0.5479832323589569
+  ],
+  "ms_at_target": 2.343064427325484,
+  "baseline": "fixed",
+  "time_speedup": [
+    1.055731602496337,
+    1.0463284734328753,
+    1.066368199434866
+  ],
+  "time_speedup_per_pass": [
+    1.089426038211535,
+    1.0574677739527483,
+    1.0606871610278348,
+    1.0523221012998791,
+    1.0562570042603001
+  ],
+  "time_speedup_vs_fixed": [
+    1.055731602496337,
+    1.0463284734328753,
+    1.066368199434866
+  ],
+  "time_speedup_vs_plain": {
+    "fixed": [
+      1.055731602496337,
+      1.0463284734328753,
+      1.066368199434866
+    ],
+    "faiss_hnsw_reference": [
+      1.5559519322260895,
+      1.5154125205899582,
+      1.5938766400439903
+    ]
+  },
+  "config": {
+    "name": "gist1m_k100",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 100,
+    "grid": [
+      100,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ],
+    "graph_from": "gist1m"
+  },
+  "git_sha": "856eb78",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-18"
+}

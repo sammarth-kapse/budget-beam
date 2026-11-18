@@ -1,0 +1,424 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m_k100",
+  "kind": "pareto_curve",
+  "policy": "faiss_hnsw_reference",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": null,
+  "timings_id": "b7f995351d7849b598f8ba1cf1e1aa34",
+  "recall_range": [
+    0.6985319999999999,
+    0.9566640000000001
+  ],
+  "points": [
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 360.0,
+      "recall_mean": 0.885408,
+      "recall_p1": 0.58,
+      "recall_p5": 0.69,
+      "recall_p10": 0.74,
+      "below_80": 0.1768,
+      "svc_ms_mean": 1.6453199999872596,
+      "svc_ms_pass_means": [
+        2.463845349987969,
+        1.8425359167624267,
+        2.0729013667907563,
+        1.6453199999872596,
+        1.7846686999779195
+      ],
+      "svc_ms_pass_spread": 0.49748702380512455,
+      "dist_mean": 5678.9812
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 419.0,
+      "recall_mean": 0.899992,
+      "recall_p1": 0.6199,
+      "recall_p5": 0.72,
+      "recall_p10": 0.77,
+      "below_80": 0.1396,
+      "svc_ms_mean": 1.807637083204463,
+      "svc_ms_pass_means": [
+        2.1925485499668866,
+        2.091933816764504,
+        1.8145065000280738,
+        1.807637083204463,
+        1.815291200019419
+      ],
+      "svc_ms_pass_spread": 0.21293625271289374,
+      "dist_mean": 6425.336
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 420.0,
+      "recall_mean": 0.900216,
+      "recall_p1": 0.6199,
+      "recall_p5": 0.72,
+      "recall_p10": 0.77,
+      "below_80": 0.1396,
+      "svc_ms_mean": 1.8110871667973698,
+      "svc_ms_pass_means": [
+        2.3192026163917037,
+        1.9538576000370087,
+        1.8155959668103607,
+        1.8110871667973698,
+        1.843709950009361
+      ],
+      "svc_ms_pass_spread": 0.2805582519216112,
+      "dist_mean": 6437.592
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 429.0,
+      "recall_mean": 0.9021119999999999,
+      "recall_p1": 0.62,
+      "recall_p5": 0.72,
+      "recall_p10": 0.77,
+      "below_80": 0.1356,
+      "svc_ms_mean": 1.8472328331787138,
+      "svc_ms_pass_means": [
+        1.9444467835593968,
+        2.427245349995792,
+        1.8638400500174612,
+        1.8472328331787138,
+        1.866139833210036
+      ],
+      "svc_ms_pass_spread": 0.3139899347820676,
+      "dist_mean": 6549.348
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 455.0,
+      "recall_mean": 0.9075439999999999,
+      "recall_p1": 0.64,
+      "recall_p5": 0.74,
+      "recall_p10": 0.78,
+      "below_80": 0.1204,
+      "svc_ms_mean": 1.947137183183804,
+      "svc_ms_pass_means": [
+        1.952209600014612,
+        2.653414000011981,
+        2.0426316000055524,
+        1.947137183183804,
+        1.9624733000062404
+      ],
+      "svc_ms_pass_spread": 0.36272576114710553,
+      "dist_mean": 6870.4736
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 511.0,
+      "recall_mean": 0.916848,
+      "recall_p1": 0.66,
+      "recall_p5": 0.76,
+      "recall_p10": 0.8,
+      "below_80": 0.0932,
+      "svc_ms_mean": 2.1664762668311597,
+      "svc_ms_pass_means": [
+        2.3931733000092206,
+        2.2445976168382913,
+        2.1869086999911813,
+        2.1664762668311597,
+        2.194640199979767
+      ],
+      "svc_ms_pass_spread": 0.10463859523817631,
+      "dist_mean": 7546.7252
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 533.0,
+      "recall_mean": 0.919876,
+      "recall_p1": 0.66,
+      "recall_p5": 0.76,
+      "recall_p10": 0.81,
+      "below_80": 0.0812,
+      "svc_ms_mean": 2.252814083220437,
+      "svc_ms_pass_means": [
+        2.2734964500181376,
+        2.562247183220461,
+        2.259065016405657,
+        2.252814083220437,
+        2.623976383171976
+      ],
+      "svc_ms_pass_spread": 0.16475496256706434,
+      "dist_mean": 7805.8876
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 534.0,
+      "recall_mean": 0.92,
+      "recall_p1": 0.66,
+      "recall_p5": 0.76,
+      "recall_p10": 0.81,
+      "below_80": 0.0812,
+      "svc_ms_mean": 2.2563274167943743,
+      "svc_ms_pass_means": [
+        2.4639382668305188,
+        2.333632416371256,
+        2.4558873000089076,
+        2.2563274167943743,
+        2.2626697168219834
+      ],
+      "svc_ms_pass_spread": 0.09201273205778926,
+      "dist_mean": 7817.5556
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 574.0,
+      "recall_mean": 0.9251799999999999,
+      "recall_p1": 0.69,
+      "recall_p5": 0.77,
+      "recall_p10": 0.82,
+      "below_80": 0.0716,
+      "svc_ms_mean": 2.4144412332214413,
+      "svc_ms_pass_means": [
+        2.5073208999820054,
+        2.4376962499693033,
+        2.4255080831702798,
+        2.4144412332214413,
+        2.5963557831943036
+      ],
+      "svc_ms_pass_spread": 0.07534436848982429,
+      "dist_mean": 8284.3868
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 645.0,
+      "recall_mean": 0.933168,
+      "recall_p1": 0.7,
+      "recall_p5": 0.79,
+      "recall_p10": 0.84,
+      "below_80": 0.0524,
+      "svc_ms_mean": 2.7004706835839896,
+      "svc_ms_pass_means": [
+        2.7670653832145033,
+        2.70066876639612,
+        2.780048400023952,
+        2.7500982500147075,
+        2.7004706835839896
+      ],
+      "svc_ms_pass_spread": 0.02946809121969407,
+      "dist_mean": 9095.374
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 725.0,
+      "recall_mean": 0.939992,
+      "recall_p1": 0.7199,
+      "recall_p5": 0.81,
+      "recall_p10": 0.85,
+      "below_80": 0.0392,
+      "svc_ms_mean": 3.015433849999681,
+      "svc_ms_pass_means": [
+        3.017891566827893,
+        3.029313283599913,
+        3.015433849999681,
+        3.0204763000365347,
+        3.0265516167972235
+      ],
+      "svc_ms_pass_spread": 0.004602798234235372,
+      "dist_mean": 9984.4304
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 815.0,
+      "recall_mean": 0.9461959999999999,
+      "recall_p1": 0.73,
+      "recall_p5": 0.82,
+      "recall_p10": 0.86,
+      "below_80": 0.0292,
+      "svc_ms_mean": 3.372410700004548,
+      "svc_ms_pass_means": [
+        3.3766367500182244,
+        3.3825912999920544,
+        3.832997116399929,
+        3.372410700004548,
+        3.4097448331769553
+      ],
+      "svc_ms_pass_spread": 0.13657482951135225,
+      "dist_mean": 10956.864
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 883.0,
+      "recall_mean": 0.949984,
+      "recall_p1": 0.74,
+      "recall_p5": 0.84,
+      "recall_p10": 0.87,
+      "below_80": 0.0248,
+      "svc_ms_mean": 3.644756900006905,
+      "svc_ms_pass_means": [
+        3.6515280667692425,
+        3.6498020668048414,
+        3.644756900006905,
+        3.8694755000062284,
+        3.6564695336390285
+      ],
+      "svc_ms_pass_spread": 0.061655305460536436,
+      "dist_mean": 11672.9588
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 884.0,
+      "recall_mean": 0.9500200000000001,
+      "recall_p1": 0.74,
+      "recall_p5": 0.84,
+      "recall_p10": 0.87,
+      "below_80": 0.0248,
+      "svc_ms_mean": 3.6468693668022754,
+      "svc_ms_pass_means": [
+        3.6528014999814333,
+        3.654190033627674,
+        3.6468693668022754,
+        3.683380933199078,
+        3.665882316417992
+      ],
+      "svc_ms_pass_spread": 0.01001175603633353,
+      "dist_mean": 11683.4744
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 970.0,
+      "recall_mean": 0.9541880000000001,
+      "recall_p1": 0.7599,
+      "recall_p5": 0.85,
+      "recall_p10": 0.88,
+      "below_80": 0.0192,
+      "svc_ms_mean": 3.9980787167791276,
+      "svc_ms_pass_means": [
+        4.528110816795379,
+        4.059754566382616,
+        3.9980787167791276,
+        4.002475766837597,
+        4.0574142332188785
+      ],
+      "svc_ms_pass_spread": 0.1325717019506929,
+      "dist_mean": 12569.2576
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 1024.0,
+      "recall_mean": 0.9566640000000001,
+      "recall_p1": 0.77,
+      "recall_p5": 0.85,
+      "recall_p10": 0.89,
+      "below_80": 0.0168,
+      "svc_ms_mean": 4.277726283622905,
+      "svc_ms_pass_means": [
+        5.027708766795695,
+        4.340751833189279,
+        4.874809750029817,
+        4.277726283622905,
+        4.507190366787835
+      ],
+      "svc_ms_pass_spread": 0.17532269094543662,
+      "dist_mean": 13114.7108
+    }
+  ],
+  "config": {
+    "name": "gist1m_k100",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 100,
+    "grid": [
+      100,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ],
+    "graph_from": "gist1m"
+  },
+  "git_sha": "856eb78",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-18"
+}

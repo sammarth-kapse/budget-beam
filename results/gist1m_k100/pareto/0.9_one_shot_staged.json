@@ -1,0 +1,193 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m_k100",
+  "kind": "pareto",
+  "target": 0.9,
+  "policy": "one_shot_staged",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": true,
+  "bracket": {
+    "below": 7.199999999996098e-05,
+    "above": 0.00046000000000001595
+  },
+  "bracket_ok": true,
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.8341881036758423,
+    0.9649959802627563
+  ],
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 7.196664810182885e-05,
+    "above": 0.0004599452018737571
+  },
+  "bracket_knob_limit": false,
+  "below_80_at_target": 0.08983759398496248,
+  "below_target_at_target": 0.39185864661654163,
+  "recall_p1_at_target": 0.69,
+  "recall_p5_at_target": 0.77,
+  "recall_p10_at_target": 0.8,
+  "svc_ms_p50_at_target": 1.4926170789473672,
+  "svc_ms_p95_at_target": 2.3740183443609015,
+  "svc_ms_p99_at_target": 2.4683169867669164,
+  "svc_ms_p999_at_target": 2.5473430761278206,
+  "model_calls_mean_at_target": 1.0,
+  "dist_at_target": 6027.782996800654,
+  "exp_at_target": 351.24544622183436,
+  "dist_speedup_vs_fixed": [
+    1.020424091145801,
+    1.013091726500998,
+    1.027762678750426
+  ],
+  "exp_speedup_vs_fixed": [
+    1.0757837951196105,
+    1.0658410114318588,
+    1.0864186502799766
+  ],
+  "oracle_share_dist": [
+    0.15104192109371742,
+    0.10060212596839058,
+    0.20035138501387492
+  ],
+  "oracle_share_exp": [
+    0.3787473098679254,
+    0.33932650106438517,
+    0.417264865731428
+  ],
+  "ms_at_target": 1.4415104648690822,
+  "baseline": "fixed",
+  "time_speedup": [
+    0.9848383787296566,
+    0.9753774822294856,
+    0.992390632336998
+  ],
+  "time_speedup_per_pass": [
+    0.9685796751431246,
+    0.9965936343378755,
+    0.9891926369475852,
+    0.9850894372219855,
+    0.9785588830048327
+  ],
+  "time_speedup_vs_fixed": [
+    0.9848383787296566,
+    0.9753774822294856,
+    0.992390632336998
+  ],
+  "time_speedup_vs_plain": {
+    "fixed": [
+      0.9848383787296566,
+      0.9753774822294856,
+      0.992390632336998
+    ],
+    "faiss_hnsw_reference": [
+      1.254073578573488,
+      1.2348358097467742,
+      1.2955954301489887
+    ]
+  },
+  "config": {
+    "name": "gist1m_k100",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 100,
+    "grid": [
+      100,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ],
+    "graph_from": "gist1m"
+  },
+  "git_sha": "856eb78",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-18"
+}
