@@ -1,0 +1,2 @@
+# Only demo/fallback.py needs this; the export uses the project's requirements.
+matplotlib>=3.8
