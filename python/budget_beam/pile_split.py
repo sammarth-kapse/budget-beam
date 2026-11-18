@@ -20,9 +20,13 @@ inside a search; it is a counted microbenchmark, labelled provisional.
 
 Also counted from the logs: entries added and sealed per query, and the seals
 a pile that seals a batch only when a widen reaches it (IMP-O candidate 1)
-would skip. Both piles (`current`, `eager`: the pre-IMP-O2 pile) are replayed
-from the same logs and must take the same entries and count the same.
-Records: results/<exp>/pile_split/<target>.json.
+would skip. Both piles are replayed from the same logs, in the same rotated
+repetitions, and must take the same entries and count the same: `eager`, the
+pre-IMP-O2 pile (bb/pile_eager.h), and `current`, bb::Pile (the same code
+before IMP-O2's kernel change, the reach-only pile after it; its adds_seals
+then seals nothing, since an empty take reaches no batch). current - eager in
+`full_counts` is the change's saving on the pile's own work.
+Records: results/<exp>/<folder>/<target>.json (--folder, default pile_split).
 """
 from __future__ import annotations
 
@@ -168,6 +172,11 @@ def report(r: dict) -> list[str]:
             lines.append(f"    {p:7s} " + "  ".join(
                 f"{m} {u[p][m]['median']:.3f}" for m in MODES) + " us/query (median)")
     v1 = r["committed_v1_us_per_query"]
+    for name in ("resume", "v1_path"):
+        u = r[name]["us_per_query"]
+        for m in ("full", "full_counts"):
+            lines.append(f"  {name} {m}: current - eager "
+                         f"{u['current'][m]['median'] - u['eager'][m]['median']:+.3f} us/query")
     lines.append(f"  seal (adds_seals - adds, eager, resume) {r['seal_us_per_query']:.3f} us/query"
                  f" = {100 * r['seal_share_of_v1']:.2f}% of v1's {v1:.1f} us/query "
                  f"(committed overhead record, another run); resume part "
@@ -181,6 +190,8 @@ def main() -> None:
     parser.add_argument("config")
     parser.add_argument("--reps", type=int, default=21)
     parser.add_argument("--no-record", action="store_true")
+    parser.add_argument("--folder", default="pile_split",
+                        help="records go to results/<exp>/<folder>/")
     args = parser.parse_args()
     state = code_state()
     ws = open_workspace(load_config(args.config))
@@ -190,7 +201,7 @@ def main() -> None:
         r = split(ws, t, args.reps)
         print("\n".join(report(r)))
         if not args.no_record:
-            ws.record(ws.config.results_dir / "pile_split", f"{t}", kind="pile_split", **r)
+            ws.record(ws.config.results_dir / args.folder, f"{t}", kind="pile_split", **r)
 
 
 if __name__ == "__main__":
