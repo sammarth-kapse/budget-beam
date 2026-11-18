@@ -155,9 +155,11 @@ log-linear cost at the target (`dist_at_target`), and recall with the weight tha
 it the target. These are two weights (`weight_dist`, `weight_recall`, both in the record),
 since a log-linear cost is not a linear mix of the two points. Where a dominated point
 prices the lower side, no mix has exactly the target's recall and `recall_exact` is
-false. The step stops unless the groups' weighted means give back each rule's
-`dist_at_target`, and the target where `recall_exact` holds, to 1e-9; the record keeps
-the largest relative error. `whole` repeats every number for all of half A (group
+false; it is judged on the float32 mean recalls `cost_at` reads, so a point whose
+float64 mean sits a few 1e-9 below a target its float32 mean reaches still counts. The
+step stops unless the groups' weighted means give back each rule's `dist_at_target` to
+1e-9 and, where `recall_exact` holds, the target to 1e-7 (float32 resolution); the record
+keeps the largest relative error. `whole` repeats every number for all of half A (group
 "all" in the table), where v1's captured share is its `oracle_share_dist`.
 
 `oracle_saves` is false in a group where the oracle spends more distances than fixed ef

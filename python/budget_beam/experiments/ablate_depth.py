@@ -18,6 +18,7 @@ from .. import diagnosis as dg
 from ..evaluate import Curve, at_target
 
 TARGETS = (0.95, 0.97)
+RECALL_TOL = 1e-7  # float32 resolution of a mean recall; distances are checked to 1e-9
 EDGES = (0, 1, 4, 9)        # group starts; the last group runs to the last checkpoint
 RULES = ("fixed", "oracle", "v1", "one_shot", "one_shot_cap256")
 CAPTURING = ("v1", "one_shot", "one_shot_cap256")
@@ -50,7 +51,10 @@ def knob_mix(curve: Curve, target: float) -> dict | None:
     w_dist = (cost - c64[0]) / (c64[1] - c64[0]) if c64[1] != c64[0] else 0.0
     # A dominated lower point is priced by a cheaper knob above the target; then no
     # mix of the two knobs has exactly the target's mean recall (recall_exact False).
-    exact = bool(r64[0] - 1e-12 <= target <= r64[1] + 1e-12)
+    # Judged on the recalls cost_at reads (float32 means): in float64 a point can sit
+    # a few 1e-9 below a target its float32 mean reaches, and the clipped weight then
+    # misses the target by that much (RECALL_TOL).
+    exact = bool(r[lo] <= target <= r[hi])
     w_recall = (target - r64[0]) / (r64[1] - r64[0]) if r64[1] != r64[0] else 0.0
     return dict(knobs=[lo, hi], weight_dist=float(w_dist),
                 weight_recall=float(min(max(w_recall, 0.0), 1.0)), recall_exact=bool(exact),
@@ -107,7 +111,7 @@ def depth_record(curves: dict, oracle: dg.Sweep, target: float, n_stages: int) -
             summed = sum(g["share_of_queries"] * g["rules"][name][field] for g in groups
                          if g["n_queries"])
             err = abs(summed - total) / max(abs(total), 1e-12)
-            if err > 1e-9:
+            if err > (1e-9 if field == "dist_mean" else RECALL_TOL):
                 raise ValueError(f"depth at {target}: the groups' {field} of {name} give "
                                  f"{summed}, not {total}")
             worst = max(worst, err)

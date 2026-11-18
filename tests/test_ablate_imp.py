@@ -235,7 +235,8 @@ def _check_depth(rec: dict, rows: list[dict], n: int) -> None:
         assert np.isclose(dist, rule["dist_at_target"], rtol=1e-9)
         assert np.isclose(rec["whole"]["rules"][name]["dist_mean"], rule["dist_at_target"])
         if rule["recall_exact"]:
-            assert np.isclose(rec["whole"]["rules"][name]["recall_mean"], t, atol=1e-12)
+            assert np.isclose(rec["whole"]["rules"][name]["recall_mean"], t, rtol=0,
+                              atol=D.RECALL_TOL)
     for name in D.CAPTURING:
         saving = sum(g["rules"][name]["saving_per_query"] or 0 for g in groups)
         assert np.isclose(saving, rec["whole"]["rules"][name]["saving_per_query"])
