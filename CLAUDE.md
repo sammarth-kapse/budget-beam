@@ -27,7 +27,11 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   label_cens1024 label_oracle95 label_oracle97 q50 q70 m200x31 at32 at48 boot1 ... boot5
   one_shot_boot1 ... one_shot_boot5 rival_choice boot_spread` (spelled out, no `...`):
   task R1 of Nov 17, stronger one-shot rivals, records in `ablate/rival/`, reads the
-  committed `tuned/caps/choice_*_one_shot.json`, DECISIONS 59)
+  committed `tuned/caps/choice_*_one_shot.json`, DECISIONS 59; `tuned_best`: T1d, R1's
+  rival_choice (row, cap) per target read from its committed record, refitted by R1's code,
+  checked against its half-A distances, then read once on half B, counted, against v1 and
+  one_shot at its tuned_caps cap, records in `tuned/best/` only; a second run on an
+  experiment is refused without `--again`, DECISIONS 61)
 - `PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
   (and 500000 / msmarco500k): E3's nested corpus-size subsets (`docs/DATA.md`)
 - `PYTHONPATH=python python scripts/ablate_table.py <exp>`: reprint the `ablate` tables
@@ -228,6 +232,18 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   the default one_shot. Chosen and read on the same half-A queries, so an upper estimate
   of the rival; untimed. Over five bootstrap refits one_shot at its tuned cap over v1
   stays above 1 (smallest 1.005, Vamana at 0.92).
+- T1d (`tuned_best`, DECISIONS 61: R1's rival_choice read once on half B, counted,
+  nothing timed) has one run on each experiment, made at 22eb8e7 (msmarco1m), b12514f
+  (msmarco1m_nsg), 2cebb69 (msmarco1m_vamana) and bd27a5c (gist1m), which differ only in
+  committed results, and committed in b12514f, 2cebb69, bd27a5c and 510a0b5
+  (`results/<exp>/tuned/best/`, `runs.json` n_runs 1; half-B traces of at32 / at48 in
+  `$BUDGET_BEAM_DATA/<exp>/tuned_best/`). v1 over one_shot_best in distances on half B
+  (`v1_vs_one_shot_best_*_ndist`): ties at 0.90 and 0.92 on MS MARCO HNSW and NSG (1.005x
+  to 1.03x), wins at 0.95 (1.05x [1.01, 1.09] HNSW, 1.09x [1.04, 1.16] NSG) and at 0.97 on
+  HNSW (1.10x), ties at 0.98 and 0.99 on all three MS MARCO graphs except a win at 0.98 on
+  Vamana (1.07x); on GIST1M 1.02x to 1.04x at 0.90 to 0.97 (a tie at 0.90), no interval at
+  0.98. one_shot_best over one_shot at its tuned_caps cap: 1.03x to 1.05x at 0.90 and 0.92
+  on HNSW, NSG and GIST1M (above 1), ties above. A second run needs `--again`.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).
