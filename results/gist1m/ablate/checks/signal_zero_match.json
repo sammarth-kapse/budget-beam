@@ -145,7 +145,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "8be548b",
+  "git_sha": "f4e8f88",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
