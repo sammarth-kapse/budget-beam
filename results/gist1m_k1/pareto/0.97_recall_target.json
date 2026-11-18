@@ -1,0 +1,201 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m_k1",
+  "kind": "pareto",
+  "target": 0.97,
+  "policy": "recall_target",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": true,
+  "bracket": {
+    "below": 0.00039999999999995595,
+    "above": 0.0008000000000000229
+  },
+  "bracket_ok": true,
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.7196000218391418,
+    0.984000027179718
+  ],
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 0.00039997816085812765,
+    "above": 0.0007999825477600364
+  },
+  "bracket_knob_limit": false,
+  "below_80_at_target": 0.030000000000000037,
+  "below_target_at_target": 0.030000000000000037,
+  "recall_p1_at_target": 0.0,
+  "recall_p5_at_target": 1.0,
+  "recall_p10_at_target": 1.0,
+  "svc_ms_p50_at_target": 1.0433403333333329,
+  "svc_ms_p95_at_target": 4.0784700166666665,
+  "svc_ms_p99_at_target": 4.301386499999995,
+  "svc_ms_p999_at_target": 4.4619153890000085,
+  "model_calls_mean_at_target": 11.797066666666664,
+  "dist_at_target": 6657.528359466715,
+  "exp_at_target": 418.22505408087443,
+  "dist_speedup_vs_fixed": [
+    1.1234893786617142,
+    0.9851204723438755,
+    1.351389339998069
+  ],
+  "exp_speedup_vs_fixed": [
+    1.147249298716611,
+    0.9760732023289309,
+    1.4390704553195517
+  ],
+  "oracle_share_dist": [
+    0.13049779290372907,
+    -0.018158414461502733,
+    0.3037677898673987
+  ],
+  "oracle_share_exp": [
+    0.14415760033138483,
+    -0.02812901277262292,
+    0.3375275002226682
+  ],
+  "ms_at_target": 1.574850880035086,
+  "baseline": "fixed",
+  "time_speedup": [
+    1.088631600956278,
+    0.951962120617568,
+    1.3248537647947245
+  ],
+  "time_speedup_per_pass": [
+    1.0866463972797544,
+    1.0893864470921424,
+    1.1030477397065497,
+    1.0892826917788856,
+    1.088625959075436
+  ],
+  "time_speedup_vs_fixed": [
+    1.088631600956278,
+    0.951962120617568,
+    1.3248537647947245
+  ],
+  "time_speedup_vs_plain": {
+    "fixed": [
+      1.088631600956278,
+      0.951962120617568,
+      1.3248537647947245
+    ],
+    "faiss_hnsw_reference": [
+      1.5656524360846114,
+      1.2578410108884999,
+      2.1766425914279854
+    ]
+  },
+  "config": {
+    "name": "gist1m_k1",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 1,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ],
+    "graph_from": "gist1m"
+  },
+  "git_sha": "b3ca53e",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-18"
+}
