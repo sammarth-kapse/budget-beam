@@ -151,10 +151,14 @@ def verdict_records(results: Path, experiments=EXPERIMENTS) -> list[dict]:
 
 
 def tables(results: Path, experiments=EXPERIMENTS) -> str:
-    from ..cli import _one_table  # the step tables' cell format
+    from ..cli import NOTES, _one_table  # the step tables' cell format
+
+    def table(title, cols, rows):  # the step tables' notes on `verdict`, `family` do not apply
+        return [line for line in _one_table(title, cols, rows) if line not in NOTES.values()]
+
     recs = verdict_records(results, experiments)
     kind = lambda k: [r for r in recs if r["kind"] == k]  # noqa: E731
-    blocks = [_one_table(
+    blocks = [table(
         "ablate verdicts (IMP-B; half A, counted distances; comparator: vs_no_change for "
         "signal rows, vs_v1 for final rows; at 0.95 and 0.97 on the four experiments)",
         ("row", "family", "comparator", "verdict", "direction", "pass_on", "effect_up_on",
@@ -164,11 +168,11 @@ def tables(results: Path, experiments=EXPERIMENTS) -> str:
         cols = ("row", "experiment", "verdict", f"{field}_0.95", f"{field}_0.97")
         cols += ("vs_v1_0.95", "vs_v1_0.97") if field != "vs_v1" else ()
         cols += tuple(f"vs_r1_best_{t}" for t in INFO_TARGETS)
-        blocks.append(_one_table(
+        blocks.append(table(
             f"ablate verdict detail ({field}); vs_r1_best_<t>: the row's distances over "
             f"rival_choice's chosen_dist_a ({UNPAIRED}; information only, below 1: the row "
             "needs fewer)", cols, rows))
-    blocks.append(_one_table(
+    blocks.append(table(
         "ablate twins (point estimates): best_twin_over_row = the better one-shot twin's "
         "distances over the row's; best_one_shot_over_v1 = the better of one_shot and "
         "one_shot_cap256 over v1's (above 1: the Budget Beam row needs fewer)",

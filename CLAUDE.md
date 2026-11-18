@@ -259,6 +259,27 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   Vamana (1.07x); on GIST1M 1.02x to 1.04x at 0.90 to 0.97 (a tie at 0.90), no interval at
   0.98. one_shot_best over one_shot at its tuned_caps cap: 1.03x to 1.05x at 0.90 and 0.92
   on HNSW, NSG and GIST1M (above 1), ties above. A second run needs `--again`.
+- IMP-B (DECISIONS 63: the `signal` and `final` families of `ablate`, half A, counted,
+  nothing timed) has records made at da62780 (msmarco1m), a25ce21 (msmarco1m_nsg), 324593b
+  (msmarco1m_vamana) and 8be548b (gist1m), which differ only in committed results, and
+  committed in a25ce21, 324593b, 8be548b and 07cb119. On each the zero-column signal row
+  equals the committed no_change records (`ablate/checks/signal_zero_match.json`).
+  Verdicts (`scripts/ablate_table.py --verdicts`, at 0.95 and 0.97):
+  - every Budget Beam signal row (mem_first, need_feat, mem_need, profile, cohesion and
+    their `_h1`) is DROP: `vs_no_change` 0.977x to 1.035x and `vs_v1` 0.979x to 1.036x,
+    every interval holding 1 except mem_first on msmarco1m at 0.95 (0.98x [0.96, 0.9999]
+    against no_change);
+  - the four one-shot twins and p_final_w1 / p_final_w8 are EFFECT (-): the twins'
+    `vs_no_change` is 0.77x to 0.93x (they need 1.08x to 1.30x its distances), and the
+    better twin over profile or cohesion is within 0.03 of the better of one_shot and
+    one_shot_cap256 over v1 at every target (point estimates, `--verdicts` twin table);
+    p_final's `vs_v1` is 0.79x to 0.89x on the MS MARCO graphs and 0.975x to 0.989x on
+    GIST1M;
+  - information only: the signal rows' half-A distances are 0.92 to 1.01 of R1's
+    rival_choice (unpaired, chosen on the same queries).
+  No row is a candidate for a timed row. cohesion's linear scan would cost about 2,200
+  id comparisons per checkpoint on MS MARCO HNSW and NSG, 2,400 on GIST1M and 5,500 on
+  Vamana (`id_comparisons_per_checkpoint_half_a`).
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).
