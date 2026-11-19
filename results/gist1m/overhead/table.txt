@@ -1,0 +1,72 @@
+== overhead: arms that end each query where v1 does (same distances and top-k; one_shot at its own knob); us per query and per distance, intervals over passes and queries ==
+target  arm            timing_label                                   n_queries  dist_mean  stages_mean  n_checks_mean  us_per_query       us_per_dist              live_matches_replay
+0.95    plain          quiet (the operator's statement; not checked)  2500       5877       1            0              1341 [1315, 1369]  0.2282 [0.2281, 0.2288]                     
+0.95    plain_pile     quiet (the operator's statement; not checked)  2500       5877       2            0              1363 [1337, 1391]  0.232 [0.2319, 0.2327]                      
+0.95    resume         quiet (the operator's statement; not checked)  2500       5877       13.76        0              1373 [1347, 1401]  0.2336 [0.2335, 0.2342]                     
+0.95    features       quiet (the operator's statement; not checked)  2500       5877       13.76        12.76          1376 [1350, 1404]  0.2342 [0.2341, 0.2347]                     
+0.95    v1             quiet (the operator's statement; not checked)  2500       5877       13.76        13.76          1382 [1356, 1411]  0.2352 [0.2352, 0.2357]  True               
+0.95    v1_timed_path  quiet (the operator's statement; not checked)  2500       5877       13.76        13.76          1382 [1355, 1410]  0.2351 [0.2351, 0.2356]  True               
+0.95    one_shot       quiet (the operator's statement; not checked)  2500       6317       1            1              1456 [1420, 1495]  0.2305 [0.2304, 0.2309]  True               
+0.97    plain          quiet (the operator's statement; not checked)  2500       8555       1            0              1976 [1938, 2018]  0.2309 [0.2309, 0.2318]                     
+0.97    plain_pile     quiet (the operator's statement; not checked)  2500       8555       2            0              2009 [1970, 2050]  0.2348 [0.2348, 0.2353]                     
+0.97    resume         quiet (the operator's statement; not checked)  2500       8555       15.65        0              2023 [1984, 2065]  0.2365 [0.2364, 0.2373]                     
+0.97    features       quiet (the operator's statement; not checked)  2500       8555       15.65        14.65          2028 [1990, 2072]  0.2371 [0.237, 0.2383]                      
+0.97    v1             quiet (the operator's statement; not checked)  2500       8555       15.65        15.56          2034 [1995, 2077]  0.2378 [0.2378, 0.2386]  True               
+0.97    v1_timed_path  quiet (the operator's statement; not checked)  2500       8555       15.65        15.56          2035 [1996, 2079]  0.2379 [0.2378, 0.2391]  True               
+0.97    one_shot       quiet (the operator's statement; not checked)  2500       8933       1            1              2080 [2034, 2131]  0.2328 [0.2328, 0.2337]  True               
+
+== overhead: parts (high arm - low arm, paired); subset first / later: queries v1 stops at / after the first checkpoint ==
+target  subset  n_queries  part            high           low         us_per_query                us_per_dist                          per_dist_ratio       time_ratio         
+0.95    all     2500       resume          resume         plain       31.57 [30.86, 32.86]        0.005371 [0.005305, 0.005549]        1.02x [1.02, 1.02]   1.02x [1.02, 1.02] 
+0.95    all     2500       features        features       resume      3.539 [1.876, 4.226]        0.0006021 [0.0003195, 0.0007174]     1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.95    all     2500       model           v1             features    6.275 [5.701, 6.58]         0.001068 [0.0009721, 0.001121]       1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.95    all     2500       staged_total    v1             plain       41.38 [39.86, 42.43]        0.007041 [0.006834, 0.007158]        1.03x [1.03, 1.03]   1.03x [1.03, 1.03] 
+0.95    all     2500       pile_adds       plain_pile     plain       22.27 [21.74, 23.03]        0.003788 [0.003743, 0.00391]         1.02x [1.02, 1.02]   1.02x [1.02, 1.02] 
+0.95    all     2500       resume_rest     resume         plain_pile  9.303 [8.934, 10.08]        0.001583 [0.001529, 0.001712]        1.01x [1.01, 1.01]   1.01x [1.01, 1.01] 
+0.95    all     2500       driver_check    v1_timed_path  v1          -0.6402 [-0.987, -0.313]    -0.0001089 [-0.0001684, -5.325e-05]  1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.95    all     2500       one_shot_vs_v1  one_shot       v1          73.72 [55.22, 92.43]        -0.004726 [-0.004844, -0.00465]      0.98x [0.98, 0.98]   1.05x [1.04, 1.07] 
+0.95    first   5          resume          resume         plain       0.3168 [-0.0835, 0.646]     0.0007065 [-0.0001644, 0.001478]     1.00x [1.00, 1.01]   1.00x [1.00, 1.01] 
+0.95    first   5          features        features       resume      0.0832 [-0.416, 0.5825]     0.0001855 [-0.0009683, 0.001052]     1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.95    first   5          model           v1             features    0.85 [0.2295, 1.308]        0.001896 [0.0004047, 0.004076]       1.01x [1.00, 1.02]   1.01x [1.00, 1.02] 
+0.95    first   5          staged_total    v1             plain       1.25 [0.688, 1.646]         0.002788 [0.00103, 0.004999]         1.01x [1.00, 1.02]   1.01x [1.00, 1.02] 
+0.95    first   5          pile_adds       plain_pile     plain       1.008 [0.208, 1.806]        0.002248 [0.000671, 0.003739]        1.01x [1.00, 1.02]   1.01x [1.00, 1.02] 
+0.95    first   5          resume_rest     resume         plain_pile  -0.6914 [-1.624, -0.03287]  -0.001542 [-0.002969, -8.668e-05]    0.99x [0.99, 1.00]   0.99x [0.99, 1.00] 
+0.95    first   5          driver_check    v1_timed_path  v1          -0.1418 [-0.5051, 0.3953]   -0.0003162 [-0.001609, 0.0005476]    1.00x [0.99, 1.00]   1.00x [0.99, 1.00] 
+0.95    first   5          one_shot_vs_v1  one_shot       v1          58.82 [11.08, 123.6]        0.003837 [0.002159, 0.009085]        1.02x [1.01, 1.04]   1.58x [1.13, 1.88] 
+0.95    later   2495       resume          resume         plain       31.63 [30.92, 32.92]        0.005372 [0.005305, 0.005549]        1.02x [1.02, 1.02]   1.02x [1.02, 1.02] 
+0.95    later   2495       features        features       resume      3.546 [1.881, 4.232]        0.0006022 [0.0003198, 0.0007175]     1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.95    later   2495       model           v1             features    6.286 [5.709, 6.596]        0.001068 [0.0009721, 0.001121]       1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.95    later   2495       staged_total    v1             plain       41.46 [39.94, 42.5]         0.007042 [0.006835, 0.007159]        1.03x [1.03, 1.03]   1.03x [1.03, 1.03] 
+0.95    later   2495       pile_adds       plain_pile     plain       22.31 [21.78, 23.07]        0.003789 [0.003743, 0.003911]        1.02x [1.02, 1.02]   1.02x [1.02, 1.02] 
+0.95    later   2495       resume_rest     resume         plain_pile  9.323 [8.955, 10.11]        0.001583 [0.001529, 0.001713]        1.01x [1.01, 1.01]   1.01x [1.01, 1.01] 
+0.95    later   2495       driver_check    v1_timed_path  v1          -0.6412 [-0.9893, -0.3144]  -0.0001089 [-0.0001683, -5.326e-05]  1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.95    later   2495       one_shot_vs_v1  one_shot       v1          73.75 [55.29, 92.52]        -0.004727 [-0.004846, -0.004651]     0.98x [0.98, 0.98]   1.05x [1.04, 1.07] 
+0.97    all     2500       resume          resume         plain       47.49 [43.65, 51.03]        0.005551 [0.005117, 0.005921]        1.02x [1.02, 1.03]   1.02x [1.02, 1.03] 
+0.97    all     2500       features        features       resume      5.245 [0.9519, 12.68]       0.0006131 [0.0001103, 0.001473]      1.00x [1.00, 1.01]   1.00x [1.00, 1.01] 
+0.97    all     2500       model           v1             features    6.069 [0.5439, 7.834]       0.0007094 [6.259e-05, 0.0009166]     1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.97    all     2500       staged_total    v1             plain       58.8 [56.4, 60.38]          0.006873 [0.006631, 0.007025]        1.03x [1.03, 1.03]   1.03x [1.03, 1.03] 
+0.97    all     2500       pile_adds       plain_pile     plain       32.93 [28.33, 34.19]        0.003849 [0.003326, 0.003969]        1.02x [1.01, 1.02]   1.02x [1.01, 1.02] 
+0.97    all     2500       resume_rest     resume         plain_pile  14.56 [13.23, 18.78]        0.001702 [0.001557, 0.002185]        1.01x [1.01, 1.01]   1.01x [1.01, 1.01] 
+0.97    all     2500       driver_check    v1_timed_path  v1          0.3515 [-0.8938, 6.091]     4.109e-05 [-0.0001032, 0.0007105]    1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.97    all     2500       one_shot_vs_v1  one_shot       v1          45.53 [23.91, 67.23]        -0.004979 [-0.005167, -0.00476]      0.98x [0.98, 0.98]   1.02x [1.01, 1.03] 
+0.97    first   2          resume          resume         plain       0.1875 [no interval]        0.0002988 [no interval]              1.00x [no interval]  1.00x [no interval]
+0.97    first   2          features        features       resume      0.4375 [no interval]        0.0006972 [no interval]              1.00x [no interval]  1.00x [no interval]
+0.97    first   2          model           v1             features    1.146 [no interval]         0.001826 [no interval]               1.01x [no interval]  1.01x [no interval]
+0.97    first   2          staged_total    v1             plain       1.771 [no interval]         0.002822 [no interval]               1.01x [no interval]  1.01x [no interval]
+0.97    first   2          pile_adds       plain_pile     plain       2 [no interval]             0.003188 [no interval]               1.01x [no interval]  1.01x [no interval]
+0.97    first   2          resume_rest     resume         plain_pile  -1.813 [no interval]        -0.002889 [no interval]              0.99x [no interval]  0.99x [no interval]
+0.97    first   2          driver_check    v1_timed_path  v1          -0.271 [no interval]        -0.0004319 [no interval]             1.00x [no interval]  1.00x [no interval]
+0.97    first   2          one_shot_vs_v1  one_shot       v1          185.3 [no interval]         0.003657 [no interval]               1.02x [no interval]  2.31x [no interval]
+0.97    later   2498       resume          resume         plain       47.53 [43.67, 51.04]        0.005551 [0.005117, 0.005921]        1.02x [1.02, 1.03]   1.02x [1.02, 1.03] 
+0.97    later   2498       features        features       resume      5.249 [0.9524, 12.69]       0.0006131 [0.0001103, 0.001473]      1.00x [1.00, 1.01]   1.00x [1.00, 1.01] 
+0.97    later   2498       model           v1             features    6.073 [0.5436, 7.842]       0.0007094 [6.254e-05, 0.0009166]     1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.97    later   2498       staged_total    v1             plain       58.85 [56.44, 60.43]        0.006874 [0.006632, 0.007025]        1.03x [1.03, 1.03]   1.03x [1.03, 1.03] 
+0.97    later   2498       pile_adds       plain_pile     plain       32.95 [28.37, 34.22]        0.003849 [0.003326, 0.003969]        1.02x [1.01, 1.02]   1.02x [1.01, 1.02] 
+0.97    later   2498       resume_rest     resume         plain_pile  14.57 [13.25, 18.79]        0.001702 [0.001558, 0.002185]        1.01x [1.01, 1.01]   1.01x [1.01, 1.01] 
+0.97    later   2498       driver_check    v1_timed_path  v1          0.352 [-0.8943, 6.094]      4.112e-05 [-0.0001033, 0.0007109]    1.00x [1.00, 1.00]   1.00x [1.00, 1.00] 
+0.97    later   2498       one_shot_vs_v1  one_shot       v1          45.42 [23.67, 67.14]        -0.004979 [-0.005168, -0.00476]      0.98x [0.98, 0.98]   1.02x [1.01, 1.03] 
+
+== overhead: checks (every same-work arm against plain, per query) ==
+target  all_same_results  all_live_matches_replay  v1_stops_at_first_share  core_l2_kernel
+0.95    True              True                     0.002                    neon          
+0.97    True              True                     0.0008                   neon          
