@@ -1,0 +1,369 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "gist1m",
+  "label": "holdout",
+  "reading": "counted, read once",
+  "timed": false,
+  "knobs_from": "half_a",
+  "recalibrated": false,
+  "holdout": "gist1m_official",
+  "holdout_digest": "7ec1965263514e25103aab128363d94e83a4196fc749c2e34711efc972d4c5fa",
+  "run": 1,
+  "n_queries": 999,
+  "n_far": 999,
+  "near_cos": 0.98,
+  "n_queries_a": 2500,
+  "kind": "holdout_check",
+  "traces": "/Users/sammarth/bb-data/gist1m/holdout/traces_gist1m_official.npz",
+  "traces_cached": false,
+  "file": "/Users/sammarth/bb-data/gist1m_official.npz",
+  "file_meta": {
+    "source": "TEXMEX GIST1M (gist.tar.gz), gist_query.fvecs: the official query set",
+    "split": "query",
+    "recipe": {
+      "vectors": "as in gist_query.fvecs (float32, raw, not normalized)",
+      "ground_truth": "exact top-k against the bundle's base (squared L2)"
+    },
+    "seeds": null,
+    "recipe_check": null,
+    "pool_rule": "every official query whose float32 vector equals, byte for byte, a bundle train or test query is dropped; repeats within the official set are kept",
+    "script": "scripts/gist1m_official_queries.py",
+    "git_sha": "ba8c332",
+    "bundle": "gist1m",
+    "bundle_digest": "1e4357ff02279597cf65b4128d647ff87bb27a92101fb13cea020de07acd0193",
+    "k": 10,
+    "n_queries": 999,
+    "dropped": {
+      "n_official": 1000,
+      "equal_to_train": 1,
+      "equal_to_test": 0,
+      "dropped": 1,
+      "kept": 999,
+      "official_rows_dropped": [
+        36
+      ]
+    },
+    "repeats_within_kept": {
+      "kept": 999,
+      "distinct": 997,
+      "rule": "kept, counted (no leak between query sets)"
+    },
+    "kept_equal_to_a_learn_vector": 3,
+    "base_check": {
+      "file": "gist_base.fvecs",
+      "rows": 1000000,
+      "rows_differing": 0
+    },
+    "official_gt_check": {
+      "queries": 999,
+      "k": 10,
+      "ids_match_share": 0.991991991991992,
+      "ids_match_queries": 991,
+      "tie_aware_recall_of_official_ids": 1.0,
+      "queries_below_full_recall": 0,
+      "required_recall": 0.99,
+      "rule": "top-k id sets equal; tie-aware recall of the official ids against our exact k-th distance"
+    }
+  },
+  "file_near_train": {
+    "threshold": 0.98,
+    "rule": "cosine >= threshold to the closest training query",
+    "share": {
+      "half_a": 0.0024,
+      "half_b": 0.0044,
+      "holdout": 0.0
+    },
+    "n": {
+      "half_a": 2500,
+      "half_b": 2500,
+      "holdout": 999
+    }
+  },
+  "near_train": {
+    "threshold": 0.98,
+    "rule": "cosine >= threshold to the closest training query",
+    "share": {
+      "half_a": 0.0024,
+      "half_b": 0.0044,
+      "holdout": 0.0
+    },
+    "n": {
+      "half_a": 2500,
+      "half_b": 2500,
+      "holdout": 999
+    }
+  },
+  "content_check": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "train_vs_holdout": 0,
+      "half_a_vs_half_b": 0,
+      "half_a_vs_holdout": 0,
+      "half_b_vs_holdout": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500,
+      "holdout": 999
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "gt_probe": {
+    "queries": 200,
+    "kth_match": true
+  },
+  "offline_knobs": [
+    {
+      "target": 0.95,
+      "policy": "fixed",
+      "record": "results/gist1m/offline/0.95_fixed.json",
+      "found": true,
+      "knob": 441.0,
+      "committed_knob": 441.0,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "one_shot",
+      "record": "results/gist1m/offline/0.95_one_shot.json",
+      "found": true,
+      "knob": 0.400000000000003,
+      "committed_knob": 0.400000000000003,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "one_shot_staged",
+      "record": "results/gist1m/offline/0.95_one_shot_staged.json",
+      "found": true,
+      "knob": 0.24000000000000288,
+      "committed_knob": 0.24000000000000288,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "recall_target",
+      "record": "results/gist1m/offline/0.95_recall_target.json",
+      "found": true,
+      "knob": 0.94,
+      "committed_knob": 0.94,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "patience",
+      "record": "results/gist1m/offline/0.95_patience.json",
+      "found": true,
+      "knob": 5.59,
+      "committed_knob": 5.59,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "budget_beam",
+      "record": "results/gist1m/offline/0.95_budget_beam.json",
+      "found": true,
+      "knob": 1.3296759674662126e-05,
+      "committed_knob": 1.3296759674662126e-05,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "fixed",
+      "record": "results/gist1m/offline/0.97_fixed.json",
+      "found": true,
+      "knob": 791.0,
+      "committed_knob": 791.0,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "one_shot",
+      "record": "results/gist1m/offline/0.97_one_shot.json",
+      "found": true,
+      "knob": 1.1600000000000037,
+      "committed_knob": 1.1600000000000037,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "one_shot_staged",
+      "record": "results/gist1m/offline/0.97_one_shot_staged.json",
+      "found": true,
+      "knob": 1.0200000000000036,
+      "committed_knob": 1.0200000000000036,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "recall_target",
+      "record": "results/gist1m/offline/0.97_recall_target.json",
+      "found": true,
+      "knob": 0.97,
+      "committed_knob": 0.97,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "patience",
+      "record": "results/gist1m/offline/0.97_patience.json",
+      "found": true,
+      "knob": 7.67,
+      "committed_knob": 7.67,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "budget_beam",
+      "record": "results/gist1m/offline/0.97_budget_beam.json",
+      "found": true,
+      "knob": 5.699711094326075e-06,
+      "committed_knob": 5.699711094326075e-06,
+      "git_sha": "cedd3e7",
+      "match": true
+    }
+  ],
+  "frozen_files": {
+    "graph": {
+      "path": "/Users/sammarth/bb-data/gist1m/graph.npz",
+      "sha256": "748761a30968f6c6c436993669f01dd6d61a23c58a03a94eb4724b213831c0b1"
+    },
+    "traces_train": {
+      "path": "/Users/sammarth/bb-data/gist1m/traces_train.npz",
+      "sha256": "0ae522a13cb1f27138fb415a8c5f14952176c522c22945b662f88f792d351b29"
+    },
+    "traces_test": {
+      "path": "/Users/sammarth/bb-data/gist1m/traces_test.npz",
+      "sha256": "0d1aa37898f9c4f3f4057f619b4b5d7d9f808aa975610e792b9a4d77f07a157c"
+    },
+    "models": {
+      "path": "/Users/sammarth/bb-data/gist1m/models_distance.npz",
+      "sha256": "cc7ba6de4fa00b56a50c848f53958d5bd69c5524d0bd677118af797c17facad5"
+    }
+  },
+  "config": {
+    "name": "gist1m",
+    "dataset": {
+      "name": "gist1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "hnsw",
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "9b0c021",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-19"
+}
