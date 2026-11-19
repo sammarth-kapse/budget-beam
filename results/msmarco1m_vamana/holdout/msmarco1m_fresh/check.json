@@ -1,0 +1,357 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_vamana",
+  "label": "holdout",
+  "reading": "counted, read once",
+  "timed": false,
+  "knobs_from": "half_a",
+  "recalibrated": false,
+  "holdout": "msmarco1m_fresh",
+  "holdout_digest": "f815fb4a382fce590fd31d2216504373cf23d81e773be95951ca84ec49a1a318",
+  "run": 1,
+  "n_queries": 10000,
+  "n_far": 9967,
+  "near_cos": 0.98,
+  "n_queries_a": 2500,
+  "kind": "holdout_check",
+  "traces": "/Users/sammarth/bb-data/msmarco1m_vamana/holdout/traces_msmarco1m_fresh.npz",
+  "traces_cached": false,
+  "file": "/Users/sammarth/bb-data/msmarco1m_fresh.npz",
+  "file_meta": {
+    "source": "BeIR/msmarco",
+    "split": "queries",
+    "recipe": {
+      "source": "BeIR/msmarco",
+      "model": "BAAI/bge-small-en-v1.5",
+      "query_prefix": "Represent this sentence for searching relevant passages: ",
+      "sample_seed": 0,
+      "normalized": true,
+      "dtype": "float32",
+      "embedded_with": "sentence-transformers encode(normalize_embeddings=True)",
+      "device": "mps",
+      "note": "embed_msmarco.py cached the bundle's shards as float16; these vectors are float32"
+    },
+    "seeds": {
+      "sample_seed": 0,
+      "pool_seed": 1
+    },
+    "recipe_check": {
+      "n": 25000,
+      "cosine_threshold": 0.9999,
+      "required_share": 0.99,
+      "share_at_threshold": 1.0,
+      "ok": true,
+      "cos_min": 0.9999999607366703,
+      "cos_p1": 0.9999999687327081,
+      "cos_median": 0.9999999785226268,
+      "float16_exact_share": 1.0
+    },
+    "pool_rule": "rows of the source's queries split not among the bundle's query rows, in the order of numpy default_rng(1).permutation of them (ascending row ids before the permutation); a row is kept when its normalised text (lower case, whitespace runs to one space, stripped) equals no bundle query's and no kept row's, until n rows are kept",
+    "script": "scripts/fresh_msmarco_queries.py",
+    "git_sha": "f24b2bb",
+    "bundle": "msmarco1m",
+    "bundle_digest": "c6a49d3d92b675185f59f92f0ba66bd65f76ca4a8d5f6f2cb0e3669da80cb822",
+    "k": 10,
+    "n_queries": 10000
+  },
+  "file_near_train": {
+    "threshold": 0.98,
+    "rule": "cosine >= threshold to the closest training query",
+    "share": {
+      "half_a": 0.0056,
+      "half_b": 0.0068,
+      "holdout": 0.0033
+    },
+    "n": {
+      "half_a": 2500,
+      "half_b": 2500,
+      "holdout": 10000
+    }
+  },
+  "near_train": {
+    "threshold": 0.98,
+    "rule": "cosine >= threshold to the closest training query",
+    "share": {
+      "half_a": 0.0056,
+      "half_b": 0.0068,
+      "holdout": 0.0033
+    },
+    "n": {
+      "half_a": 2500,
+      "half_b": 2500,
+      "holdout": 10000
+    }
+  },
+  "content_check": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "train_vs_holdout": 0,
+      "half_a_vs_half_b": 0,
+      "half_a_vs_holdout": 0,
+      "half_b_vs_holdout": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500,
+      "holdout": 10000
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "gt_probe": {
+    "queries": 200,
+    "kth_match": true
+  },
+  "offline_knobs": [
+    {
+      "target": 0.95,
+      "policy": "fixed",
+      "record": "results/msmarco1m_vamana/offline/0.95_fixed.json",
+      "found": true,
+      "knob": 45.0,
+      "committed_knob": 45.0,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "one_shot",
+      "record": "results/msmarco1m_vamana/offline/0.95_one_shot.json",
+      "found": true,
+      "knob": -0.799999999999998,
+      "committed_knob": -0.799999999999998,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "one_shot_staged",
+      "record": "results/msmarco1m_vamana/offline/0.95_one_shot_staged.json",
+      "found": true,
+      "knob": -0.9199999999999982,
+      "committed_knob": -0.9199999999999982,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "recall_target",
+      "record": "results/msmarco1m_vamana/offline/0.95_recall_target.json",
+      "found": true,
+      "knob": 0.8674999999999999,
+      "committed_knob": 0.8674999999999999,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "patience",
+      "record": "results/msmarco1m_vamana/offline/0.95_patience.json",
+      "found": true,
+      "knob": 2.54,
+      "committed_knob": 2.54,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.95,
+      "policy": "budget_beam",
+      "record": "results/msmarco1m_vamana/offline/0.95_budget_beam.json",
+      "found": true,
+      "knob": 7.815856707684091e-05,
+      "committed_knob": 7.815856707684091e-05,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "fixed",
+      "record": "results/msmarco1m_vamana/offline/0.97_fixed.json",
+      "found": true,
+      "knob": 77.0,
+      "committed_knob": 77.0,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "one_shot",
+      "record": "results/msmarco1m_vamana/offline/0.97_one_shot.json",
+      "found": true,
+      "knob": 0.06000000000000272,
+      "committed_knob": 0.06000000000000272,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "one_shot_staged",
+      "record": "results/msmarco1m_vamana/offline/0.97_one_shot_staged.json",
+      "found": true,
+      "knob": -0.13999999999999746,
+      "committed_knob": -0.13999999999999746,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "recall_target",
+      "record": "results/msmarco1m_vamana/offline/0.97_recall_target.json",
+      "found": true,
+      "knob": 0.9425,
+      "committed_knob": 0.9425,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "patience",
+      "record": "results/msmarco1m_vamana/offline/0.97_patience.json",
+      "found": true,
+      "knob": 4.49,
+      "committed_knob": 4.49,
+      "git_sha": "cedd3e7",
+      "match": true
+    },
+    {
+      "target": 0.97,
+      "policy": "budget_beam",
+      "record": "results/msmarco1m_vamana/offline/0.97_budget_beam.json",
+      "found": true,
+      "knob": 2.659188744512691e-05,
+      "committed_knob": 2.659188744512691e-05,
+      "git_sha": "cedd3e7",
+      "match": true
+    }
+  ],
+  "frozen_files": {
+    "graph": {
+      "path": "/Users/sammarth/bb-data/msmarco1m_vamana/graph.npz",
+      "sha256": "df21e78513ec077967d2c8ffa00c0686c175f6811a31825e3569e8b47976cf06"
+    },
+    "traces_train": {
+      "path": "/Users/sammarth/bb-data/msmarco1m_vamana/traces_train.npz",
+      "sha256": "dfe7c909e31f9d992a64fbf15706d7f399cf2c98043fae3df0c172022cbc90d2"
+    },
+    "traces_test": {
+      "path": "/Users/sammarth/bb-data/msmarco1m_vamana/traces_test.npz",
+      "sha256": "8b0a533d873d4fa0501e915616354bff47f3c857bf02f5a47ce08ecb1b95c9ac"
+    },
+    "models": {
+      "path": "/Users/sammarth/bb-data/msmarco1m_vamana/models_distance.npz",
+      "sha256": "cb6aed2561c17df9eed0524c87b3f400e8f0a4bdc3e879ae0ba34869f09f37b5"
+    }
+  },
+  "config": {
+    "name": "msmarco1m_vamana",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "vamana",
+      "r": 64,
+      "build_l": 100,
+      "alpha": 1.2
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "f53688b",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-19"
+}
