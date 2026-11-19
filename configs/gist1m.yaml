@@ -13,3 +13,6 @@ timing: {reps: 5, max_queries: 2500}
 load: {workers: 7, levels: [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], seconds: 15, seeds: 3, target: 0.97, load_gain: 0.5}
 cost: distance
 references: [faiss_hnsw_reference]
+# GIST1M's official 1,000 queries for the holdout step only (task O, DECISIONS 67);
+# never in records' config, so every other step is unchanged.
+holdout: {name: gist1m_official}

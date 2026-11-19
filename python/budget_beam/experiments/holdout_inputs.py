@@ -103,8 +103,12 @@ def load_checked(ws: Workspace) -> tuple[Holdout, dict]:
         raise HoldoutRefused(f"{name}: nearest-training-query cosines differ from the file's")
     keep = ("source", "split", "recipe", "seeds", "recipe_check", "pool_rule", "script",
             "git_sha", "bundle", "bundle_digest", "k", "n_queries")
+    # an official query set's own checks (task O), copied only where the file has them
+    official = ("dropped", "repeats_within_kept", "kept_equal_to_a_learn_vector",
+                "base_check", "official_gt_check")
     return h, {"holdout": name, "file": f"{stem}.npz", "holdout_digest": h.digest(),
-               "file_meta": {key: meta.get(key) for key in keep},
+               "file_meta": {**{key: meta.get(key) for key in keep},
+                             **{key: meta[key] for key in official if key in meta}},
                "file_near_train": meta.get("near_train"),
                "near_train": near_train(bundle, h.queries, cos), "content_check": content,
                "gt_probe": {"queries": probe, "kth_match": True}}
