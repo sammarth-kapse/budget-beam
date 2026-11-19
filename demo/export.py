@@ -4,7 +4,8 @@
 
 Reads the experiment's caches (never builds them), draws n half-B queries,
 replays fixed ef, Budget Beam and one_shot at their half-A knobs at every curve
-target, checks each stop against the untimed live search, and copies the
+target, adds fixed ef at the list size matched to Budget Beam's recall on these
+queries, checks each stop against the untimed live search, and copies the
 reported numbers from committed records. Writes $BUDGET_BEAM_DATA/demo/<exp>.json
 and nothing else. Nothing is timed.
 """
@@ -29,7 +30,8 @@ from budget_beam.records import code_state, machine, resolved
 
 from .encode import DESCRIPTION, encode_path, float32_text
 from .load import REPO, open_read_only, sample_half_b
-from .picks import pick
+from .matched import losses, matched_fixed
+from .picks import pick, pick_matched
 from .recorded import NOTE, recorded
 from .rules import (RULES, half_a_knob, horizon_scores, oracle_price, oracle_rule, run_rule,
                     specs)
@@ -118,6 +120,7 @@ def build(cfg: ExperimentConfig, n: int, seed: int, repo: Path = REPO) -> dict:
     shown_ratio, shown_best = per_horizon.copy(), best.copy()
     shown_ratio[:, -1] = shown_best[:, -1] = np.nan  # the policy is not asked there
     targets, runs_by_target, oracle_by_target, decisions_by_target = {}, {}, {}, {}
+    matched_by_target = {}
     for target in cfg.curve_targets:
         key = f"{target}"
         knobs = {name: half_a_knob(spec, traces_a, target) for name, spec in rule_specs.items()}
@@ -127,6 +130,9 @@ def build(cfg: ExperimentConfig, n: int, seed: int, repo: Path = REPO) -> dict:
                 for name, spec in rule_specs.items()}
         bb, fixed = runs["budget_beam"], runs["fixed"]
         bb["work_differs"] = (bb["ndist"] != bb["path_ndist"]) | (bb["nexp"] != bb["path_nexp"])
+        bb_in_range = knobs["budget_beam"]["in_range"] and knobs["budget_beam"]["reached"]
+        matched_block, matched = matched_fixed(ws, rule_specs["fixed"], rows, traces, runs,
+                                               target, bb_in_range)
         price, reached = oracle_price(traces_a, target)
         oracle = oracle_rule(ws, traces, price)
         decisions_by_target[key] = decisions(best, knobs["budget_beam"]["knob"], grid,
@@ -137,9 +143,11 @@ def build(cfg: ExperimentConfig, n: int, seed: int, repo: Path = REPO) -> dict:
             "aggregates": {**{name: aggregate(run, fixed, target) for name, run in runs.items()},
                            "oracle": aggregate(oracle, fixed, target)},
             "budget_beam_work_differs": int(bb["work_differs"].sum()),
-            "picks": pick(fixed, bb, rows),
+            "fixed_matched": matched_block,
+            "picks": {**pick(fixed, bb, rows), **pick_matched(matched, bb, rows)},
             "recorded": recorded(repo, cfg.name, target)}
         runs_by_target[key], oracle_by_target[key] = runs, oracle
+        matched_by_target[key] = matched
     queries = []
     hits = np.rint(traces.list_recall[:, k:] * k).astype(np.int64)
     for i, row in enumerate(rows):
@@ -159,6 +167,10 @@ def build(cfg: ExperimentConfig, n: int, seed: int, repo: Path = REPO) -> dict:
             if bb["work_differs"]:
                 bb["path_dist"] = int(runs["budget_beam"]["path_ndist"][i])
                 bb["path_exp"] = int(runs["budget_beam"]["path_nexp"][i])
+            matched = matched_by_target[key]
+            entry["rules"][key]["fixed_matched"] = None if matched is None else _entry(matched, i)
+            bb["loss_vs_matched"] = (None if matched is None
+                                     else bool(losses(matched, runs["budget_beam"])[i]))
             entry["oracle"][key] = _entry(oracle_by_target[key], i)
             entry["decisions"][key] = decisions_by_target[key][i]
         queries.append(entry)
@@ -198,6 +210,17 @@ def summary(doc: dict) -> str:
                      f"(recall {matched}){offline}{out_of_range}; "
                      f"losses {picks['loss']['pool'] if picks['loss'] else 0}; "
                      f"work differs on {t['budget_beam_work_differs']}")
+        m = t["fixed_matched"]
+        if m["list_size"] is None:
+            lines.append(f"    matched fixed ef: no list size reaches Budget Beam's "
+                         f"{m['budget_beam_recall_mean']:.4f} (max {m['max_recall_mean']:.4f})")
+        else:
+            lines.append(f"    matched fixed ef: L = {m['list_size']}, recall "
+                         f"{m['recall_mean']:.4f} >= {m['budget_beam_recall_mean']:.4f} "
+                         f"(L - 1: {m['recall_mean_one_smaller']}); its distances over "
+                         f"Budget Beam's {_ratio_text(m['dist_ratio_over']['budget_beam'])}; "
+                         f"losses {m['losses']}; hard_median pool "
+                         f"{picks['hard_median']['pool'] if picks['hard_median'] else 0}")
     return "\n".join(lines)
 
 

@@ -229,3 +229,86 @@ def test_offline_knob_is_read_from_the_committed_record(tmp_path):
     assert offline_knob(tmp_path, "x", 0.95, "fixed", 103.0)["equal"] is True
     assert offline_knob(tmp_path, "x", 0.95, "fixed", 104.0)["equal"] is False
     assert offline_knob(tmp_path, "x", 0.97, "fixed", 103.0) == {"path": "none"}
+
+
+def _hits(values, k):
+    return np.rint(np.asarray(values, np.float64) * k).astype(np.int64)
+
+
+def test_matched_list_size_is_minimal_and_reaches_budget_beam(demo_ws, demo_doc):
+    traces, k = demo_ws.test.subset(_rows(demo_doc)), demo_ws.config.k
+    fixed = specs(demo_ws)["fixed"]
+    for target, t in demo_doc["targets"].items():
+        m = t["fixed_matched"]
+        assert m["label"].startswith("fixed ef matched to Budget Beam's recall")
+        needed = _hits(_per_query(demo_doc, target, "budget_beam", "recall"), k).sum()
+        at = {size: _hits(fixed.outcome(traces, size).recall, k).sum()
+              for size in range(k, demo_ws.config.grid[-1] + 1)}
+        if m["list_size"] is None:
+            assert max(at.values()) < needed and m["status"] == "unreachable"
+            assert all(q["rules"][target]["fixed_matched"] is None for q in demo_doc["queries"])
+            continue
+        size = m["list_size"]
+        assert at[size] >= needed and all(at[s] < needed for s in range(k, size))
+        assert m["recall_mean"] >= m["budget_beam_recall_mean"]
+        if size > k:
+            assert m["recall_mean_one_smaller"] < m["budget_beam_recall_mean"]
+        shown = _per_query(demo_doc, target, "fixed_matched", "recall")
+        assert shown.mean() == pytest.approx(m["recall_mean"])
+        assert shown.mean() >= _per_query(demo_doc, target, "budget_beam", "recall").mean() - 1e-12
+        live = _core.search(demo_ws.graph.core, demo_ws.bundle.test[_rows(demo_doc)], [size],
+                            None, k, 1)
+        assert (live["final_list"] == size).all()
+        assert np.array_equal(live["work"][:, 0], _per_query(demo_doc, target, "fixed_matched",
+                                                              "dist"))
+        ratio = paired_ratio_ci(_per_query(demo_doc, target, "fixed_matched", "dist")
+                                .astype(np.float64),
+                                _per_query(demo_doc, target, "budget_beam", "dist")
+                                .astype(np.float64))
+        assert m["dist_ratio_over"]["budget_beam"] == pytest.approx(list(ratio), rel=1e-12)
+        assert t["knobs"]["fixed"]["knob"] > 0  # the half-A fixed ef is kept beside it
+
+
+def test_matched_picks_and_losses_follow_their_rules(demo_doc):
+    for target, t in demo_doc["targets"].items():
+        if t["fixed_matched"]["list_size"] is None:
+            assert all(t["picks"][n] is None
+                       for n in ("typical_matched", "hard_median", "loss_matched"))
+            continue
+        q = [(i, e["test_index"], e["rules"][target]["fixed_matched"],
+              e["rules"][target]["budget_beam"]) for i, e in enumerate(demo_doc["queries"])]
+
+        def lower_median(pool, value):
+            pool = sorted(pool, key=lambda x: (value(x), x[1]))
+            return pool[(len(pool) - 1) // 2][0] if pool else None
+
+        extra = lambda x: x[3]["dist"] - x[2]["dist"]  # noqa: E731
+        lost = [x for x in q if x[3]["dist"] > x[2]["dist"] or x[3]["recall"] < x[2]["recall"]]
+        later = [x for x in q if x[3]["stop"] > x[2]["stop"]]
+        expected = {"typical_matched": (lower_median(q, lambda x: -extra(x)), len(q)),
+                    "hard_median": (lower_median(later, extra), len(later)),
+                    "loss_matched": (lower_median(lost, extra), len(lost))}
+        for name, (position, pool) in expected.items():
+            got = t["picks"][name]
+            assert (got is None) == (position is None), (target, name)
+            if got is not None:
+                assert got["position"] == position and got["pool"] == pool and got["rule"]
+        hard = t["picks"]["hard_median"]
+        if hard is not None:
+            entry = demo_doc["queries"][hard["position"]]["rules"][target]
+            assert entry["budget_beam"]["stop"] > entry["fixed_matched"]["stop"]
+        flags = [x[0] for x in q if x[3]["loss_vs_matched"]]
+        assert flags == [x[0] for x in lost] and t["fixed_matched"]["losses"] == len(lost)
+
+
+def test_recorded_rivals_keep_every_ratio_with_its_verdict(tmp_path):
+    record = {"target": 0.95, "rival": "a", "ratio": [1.2, 1.1, 1.3], "verdict": "win",
+              "vs_each_rule": {"a": [1.2, 1.1, 1.3], "b": [1.0, 0.9, 1.1],
+                               "c": [0.8, 0.7, 0.9], "d": [1.1, None, None]}}
+    relative = Path("results/x/pareto/vs_rule_0.95_seconds.json")
+    (tmp_path / relative).parent.mkdir(parents=True)
+    (tmp_path / relative).write_text(json.dumps(record))
+    copied = copy_record(tmp_path, relative, ("rival", "ratio", "verdict", "vs_each_rule"))
+    assert copied["vs_each_rule"] == record["vs_each_rule"]
+    assert copied["verdicts"]["vs_each_rule"] == {"a": "win", "b": "tie", "c": "loss",
+                                                  "d": "unknown"}
