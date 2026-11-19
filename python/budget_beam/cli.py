@@ -18,6 +18,7 @@
     python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted  # G
     python -m budget_beam.cli configs/msmarco1m.yaml --steps overhead [--provisional]  # IMP-O
     python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout  # F, counted, once
+    python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored  # K-cens, counted
 """
 from __future__ import annotations
 
@@ -27,6 +28,8 @@ import numpy as np
 
 from .experiments.ablate import filter_names, run_ablate
 from .experiments.baselines import BASELINES_K, run_baselines
+from .experiments.censored import STEP as CENSORED
+from .experiments.censored import CensoredRefused, run_censored
 from .experiments.cost import run_cost
 from .experiments.counted import run_counted
 from .experiments.diagnose import run_diagnose
@@ -62,13 +65,15 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk,
          "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps,
          CAPS_TIMED: run_tuned_caps_timed, BEST: run_tuned_best, "ablate": run_ablate,
-         "counted": run_counted, OVERHEAD: run_overhead, HOLDOUT: run_holdout}
+         "counted": run_counted, OVERHEAD: run_overhead, HOLDOUT: run_holdout,
+         CENSORED: run_censored}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
 FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
            "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps",
            CAPS_TIMED: "tuned/caps_timed", BEST: "tuned/best"}
-# Steps that need only the bundle and its halves (they run other codebases).
-BUNDLE_STEPS = {"baselines"}
+# Steps that need only the bundle and its halves (they run other codebases, or read
+# cached traces only).
+BUNDLE_STEPS = {"baselines", CENSORED}
 # Record kind -> the tables printed from records of that kind: (title, columns).
 PCT = ("svc_ms_p50", "svc_ms_p95", "svc_ms_p99", "svc_ms_p999")
 TABLES = {
@@ -406,6 +411,10 @@ TABLES[f"{HOLDOUT}_vs"] = [("holdout (b, c): Budget Beam against each rival, pai
                             "holdout queries (subset far: nearest training query below "
                             "cosine 0.98)", (
     "target", "rival", "cost", "subset", "rival_status", "rival_cap", "ratio", "verdict"))]
+TABLES[CENSORED] = [("censored: one_shot's need labels (training traces; a query never at "
+                      "recall 1 within the last list size is labelled twice it)", (
+    "experiment", "k", "last_list_size", "n_train", "n_censored", "share_censored",
+    "train_recall_at_last_mean"))]
 TABLES[f"{HOLDOUT}_runs"] = [("holdout: runs on this holdout file (read once; a later run "
                               "needs --again)", ("experiment", "holdout", "n_runs"))]
 NOTES = {
@@ -667,7 +676,7 @@ def main() -> None:
                 _save_table(workspace, step, err.records)
             raise SystemExit(f"{step} failed: {err}") from err
         except (TimingsRefused, CapsRefused, BestRefused, OverheadRefused,
-                HoldoutRefused) as err:  # nothing written; later steps run
+                HoldoutRefused, CensoredRefused) as err:  # nothing written; later steps run
             print(err)
             refused.append(step)
             continue
