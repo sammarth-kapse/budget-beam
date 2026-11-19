@@ -62,17 +62,14 @@ def open_read_only(cfg: ExperimentConfig) -> tuple[Workspace, dict[str, Path]]:
     return open_workspace(cfg), files
 
 
-def sample_half_b(ws: Workspace, n: int, seed: int) -> tuple[np.ndarray, dict]:
-    """n test-query indices drawn from half B, sorted, refused if any is a training or
-    half-A query (by index and by content)."""
-    if not 0 < n <= len(ws.half_b):
-        raise ValueError(f"n = {n} must be between 1 and the {len(ws.half_b)} half-B queries")
-    rows = np.sort(np.random.default_rng(seed).choice(ws.half_b, size=n, replace=False))
-    if np.isin(rows, ws.half_a).any():
-        raise RuntimeError("a drawn query is a half-A query")
+def split_check(ws: Workspace, rows: np.ndarray) -> dict:
+    """Refuses rows that are not half-B queries or share a vector with training or
+    half-A queries (by index and by content)."""
+    if np.isin(rows, ws.half_a).any() or not np.isin(rows, ws.half_b).all():
+        raise RuntimeError("a demo query is not a half-B query")
     check = query_split_check({"train": ws.bundle.train, "half_a": ws.bundle.test[ws.half_a],
                                "demo": ws.bundle.test[rows]})
     shared = {key: v for key, v in check["shared_rows"].items() if "demo" in key}
     if any(shared.values()):
-        raise RuntimeError(f"drawn queries share vectors with training or half A: {shared}")
-    return rows, {"shared_rows": shared, "method": check["method"], "rows": check["rows"]}
+        raise RuntimeError(f"demo queries share vectors with training or half A: {shared}")
+    return {"shared_rows": shared, "method": check["method"], "rows": check["rows"]}

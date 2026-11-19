@@ -11,7 +11,6 @@ from __future__ import annotations
 import numpy as np
 
 from budget_beam import _core
-from budget_beam.calibrate import calibrate
 from budget_beam.experiments.offline import ORACLE_PRICES
 from budget_beam.experiments.setup import Workspace
 from budget_beam.metrics import tie_aware_recall
@@ -27,16 +26,6 @@ def specs(ws: Workspace) -> dict[str, PolicySpec]:
     if missing:
         raise ValueError(f"the config's policies leave out {missing}")
     return {name: available[name] for name in RULES}
-
-
-def half_a_knob(spec: PolicySpec, traces_a: Traces, target: float) -> dict:
-    """The inner-margin knob on half A (`calibrate.py`), as the offline step picks it."""
-    cal = calibrate(spec, traces_a, target)
-    knobs = spec.knobs()
-    low = float(spec.outcome(traces_a, knobs[0]).recall.mean())
-    high = float(spec.outcome(traces_a, knobs[-1]).recall.mean())
-    return {"knob": spec.describe(cal.knob), "margin": cal.margin, "reached": cal.reachable,
-            "in_range": low <= target <= high, "recall_range_half_a": [low, high]}
 
 
 def run_rule(ws: Workspace, spec: PolicySpec, knob: float, rows: np.ndarray,
@@ -101,4 +90,6 @@ def oracle_rule(ws: Workspace, traces: Traces, price: float) -> dict[str, np.nda
     return {"stop": np.asarray(ws.config.grid)[stages].astype(np.int64),
             "ndist": traces.ndist[rows, stages].astype(np.int64),
             "nexp": traces.nexp[rows, stages].astype(np.int64),
-            "recall": traces.recall[rows, stages].astype(np.float64)}
+            # hits / k in float64, as tie_aware_recall gives the live searches' recall
+            "recall": np.rint(traces.recall[rows, stages].astype(np.float64) * ws.config.k)
+            / ws.config.k}

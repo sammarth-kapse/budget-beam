@@ -1,183 +1,174 @@
-# Demo screen (tasks D1, D2)
+# Demo screen (tasks D1, D2, D3)
 
-One JSON per experiment feeds the talk's demo screen (slide 4): one query's search
-path, where fixed ef (matched in recall) and Budget Beam stop on it, Budget Beam's
-decision at each checkpoint, and a scatter of held-out queries. The screen
-(`demo/web`, served by `demo/serve.py`) draws only from that JSON. A matplotlib
-fallback draws a static version from the JSON alone.
+The talk's demo screen (slide 4), laid out for 1920 x 1080. Left: one held-out query searched
+live on this laptop by every method of ours. Right: recorded speedups at exactly the chosen
+recall over all 2,500 held-out queries, copied from committed records of quiet runs. Nothing
+on the right is measured live, and nothing live is ever placed on the right.
 
 ## Commands
 
 ```
 export BUDGET_BEAM_DATA=/path/to/data          # the folder with the experiment caches
-# 1. rebuild the exports (counted, nothing timed; never during a quiet run)
-PYTHONPATH=python python -m demo.export --exp msmarco1m --n 500 --seed 0
-PYTHONPATH=python python -m demo.export --exp gist1m --n 500 --seed 0
+# 1. rebuild the exports (counted, nothing timed; never during a quiet run).
+#    Run times on an M1 Pro (peak memory): msmarco1m 34 s (2.7 GB), msmarco1m_nsg 29 s
+#    (2.6 GB), msmarco1m_vamana 30 s (2.9 GB), gist1m 71 s (5.1 GB); about 0.5 MB each.
+PYTHONPATH=python python -m demo.export --exp msmarco1m
+PYTHONPATH=python python -m demo.export --exp msmarco1m_nsg
+PYTHONPATH=python python -m demo.export --exp msmarco1m_vamana
+PYTHONPATH=python python -m demo.export --exp gist1m
 # 2. build the web app (Node 18+; npm ci needs the network once, the app never does)
 (cd demo/web && npm ci && npm run build)
-# 3. serve it on http://127.0.0.1:8765 (built app + $BUDGET_BEAM_DATA/demo/*.json only)
+# 3. serve it with the live search on http://127.0.0.1:8765 (loads msmarco1m at start;
+#    --no-live serves the build and the exports only)
 python demo/serve.py
-# tests: export (Python) and screen (Playwright, uses the installed Google Chrome;
-# PW_CHANNEL=chromium after `npx playwright install chromium` to use Playwright's)
+# tests: export and server (Python, synthetic data), then the screen (Playwright, uses the
+# installed Google Chrome; PW_CHANNEL=chromium after `npx playwright install chromium`)
 PYTHONPATH=python python -m pytest demo/tests -q
 (cd demo/web && npm run build && npx playwright test)
 # fallback figure, needs matplotlib (demo/requirements.txt)
-python -m demo.fallback --exp msmarco1m --target 0.95
+PYTHONPATH=python python -m demo.fallback --exp msmarco1m --target 0.95
 ```
 
-The Playwright run starts `demo/serve.py` itself, reads the real exports, and saves
-screenshots of T, H and L at 0.95 on msmarco1m (1920 x 1080) to
-`$BUDGET_BEAM_DATA/demo/shots/msmarco1m_0.95_{typical,hard_median,loss}.png`.
+The Playwright run starts `demo/serve.py` itself (or reuses one on port 8765), reads the
+real exports and the real caches, and saves screenshots at 1920 x 1080 to
+`$BUDGET_BEAM_DATA/demo/shots/`: `msmarco1m_0.95_{all,typical,hard,loss}.png` and
+`gist1m_0.97_typical.png`. It loads three experiments in turn (about a minute and a half).
 
-The export needs the experiment's `offline` caches (bundle, graph, traces with
-list curves, models) and refuses to start if one is missing: it never builds or
-writes a cache. It writes `$BUDGET_BEAM_DATA/demo/<exp>.json` and nothing else
-(about 4 MB; 5 s on msmarco1m and 10 s on gist1m on an M1 Pro, 2 GB and 4.3 GB
-peak memory). The fallback writes `$BUDGET_BEAM_DATA/demo/fallback_<exp>_<t>.png`.
-`graph_import` experiments and configs with `budget_beam:` overrides are refused.
+The export and the server need the experiment's `offline` caches (bundle, graph, traces
+with list curves, models) and refuse to start if one is missing: they never build or write
+a cache. The export writes `$BUDGET_BEAM_DATA/demo/<exp>.json` and nothing else; the server
+writes nothing. Both run from the repository root (they change to it), since the tuned
+rivals' records are read from `results/`. `graph_import` experiments and configs with
+`budget_beam:` overrides are refused.
 
-## What the JSON holds
+## Methods
 
-- `meta`: experiment, dataset, graph kind and parameters, N, dim, k, grid,
-  horizons, commit and dirty flag, config and its SHA-256 digest, the half the
-  queries come from (`half_b`), n, seed, the content check against training and
-  half-A queries, the caches read, and the sentence "counted replays at half-A
-  knobs; no time measured".
-- `targets["0.9" ... "0.99"]`, one per curve target:
-  - `knobs`: for fixed, budget_beam and one_shot, the half-A knob from
-    `calibrate.py` (the offline step's inner-margin procedure), its margin,
-    `reached` (a knob reached target + margin on half A), `in_range` (the target
-    lies within the rule's half-A recall range) and that range; `offline_record`
-    says whether the knob equals the committed `results/<exp>/offline` record's
-    (0.95 and 0.97 only). `price` is Budget Beam's knob.
-  - `oracle`: the oracle's price in distances, the cheapest of the offline step's
-    prices reaching the target on half A.
-  - `aggregates` per rule and the oracle, over the n queries: `evaluate.summarize`
-    (mean recall, recall percentiles and shares, mean and p99 distances, mean
-    expansions), mean model calls, fixed ef's distances over the rule's with a
-    paired bootstrap interval, and `recall_gap_vs_fixed` with `matched` (within
-    0.5 points, the offline step's rule).
-  - `fixed_matched` (D2): fixed ef matched to Budget Beam's recall on these
-    queries (sampling only, as pareto places ladder points by half B's recall).
-    `list_size` L_m is the smallest integer list size from k to 1024 whose mean
-    tie-aware recall over the n queries is at least Budget Beam's over the same
-    queries, compared as total hits (`demo/matched.py`); the recall at L_m and at
-    L_m - 1, its `aggregates`, the paired ratio of its distances over each rule's
-    (`dist_ratio_over`), the count of `losses` (Budget Beam needs more distances or
-    reaches lower recall), `budget_beam_in_range`, and `max_recall_mean` /
-    `max_at_list` when no list size reaches it (`list_size` null, status
-    `unreachable`). Its stops are run through `run_rule`, so the live search is
-    checked against the list curves. The half-A fixed ef stays in `knobs.fixed` and
-    `rules[t].fixed`.
-  - `picks`: typical, hard, loss and easy (against the half-A fixed ef, as in D1),
-    and typical_matched, hard_median and loss_matched (against matched fixed ef;
-    hard_median is the median, by extra distances, of the queries where Budget Beam
-    stops at a larger list size than matched fixed ef), each with its rule text,
-    the size of the pool it was picked from, and its position in `queries` (null
-    when no query qualifies).
-  - `recorded`: copied, never computed, from the committed records:
-    `pareto/<t>_budget_beam.json` (with `time_speedup_vs_plain`),
-    `pareto/vs_rule_<t>_seconds.json` (with every rival's ratio, `vs_each_rule`),
-    `tuned/pairs/pareto/v1_vs_one_shot_cap256_<t>_seconds.json`,
-    `tuned/pairs/pareto/v1_vs_any_rule_<t>_seconds.json` (every rival, tuned ones too),
-    `tuned/caps_timed/v1_vs_one_shot_chosen_<t>_seconds.json` and
-    `tuned/caps_timed/v1_vs_one_shot_best_<t>_seconds.json`, each with its path
-    (or `"none"`), the commit it was made at and committed in, and whether the file
-    has uncommitted changes. `verdicts` applies `evaluate.verdict` (the records'
-    own rule) to each copied ratio of `vs_each_rule` and `time_speedup_vs_plain`.
-- `queries[i]`: `test_index`; `path`, a plain search at every list size from k to
-  1024 (hits as change points, distances and expansions delta-encoded;
-  `demo/encode.py: decode_path`); `checkpoints`: distances, expansions and hits
-  at each grid size, Budget Beam's predicted gain per distance at each horizon
-  (`ratio`) and the best one (`best`), null at the last checkpoint where the
-  policy is not asked; per target, `rules[t][rule]` (stop list size, distances,
-  expansions, model calls, tie-aware recall; `fixed_matched` is null without a
-  match, and Budget Beam's entry has `loss_vs_matched`), `oracle[t]`, and `decisions[t]`
-  (`1` continue, `0` stop, `-` last checkpoint). Budget Beam's entry carries
-  `work_differs`, with the list curve's work at its stop when its own measured
-  work differs (none did on msmarco1m or gist1m).
+Every method of ours, each at its knob calibrated on half A for the target (`calibrate`,
+the inner-margin procedure of every calibrated step): fixed ef at its half-A knob, fixed ef
+matched to Budget Beam's recall on all half-B queries, Budget Beam, one_shot,
+one_shot_staged, recall_target, patience, one_shot_cap256, one_shot at the cap the
+committed tuned_caps record chose for the target, one_shot_best (the committed tuned/best
+rule refitted by T1d's code, default-grid rules only; at32 / at48 rules are "not run live"),
+and the oracle (it sees the true recall: a bound, not a rule; live, it is a plain search to
+the stop it picks, checked to do the staged trace's work). The specs, the per-target rows and
+the rivals' rules are the holdout step's (`holdout.row_table`, `holdout_inputs.read_rivals`),
+in `demo/methods.py`; nothing is chosen here.
+
+## What the JSON holds (`demo/export.py`)
+
+- `meta`: experiment, dataset, graph, N, dim, k, grid, horizons, commit and dirty flag,
+  config and digest, the half the queries come from (`half_b`, all of it), the content check
+  against training and half-A queries, the caches read, `random` (seed 0 and its 12 draws
+  over all half-B queries), `best_tuned_rule` and `rivals_error` (why the tuned rivals were
+  not read, null when they were).
+- `targets["0.9" ... "0.99"]`:
+  - `knobs`: per method its spec (`curve`), status, half-A knob, margin, `reached`,
+    `in_range` and half-A recall range, and the facts of its committed choice record.
+  - `oracle`: the oracle's price in distances; `best_tuned`: the tuned one-shot the screen
+    marks by default (one_shot_best where it runs, else one_shot at its half-A cap, else
+    one_shot_cap256).
+  - `aggregates` per method over all half-B queries (`evaluate.summarize`, model calls).
+  - `fixed_matched`: the smallest integer list size whose mean tie-aware recall over all
+    half-B queries is at least Budget Beam's over the same queries (`demo/matched.py`;
+    sampling only, as pareto places ladder points by half B's recall), with its paired
+    distance ratios and its loss count. Not used where Budget Beam is out of range.
+  - `picks`, each with its rule text, pool size and query (null when the pool is empty),
+    over all 2,500 half-B queries, against matched fixed ef (`demo/picks.py`): `typical`
+    (median distance saving), `hard` ("recall gained": Budget Beam stops after matched fixed
+    ef and reaches higher recall; median by extra distances), `hard_median` (D2's rule: stops
+    later, whatever the recall; kept), `loss` (more distances or lower recall; median by
+    extra distances), `easy` (fewest Budget Beam distances). Lower medians, ties by test
+    index. Only `easy` exists where Budget Beam is out of range.
+  - `recorded` (`demo/recorded.py`), copied field by field, never recomputed, each with the
+    paths, the commit it was made at, the commit it was committed in and whether git sees it
+    changed:
+    - one row per method: fixed, budget_beam, one_shot, one_shot_staged, recall_target,
+      patience and the oracle (distances only) from `results/<exp>/pareto/<t>_<policy>.json`
+      (`time_speedup` over the fastest plain search with its `baseline`,
+      `dist_speedup_vs_fixed`, `target_in_range`, ...); one_shot_cap256 from
+      `tuned/caps_timed/` (else `tuned/pareto/`); one_shot at its per-target cap and
+      one_shot_best through `tuned/caps_timed/v1_vs_one_shot_{chosen,best}_<t>_seconds.json`,
+      which name the timed row. Where it was not timed the status is kept ("not timed (cap
+      512)", "not timed (grid at32)", "no cap reaches the target on half A", "not timed (T2b
+      times 0.90 to 0.97 only)") with the counted ratio of `tuned/caps/` or `tuned/best/`
+      (its distances over Budget Beam's on half B), labelled counted. Verdicts apply
+      `evaluate.verdict`; NaN in a record is written as null.
+    - `authors` (msmarco1m and gist1m; null elsewhere): DARTH, DARTH+, LAET and their
+      efSearch 1024 rows ("not the authors' setting") from `results/<exp>/baselines/`:
+      `dist_speedup_vs_plain` and `time_speedup_vs_plain` at their `recall_mean`, the declared
+      target, and refusals as recorded.
+- `queries`: only the picked queries (every target) and the random draws, each with its
+  path (a plain search at every list size, `demo/encode.py`), checkpoints (work, hits,
+  Budget Beam's per-horizon and best predicted gain per distance), and per target every
+  method's stop, distances, expansions, recall and model calls, and Budget Beam's decision
+  codes. So the screen works before the live server answers.
+
+## The live server (`demo/serve.py`, `demo/live.py`)
+
+Binds 127.0.0.1 only, needs no network, writes nothing. It holds one experiment at a time,
+loaded read-only in the background (about 15 to 17 s for an MS MARCO graph and 24 s for
+GIST1M on an M1 Pro with the files in the page cache; the screen shows the progress). A
+query answers in well under a second on MS MARCO and in about 1.6 s on GIST1M. Endpoints: `GET /api/experiments` (the four
+experiments and the state), `POST /api/load {"experiment": ...}`, and
+`GET /api/query?exp=&target=&query=` for any half-B query. For a query it traces the query
+live and checks features, work, recall and list curves equal the cached traces; runs every
+method with the untimed live search (`rules.run_rule`, the C++ policies) and checks its stop,
+work and recall equal the replay; checks every stop, distance count, expansion count, recall,
+model-call count, decision and the path equal the export's stored replay when the query is
+stored; then times each method on that query with `TimedSearch.run_pass` (the timed loop of
+the recorded runs), 100 runs per method in rotated order, and returns the median and p10 /
+p90. These are warm-cache times (the same query again) on a machine that is not quiet; the
+screen labels them "live on this laptop". Any disagreement is an HTTP 422 with the reason,
+never a number. A load whose rivals' records differ from the export's (read there, not here,
+or the reverse) is refused.
 
 ## The screen (`demo/web`)
 
-Vite + React + TypeScript, d3-scale and d3-shape, hand-built SVG, IBM Plex Sans and
-Mono bundled into the build (no font or script from the network), light theme,
-laid out for 1920 x 1080.
+Vite + React + TypeScript, d3-scale and d3-shape, hand-built SVG, IBM Plex Sans and Mono
+bundled into the build. Colours: background #FAFAF7, ink #1A1A1A, grid #D9D9D2, Budget Beam
+#D55E00, fixed ef #0072B2, one-shot family #009E73 (tuned hollow), recall target #CC79A7,
+patience #999999, oracle black dashed, the authors' code #56B4E9 squares. Three text sizes
+(15, 18 and 24 px). Only the markers move (150 ms) on a target change.
 
-- Header: dataset, graph, k, and the target selector 0.90 to 0.99.
-- Left top: the shown query's search path (a plain search at every list size;
-  x = distances, log scale, one range per query for every target; y = tie-aware
-  recall@10), with markers where matched fixed ef (blue circle) and Budget Beam
-  (vermilion diamond) stop and the oracle's stop as a thin black dashed tick. The
-  stretch between the two stops is hatched and labelled "saved N% of distances";
-  where Budget Beam is worse (more distances or lower recall, `loss_vs_matched`)
-  it is cross-hatched and labelled "LOSS: extra N% distances" and / or "recall lost x".
-- Left bottom: the decision strip on the same x axis: one bar per checkpoint,
-  height = the exported best predicted gain per distance (log scale), the price as
-  a dashed line, the stop checkpoint marked, checkpoints after it faded.
-- Right: every exported query, matched fixed ef's distances against Budget Beam's
-  (log-log), the diagonal, the shown query ringed, losses as crosses; under it
-  both mean recalls and matched fixed ef's distances over Budget Beam's on these
-  queries (counted).
-- Bottom: a card per rule (stop L, recall, distances, model calls, and the mean
-  over all exported queries; legends live here, never on the path), then every
-  line of the target's `recorded` block with its interval, verdict and commits,
-  ties and losses included, or "no record". Permanent footer: "Counts on screen
-  are replays of held-out queries at half-A knobs, fixed ef matched in recall. No
-  time is measured live."
-- Out of range: a rule whose half-A knob misses the target (`in_range`, `reached`)
-  gets "out of range (max x)" in its card and no marker; matched fixed ef is shown
-  only when Budget Beam is in range (on GIST1M at 0.98 and 0.99 none is).
+- Top bar: the four graphs ("MS MARCO 1M · HNSW" etc.; switching loads that experiment's
+  live engine, with a loading state), targets 0.90 to 0.99, Time | Distances, and an info
+  popover (what is recorded and what is live, the rules, every record's path and commits).
+- Left: All | Typical | Hard | Loss | Easy | Random. The path chart (x distances, log; y
+  tie-aware recall@10): All overlays the four picks, one line style each, labelled at the
+  line end, with each pick's letter over its Budget Beam stop; one pick draws one line, the
+  hatched stretch between matched fixed ef and Budget Beam ("saved" or "Loss"), and Budget
+  Beam's decision strip. Stop markers by method: matched fixed ef, Budget Beam, the best
+  tuned one-shot and the oracle by default; the method column of the table toggles any
+  method's markers. The table: stop list size, distances or live time (by the switch),
+  recall, model calls, and losses against matched fixed ef.
+- Right: "Speedup over the fastest plain search at exactly <target> recall, all 2,500
+  held-out queries (recorded, quiet machine)": one row per method, dot and interval, sorted
+  by the estimate, time or distances by the switch, a line at 1, Budget Beam vermilion, tuned
+  rows hollow and marked "tuned", out-of-range and not-timed rows written in the row, never
+  dropped. Under it the authors' code over their own plain HNSW, on MS MARCO HNSW and GIST1M
+  only ("not run on this graph" elsewhere).
+- Footer: "Left: one query searched live on this laptop. Right: recorded results on a quiet
+  machine. Nothing on the right is measured live."
 
-Keys:
-
-| Key | Shows |
-| --- | --- |
-| T | typical_matched (picked at the current target) |
-| H | hard_median |
-| L | loss_matched |
-| E | easy |
-| R | a uniform draw over the exported queries (seed 0, the same sequence on every load) |
-| 1 to 6 | target 0.90, 0.92, 0.95, 0.97, 0.98, 0.99: the same query, markers move in 150 ms |
-| O | one-shot marker (green triangle), off by default |
-| G | switch between msmarco1m and gist1m, if both are exported |
-
-A pick is made when its key is pressed, at the current target, by the rule stored
-in the JSON; changing the target keeps the query so its stops can be compared.
-Nothing else animates.
+Keys: A, T, H, L, E, R pick (shown on the buttons); 1 to 6 the targets; M Time | Distances;
+G the next graph; I the info popover; Esc closes it. A pick is made at the current target by
+its stored rule; changing the target keeps the query so its stops can be compared.
 
 ## Honesty rules
 
-- **No live timing.** Nothing is timed; every number is a count. Times on the
-  screen come only from `recorded`, copied from committed records of quiet runs.
-- **The screen decides nothing.** Python and TypeScript never re-implement a stop:
-  every stop, recall, decision code, loss flag, pick and verdict comes from the
-  export; the screen decodes the path and does arithmetic for labels only.
-  `demo/serve.py` serves the build and the JSON on 127.0.0.1 and runs no search,
-  times nothing and calls no API. Nothing is written under `results/`.
-- **One decision code path.** Stops come from the C++ policies: the untimed live
-  search (`_core.search`) and the replay of the cached traces must agree on every
-  stop, distance, expansion and recall, or the export stops. Per-horizon numbers
-  are `_core.scores` of one-horizon Budget Beam policies, checked to give the full
-  policy's score bit for bit. Decisions threshold those scores at the price, as
-  `BudgetBeam.stops` does, and are checked against the stops.
-- **Half-A knobs, half-B queries.** Knobs are calibrated on half A; the n queries
-  are drawn from half B with the seed, and the export refuses any that is a
-  training or half-A query, by index and by content.
-- **Not an equal-recall result.** At frozen half-A knobs the n queries' mean
-  recalls differ between rules (on msmarco1m at 0.95 Budget Beam is 0.54 points
-  below fixed ef, flagged not matched), so the distance ratio over these queries
-  is not a saving and is larger than the equal-recall one. The equal-recall
-  numbers are the recorded ones; the figure prints both recalls and the caption
-  "illustration: counted replays of held-out queries; not a reported result".
-- **Matched in recall on these queries.** Matched fixed ef's list size is chosen by
-  the exported queries' recall (sampling only; Budget Beam's knob stays the half-A
-  one), the same use of reporting queries as pareto's ladder placement. Its
-  counted distance ratio is an illustration, not a reported result; the reported
-  numbers are the recorded ones.
-- **Picks by rule.** Each shown query is chosen by the stated rule, ties broken by
-  test index, never by hand; R draws with a fixed seed.
-- **Losses drawn as losses.** The loss panel and the scatter's second marker show
-  every query where Budget Beam needs more distances or reaches lower recall than
-  fixed ef; out-of-range targets are flagged (`in_range`, `reached`), not hidden.
-- **Never during a quiet run.** The export loads a 1M-vector bundle and uses
-  every core for a few seconds; do not run it while a timed step is running.
+- **The right chart shows committed records only.** Every value is copied from a record
+  under `results/`, with its path and commits; nothing there is recomputed or measured.
+- **Live is labelled live.** Live times are medians of repeated runs of one query on this
+  laptop (warm caches, not quiet) and never appear on the right.
+- **One decision code path.** No stop is re-implemented in Python or TypeScript: stops come
+  from the C++ policies (live search and replay must agree, or there is no number);
+  decisions threshold the C++ scores at the price, checked against the stops.
+- **Half-A knobs, half-B queries.** Knobs and tuned rules come from half A and committed
+  records; every shown query is a half-B query, checked by index and by content.
+- **Picks by stored rule**, ties by test index; Random uses fixed seeded draws.
+- **Losses drawn as losses**, out-of-range and untimed rows kept and labelled.
+- **Milliseconds are never compared across codebases**: the authors' rows are ratios over
+  their own plain HNSW.
+- **Never during a quiet run.** The export and the live server load a 1M-vector bundle and
+  use every core while loading; the live search times queries. Do not run them while a timed
+  step is running.

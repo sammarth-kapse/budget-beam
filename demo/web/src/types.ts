@@ -1,12 +1,27 @@
-// The shape of $BUDGET_BEAM_DATA/demo/<exp>.json (demo/export.py). Only what the screen reads.
+// The shape of $BUDGET_BEAM_DATA/demo/<exp>.json (demo/export.py) and of the live
+// server's answers (demo/serve.py, demo/live.py). Only what the screen reads.
 
 export type Ratio = [number, number | null, number | null] | null;
 
+export const METHODS = [
+  "fixed_matched", "budget_beam", "one_shot_best", "one_shot_chosen", "one_shot_cap256",
+  "one_shot", "one_shot_staged", "recall_target", "patience", "fixed", "oracle",
+] as const;
+export type Method = (typeof METHODS)[number];
+
+export const PICKS = ["typical", "hard", "loss", "easy"] as const;
+export type PickName = (typeof PICKS)[number];
+export type Selection = "all" | PickName | "random";
+
 export interface Knob {
-  knob: number;
-  in_range: boolean;
-  reached: boolean;
-  recall_range_half_a: [number, number];
+  curve: string | null;
+  status: string;
+  knob?: number;
+  margin?: number;
+  reached?: boolean;
+  in_range?: boolean;
+  recall_range_half_a?: [number, number];
+  facts?: Record<string, unknown>;
 }
 
 export interface Aggregate {
@@ -16,62 +31,86 @@ export interface Aggregate {
 }
 
 export interface FixedMatched {
-  label: string;
-  rule: string;
   list_size: number | null;
-  status: "matched" | "unreachable";
   budget_beam_in_range: boolean;
   budget_beam_recall_mean: number;
   max_recall_mean: number;
-  max_at_list: number;
   recall_mean?: number;
-  aggregates?: Aggregate;
-  dist_ratio_over?: Record<string, Ratio>;
   losses?: number;
 }
 
 export interface Pick {
-  position: number;
   test_index: number;
   rule: string;
   pool: number;
+  extra_ndist?: number;
 }
 
-export interface Recorded {
+export interface Source {
   path: string;
+  found: boolean;
   git_sha?: string;
   committed_in?: string | null;
   uncommitted?: boolean;
   git_dirty?: boolean;
-  target_in_range?: boolean;
-  against_in_range?: boolean;
-  n_queries?: number;
   date?: string;
-  label?: string;
-  tuned?: boolean;
-  rival?: string;
+  chip?: string;
+  kind?: string;
+  n_queries?: number;
+}
+
+export interface Measure {
+  ratio: Ratio;
+  verdict: string | null;
+  in_range: boolean | null;
+  field: string;
+  baseline?: string;
+}
+
+export interface Counted {
+  found: boolean;
+  source: Source;
+  what: string;
   ratio?: Ratio;
   verdict?: string | null;
-  baseline?: string;
-  time_speedup?: Ratio;
-  time_speedup_vs_plain?: Record<string, Ratio>;
-  vs_each_rule?: Record<string, Ratio>;
-  verdicts?: Record<string, Record<string, string | null>>;
-  status?: string;
-  chosen_cap?: number;
-  best_row?: string;
-  best_cap?: number;
-  best_status?: string;
+}
+
+export interface RecordedRow {
+  method: Method;
+  status: string;
+  tuned?: boolean;
+  time: Measure | null;
+  dist: Measure | null;
+  time_status?: string;
+  counted?: Counted;
+  sources: Source[];
+  chosen_cap?: number | string | null;
+  best_row?: string | null;
+  best_cap?: number | string | null;
+  best_grid?: string | null;
+  timed_row?: string;
+}
+
+export interface AuthorRow {
+  method: string;
+  label: string;
+  setting: string;
+  status: string;
+  time?: Measure;
+  dist?: Measure;
+  copied?: { recall_mean?: number; refused?: string | null; meets_target?: boolean };
+  sources: Source[];
 }
 
 export interface Target {
   knobs: Record<string, Knob>;
   price: number;
   oracle: { price: number; reached_half_a: boolean };
+  best_tuned: Method;
   aggregates: Record<string, Aggregate>;
   fixed_matched: FixedMatched;
   picks: Record<string, Pick | null>;
-  recorded: Record<string, Recorded>;
+  recorded: { rows: RecordedRow[]; authors: { rows: AuthorRow[]; what: string } | null; note: string };
 }
 
 export interface Stop {
@@ -79,17 +118,18 @@ export interface Stop {
   dist: number;
   exp: number;
   recall: number;
-  calls?: number;
-  loss_vs_matched?: boolean | null;
+  calls: number;
 }
 
+export interface Path { from: number; to: number; hits: [number, number][]; ndist: number[]; nexp: number[] }
+
+export interface Checkpoints { dist: number[]; exp: number[]; hits: number[]; best: (number | null)[] }
+
 export interface Query {
-  position: number;
   test_index: number;
-  path: { from: number; to: number; hits: [number, number][]; ndist: number[]; nexp: number[] };
-  checkpoints: { dist: number[]; hits: number[]; best: (number | null)[] };
-  rules: Record<string, Record<string, Stop | null>>;
-  oracle: Record<string, Stop>;
+  path: Path;
+  checkpoints: Checkpoints;
+  rules: Record<string, Record<Method, Stop | null>>;
   decisions: Record<string, string>;
 }
 
@@ -104,13 +144,40 @@ export interface Doc {
     grid: number[];
     targets: number[];
     n: number;
-    seed: number;
     git_sha: string;
     git_dirty: boolean;
-    statement: string;
+    date: string;
+    best_tuned_rule: string;
+    rivals_error: string | null;
+    random: { seed: number; rule: string; test_indices: number[] };
   };
   targets: Record<string, Target>;
   queries: Query[];
 }
 
-export type PickName = "typical_matched" | "hard_median" | "loss_matched" | "easy" | "random";
+export interface LiveTime { median_ms: number; p10_ms: number; p90_ms: number; runs: number }
+
+export interface LiveAnswer {
+  experiment: string;
+  test_index: number;
+  target: number;
+  runs: number;
+  timing_note: string;
+  matches_export: boolean | null;
+  decisions: string;
+  methods: Record<Method, { status: string; stop: Stop | null; in_range: boolean; time: LiveTime | null }>;
+}
+
+export interface ServerState {
+  loaded: string | null;
+  loading: string | null;
+  progress: string;
+  error: string | null;
+  load_seconds: number | null;
+  experiments: { id: string; label: string }[];
+}
+
+export type Live =
+  | { kind: "pending" }
+  | { kind: "ok"; answer: LiveAnswer }
+  | { kind: "error"; error: string };

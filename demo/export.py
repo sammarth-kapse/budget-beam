@@ -1,13 +1,14 @@
-"""Writes the demo screen's one JSON: counted replays of held-out queries.
+"""Writes the demo screen's JSON for one experiment (task D3).
 
-    PYTHONPATH=python python -m demo.export --exp msmarco1m --n 500 --seed 0
+    PYTHONPATH=python python -m demo.export --exp msmarco1m
 
-Reads the experiment's caches (never builds them), draws n half-B queries,
-replays fixed ef, Budget Beam and one_shot at their half-A knobs at every curve
-target, adds fixed ef at the list size matched to Budget Beam's recall on these
-queries, checks each stop against the untimed live search, and copies the
-reported numbers from committed records. Writes $BUDGET_BEAM_DATA/demo/<exp>.json
-and nothing else. Nothing is timed.
+Reads the experiment's caches (never builds them) and the committed records. Runs
+every method at its half-A knob on all half-B queries (counted replays, each stop
+checked against the untimed live search), adds fixed ef matched to Budget Beam's
+recall on those queries, picks the shown queries by stated rules, and stores those
+queries' paths and every method's stops so the screen works before the live server
+answers. The recorded block is copied from committed records (`recorded.py`).
+Writes $BUDGET_BEAM_DATA/demo/<exp>.json and nothing else. Nothing is timed.
 """
 from __future__ import annotations
 
@@ -22,50 +23,24 @@ from pathlib import Path
 import numpy as np
 
 from budget_beam.config import data_dir
-from budget_beam.evaluate import paired_ratio_ci, summarize
-from budget_beam.experiments.offline import MATCH_TOLERANCE
+from budget_beam.evaluate import summarize
 from budget_beam.experiments.setup import ExperimentConfig, load_config
 from budget_beam.policies import Outcome
 from budget_beam.records import code_state, machine, resolved
 
 from .encode import DESCRIPTION, encode_path, float32_text
-from .load import REPO, open_read_only, sample_half_b
-from .matched import losses, matched_fixed
-from .picks import pick, pick_matched
+from .load import REPO, open_read_only, split_check
+from .matched import matched_fixed
+from .methods import BEST_TUNED_RULE, LABELS, METHODS, TUNED, MethodTable
+from .picks import PICKS, RANDOM_RULE, pick, random_draws
 from .recorded import NOTE, recorded
-from .rules import (RULES, half_a_knob, horizon_scores, oracle_price, oracle_rule, run_rule,
-                    specs)
+from .rules import horizon_scores, oracle_rule, run_rule
 
-STATEMENT = "counted replays at half-A knobs; no time measured"
+STATEMENT = ("left: counted replays at half-A knobs, live search on request; right: copied "
+             "from committed records")
 DECISION_CODES = ("per checkpoint: 1 = Budget Beam's best score >= its price (continue), "
                   "0 = below it (stop), - = the last checkpoint (the policy is not asked)")
-
-
-def aggregate(run: dict, fixed: dict, target: float) -> dict:
-    """`evaluate.summarize` of the exported per-query values (recall in float32, as the
-    replay holds it), with model calls and fixed ef's distances over this rule's."""
-    ndist = run["ndist"].astype(np.float64)
-    out = summarize(Outcome(run["recall"].astype(np.float32), ndist,
-                            run["nexp"].astype(np.float64)), target)
-    if "calls" in run:
-        out["model_calls_mean"] = float(run["calls"].mean())
-    out["dist_ratio_over_fixed"] = list(paired_ratio_ci(fixed["ndist"].astype(np.float64),
-                                                        ndist))
-    # As in the offline step: a distance ratio at unequal recall is not a saving.
-    gap = out["recall_mean"] - float(fixed["recall"].astype(np.float32).mean())
-    out["recall_gap_vs_fixed"], out["matched"] = gap, abs(gap) <= MATCH_TOLERANCE
-    return out
-
-
-def offline_knob(repo: Path, experiment: str, target: float, rule: str, knob: float) -> dict:
-    """The committed offline record's knob at this target, if there is one (0.95 and
-    0.97 by default), and whether the export's half-A knob equals it."""
-    relative = Path("results") / experiment / "offline" / f"{target}_{rule}.json"
-    if not (repo / relative).exists():
-        return {"path": "none"}
-    record = json.loads((repo / relative).read_text())
-    return {"path": str(relative), "knob": record.get("knob"), "git_sha": record.get("git_sha"),
-            "equal": record.get("knob") == knob}
+RANDOM_SEED, RANDOM_DRAWS = 0, 12
 
 
 def decisions(best: np.ndarray, price: float, grid: tuple, stops: np.ndarray) -> list[str]:
@@ -78,15 +53,40 @@ def decisions(best: np.ndarray, price: float, grid: tuple, stops: np.ndarray) ->
     return ["".join("1" if g else "0" for g in row[:-1]) + "-" for row in go]
 
 
-def _entry(run: dict, i: int) -> dict:
+def entry(run: dict, i: int) -> dict:
     out = {"stop": int(run["stop"][i]), "dist": int(run["ndist"][i]),
-           "exp": int(run["nexp"][i]), "recall": float(run["recall"][i])}
-    if "calls" in run:
-        out["calls"] = int(run["calls"][i])
+           "exp": int(run["nexp"][i]), "recall": float(run["recall"][i]),
+           "calls": int(run["calls"][i]) if "calls" in run else 0}
     return out
 
 
-def _meta(ws, cfg: ExperimentConfig, n: int, seed: int, split: dict, files: dict) -> dict:
+def aggregate(run: dict, target: float) -> dict:
+    out = summarize(Outcome(run["recall"].astype(np.float32), run["ndist"].astype(np.float64),
+                            run["nexp"].astype(np.float64)), target)
+    out["model_calls_mean"] = float(run["calls"].mean()) if "calls" in run else 0.0
+    return out
+
+
+def target_runs(ws, table: MethodTable, t: float, rows: np.ndarray, traces) -> dict:
+    """{method: per-query run} at target t; methods with nothing to run are absent."""
+    runs: dict = {}
+    by_curve: dict = {}
+    for method, e in table.runnable(t).items():
+        key = (e.curve, e.knob)
+        if key not in by_curve:
+            by_curve[key] = run_rule(ws, table.specs[e.curve], e.knob, rows, traces)
+        runs[method] = by_curve[key]
+    bb = table.entries[t]["budget_beam"]
+    block, matched = matched_fixed(ws, table.specs["fixed"], rows, traces, runs, t,
+                                   bb.in_range)
+    if matched is not None and bb.in_range:  # nothing to match where Budget Beam misses t
+        runs["fixed_matched"] = matched
+    runs["oracle"] = oracle_rule(ws, traces, table.oracle[t]["price"])
+    runs["oracle"]["calls"] = np.zeros(len(rows), np.int64)
+    return {"runs": runs, "matched": block}
+
+
+def _meta(ws, cfg: ExperimentConfig, n: int, split: dict, files: dict, table) -> dict:
     config = resolved(cfg)
     digest = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
     caches = {name: {"path": os.path.relpath(path, data_dir()), "bytes": path.stat().st_size}
@@ -95,87 +95,76 @@ def _meta(ws, cfg: ExperimentConfig, n: int, seed: int, split: dict, files: dict
             "graph": {"kind": ws.graph.kind, **ws.graph.meta},
             "n_base": int(ws.bundle.base.shape[0]), "dim": int(ws.bundle.base.shape[1]),
             "k": cfg.k, "grid": list(cfg.grid), "horizons": list(cfg.horizons),
-            "targets": list(cfg.curve_targets), "rules": list(RULES),
+            "targets": list(cfg.curve_targets), "methods": list(METHODS),
+            "method_labels": LABELS, "tuned": list(TUNED), "best_tuned_rule": BEST_TUNED_RULE,
+            "rivals_error": table.rivals_error,
             **code_state(), "chip": machine()["chip"], "config_digest": digest,
-            "config": config, "queries_from": "half_b", "n": n, "seed": seed,
+            "config": config, "queries_from": "half_b", "n": n,
             "half_sizes": {"train": len(ws.bundle.train), "half_a": len(ws.half_a),
                            "half_b": len(ws.half_b)},
             "split_check": split, "statement": STATEMENT, "path_encoding": DESCRIPTION,
             "decision_codes": DECISION_CODES, "recorded_note": NOTE,
+            "random": {"seed": RANDOM_SEED, "rule": RANDOM_RULE},
             "units": {"dist": "distance computations", "exp": "node expansions",
                       "recall": "tie-aware recall@k (metrics.py)",
                       "ratio": "Budget Beam's predicted recall gain per extra distance"},
             "caches": caches, "date": date.today().isoformat()}
 
 
-def build(cfg: ExperimentConfig, n: int, seed: int, repo: Path = REPO) -> dict:
+def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
     if cfg.budget_beam:
         raise ValueError(f"budget_beam overrides {cfg.budget_beam}: the demo shows the "
                          "default configuration only")
     ws, files = open_read_only(cfg)
-    rows, split = sample_half_b(ws, n, seed)
-    traces, traces_a = ws.test.subset(rows), ws.test.subset(ws.half_a)
-    rule_specs, k, grid = specs(ws), cfg.k, tuple(cfg.grid)
+    rows = np.sort(np.asarray(ws.half_b))
+    split = split_check(ws, rows)
+    traces = ws.test.subset(rows)
+    table = MethodTable(ws, progress)
+    k, grid = cfg.k, tuple(cfg.grid)
     per_horizon, best = horizon_scores(ws, traces)
     shown_ratio, shown_best = per_horizon.copy(), best.copy()
     shown_ratio[:, -1] = shown_best[:, -1] = np.nan  # the policy is not asked there
-    targets, runs_by_target, oracle_by_target, decisions_by_target = {}, {}, {}, {}
-    matched_by_target = {}
-    for target in cfg.curve_targets:
-        key = f"{target}"
-        knobs = {name: half_a_knob(spec, traces_a, target) for name, spec in rule_specs.items()}
-        for name, knob in knobs.items():
-            knob["offline_record"] = offline_knob(repo, cfg.name, target, name, knob["knob"])
-        runs = {name: run_rule(ws, spec, knobs[name]["knob"], rows, traces)
-                for name, spec in rule_specs.items()}
-        bb, fixed = runs["budget_beam"], runs["fixed"]
-        bb["work_differs"] = (bb["ndist"] != bb["path_ndist"]) | (bb["nexp"] != bb["path_nexp"])
-        bb_in_range = knobs["budget_beam"]["in_range"] and knobs["budget_beam"]["reached"]
-        matched_block, matched = matched_fixed(ws, rule_specs["fixed"], rows, traces, runs,
-                                               target, bb_in_range)
-        price, reached = oracle_price(traces_a, target)
-        oracle = oracle_rule(ws, traces, price)
-        decisions_by_target[key] = decisions(best, knobs["budget_beam"]["knob"], grid,
-                                             bb["stop"])
+    targets, runs_by_target, codes_by_target = {}, {}, {}
+    for t in cfg.curve_targets:
+        progress(f"replaying every method at {t} on {len(rows)} half-B queries")
+        key = f"{t}"
+        got = target_runs(ws, table, t, rows, traces)
+        runs = got["runs"]
+        bb = table.entries[t]["budget_beam"]
+        codes_by_target[key] = decisions(best, bb.knob, grid, runs["budget_beam"]["stop"])
         targets[key] = {
-            "knobs": knobs, "price": knobs["budget_beam"]["knob"],
-            "oracle": {"price": price, "reached_half_a": reached, "priced_in": "ndist"},
-            "aggregates": {**{name: aggregate(run, fixed, target) for name, run in runs.items()},
-                           "oracle": aggregate(oracle, fixed, target)},
-            "budget_beam_work_differs": int(bb["work_differs"].sum()),
-            "fixed_matched": matched_block,
-            "picks": {**pick(fixed, bb, rows), **pick_matched(matched, bb, rows)},
-            "recorded": recorded(repo, cfg.name, target)}
-        runs_by_target[key], oracle_by_target[key] = runs, oracle
-        matched_by_target[key] = matched
-    queries = []
+            "knobs": table.describe(t), "price": bb.knob, "oracle": table.oracle[t],
+            "best_tuned": table.best_tuned(t),
+            "aggregates": {m: aggregate(r, t) for m, r in runs.items()},
+            "fixed_matched": got["matched"],
+            "picks": pick(runs.get("fixed_matched"), runs["budget_beam"], rows),
+            "recorded": recorded(repo, cfg.name, t)}
+        runs_by_target[key] = runs
+    shown = random_draws(rows, RANDOM_SEED, RANDOM_DRAWS)
+    for t in targets.values():
+        shown += [p["test_index"] for p in t["picks"].values() if p]
+    position = {int(r): i for i, r in enumerate(rows)}
     hits = np.rint(traces.list_recall[:, k:] * k).astype(np.int64)
-    for i, row in enumerate(rows):
-        entry = {"position": i, "test_index": int(row),
-                 "path": encode_path(hits[i], traces.list_work[i, k:, 0],
-                                     traces.list_work[i, k:, 1], k),
-                 "checkpoints": {"dist": traces.work[i, :, 0].tolist(),
-                                 "exp": traces.work[i, :, 1].tolist(),
-                                 "hits": np.rint(traces.recall[i] * k).astype(int).tolist(),
-                                 "ratio": [float32_text(r) for r in shown_ratio[i]],
-                                 "best": float32_text(shown_best[i])},
-                 "rules": {}, "oracle": {}, "decisions": {}}
+    queries = []
+    for test_index in sorted(set(shown)):
+        i = position[test_index]
+        q = {"test_index": test_index,
+             "path": encode_path(hits[i], traces.list_work[i, k:, 0],
+                                 traces.list_work[i, k:, 1], k),
+             "checkpoints": {"dist": traces.work[i, :, 0].tolist(),
+                             "exp": traces.work[i, :, 1].tolist(),
+                             "hits": np.rint(traces.recall[i] * k).astype(int).tolist(),
+                             "ratio": [float32_text(r) for r in shown_ratio[i]],
+                             "best": float32_text(shown_best[i])},
+             "rules": {}, "decisions": {}}
         for key, runs in runs_by_target.items():
-            entry["rules"][key] = {name: _entry(run, i) for name, run in runs.items()}
-            bb = entry["rules"][key]["budget_beam"]
-            bb["work_differs"] = bool(runs["budget_beam"]["work_differs"][i])
-            if bb["work_differs"]:
-                bb["path_dist"] = int(runs["budget_beam"]["path_ndist"][i])
-                bb["path_exp"] = int(runs["budget_beam"]["path_nexp"][i])
-            matched = matched_by_target[key]
-            entry["rules"][key]["fixed_matched"] = None if matched is None else _entry(matched, i)
-            bb["loss_vs_matched"] = (None if matched is None
-                                     else bool(losses(matched, runs["budget_beam"])[i]))
-            entry["oracle"][key] = _entry(oracle_by_target[key], i)
-            entry["decisions"][key] = decisions_by_target[key][i]
-        queries.append(entry)
-    return {"meta": _meta(ws, cfg, n, seed, split, files), "targets": targets,
-            "queries": queries}
+            q["rules"][key] = {m: (entry(runs[m], i) if m in runs else None) for m in METHODS}
+            q["decisions"][key] = codes_by_target[key][i]
+        queries.append(q)
+    meta = _meta(ws, cfg, len(rows), split, files, table)
+    meta["random"]["test_indices"] = shown[:RANDOM_DRAWS]
+    meta["picks"] = list(PICKS)
+    return {"meta": meta, "targets": targets, "queries": queries}
 
 
 def write(doc: dict, name: str) -> Path:
@@ -187,55 +176,48 @@ def write(doc: dict, name: str) -> Path:
     return path
 
 
-def _ratio_text(ratio: list) -> str:
+def _ratio_text(ratio) -> str:
+    if not ratio:
+        return "-"
     est, lo, hi = ratio
     return f"{est:.3f}x" + ("" if lo is None else f" [{lo:.3f}, {hi:.3f}]")
 
 
 def summary(doc: dict) -> str:
-    lines = [f"{doc['meta']['experiment']}: {doc['meta']['n']} half-B queries "
-             f"(seed {doc['meta']['seed']}); {STATEMENT}"]
+    meta = doc["meta"]
+    lines = [f"{meta['experiment']}: all {meta['n']} half-B queries; {STATEMENT}"]
+    if meta["rivals_error"]:
+        lines.append(f"  tuned rivals not read: {meta['rivals_error']}")
     for key, t in doc["targets"].items():
-        agg, picks = t["aggregates"], t["picks"]
-        recalls = " ".join(f"{name} {agg[name]['recall_mean']:.4f}" for name in RULES)
-        matched = "matched" if agg["budget_beam"]["matched"] else "NOT matched"
-        outside = [name for name, knob in t["knobs"].items()
-                   if not (knob["in_range"] and knob["reached"])]
-        out_of_range = f"; OUT OF RANGE on half A: {', '.join(outside)}" if outside else ""
-        knobs_equal = [k["offline_record"].get("equal") for k in t["knobs"].values()]
-        offline = ("; knobs equal the offline records" if all(knobs_equal) else
-                   "; KNOBS DIFFER from the offline records" if False in knobs_equal else "")
-        lines.append(f"  {key}: recall {recalls}; fixed ef's distances over Budget Beam's "
-                     f"{_ratio_text(agg['budget_beam']['dist_ratio_over_fixed'])} "
-                     f"(recall {matched}){offline}{out_of_range}; "
-                     f"losses {picks['loss']['pool'] if picks['loss'] else 0}; "
-                     f"work differs on {t['budget_beam_work_differs']}")
+        outside = [m for m, kn in t["knobs"].items()
+                   if kn["curve"] and not (kn["in_range"] and kn["reached"])]
         m = t["fixed_matched"]
-        if m["list_size"] is None:
-            lines.append(f"    matched fixed ef: no list size reaches Budget Beam's "
-                         f"{m['budget_beam_recall_mean']:.4f} (max {m['max_recall_mean']:.4f})")
-        else:
-            lines.append(f"    matched fixed ef: L = {m['list_size']}, recall "
-                         f"{m['recall_mean']:.4f} >= {m['budget_beam_recall_mean']:.4f} "
-                         f"(L - 1: {m['recall_mean_one_smaller']}); its distances over "
-                         f"Budget Beam's {_ratio_text(m['dist_ratio_over']['budget_beam'])}; "
-                         f"losses {m['losses']}; hard_median pool "
-                         f"{picks['hard_median']['pool'] if picks['hard_median'] else 0}")
+        matched = (f"matched fixed ef L = {m['list_size']}" if m["list_size"] else
+                   f"matched fixed ef: none (max {m['max_recall_mean']:.4f})")
+        picks = ", ".join(f"{n} {'-' if p is None else p['test_index']}"
+                          f"{'' if p is None else f' (pool {p['pool']})'}"
+                          for n, p in t["picks"].items())
+        bb = next(r for r in t["recorded"]["rows"] if r["method"] == "budget_beam")
+        time_ratio = bb["time"]["ratio"] if bb.get("time") else None
+        lines.append(f"  {key}: {matched}; recorded Budget Beam time "
+                     f"{_ratio_text(time_ratio)}; picks {picks}"
+                     + (f"; out of range on half A: {', '.join(outside)}" if outside else ""))
+    lines.append(f"  {len(doc['queries'])} queries stored with paths and stops")
     return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--exp", required=True, help="experiment name (configs/<exp>.yaml)")
-    parser.add_argument("--n", type=int, default=500, help="half-B queries to draw")
-    parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--config", type=Path, help="config file (default configs/<exp>.yaml)")
     args = parser.parse_args(argv)
-    cfg = load_config(args.config or REPO / "configs" / f"{args.exp}.yaml")
+    config = (args.config.resolve() if args.config else REPO / "configs" / f"{args.exp}.yaml")
+    os.chdir(REPO)  # the tuned rivals' records are read from results/ under the repository root
+    cfg = load_config(config)
     if cfg.name != args.exp:
         raise SystemExit(f"the config names experiment {cfg.name!r}, not {args.exp!r}")
     start = time.perf_counter()
-    doc = build(cfg, args.n, args.seed)
+    doc = build(cfg)
     path = write(doc, cfg.name)
     print(summary(doc))
     print(f"wrote {path} ({path.stat().st_size / 1e6:.1f} MB) in "

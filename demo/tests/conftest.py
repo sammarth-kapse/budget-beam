@@ -12,7 +12,6 @@ CONFIG = dict(name="demo_unit",
               dataset=dict(name="synth_demo_unit", source="synthetic", n_base=6000,
                            n_train=1200, n_test=600, dim=32),
               timing=dict(reps=2, max_queries=300), threads=1)
-N, SEED = 120, 3
 
 
 @pytest.fixture(scope="session")
@@ -29,7 +28,7 @@ def demo_ws(demo_data):
 
 @pytest.fixture(scope="session")
 def demo_doc(demo_ws):
-    return build(demo_ws.config, N, SEED)
+    return build(demo_ws.config, progress=lambda text: None)
 
 
 @pytest.fixture(scope="session")

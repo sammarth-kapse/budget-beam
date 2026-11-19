@@ -1,6 +1,8 @@
-"""The demo export must say what the core and the evaluation code say, and write
-nowhere but $BUDGET_BEAM_DATA/demo/."""
+"""The demo export must say what the core, the evaluation code and the committed records
+say, pick its queries by their stated rules over every half-B query, and write nowhere but
+$BUDGET_BEAM_DATA/demo/."""
 import json
+import math
 import os
 import shutil
 import stat
@@ -10,165 +12,265 @@ import numpy as np
 import pytest
 
 from budget_beam import _core
-from budget_beam.evaluate import paired_ratio_ci, summarize
+from budget_beam.calibrate import calibrate
+from budget_beam.evaluate import verdict
 from budget_beam.metrics import tie_aware_recall
 from budget_beam.policies import oracle_stops
 
 from demo.encode import decode_path
-from demo.export import main, offline_knob
+from demo.export import main
 from demo.load import REPO
-from demo.recorded import copy_record
-from demo.rules import RULES, specs
+from demo.methods import METHODS, MethodTable
+from demo.picks import PICKS, RULE_TEXT, random_draws
+from demo.recorded import AUTHORS, PARETO, recorded
 
-from .conftest import CONFIG, N, SEED
-
-
-def _per_query(doc, target, rule, field):
-    return np.array([q["rules"][target][rule][field] for q in doc["queries"]])
+from .conftest import CONFIG
 
 
-def _rows(doc):
-    return np.array([q["test_index"] for q in doc["queries"]])
+def _rows(ws):
+    return np.sort(np.asarray(ws.half_b))
 
 
-def test_queries_come_from_half_b_only(demo_ws, demo_doc):
-    rows = _rows(demo_doc)
-    assert len(rows) == N == len(set(rows.tolist()))
-    assert np.isin(rows, demo_ws.half_b).all() and not np.isin(rows, demo_ws.half_a).any()
-    vectors = demo_ws.bundle.test[rows]
-    for other in (demo_ws.bundle.train, demo_ws.bundle.test[demo_ws.half_a]):
-        same = (vectors[:, None, :] == other[None, :, :]).all(-1)
-        assert not same.any()
-    assert demo_doc["meta"]["queries_from"] == "half_b"
-    assert demo_doc["meta"]["n"] == N and demo_doc["meta"]["seed"] == SEED
-    assert not any(demo_doc["meta"]["split_check"]["shared_rows"].values())
+@pytest.fixture(scope="module")
+def table(demo_ws):
+    return MethodTable(demo_ws, progress=lambda text: None)
 
 
-@pytest.mark.parametrize("rule", RULES)
-def test_every_stop_is_the_live_search_stop(demo_ws, demo_doc, rule):
-    spec, rows = specs(demo_ws)[rule], _rows(demo_doc)
-    queries = demo_ws.bundle.test[rows]
-    for target, t in demo_doc["targets"].items():
-        knob = t["knobs"][rule]["knob"]
-        live = _core.search(demo_ws.graph.core, queries, spec.schedule(knob), spec.build(knob),
-                            demo_ws.config.k, 1)
-        assert np.array_equal(live["final_list"], _per_query(demo_doc, target, rule, "stop"))
-        assert np.array_equal(live["work"][:, 0], _per_query(demo_doc, target, rule, "dist"))
-        assert np.array_equal(live["work"][:, 1], _per_query(demo_doc, target, rule, "exp"))
-        recall = tie_aware_recall(live["dists"], demo_ws.bundle.kth_test[rows])
-        assert np.array_equal(recall, _per_query(demo_doc, target, rule, "recall"))
-        for i in (0, len(rows) // 2, len(rows) - 1):  # one query alone, same stop
-            one = _core.search(demo_ws.graph.core, queries[i:i + 1], spec.schedule(knob),
-                               spec.build(knob), demo_ws.config.k, 1)
-            assert one["final_list"][0] == demo_doc["queries"][i]["rules"][target][rule]["stop"]
+@pytest.fixture(scope="module")
+def replay(demo_ws, demo_doc, table):
+    """Every method's per-query outcome on all half-B queries, by the specs' own replay."""
+    traces = demo_ws.test.subset(_rows(demo_ws))
+    out = {}
+    for key, t in demo_doc["targets"].items():
+        target = float(key)
+        runs = {}
+        for m, e in table.runnable(target).items():
+            spec = table.specs[e.curve]
+            o = spec.outcome(traces, e.knob)
+            runs[m] = {"stop": spec.stop_lists(traces, e.knob), "ndist": o.ndist,
+                       "recall": o.recall.astype(np.float64)}
+        size = t["fixed_matched"]["list_size"]
+        if size is not None and t["fixed_matched"]["budget_beam_in_range"]:
+            o = table.specs["fixed"].outcome(traces, size)
+            runs["fixed_matched"] = {"stop": np.full(len(traces), size), "ndist": o.ndist,
+                                     "recall": o.recall.astype(np.float64)}
+        out[key] = runs
+    return traces, out
 
 
-def test_aggregates_equal_evaluate(demo_ws, demo_doc):
-    traces = demo_ws.test.subset(_rows(demo_doc))
-    rule_specs = specs(demo_ws)
-    for target, t in demo_doc["targets"].items():
-        outcomes = {r: s.outcome(traces, t["knobs"][r]["knob"]) for r, s in rule_specs.items()}
-        for rule, outcome in outcomes.items():
-            direct, ours = summarize(outcome, float(target)), t["aggregates"][rule]
-            for key in ("recall_mean", "dist_mean", "dist_p99", "expansions_mean",
-                        "below_80", "below_target"):
-                assert ours[key] == direct[key], key
-            ratio = paired_ratio_ci(outcomes["fixed"].ndist, outcome.ndist)
-            assert ours["dist_ratio_over_fixed"] == pytest.approx(list(ratio), rel=1e-12)
-            calls = rule_specs[rule].model_calls(traces, t["knobs"][rule]["knob"]).mean()
-            assert ours["model_calls_mean"] == pytest.approx(calls)
-        gap = t["aggregates"]["budget_beam"]["recall_mean"] - t["aggregates"]["fixed"]["recall_mean"]
-        assert t["aggregates"]["budget_beam"]["recall_gap_vs_fixed"] == pytest.approx(gap)
-        assert t["aggregates"]["budget_beam"]["matched"] == (abs(gap) <= 0.005)
-        stops = oracle_stops(traces, t["oracle"]["price"])
-        recall = traces.recall[np.arange(len(traces)), stops]
-        assert t["aggregates"]["oracle"]["recall_mean"] == pytest.approx(recall.mean())
+def test_every_half_b_query_is_used_and_none_other(demo_ws, demo_doc):
+    meta = demo_doc["meta"]
+    assert meta["queries_from"] == "half_b" and meta["n"] == len(demo_ws.half_b)
+    stored = np.array([q["test_index"] for q in demo_doc["queries"]])
+    assert np.isin(stored, demo_ws.half_b).all() and not np.isin(stored, demo_ws.half_a).any()
+    assert not any(meta["split_check"]["shared_rows"].values())
+    assert meta["random"]["test_indices"] == random_draws(_rows(demo_ws), 0, 12)
 
 
-def test_knobs_are_the_half_a_calibration(demo_ws, demo_doc):
-    from budget_beam.calibrate import calibrate
+def test_knobs_are_the_half_a_calibration(demo_ws, demo_doc, table):
     traces_a = demo_ws.test.subset(demo_ws.half_a)
-    for target, t in demo_doc["targets"].items():
-        for rule, spec in specs(demo_ws).items():
-            assert t["knobs"][rule]["knob"] == calibrate(spec, traces_a, float(target)).knob
+    for key, t in demo_doc["targets"].items():
+        for m, e in table.runnable(float(key)).items():
+            spec = table.specs[e.curve]
+            assert t["knobs"][m]["knob"] == calibrate(spec, traces_a, float(key)).knob
         assert t["price"] == t["knobs"]["budget_beam"]["knob"]
 
 
-def _sorted_pick(pool, key):
-    return min(pool, key=key) if pool else None
+def test_tuned_rivals_without_records_are_kept_as_not_run(demo_doc):
+    for t in demo_doc["targets"].values():
+        for m in ("one_shot_chosen", "one_shot_best"):
+            assert t["knobs"][m]["curve"] is None and "no choice record" in t["knobs"][m]["status"]
+        assert t["knobs"]["one_shot_cap256"]["curve"] == "one_shot_cap256"
+    assert demo_doc["meta"]["rivals_error"]
 
 
-def test_picks_follow_their_rules(demo_doc):
-    for target, t in demo_doc["targets"].items():
-        q = [(i, e["test_index"], e["rules"][target]["fixed"], e["rules"][target]["budget_beam"])
-             for i, e in enumerate(demo_doc["queries"])]
+def test_every_stored_stop_is_the_live_search_stop(demo_ws, demo_doc, table):
+    k = demo_ws.config.k
+    for q in demo_doc["queries"]:
+        row = np.array([q["test_index"]])
+        vec = demo_ws.bundle.test[row]
+        for key, entries in q["rules"].items():
+            for m, e in table.runnable(float(key)).items():
+                spec = table.specs[e.curve]
+                live = _core.search(demo_ws.graph.core, vec, spec.schedule(e.knob),
+                                    spec.build(e.knob), k, 1)
+                got = entries[m]
+                assert live["final_list"][0] == got["stop"] and live["work"][0, 0] == got["dist"]
+                assert live["work"][0, 1] == got["exp"]
+                assert tie_aware_recall(live["dists"], demo_ws.bundle.kth_test[row])[0] == \
+                    got["recall"]
+            assert entries["one_shot_chosen"] is None and entries["one_shot_best"] is None
+
+
+def test_oracle_stops_at_its_half_a_price(demo_ws, demo_doc):
+    grid = np.asarray(demo_ws.config.grid)
+    for q in demo_doc["queries"]:
+        traces = demo_ws.test.subset(np.array([q["test_index"]]))
+        for key, entries in q["rules"].items():
+            stage = oracle_stops(traces, demo_doc["targets"][key]["oracle"]["price"])[0]
+            assert entries["oracle"]["stop"] == grid[stage]
+            assert entries["oracle"]["dist"] == traces.ndist[0, stage]
+
+
+def test_picks_follow_their_rules_over_all_half_b(demo_ws, demo_doc, replay):
+    _, runs_by = replay
+    index = _rows(demo_ws)
+    for key, t in demo_doc["targets"].items():
+        runs = runs_by[key]
+        bb, m = runs["budget_beam"], runs.get("fixed_matched")
+        every = list(range(len(index)))
 
         def lower_median(pool, value):
-            pool = sorted(pool, key=lambda x: (value(x), x[1]))
-            return pool[(len(pool) - 1) // 2][0] if pool else None
+            pool = sorted(pool, key=lambda i: (value(i), index[i]))
+            return pool[(len(pool) - 1) // 2] if pool else None
 
-        saving = lambda x: x[2]["dist"] - x[3]["dist"]  # noqa: E731
-        later = [x for x in q if x[3]["stop"] > x[2]["stop"]]
-        losses = [x for x in q if x[3]["dist"] > x[2]["dist"] or x[3]["recall"] < x[2]["recall"]]
-        hard = _sorted_pick(later, lambda x: (-x[3]["dist"], x[1]))
-        easy = _sorted_pick(q, lambda x: (x[3]["dist"], x[1]))
-        expected = {"typical": lower_median(q, saving),
-                    "hard": None if hard is None else hard[0],
-                    "loss": lower_median(losses, lambda x: -saving(x)),
-                    "easy": easy[0]}
-        for name, position in expected.items():
+        expected = {"easy": (min(every, key=lambda i: (bb["ndist"][i], index[i])), len(every))}
+        if m is not None:
+            extra = lambda i: int(bb["ndist"][i]) - int(m["ndist"][i])  # noqa: E731
+            later = [i for i in every if bb["stop"][i] > m["stop"][i]]
+            gained = [i for i in later if bb["recall"][i] > m["recall"][i]]
+            lost = [i for i in every if bb["ndist"][i] > m["ndist"][i]
+                    or bb["recall"][i] < m["recall"][i]]
+            expected.update(typical=(lower_median(every, lambda i: -extra(i)), len(every)),
+                            hard=(lower_median(gained, extra), len(gained)),
+                            hard_median=(lower_median(later, extra), len(later)),
+                            loss=(lower_median(lost, extra), len(lost)))
+        for name in PICKS:
             got = t["picks"][name]
-            assert (got is None) == (position is None), (target, name)
-            if got is not None:
-                assert got["position"] == position and got["rule"]
-                assert got["test_index"] == demo_doc["queries"][position]["test_index"]
-        if t["picks"]["loss"] is not None:
-            loss = demo_doc["queries"][t["picks"]["loss"]["position"]]["rules"][target]
-            assert (loss["budget_beam"]["dist"] > loss["fixed"]["dist"]
-                    or loss["budget_beam"]["recall"] < loss["fixed"]["recall"])
+            if name not in expected or expected[name][0] is None:
+                assert got is None, (key, name)
+                continue
+            position, pool = expected[name]
+            assert got["test_index"] == index[position] and got["pool"] == pool
+            assert got["rule"] == RULE_TEXT[name]
+        assert "hard_median" in t["picks"]
 
 
-def test_path_and_checkpoints_match_the_traces(demo_ws, demo_doc):
-    traces, k = demo_ws.test.subset(_rows(demo_doc)), demo_ws.config.k
-    grid = np.asarray(demo_ws.config.grid)
-    for i, q in enumerate(demo_doc["queries"]):
+def test_path_checkpoints_and_decisions_match_the_traces(demo_ws, demo_doc):
+    k, grid = demo_ws.config.k, np.asarray(demo_ws.config.grid)
+    for q in demo_doc["queries"]:
+        traces = demo_ws.test.subset(np.array([q["test_index"]]))
         path = decode_path(q["path"])
-        assert path["list"][0] == k and path["list"][-1] == grid[-1]
-        assert np.array_equal((path["hits"] / k).astype(np.float32), traces.list_recall[i, k:])
-        assert np.array_equal(path["ndist"], traces.list_work[i, k:, 0])
-        assert np.array_equal(path["nexp"], traces.list_work[i, k:, 1])
-        assert np.array_equal(q["checkpoints"]["dist"], traces.work[i, :, 0])
-        assert q["checkpoints"]["ratio"][-1] == [None] * len(demo_ws.config.horizons)
+        assert np.array_equal((path["hits"] / k).astype(np.float32), traces.list_recall[0, k:])
+        assert np.array_equal(path["ndist"], traces.list_work[0, k:, 0])
+        assert np.array_equal(q["checkpoints"]["dist"], traces.work[0, :, 0])
         best = np.array(q["checkpoints"]["best"][:-1], np.float32)
-        ratio = np.array(q["checkpoints"]["ratio"][:-1], np.float32)
-        assert np.array_equal(ratio.max(1), best)  # float32 values survive the text
-        for target, codes in q["decisions"].items():
-            price = np.float32(demo_doc["targets"][target]["price"])
+        policy = demo_ws.specs()["budget_beam"].build(1.0)
+        scores = _core.scores(policy, traces.feats, traces.work)
+        assert np.array_equal(best, scores[0, :-1])
+        for key, codes in q["decisions"].items():
+            price = np.float32(demo_doc["targets"][key]["price"])
             assert codes[:-1] == "".join("1" if b >= price else "0" for b in best)
-            stop = q["rules"][target]["budget_beam"]["stop"]
             first = codes.find("0")
-            assert stop == grid[first if first >= 0 else len(grid) - 1]
+            assert q["rules"][key]["budget_beam"]["stop"] == grid[first if first >= 0 else -1]
 
 
-def test_policy_scores_survive_the_export(demo_ws, demo_doc):
-    traces = demo_ws.test.subset(_rows(demo_doc))
-    best = _core.scores(specs(demo_ws)["budget_beam"].build(1.0), traces.feats, traces.work)
-    exported = np.array([q["checkpoints"]["best"][:-1] for q in demo_doc["queries"]],
-                        np.float32)
-    assert np.array_equal(exported, best[:, :-1])
+def test_matched_list_size_is_minimal_over_all_half_b(demo_ws, demo_doc, replay):
+    traces, runs_by = replay
+    k, fixed = demo_ws.config.k, demo_ws.specs()["fixed"]
+    for key, t in demo_doc["targets"].items():
+        m = t["fixed_matched"]
+        needed = np.rint(runs_by[key]["budget_beam"]["recall"] * k).sum()
+        at = {s: np.rint(fixed.outcome(traces, s).recall.astype(np.float64) * k).sum()
+              for s in range(k, demo_ws.config.grid[-1] + 1)}
+        if m["list_size"] is None:
+            assert max(at.values()) < needed
+            continue
+        assert at[m["list_size"]] >= needed
+        assert all(at[s] < needed for s in range(k, m["list_size"]))
 
 
-def test_recorded_fields_are_copied_verbatim(tmp_path):
-    record = {"target": 0.95, "time_speedup": [1.2, 1.1, 1.3], "baseline": "fixed",
-              "git_sha": "abc1234", "other": 7}
-    relative = Path("results/x/pareto/0.95_budget_beam.json")
-    (tmp_path / relative).parent.mkdir(parents=True)
-    (tmp_path / relative).write_text(json.dumps(record))
-    copied = copy_record(tmp_path, relative, ("time_speedup", "baseline", "missing_field"))
-    assert copied["path"] == str(relative) and copied["time_speedup"] == [1.2, 1.1, 1.3]
-    assert copied["git_sha"] == "abc1234" and "other" not in copied
-    assert copied["fields_absent"] == ["missing_field"]
-    assert copy_record(tmp_path, Path("results/x/none.json"), ()) == {"path": "none"}
+def _write(root: Path, relative: str, record: dict) -> None:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record))  # NaN is written as the records write it
+
+
+def test_recorded_rows_copy_record_values_exactly(tmp_path):
+    base = "results/x"
+    bb = {"target": 0.95, "target_in_range": True, "time_speedup": [1.33, 1.25, 1.4],
+          "baseline": "fixed", "dist_speedup_vs_fixed": [1.39, 1.31, 1.46], "git_sha": "282d174",
+          "ms_at_target": 0.114, "other": 1}
+    _write(tmp_path, f"{base}/pareto/0.95_budget_beam.json", bb)
+    _write(tmp_path, f"{base}/pareto/0.95_patience.json",
+           {"target_in_range": False, "time_speedup": None, "dist_speedup_vs_fixed": None,
+            "dist_at_target": math.nan, "baseline": "fixed"})
+    _write(tmp_path, f"{base}/pareto/0.95_oracle.json",
+           {"target_in_range": True, "dist_speedup_vs_fixed": [2.1, 1.9, 2.3]})
+    _write(tmp_path, f"{base}/tuned/caps_timed/0.95_one_shot_cap256.json",
+           {"target_in_range": True, "tuned": True, "time_speedup": [1.22, 1.13, 1.31],
+            "dist_speedup_vs_fixed": [1.2, None, None]})
+    _write(tmp_path, f"{base}/tuned/caps/choice_0.95_one_shot.json", {"chosen_cap": 512})
+    _write(tmp_path, f"{base}/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+           {"status": "not timed", "rival": None})
+    _write(tmp_path, f"{base}/tuned/caps/v1_vs_one_shot_chosen_0.95_ndist.json",
+           {"ratio": [1.06, 1.03, 1.1], "cost": "ndist"})
+    _write(tmp_path, f"{base}/tuned/best/choice_0.95_one_shot_best.json",
+           {"reached_on_a": True, "chosen_row": "label_oracle97", "chosen_cap": 192,
+            "grid": "default"})
+    _write(tmp_path, f"{base}/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+           {"best_status": "timed", "rival": "one_shot_best_label_oracle97_cap192"})
+    _write(tmp_path, f"{base}/tuned/caps_timed/0.95_one_shot_best_label_oracle97_cap192.json",
+           {"target_in_range": True, "tuned": True, "time_speedup": [1.333, 1.26, 1.39],
+            "dist_speedup_vs_fixed": [1.33, 1.27, 1.38]})
+    rec = recorded(tmp_path, "x", 0.95)
+    rows = {r["method"]: r for r in rec["rows"]}
+    assert set(rows) == set(PARETO) | {"one_shot_cap256", "one_shot_chosen", "one_shot_best"}
+    assert set(rows) | {"fixed_matched"} == set(METHODS)
+    b = rows["budget_beam"]
+    assert b["time"]["ratio"] == bb["time_speedup"] and b["dist"]["ratio"] == bb["dist_speedup_vs_fixed"]
+    assert b["time"]["verdict"] == verdict(tuple(bb["time_speedup"])) == "win"
+    assert b["copied"]["ms_at_target"] == 0.114 and "other" not in b["copied"]
+    assert b["sources"][0]["path"] == f"{base}/pareto/0.95_budget_beam.json"
+    assert b["sources"][0]["git_sha"] == "282d174"
+    assert rows["patience"]["status"] == "out of range" and rows["patience"]["time"]["ratio"] is None
+    assert rows["patience"]["copied"]["dist_at_target"] is None  # NaN written as null
+    assert rows["oracle"]["time"] is None and rows["oracle"]["dist"]["ratio"] == [2.1, 1.9, 2.3]
+    assert rows["one_shot_cap256"]["dist"]["verdict"] == "unknown" and rows["one_shot_cap256"]["tuned"]
+    chosen = rows["one_shot_chosen"]
+    assert chosen["status"] == "not timed (cap 512)" and chosen["time"] is None
+    assert chosen["counted"]["ratio"] == [1.06, 1.03, 1.1] and chosen["counted"]["verdict"] == "win"
+    best = rows["one_shot_best"]
+    assert best["time"]["ratio"] == [1.333, 1.26, 1.39] and best["best_row"] == "label_oracle97"
+    assert best["timed_row"] == "one_shot_best_label_oracle97_cap192"
+    for m in ("one_shot", "one_shot_staged", "recall_target", "fixed"):
+        assert rows[m]["status"] == "no record"  # kept, never dropped
+    assert rec["authors"] is None
+
+
+def test_authors_rows_are_copied_and_refusals_kept(tmp_path):
+    base = "results/x/baselines"
+    _write(tmp_path, f"{base}/darth_0.95.json",
+           {"method": "darth", "target_in_range": True, "recall_mean": 0.966,
+            "dist_speedup_vs_plain": [1.08, 1.01, 1.19], "time_speedup_vs_plain": [0.87, 0.8, 0.99],
+            "refused": None})
+    _write(tmp_path, f"{base}/darth_ef1024_0.95.json",
+           {"method": "darth", "target_in_range": None, "refused": "needs about 14.7 GiB, above"})
+    rec = recorded(tmp_path, "x", 0.95)["authors"]
+    rows = {r["method"]: r for r in rec["rows"]}
+    assert [r["method"] for r in rec["rows"]] == list(AUTHORS)
+    assert rows["darth"]["time"]["ratio"] == [0.87, 0.8, 0.99]
+    assert rows["darth"]["copied"]["recall_mean"] == 0.966
+    assert rows["darth_ef1024"]["status"] == "refused"
+    assert rows["darth_ef1024"]["setting"] == "not the authors' setting"
+    assert rows["laet"]["status"] == "no record"
+
+
+@pytest.mark.skipif(not (REPO / "results/msmarco1m/pareto").is_dir(), reason="no committed records")
+def test_committed_records_are_copied_exactly():
+    for t in (0.9, 0.95, 0.99):
+        rows = {r["method"]: r for r in recorded(REPO, "msmarco1m", t)["rows"]}
+        for m in PARETO:
+            raw = json.loads((REPO / f"results/msmarco1m/pareto/{t}_{m}.json").read_text())
+            if raw.get("target_in_range") and raw.get("dist_speedup_vs_fixed"):
+                assert rows[m]["dist"]["ratio"] == raw["dist_speedup_vs_fixed"]
+            if m != "oracle" and raw.get("target_in_range") and raw.get("time_speedup"):
+                assert rows[m]["time"]["ratio"] == raw["time_speedup"]
+        authors = {r["method"]: r for r in recorded(REPO, "msmarco1m", t)["authors"]["rows"]}
+        raw = json.loads((REPO / f"results/msmarco1m/baselines/darth_{t}.json").read_text())
+        assert authors["darth"]["dist"]["ratio"] == raw["dist_speedup_vs_plain"]
+        assert authors["darth"]["copied"]["recall_mean"] == raw["recall_mean"]
+    assert recorded(REPO, "msmarco1m_nsg", 0.95)["authors"] is None
 
 
 def _snapshot(root: Path) -> dict:
@@ -199,20 +301,18 @@ def test_export_on_a_read_only_copy_writes_only_demo(demo_ws, demo_data, config_
     monkeypatch.setenv("BUDGET_BEAM_DATA", str(copy))
     monkeypatch.chdir(cwd)
     try:
-        main(["--exp", CONFIG["name"], "--n", "40", "--seed", "1", "--config", str(config_file)])
+        main(["--exp", CONFIG["name"], "--config", str(config_file)])
         after = _snapshot(copy)
     finally:
         _set_tree_mode(copy / CONFIG["name"], writable=True)
     added = set(after) - set(before)
     assert added == {f"demo/{CONFIG['name']}.json"}
     assert {key: after[key] for key in before} == before
-    assert not any(cwd.iterdir())  # no results/ folder made relative to the cwd
+    assert not any(cwd.iterdir())
     assert _snapshot(REPO / "results") == repo_results
     doc = json.loads((copy / "demo" / f"{CONFIG['name']}.json").read_text())
-    assert doc["meta"]["statement"] == "counted replays at half-A knobs; no time measured"
-    assert len(doc["queries"]) == 40
-    assert all(r["path"] == "none" for t in doc["targets"].values()
-               for r in t["recorded"].values())
+    assert all(r["status"] == "no record" or r.get("counted") is not None
+               for t in doc["targets"].values() for r in t["recorded"]["rows"])
 
 
 def test_export_refuses_missing_caches(demo_data, tmp_path, monkeypatch, config_file):
@@ -220,95 +320,3 @@ def test_export_refuses_missing_caches(demo_data, tmp_path, monkeypatch, config_
     with pytest.raises(FileNotFoundError, match="never builds caches"):
         main(["--exp", CONFIG["name"], "--config", str(config_file)])
     assert not any(tmp_path.iterdir())
-
-
-def test_offline_knob_is_read_from_the_committed_record(tmp_path):
-    relative = Path("results/x/offline/0.95_fixed.json")
-    (tmp_path / relative).parent.mkdir(parents=True)
-    (tmp_path / relative).write_text(json.dumps({"knob": 103.0, "git_sha": "cedd3e7"}))
-    assert offline_knob(tmp_path, "x", 0.95, "fixed", 103.0)["equal"] is True
-    assert offline_knob(tmp_path, "x", 0.95, "fixed", 104.0)["equal"] is False
-    assert offline_knob(tmp_path, "x", 0.97, "fixed", 103.0) == {"path": "none"}
-
-
-def _hits(values, k):
-    return np.rint(np.asarray(values, np.float64) * k).astype(np.int64)
-
-
-def test_matched_list_size_is_minimal_and_reaches_budget_beam(demo_ws, demo_doc):
-    traces, k = demo_ws.test.subset(_rows(demo_doc)), demo_ws.config.k
-    fixed = specs(demo_ws)["fixed"]
-    for target, t in demo_doc["targets"].items():
-        m = t["fixed_matched"]
-        assert m["label"].startswith("fixed ef matched to Budget Beam's recall")
-        needed = _hits(_per_query(demo_doc, target, "budget_beam", "recall"), k).sum()
-        at = {size: _hits(fixed.outcome(traces, size).recall, k).sum()
-              for size in range(k, demo_ws.config.grid[-1] + 1)}
-        if m["list_size"] is None:
-            assert max(at.values()) < needed and m["status"] == "unreachable"
-            assert all(q["rules"][target]["fixed_matched"] is None for q in demo_doc["queries"])
-            continue
-        size = m["list_size"]
-        assert at[size] >= needed and all(at[s] < needed for s in range(k, size))
-        assert m["recall_mean"] >= m["budget_beam_recall_mean"]
-        if size > k:
-            assert m["recall_mean_one_smaller"] < m["budget_beam_recall_mean"]
-        shown = _per_query(demo_doc, target, "fixed_matched", "recall")
-        assert shown.mean() == pytest.approx(m["recall_mean"])
-        assert shown.mean() >= _per_query(demo_doc, target, "budget_beam", "recall").mean() - 1e-12
-        live = _core.search(demo_ws.graph.core, demo_ws.bundle.test[_rows(demo_doc)], [size],
-                            None, k, 1)
-        assert (live["final_list"] == size).all()
-        assert np.array_equal(live["work"][:, 0], _per_query(demo_doc, target, "fixed_matched",
-                                                              "dist"))
-        ratio = paired_ratio_ci(_per_query(demo_doc, target, "fixed_matched", "dist")
-                                .astype(np.float64),
-                                _per_query(demo_doc, target, "budget_beam", "dist")
-                                .astype(np.float64))
-        assert m["dist_ratio_over"]["budget_beam"] == pytest.approx(list(ratio), rel=1e-12)
-        assert t["knobs"]["fixed"]["knob"] > 0  # the half-A fixed ef is kept beside it
-
-
-def test_matched_picks_and_losses_follow_their_rules(demo_doc):
-    for target, t in demo_doc["targets"].items():
-        if t["fixed_matched"]["list_size"] is None:
-            assert all(t["picks"][n] is None
-                       for n in ("typical_matched", "hard_median", "loss_matched"))
-            continue
-        q = [(i, e["test_index"], e["rules"][target]["fixed_matched"],
-              e["rules"][target]["budget_beam"]) for i, e in enumerate(demo_doc["queries"])]
-
-        def lower_median(pool, value):
-            pool = sorted(pool, key=lambda x: (value(x), x[1]))
-            return pool[(len(pool) - 1) // 2][0] if pool else None
-
-        extra = lambda x: x[3]["dist"] - x[2]["dist"]  # noqa: E731
-        lost = [x for x in q if x[3]["dist"] > x[2]["dist"] or x[3]["recall"] < x[2]["recall"]]
-        later = [x for x in q if x[3]["stop"] > x[2]["stop"]]
-        expected = {"typical_matched": (lower_median(q, lambda x: -extra(x)), len(q)),
-                    "hard_median": (lower_median(later, extra), len(later)),
-                    "loss_matched": (lower_median(lost, extra), len(lost))}
-        for name, (position, pool) in expected.items():
-            got = t["picks"][name]
-            assert (got is None) == (position is None), (target, name)
-            if got is not None:
-                assert got["position"] == position and got["pool"] == pool and got["rule"]
-        hard = t["picks"]["hard_median"]
-        if hard is not None:
-            entry = demo_doc["queries"][hard["position"]]["rules"][target]
-            assert entry["budget_beam"]["stop"] > entry["fixed_matched"]["stop"]
-        flags = [x[0] for x in q if x[3]["loss_vs_matched"]]
-        assert flags == [x[0] for x in lost] and t["fixed_matched"]["losses"] == len(lost)
-
-
-def test_recorded_rivals_keep_every_ratio_with_its_verdict(tmp_path):
-    record = {"target": 0.95, "rival": "a", "ratio": [1.2, 1.1, 1.3], "verdict": "win",
-              "vs_each_rule": {"a": [1.2, 1.1, 1.3], "b": [1.0, 0.9, 1.1],
-                               "c": [0.8, 0.7, 0.9], "d": [1.1, None, None]}}
-    relative = Path("results/x/pareto/vs_rule_0.95_seconds.json")
-    (tmp_path / relative).parent.mkdir(parents=True)
-    (tmp_path / relative).write_text(json.dumps(record))
-    copied = copy_record(tmp_path, relative, ("rival", "ratio", "verdict", "vs_each_rule"))
-    assert copied["vs_each_rule"] == record["vs_each_rule"]
-    assert copied["verdicts"]["vs_each_rule"] == {"a": "win", "b": "tie", "c": "loss",
-                                                  "d": "unknown"}
