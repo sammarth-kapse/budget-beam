@@ -1,0 +1,3 @@
+== censored: one_shot's need labels (training traces; a query never at recall 1 within the last list size is labelled twice it) ==
+experiment  k   last_list_size  n_train  n_censored  share_censored  train_recall_at_last_mean
+gist1m      10  1024            20000    2625        0.1313          0.9828                   
