@@ -1,0 +1,249 @@
+== holdout: the file and the checks (refused if any fails) ==
+holdout          n_queries  n_far  near_cos  traces_cached  run
+msmarco1m_fresh  10000      9967   0.98      False          1  
+
+== holdout (a): each row at its half-A knob for the target (never recalibrated), on the holdout queries ==
+target  policy           read_status                                       cap   knob       target_reachable  recall_mean  recall_gap_vs_target  recall_p5  below_80  below_target  dist_mean  expansions_mean  model_calls_mean
+0.9     fixed                                                                    40         True              0.9117       0.01173               0.5        0.1248    0.187         856        48.23            0               
+0.9     one_shot                                                                 -1.82      True              0.9062       0.00617               0.6        0.1266    0.2183        781.4      39.66            1               
+0.9     one_shot_staged                                                          -2         True              0.9053       0.00529               0.6        0.1287    0.2203        778.1      39.48            1               
+0.9     recall_target                                                            0.7675     True              0.9091       0.00913               0.6        0.1234    0.2185        804.1      41.52            2.321           
+0.9     patience                                                                 2.27       True              0.9116       0.01164               0.5        0.125     0.1901        809.5      43.65            0               
+0.9     budget_beam                                                              0.0002127  True              0.9129       0.01291               0.5        0.1198    0.1935        704.9      36.92            6.061           
+0.9     one_shot_cap256                                                    256   -1.82      True              0.9062       0.00617               0.6        0.1266    0.2183        781.3      39.66            1               
+0.9     one_shot_chosen  read                                              48    -0.58      True              0.9081       0.00812               0.5        0.1224    0.197         714.6      36.49            1               
+0.9     one_shot_best    read                                              48    -0.04      True              0.908        0.008                 0.5        0.1242    0.1967        693.2      35.48            1               
+0.92    fixed                                                                    51         True              0.925        0.00498               0.595      0.1054    0.2803        1010       59.05            0               
+0.92    one_shot                                                                 -1.2       True              0.9246       0.00461               0.7        0.0916    0.3676        966.2      50.54            1               
+0.92    one_shot_staged                                                          -1.34      True              0.9251       0.00512               0.7        0.0898    0.3676        978        51.26            1               
+0.92    recall_target                                                            0.85       True              0.9293       0.00932               0.7        0.0818    0.3671        1087       59.03            3.053           
+0.92    patience                                                                 2.42       True              0.9253       0.00534               0.6        0.1029    0.304         997.6      55.83            0               
+0.92    budget_beam                                                              0.0001393  True              0.9275       0.00748               0.6        0.0952    0.3183        806.7      43.17            6.75            
+0.92    one_shot_cap256                                                    256   -1.18      True              0.9245       0.00451               0.7        0.0921    0.3672        956.8      50.02            1               
+0.92    one_shot_chosen  read                                              64    -0.24      True              0.9233       0.00335               0.6        0.0998    0.3298        821.5      42.9             1               
+0.92    one_shot_best    read                                              128   0.14       True              0.9249       0.00487               0.6        0.0991    0.3327        807.9      42.41            1               
+0.95    fixed                                                                    109        True              0.9545       0.00451               0.7        0.0596    0.2036        1783       116.1            0               
+0.95    one_shot                                                                 -0.24      True              0.9517       0.00169               0.8        0.0466    0.2765        1472       82.41            1               
+0.95    one_shot_staged                                                          -0.36      True              0.9523       0.00229               0.8        0.0458    0.274         1508       84.84            1               
+0.95    recall_target                                                            0.9125     True              0.9522       0.00216               0.8        0.042     0.2916        1737       102.9            4.346           
+0.95    patience                                                                 4.62       True              0.9584       0.00836               0.8        0.0488    0.2108        1923       119.9            0               
+0.95    budget_beam                                                              5.117e-05  True              0.9521       0.00206               0.7        0.0553    0.2452        1155       65.85            8.481           
+0.95    one_shot_cap256                                                    256   -0.08      True              0.9521       0.00215               0.8        0.0489    0.267         1342       74.64            1               
+0.95    one_shot_chosen  read                                              128   0.5        True              0.9513       0.00131               0.7        0.0582    0.2385        1239       69.78            1               
+0.95    one_shot_best    read                                              128   0.68       True              0.9514       0.00143               0.7        0.0588    0.2366        1230       69.65            1               
+0.97    fixed                                                                    261        True              0.9751       0.00506               0.8        0.0264    0.1367        3664       266.9            0               
+0.97    one_shot                                                                 0.5        True              0.9688       -0.00121              0.8        0.0257    0.1948        2168       130.3            1               
+0.97    one_shot_staged                                                          0.34       True              0.9686       -0.00141              0.8        0.0265    0.1946        2185       131.6            1               
+0.97    recall_target                                                            0.9525     True              0.9675       -0.00251              0.8        0.0229    0.2163        2636       168.7            5.821           
+0.97    patience                                                                 6.68       True              0.9739       0.00385               0.8        0.0238    0.1559        2910       194.5            0               
+0.97    budget_beam                                                              1.741e-05  True              0.9717       0.00167               0.8        0.025     0.1755        1944       120.9            10.54           
+0.97    one_shot_cap256                                                    256   4.98       False             0.9748       0.00478               0.8        0.0269    0.1375        3604       261.9            1               
+0.97    one_shot_chosen  read                                              384   0.8        True              0.9695       -0.00051              0.8        0.0271    0.185         2011       120.9            1               
+0.97    one_shot_best    read                                              384   1.16       True              0.9707       0.0007499             0.8        0.0269    0.1762        1991       120.4            1               
+0.98    fixed                                                                    441        True              0.9834       0.00341               0.9        0.013     0.1049        5736       446.2            0               
+0.98    one_shot                                                                 1.32       True              0.9801       7.999e-05             0.9        0.0131    0.1372        3179       205.5            1               
+0.98    one_shot_staged                                                          1.18       True              0.9803       0.00033               0.9        0.0128    0.1357        3217       208.4            1               
+0.98    recall_target                                                            0.9775     True              0.9796       -0.00037              0.9        0.0118    0.1436        4012       275.5            7.743           
+0.98    patience                                                                 9.81       True              0.9843       0.00429               0.9        0.0111    0.1045        4792       348.7            0               
+0.98    budget_beam                                                              7.463e-06  True              0.981        0.00104               0.9        0.0128    0.1309        3067       205              12.09           
+0.98    one_shot_cap256                                                    256   4.98       False             0.9748       -0.00522              0.8        0.0269    0.1375        3604       261.9            1               
+0.98    one_shot_chosen  read                                              768   1.48       True              0.9805       0.0005                0.9        0.0132    0.1329        3148       204.1            1               
+0.98    one_shot_best    read                                              none  1.8        True              0.9805       0.0005099             0.9        0.0136    0.131         3086       199.8            1               
+0.99    fixed                                                                    1024       False             0.9909       0.0009099             0.9        0.0054    0.0654        1.183e+04  1028             0               
+0.99    one_shot                                                                 4.98       False             0.9908       0.0008                0.9        0.0054    0.0664        9874       811.1            1               
+0.99    one_shot_staged                                                          4.98       False             0.9908       0.00081               0.9        0.0054    0.0663        1.035e+04  862.6            1               
+0.99    recall_target                                                            1.05       False             0.9909       0.0009099             0.9        0.0054    0.0654        1.183e+04  1028             18              
+0.99    patience                                                                 18         False             0.9909       0.0009099             0.9        0.0054    0.0654        1.183e+04  1028             0               
+0.99    budget_beam                                                              1e-07      False             0.9908       0.0008199             0.9        0.0054    0.0661        1.147e+04  995.2            20.8            
+0.99    one_shot_cap256                                                    256   4.98       False             0.9748       -0.01522              0.8        0.0269    0.1375        3604       261.9            1               
+0.99    one_shot_chosen  no cap reaches the target on half A                                                                                                                                                                    
+0.99    one_shot_best    no rule (rival_choice reached nothing on half A)                                                                                                                                                       
+
+== holdout (b): counted work at exactly the target on the holdout queries (whole candidate ladder) ==
+target  policy           read_status                                       cap   dist_at_target  exp_at_target  target_in_range  bracket       draws_reaching_target  dist_at_target_far  n_ladder_points
+0.9     budget_beam                                                              642.7           32.99          True             0.00/0.05     1                      643.7               1201           
+0.92    budget_beam                                                              749.9           39.67          True             0.00/0.03     1                      751.1               1201           
+0.95    budget_beam                                                              1111            62.94          True             0.01/0.01     1                      1114                1201           
+0.97    budget_beam                                                              1818            111.6          True             0.00/0.01     1                      1820                1201           
+0.98    budget_beam                                                              2898            192            True             0.01/0.00     1                      2900                1201           
+0.99    budget_beam                                                              7386            580.2          True             0.00/0.00     0.987                  7397                1201           
+0.9     fixed                                                                    761.2           41.69          True             0.05/0.11     1                      762.8               1015           
+0.92    fixed                                                                    942.9           54.3           True             0.02/0.08     1                      944.9               1015           
+0.95    fixed                                                                    1593            101.7          True             0.01/0.02     1                      1597                1015           
+0.97    fixed                                                                    2961            209            True             0.01/0.00     1                      2963                1015           
+0.98    fixed                                                                    4756            360            True             0.00/0.01     1                      4759                1015           
+0.99    fixed                                                                    1.055e+04       900.4          True             0.00/0.00     0.987                  1.056e+04           1015           
+0.9     one_shot                                                                 732.6           36.89          True             0.01/0.00     1                      735                 1600           
+0.92    one_shot                                                                 908.4           47.07          True             0.00/0.00     1                      910.9               1600           
+0.95    one_shot                                                                 1426            79.43          True             0.01/0.02     1                      1429                1600           
+0.97    one_shot                                                                 2246            135.9          True             0.00/0.00     1                      2249                1600           
+0.98    one_shot                                                                 3169            204.8          True             0.00/0.00     1                      3172                1600           
+0.99    one_shot                                                                 7096            539.4          True             0.00/0.00     0.981                  7117                1600           
+0.95    one_shot_best    read                                              128   1188            66.64          True             0.00/0.00     1                      1191                1600           
+0.97    one_shot_best    read                                              384   1955            117.7          True             0.01/0.01     1                      1957                1600           
+0.98    one_shot_best    read                                              none  3003            193.5          True             0.00/0.00     1                      3008                1600           
+0.92    one_shot_best    read                                              128   766             39.73          True             0.00/0.01     1                      768.6               1600           
+0.9     one_shot_best    read                                              48    650.4           32.8           True             0.01/0.01     1                      651.4               1600           
+0.95    one_shot_chosen  read                                              128   1208            67.57          True             0.00/0.00     1                      1211                1600           
+0.9     one_shot_cap256                                                    256   732.6           36.89          True             0.01/0.00     1                      735                 1600           
+0.92    one_shot_cap256                                                    256   903.7           46.81          True             0.01/0.00     1                      905.8               1600           
+0.95    one_shot_cap256                                                    256   1306            72.26          True             0.01/0.00     1                      1309                1600           
+0.97    one_shot_cap256                                                    256   1997            122.2          True             0.00/0.00     1                      1999                1600           
+0.98    one_shot_cap256                                                    256                                  False            out of range  0                                          1600           
+0.99    one_shot_cap256                                                    256                                  False            out of range  0                                          1600           
+0.97    one_shot_chosen  read                                              384   2037            122.9          True             0.01/0.00     1                      2039                1600           
+0.9     one_shot_chosen  read                                              48    671.8           33.85          True             0.00/0.00     1                      673                 1600           
+0.92    one_shot_chosen  read                                              64    796.8           41.31          True             0.01/0.01     1                      797.9               1600           
+0.98    one_shot_chosen  read                                              768   3077            198.6          True             0.00/0.01     1                      3080                1600           
+0.9     one_shot_staged                                                          735.2           37.04          True             0.01/0.02     1                      736.3               1600           
+0.92    one_shot_staged                                                          914.8           47.45          True             0.01/0.02     1                      916.8               1600           
+0.95    one_shot_staged                                                          1445            80.71          True             0.00/0.01     1                      1449                1600           
+0.97    one_shot_staged                                                          2256            136.6          True             0.01/0.00     1                      2259                1600           
+0.98    one_shot_staged                                                          3155            203.6          True             0.00/0.00     1                      3159                1600           
+0.99    one_shot_staged                                                          7170            547.5          True             0.00/0.00     0.982                  7190                1600           
+0.9     patience                                                                 733.3           38.85          True             0.02/0.01     1                      734.5               1701           
+0.92    patience                                                                 913.3           50.38          True             0.09/0.01     1                      915.4               1701           
+0.95    patience                                                                 1549            93.34          True             0.01/0.03     1                      1552                1701           
+0.97    patience                                                                 2619            171.2          True             0.00/0.01     1                      2622                1701           
+0.98    patience                                                                 3854            268.8          True             0.02/0.00     1                      3862                1701           
+0.99    patience                                                                 8448            684.1          True             0.00/0.01     0.987                  8458                1701           
+0.9     recall_target                                                            735.3           37.48          True             0.00/0.02     1                      736.8               881            
+0.92    recall_target                                                            937.8           49.71          True             0.02/0.00     1                      940.3               881            
+0.95    recall_target                                                            1648            96.61          True             0.01/0.01     1                      1654                881            
+0.97    recall_target                                                            2841            184.5          True             0.01/0.01     1                      2847                881            
+0.98    recall_target                                                            4106            283.1          True             0.04/0.00     1                      4116                881            
+0.99    recall_target                                                            7843            603.3          True             0.03/0.00     0.987                  7841                881            
+0.99    one_shot_chosen  no cap reaches the target on half A                                                                     none                                                                    
+0.99    one_shot_best    no rule (rival_choice reached nothing on half A)                                                        none                                                                    
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+draws_reaching_target: share of bootstrap draws in which the curve reaches the target; '[no interval]': a curve misses it in more than 2.5% of draws
+
+== holdout (b, c): Budget Beam against each rival, paired over the holdout queries (subset far: nearest training query below cosine 0.98) ==
+target  rival            cost   subset  rival_status                                      rival_cap  ratio               verdict
+0.9     fixed            ndist  all     read                                                         1.18x [1.17, 1.20]  win    
+0.9     fixed            nexp   all     read                                                         1.26x [1.24, 1.29]  win    
+0.9     fixed            ndist  far     read                                                         1.19x [1.17, 1.20]  win    
+0.9     fixed            nexp   far     read                                                         1.26x [1.24, 1.29]  win    
+0.92    fixed            ndist  all     read                                                         1.26x [1.23, 1.29]  win    
+0.92    fixed            nexp   all     read                                                         1.37x [1.33, 1.41]  win    
+0.92    fixed            ndist  far     read                                                         1.26x [1.24, 1.29]  win    
+0.92    fixed            nexp   far     read                                                         1.37x [1.34, 1.41]  win    
+0.95    fixed            ndist  all     read                                                         1.43x [1.39, 1.47]  win    
+0.95    fixed            nexp   all     read                                                         1.62x [1.56, 1.67]  win    
+0.95    fixed            ndist  far     read                                                         1.43x [1.39, 1.47]  win    
+0.95    fixed            nexp   far     read                                                         1.62x [1.56, 1.67]  win    
+0.97    fixed            ndist  all     read                                                         1.63x [1.56, 1.69]  win    
+0.97    fixed            nexp   all     read                                                         1.87x [1.78, 1.96]  win    
+0.97    fixed            ndist  far     read                                                         1.63x [1.56, 1.69]  win    
+0.97    fixed            nexp   far     read                                                         1.87x [1.77, 1.96]  win    
+0.98    fixed            ndist  all     read                                                         1.64x [1.57, 1.73]  win    
+0.98    fixed            nexp   all     read                                                         1.87x [1.78, 2.00]  win    
+0.98    fixed            ndist  far     read                                                         1.64x [1.56, 1.74]  win    
+0.98    fixed            nexp   far     read                                                         1.87x [1.78, 2.01]  win    
+0.99    fixed            ndist  all     read                                                         1.43x [1.09, 1.57]  win    
+0.99    fixed            nexp   all     read                                                         1.55x [1.10, 1.75]  win    
+0.99    fixed            ndist  far     read                                                         1.43x [1.08, 1.55]  win    
+0.99    fixed            nexp   far     read                                                         1.55x [1.10, 1.73]  win    
+0.9     one_shot         ndist  all     read                                                         1.14x [1.12, 1.17]  win    
+0.9     one_shot         nexp   all     read                                                         1.12x [1.10, 1.15]  win    
+0.9     one_shot         ndist  far     read                                                         1.14x [1.12, 1.16]  win    
+0.9     one_shot         nexp   far     read                                                         1.12x [1.10, 1.15]  win    
+0.92    one_shot         ndist  all     read                                                         1.21x [1.19, 1.24]  win    
+0.92    one_shot         nexp   all     read                                                         1.19x [1.16, 1.22]  win    
+0.92    one_shot         ndist  far     read                                                         1.21x [1.19, 1.24]  win    
+0.92    one_shot         nexp   far     read                                                         1.19x [1.16, 1.22]  win    
+0.95    one_shot         ndist  all     read                                                         1.28x [1.25, 1.32]  win    
+0.95    one_shot         nexp   all     read                                                         1.26x [1.22, 1.30]  win    
+0.95    one_shot         ndist  far     read                                                         1.28x [1.25, 1.31]  win    
+0.95    one_shot         nexp   far     read                                                         1.26x [1.23, 1.30]  win    
+0.97    one_shot         ndist  all     read                                                         1.24x [1.19, 1.28]  win    
+0.97    one_shot         nexp   all     read                                                         1.22x [1.17, 1.27]  win    
+0.97    one_shot         ndist  far     read                                                         1.24x [1.19, 1.28]  win    
+0.97    one_shot         nexp   far     read                                                         1.22x [1.17, 1.27]  win    
+0.98    one_shot         ndist  all     read                                                         1.09x [1.05, 1.14]  win    
+0.98    one_shot         nexp   all     read                                                         1.07x [1.02, 1.12]  win    
+0.98    one_shot         ndist  far     read                                                         1.09x [1.05, 1.14]  win    
+0.98    one_shot         nexp   far     read                                                         1.07x [1.02, 1.12]  win    
+0.99    one_shot         ndist  all     read                                                         0.96x [0.83, 1.00]  tie    
+0.99    one_shot         nexp   all     read                                                         0.93x [0.77, 0.98]  loss   
+0.99    one_shot         ndist  far     read                                                         0.96x [0.84, 1.00]  tie    
+0.99    one_shot         nexp   far     read                                                         0.93x [0.78, 0.98]  loss   
+0.95    one_shot_best    ndist  all     read                                              128        1.07x [1.05, 1.10]  win    
+0.95    one_shot_best    nexp   all     read                                              128        1.06x [1.03, 1.09]  win    
+0.95    one_shot_best    ndist  far     read                                              128        1.07x [1.05, 1.10]  win    
+0.95    one_shot_best    nexp   far     read                                              128        1.06x [1.03, 1.09]  win    
+0.97    one_shot_best    ndist  all     read                                              384        1.08x [1.05, 1.10]  win    
+0.97    one_shot_best    nexp   all     read                                              384        1.05x [1.02, 1.08]  win    
+0.97    one_shot_best    ndist  far     read                                              384        1.07x [1.04, 1.10]  win    
+0.97    one_shot_best    nexp   far     read                                              384        1.05x [1.02, 1.09]  win    
+0.98    one_shot_best    ndist  all     read                                              none       1.04x [1.01, 1.08]  win    
+0.98    one_shot_best    nexp   all     read                                              none       1.01x [0.97, 1.06]  tie    
+0.98    one_shot_best    ndist  far     read                                              none       1.04x [1.01, 1.08]  win    
+0.98    one_shot_best    nexp   far     read                                              none       1.01x [0.97, 1.06]  tie    
+0.92    one_shot_best    ndist  all     read                                              128        1.02x [1.01, 1.04]  win    
+0.92    one_shot_best    nexp   all     read                                              128        1.00x [0.99, 1.02]  tie    
+0.92    one_shot_best    ndist  far     read                                              128        1.02x [1.01, 1.04]  win    
+0.92    one_shot_best    nexp   far     read                                              128        1.00x [0.99, 1.02]  tie    
+0.9     one_shot_best    ndist  all     read                                              48         1.01x [1.01, 1.02]  win    
+0.9     one_shot_best    nexp   all     read                                              48         0.99x [0.99, 1.00]  tie    
+0.9     one_shot_best    ndist  far     read                                              48         1.01x [1.00, 1.02]  win    
+0.9     one_shot_best    nexp   far     read                                              48         0.99x [0.99, 1.00]  tie    
+0.95    one_shot_chosen  ndist  all     read                                              128        1.09x [1.07, 1.11]  win    
+0.95    one_shot_chosen  nexp   all     read                                              128        1.07x [1.05, 1.11]  win    
+0.95    one_shot_chosen  ndist  far     read                                              128        1.09x [1.07, 1.11]  win    
+0.95    one_shot_chosen  nexp   far     read                                              128        1.07x [1.05, 1.10]  win    
+0.9     one_shot_cap256  ndist  all     read                                              256        1.14x [1.12, 1.17]  win    
+0.9     one_shot_cap256  nexp   all     read                                              256        1.12x [1.10, 1.15]  win    
+0.9     one_shot_cap256  ndist  far     read                                              256        1.14x [1.12, 1.16]  win    
+0.9     one_shot_cap256  nexp   far     read                                              256        1.12x [1.10, 1.15]  win    
+0.92    one_shot_cap256  ndist  all     read                                              256        1.21x [1.19, 1.24]  win    
+0.92    one_shot_cap256  nexp   all     read                                              256        1.18x [1.16, 1.21]  win    
+0.92    one_shot_cap256  ndist  far     read                                              256        1.21x [1.18, 1.24]  win    
+0.92    one_shot_cap256  nexp   far     read                                              256        1.18x [1.16, 1.21]  win    
+0.95    one_shot_cap256  ndist  all     read                                              256        1.18x [1.15, 1.20]  win    
+0.95    one_shot_cap256  nexp   all     read                                              256        1.15x [1.12, 1.18]  win    
+0.95    one_shot_cap256  ndist  far     read                                              256        1.17x [1.15, 1.20]  win    
+0.95    one_shot_cap256  nexp   far     read                                              256        1.15x [1.12, 1.18]  win    
+0.97    one_shot_cap256  ndist  all     read                                              256        1.10x [1.06, 1.14]  win    
+0.97    one_shot_cap256  nexp   all     read                                              256        1.09x [1.05, 1.15]  win    
+0.97    one_shot_cap256  ndist  far     read                                              256        1.10x [1.06, 1.14]  win    
+0.97    one_shot_cap256  nexp   far     read                                              256        1.09x [1.05, 1.15]  win    
+0.98    one_shot_cap256  ndist  all     read                                              256                                   
+0.98    one_shot_cap256  nexp   all     read                                              256                                   
+0.98    one_shot_cap256  ndist  far     read                                              256                                   
+0.98    one_shot_cap256  nexp   far     read                                              256                                   
+0.99    one_shot_cap256  ndist  all     read                                              256                                   
+0.99    one_shot_cap256  nexp   all     read                                              256                                   
+0.99    one_shot_cap256  ndist  far     read                                              256                                   
+0.99    one_shot_cap256  nexp   far     read                                              256                                   
+0.97    one_shot_chosen  ndist  all     read                                              384        1.12x [1.08, 1.15]  win    
+0.97    one_shot_chosen  nexp   all     read                                              384        1.10x [1.06, 1.14]  win    
+0.97    one_shot_chosen  ndist  far     read                                              384        1.12x [1.09, 1.16]  win    
+0.97    one_shot_chosen  nexp   far     read                                              384        1.10x [1.06, 1.14]  win    
+0.9     one_shot_chosen  ndist  all     read                                              48         1.05x [1.04, 1.05]  win    
+0.9     one_shot_chosen  nexp   all     read                                              48         1.03x [1.02, 1.04]  win    
+0.9     one_shot_chosen  ndist  far     read                                              48         1.05x [1.04, 1.05]  win    
+0.9     one_shot_chosen  nexp   far     read                                              48         1.03x [1.02, 1.04]  win    
+0.92    one_shot_chosen  ndist  all     read                                              64         1.06x [1.05, 1.08]  win    
+0.92    one_shot_chosen  nexp   all     read                                              64         1.04x [1.03, 1.06]  win    
+0.92    one_shot_chosen  ndist  far     read                                              64         1.06x [1.05, 1.08]  win    
+0.92    one_shot_chosen  nexp   far     read                                              64         1.04x [1.03, 1.06]  win    
+0.98    one_shot_chosen  ndist  all     read                                              768        1.06x [1.02, 1.10]  win    
+0.98    one_shot_chosen  nexp   all     read                                              768        1.03x [0.99, 1.08]  tie    
+0.98    one_shot_chosen  ndist  far     read                                              768        1.06x [1.02, 1.10]  win    
+0.98    one_shot_chosen  nexp   far     read                                              768        1.03x [0.99, 1.08]  tie    
+0.99    one_shot_chosen  ndist  all     no cap reaches the target on half A                                                     
+0.99    one_shot_chosen  nexp   all     no cap reaches the target on half A                                                     
+0.99    one_shot_chosen  ndist  far     no cap reaches the target on half A                                                     
+0.99    one_shot_chosen  nexp   far     no cap reaches the target on half A                                                     
+0.99    one_shot_best    ndist  all     no rule (rival_choice reached nothing on half A)                                        
+0.99    one_shot_best    nexp   all     no rule (rival_choice reached nothing on half A)                                        
+0.99    one_shot_best    ndist  far     no rule (rival_choice reached nothing on half A)                                        
+0.99    one_shot_best    nexp   far     no rule (rival_choice reached nothing on half A)                                        
+verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% interval holds 1; 'unknown' when it has no interval
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws
+cap, rival_cap: the list size a search stops at the latest ('none': no cap); chosen per target on half A; ratio = the rival's cost / ours
+
+== holdout: runs on this holdout file (read once; a later run needs --again) ==
+experiment     holdout          n_runs
+msmarco1m_nsg  msmarco1m_fresh  1     
