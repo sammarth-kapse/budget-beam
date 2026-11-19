@@ -184,8 +184,11 @@ def test_the_kind_and_the_import_go_together(workspace):
 def test_the_gist1m_config_changes_only_the_graph():
     default = yaml.safe_load(open("configs/gist1m.yaml"))
     cfg = yaml.safe_load(open("configs/gist1m_faissgraph.yaml"))
-    changed = {key for key in set(cfg) | set(default) if cfg.get(key) != default.get(key)}
+    # holdout names gist1m's holdout file (task O); never in records' config
+    changed = {key for key in set(cfg) | set(default) - {"holdout"}
+               if cfg.get(key) != default.get(key)}
     assert changed == {"name", "graph", "graph_import", "references"}
+    assert default["holdout"] == {"name": "gist1m_official"} and "holdout" not in cfg
     assert cfg["graph"] == {"kind": "faiss_hnsw", "m": 16, "ef_construction": 200}
     assert cfg["graph_import"] == "gist1m/baselines/hnsw_M16_efC200.index"
     assert cfg["references"] == []

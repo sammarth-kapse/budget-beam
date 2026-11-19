@@ -72,11 +72,21 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   rebuilds the bundle's query rows as `embed_msmarco.py` drew them, re-embeds them and stops
   below 99% of rows at cosine >= 0.9999 (the recipe check), then draws the pool with
   default_rng(1), never a bundle query's text (`docs/DATA.md`, DECISIONS 66)
-- `python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout` (also `_nsg`, `_vamana`):
+- `python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout` (also `_nsg`, `_vamana`,
+  and `gist1m` on `gist1m_official`, task O):
   task F, the holdout file named by the config's `holdout: {name: ...}` (never in records'
   config) read once with the graph, models, half-A knobs and committed rivals frozen,
   counted; records in `results/<exp>/holdout/<name>/`, holdout traces in
   `$BUDGET_BEAM_DATA/<exp>/holdout/`; a second run is refused without `--again`
+- `PYTHONPATH=python python scripts/gist1m_official_queries.py`: task O, GIST1M's official
+  queries as the holdout file `gist1m_official` (`$BUDGET_BEAM_DATA/gist1m_official.npz` /
+  `.json`, written once): base checked row for row, official queries equal to a bundle
+  train or test query dropped and counted, exact top-10 checked against the official
+  ground truth (`docs/DATA.md`, DECISIONS 67); `configs/gist1m.yaml` names it for `holdout`
+- `python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored` (any experiment):
+  task K-cens, one_shot's censored need labels from the cached `traces_train.npz` only
+  (builds nothing, refuses without them), `results/<exp>/censored/one_shot_label.json`,
+  DECISIONS 68
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
@@ -147,11 +157,15 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   rerun after K1: their only records (`results/msmarco1m_cap256_oldkernel/`,
   `results/msmarco200k/`) come from older kernels and configurations.
 - `scripts/embed_msmarco.py`: `msmarco1m.json` names its recipe (the user's facts of Nov 18);
-  that the bundle was built exactly by it is untested until `fresh_msmarco_queries.py`'s
-  recipe check runs.
-- Task F (DECISIONS 66: `scripts/fresh_msmarco_queries.py`, the `holdout` step) has no
-  records and no `msmarco1m_fresh` file yet; tested on synthetic data only. Task O (GIST1M's
-  official queries through the same step) is not built.
+  `fresh_msmarco_queries.py`'s recipe check (at f24b2bb) found every bundle query row
+  reproduced by it (cosine >= 0.9999, float16-exact).
+- Task F (DECISIONS 66): `msmarco1m_fresh` was written at f24b2bb (recipe check passed on
+  all 25,000 rows) and the `holdout` step ran once on msmarco1m, msmarco1m_nsg and
+  msmarco1m_vamana (committed in fa52231, f53688b and 6af67e7). Task O (DECISIONS 67):
+  `gist1m_official` written at ba8c332 (999 of 1,000 official queries; row 36 equals a train
+  query and is dropped; top-10 ids match the official ground truth on 99.2%, tie-aware
+  recall 1.0); the `holdout` step has not run on gist1m. There one_shot_best is read at
+  0.90 and 0.92 only (the committed rules at 0.95 to 0.98 use the at48 grid).
 - GIST1M was re-imported on Nov 15 with repeated learn vectors dropped (DECISIONS 43;
   `gist1m.json` in the data directory); the import matched the official ground truth
   on 100 queries and the bundle passes the content check. Reading an `.fvecs` export
@@ -223,10 +237,12 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   0.93x at 0.90 to 0.97 (no multiplier reached 0.98 or 0.99 on half A). DARTH at 1024 on
   GIST1M was refused for memory (about 14.7 GiB against a 13 GiB budget).
 - Task K (`msmarco1m_k1`, `msmarco1m_k100`, `gist1m_k1`, `gist1m_k100`, DECISIONS 54,
-  55) has no records yet. The `baselines` step refuses k other than 10. At k = 100 the
+  55) has no records yet except `censored`. The `baselines` step refuses k other than 10. At k = 100 the
   one-shot need model's label is censored for every training query without perfect
-  recall@100 within L = 1024: 30% on MS MARCO and 69% on GIST1M in an untimed probe (5%
-  and 11% at k = 10), which may weaken one_shot there (`docs/EVAL.md`).
+  recall@100 within L = 1024: 31.6% on MS MARCO and 68.3% on GIST1M (4.98% and 13.1% at
+  k = 10, 0.57% and 1.59% at k = 1), counted on the 20,000 training queries by the
+  `censored` step (made at 2420e78, committed in 324eadd, DECISIONS 68), which may weaken
+  one_shot there (`docs/EVAL.md`).
 - E3 (`msmarco250k`, `msmarco500k`: nested subsets of the msmarco1m bundle with its
   queries) has `offline` and `pareto` records from quiet run 6 (Nov 16), made at 5bcb2c5
   and 95e3733 and committed in 95e3733 and 45d2115; no `timed`, `disk` or `cost`. Budget

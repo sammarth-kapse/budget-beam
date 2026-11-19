@@ -23,6 +23,15 @@ traces and models go under its own name.
 python -m budget_beam.cli configs/msmarco1m_k1.yaml --steps offline   # ground truth, traces, models
 ```
 
+The `censored` step (task K-cens, DECISIONS 68) counts one_shot's censored need labels
+(training queries never at recall 1 within the last list size) from the cached
+`traces_train.npz` only, into `results/<exp>/censored/one_shot_label.json`; it builds
+nothing and refuses when the traces are missing (seconds):
+
+```bash
+python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored
+```
+
 ## ESCI 200K (the pilot's data)
 
 Needs `esci_bge-small.npz` from the team drive (bge-small embeddings of 200K
@@ -80,8 +89,8 @@ python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps holdout
 ```
 
 The `holdout` step reads the file named by the config's `holdout: {name: ...}` (the
-three MS MARCO configs name `msmarco1m_fresh`; the key is never written into records'
-config). It refuses a file of another bundle (digest), another k, or one that shares
+three MS MARCO configs name `msmarco1m_fresh`, `configs/gist1m.yaml` names
+`gist1m_official`; the key is never written into records' config). It refuses a file of another bundle (digest), another k, or one that shares
 a vector with train, half A or half B, and checks the file's exact k-th distances on
 its first 200 queries. It traces the holdout queries once on the frozen graph, with
 list curves, into `$BUDGET_BEAM_DATA/<experiment>/holdout/traces_<name>.npz` (stamped
@@ -140,9 +149,10 @@ Raw GIST descriptors, not unit length; distances are squared L2 as everywhere.
 The official query set has only 1,000 queries, so train (20K) and test (5K)
 queries are disjoint samples (seed 0) of the 500K learn set, drawn only from
 learn vectors that occur once: every vector the learn set repeats is dropped
-(all its copies), since repeats put one vector in two query sets. The official
-queries only check the import: the loader stops if the official ground truth
-disagrees with our exact search on the first 100 of them.
+(all its copies), since repeats put one vector in two query sets. At import the
+official queries only check the files: the loader stops if the official ground
+truth disagrees with our exact search on the first 100 of them. They are no
+bundle query, so they serve as a holdout set (task O, below).
 
 ```bash
 mkdir -p "${BUDGET_BEAM_DATA:-data}/raw" && cd "${BUDGET_BEAM_DATA:-data}/raw"
@@ -153,6 +163,42 @@ python -m budget_beam.cli configs/gist1m.yaml --steps offline timed pareto loade
 
 Memory: the base vectors are 3.8 GB; the HNSW build holds a second copy (about
 8 GB peak). Close other apps.
+
+### Official queries as a holdout set (task O)
+
+`gist1m_official` is a holdout file for the `holdout` step (DECISIONS 67): GIST1M's
+official 1,000 queries (`gist_query.fvecs`), which no step has built, trained or
+calibrated on. The bundle's train and test queries all come from `gist_learn.fvecs`;
+the official queries come from their own file, so they may differ from half B in
+distribution (a shift, not only unseen queries of the same distribution).
+
+`scripts/gist1m_official_queries.py` reads the raw folder (default
+`$BUDGET_BEAM_DATA/raw/gist`) and:
+
+1. checks that the bundle's base is `gist_base.fvecs` row for row (the official
+   ground truth is against it);
+2. drops every official query equal by content (float32 bytes) to a bundle train or
+   test query, and records how many and which official rows; repeats inside the
+   official set are kept and counted; it also counts kept queries equal to some learn
+   vector (information);
+3. computes exact top-10 ids and k-th distances against the base and checks them
+   against `gist_groundtruth.ivecs`: the share of queries whose top-10 id sets match,
+   and the tie-aware recall of the official ids, which must reach 0.99 (as at import)
+   or nothing is written;
+4. writes `$BUDGET_BEAM_DATA/gist1m_official.npz` / `.json` with
+   `data/holdout.make_holdout` (nearest-training-query cosines, near-train shares of
+   half A, half B and the official set; `official_rows` holds each kept query's row
+   in `gist_query.fvecs`). The file is written once; the script refuses to overwrite it.
+
+Written at ba8c332 (36 s): 999 of 1,000 kept (official row 36 equals a train query),
+997 distinct, top-10 ids match on 99.2% of queries (991 of 999; the other 8 differ only
+by ties at the 10th distance, tie-aware recall 1.0), nearest training query at cosine
+>= 0.98 for 0.00% of the official queries against 0.24% of half A and 0.44% of half B.
+
+```bash
+PYTHONPATH=python python scripts/gist1m_official_queries.py   # done once; refuses to overwrite
+python -m budget_beam.cli configs/gist1m.yaml --steps holdout
+```
 
 The `timed` and `pareto` steps hold hnswlib's index and Faiss's HNSW index (about
 4 GB each on GIST1M) beside the vectors, about 12 GB in all. The Faiss index is
