@@ -17,6 +17,7 @@
     python -m budget_beam.cli configs/gist1m.yaml --steps tuned_best  # T1d, counted, once
     python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted  # G
     python -m budget_beam.cli configs/msmarco1m.yaml --steps overhead [--provisional]  # IMP-O
+    python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout  # F, counted, once
 """
 from __future__ import annotations
 
@@ -30,6 +31,9 @@ from .experiments.cost import run_cost
 from .experiments.counted import run_counted
 from .experiments.diagnose import run_diagnose
 from .experiments.disk import run_disk
+from .experiments.holdout import run_holdout
+from .experiments.holdout_inputs import STEP as HOLDOUT
+from .experiments.holdout_inputs import HoldoutRefused, holdout_name
 from .experiments.loaded import run_loaded
 from .experiments.model_size import run_model_size
 from .experiments.offline import run_offline
@@ -58,7 +62,7 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "tuned_pareto": run_tuned_pareto, "tuned_disk": run_tuned_disk,
          "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps,
          CAPS_TIMED: run_tuned_caps_timed, BEST: run_tuned_best, "ablate": run_ablate,
-         "counted": run_counted, OVERHEAD: run_overhead}
+         "counted": run_counted, OVERHEAD: run_overhead, HOLDOUT: run_holdout}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
 FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
            "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps",
@@ -385,6 +389,25 @@ TABLES[f"{BEST}_vs"] = [("tuned best (counted, read once): paired over half-B qu
     "ratio", "verdict", "target_in_range", "against_in_range"))]
 TABLES[f"{BEST}_runs"] = [("tuned best: runs on this experiment (half B is read once; a "
                            "later run needs --again)", ("experiment", "n_runs"))]
+# holdout (task F): frozen knobs, models and graph read once on a holdout query file.
+TABLES[f"{HOLDOUT}_check"] = [("holdout: the file and the checks (refused if any fails)", (
+    "holdout", "n_queries", "n_far", "near_cos", "traces_cached", "run"))]
+TABLES[f"{HOLDOUT}_knob"] = [("holdout (a): each row at its half-A knob for the target "
+                              "(never recalibrated), on the holdout queries", (
+    "target", "policy", "read_status", "cap", "knob", "target_reachable", "recall_mean",
+    "recall_gap_vs_target", "recall_p5", "below_80", "below_target", "dist_mean",
+    "expansions_mean", "model_calls_mean"))]
+TABLES[HOLDOUT] = [("holdout (b): counted work at exactly the target on the holdout queries "
+                    "(whole candidate ladder)", (
+    "target", "policy", "read_status", "cap", "dist_at_target", "exp_at_target",
+    "target_in_range", "bracket", "draws_reaching_target", "dist_at_target_far",
+    "n_ladder_points"))]
+TABLES[f"{HOLDOUT}_vs"] = [("holdout (b, c): Budget Beam against each rival, paired over the "
+                            "holdout queries (subset far: nearest training query below "
+                            "cosine 0.98)", (
+    "target", "rival", "cost", "subset", "rival_status", "rival_cap", "ratio", "verdict"))]
+TABLES[f"{HOLDOUT}_runs"] = [("holdout: runs on this holdout file (read once; a later run "
+                              "needs --again)", ("experiment", "holdout", "n_runs"))]
 NOTES = {
     "bracket": "bracket: recall points from the target to the nearest curve point below / "
                "above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets "
@@ -575,7 +598,9 @@ def _save_table(workspace, step: str, records: list[dict]) -> None:
     table = format_table(step, records, workspace.config.k)
     print("\n" + table)
     # Keep the latest table of each step next to its JSON records.
-    folder = workspace.config.results_dir / FOLDERS.get(step, step)
+    sub = (f"{HOLDOUT}/{holdout_name(workspace.config)}" if step == HOLDOUT else
+           FOLDERS.get(step, step))
+    folder = workspace.config.results_dir / sub
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "table.txt").write_text(table + "\n")
 
@@ -602,7 +627,8 @@ def main() -> None:
                              "then stop (times no ladder, writes nothing)")
     parser.add_argument("--again", action="store_true",
                         help=f"{BEST}: read half B again although the step has run on this "
-                             "experiment before (the records say which run they are)")
+                             f"experiment before; {HOLDOUT}: read the holdout file again "
+                             "(the records say which run they are)")
     parser.add_argument("--provisional", action="store_true",
                         help=f"{OVERHEAD}: label the records '{PROVISIONAL}' (a machine "
                              "that is not quiet)")
@@ -630,7 +656,7 @@ def main() -> None:
                             **({"best": True} if args.best else {}),
                             **({"plan_only": True} if args.plan_only else {}))
                        if step == CAPS_TIMED else
-                       {"again": args.again} if step == BEST else
+                       {"again": args.again} if step in (BEST, HOLDOUT) else
                        {"provisional": args.provisional} if step == OVERHEAD else
                        {"only": args.ablate_rows} if step == "ablate" else {})
             records = STEPS[step](workspace, **options)
@@ -640,7 +666,8 @@ def main() -> None:
             if err.records:
                 _save_table(workspace, step, err.records)
             raise SystemExit(f"{step} failed: {err}") from err
-        except (TimingsRefused, CapsRefused, BestRefused, OverheadRefused) as err:  # nothing written; later steps run
+        except (TimingsRefused, CapsRefused, BestRefused, OverheadRefused,
+                HoldoutRefused) as err:  # nothing written; later steps run
             print(err)
             refused.append(step)
             continue

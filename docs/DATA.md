@@ -41,7 +41,53 @@ python scripts/embed_msmarco.py --passages 1000000 --device mps
 python -m budget_beam.cli configs/msmarco1m.yaml --steps offline timed loaded
 ```
 
-The embedding script has not been run yet; see the note at its top.
+The bundle's `msmarco1m.json` names this script's recipe (source BeIR/msmarco, model
+BAAI/bge-small-en-v1.5, its query prefix, sample seed 0, normalised; the user's facts of
+Nov 18). Whether the bundle was built exactly this way is checked by
+`scripts/fresh_msmarco_queries.py` (below), which re-embeds the bundle's query rows.
+
+### Fresh test queries and the holdout step (task F)
+
+`msmarco1m_fresh` is a holdout file: 10,000 MS MARCO queries no step has built,
+trained or calibrated on, for the `holdout` step (DECISIONS 66).
+
+1. The bundle's query rows are rebuilt as `embed_msmarco.py` drew them
+   (`numpy.random.default_rng(0)`: the passage rows first, then 25,000 train + test
+   query rows), their texts are embedded again with the recipe (float32, unit length)
+   and compared row by row with the bundle's train then test vectors. Below 99% of
+   rows at cosine >= 0.9999 the script stops and writes no queries. (`embed_msmarco.py`
+   cached its shards as float16, so the share whose float16 rounding equals the
+   bundle's vector bit for bit is recorded too.)
+2. The pool: `default_rng(1)`'s permutation of the queries split's other rows, walked
+   in order; a row is kept when its text, lower-cased with whitespace runs made one
+   space, equals no bundle query's and no kept row's, until 10,000 are kept.
+3. `$BUDGET_BEAM_DATA/msmarco1m_fresh.npz` holds the vectors (float32), exact top-10
+   ids and k-th distances against the bundle's base, each query's cosine to its
+   nearest training query, the pool row ids and query ids; `.json` the source,
+   recipe, seeds, recipe check, the bundle's digest, the pool row ids and the share of
+   half A, half B and the fresh set whose nearest training query has cosine >= 0.98.
+   The file is written once; the script refuses to overwrite it.
+
+Embeddings are cached in `$BUDGET_BEAM_DATA/msmarco1m_fresh_shards/` (5,000 texts a
+shard, each with a digest of its texts), so an interrupted run resumes.
+
+```bash
+pip install sentence-transformers datasets
+PYTHONPATH=python python scripts/fresh_msmarco_queries.py --device mps
+python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout
+python -m budget_beam.cli configs/msmarco1m_nsg.yaml --steps holdout
+python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps holdout
+```
+
+The `holdout` step reads the file named by the config's `holdout: {name: ...}` (the
+three MS MARCO configs name `msmarco1m_fresh`; the key is never written into records'
+config). It refuses a file of another bundle (digest), another k, or one that shares
+a vector with train, half A or half B, and checks the file's exact k-th distances on
+its first 200 queries. It traces the holdout queries once on the frozen graph, with
+list curves, into `$BUDGET_BEAM_DATA/<experiment>/holdout/traces_<name>.npz` (stamped
+with the file's digest; move it away to trace again), and writes
+`results/<experiment>/holdout/<name>/`. It counts its runs there and refuses a second
+without `--again`.
 
 NSG graph over the same bundle (needs `pip install faiss-cpu`). It caches under
 its own name, `msmarco1m_nsg`:
@@ -66,7 +112,8 @@ unchanged (the same half A and half B at every size); exact ground truth is reco
 on each subset. The bundle's meta records the source, the seed, N and a digest of the
 chosen row ids (`python/budget_beam/data/subset.py`). The script refuses to overwrite
 a bundle. The configs are `configs/msmarco1m.yaml` with only the experiment and
-dataset names changed, so the default pipeline runs unchanged; the 1M point of the
+dataset names changed (and no `holdout` key: the holdout file belongs to the 1M bundle),
+so the default pipeline runs unchanged; the 1M point of the
 trend is the committed msmarco1m record. The older local `msmarco200k` bundle is a
 different sample with different queries and is not part of this trend.
 

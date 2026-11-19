@@ -187,7 +187,11 @@ def test_configs_change_only_name_k_graph_from_and_the_k100_grid():
         default = yaml.safe_load(open(f"configs/{base}.yaml"))
         for k in (1, 100):
             cfg = yaml.safe_load(open(f"configs/{base}_k{k}.yaml"))
-            changed = {key for key in set(cfg) | set(default) if cfg.get(key) != default.get(key)}
+            # holdout names a k = 10 file for the holdout step only (DECISIONS 66), never
+            # in records' config; the k experiments read none
+            assert "holdout" not in cfg
+            changed = {key for key in (set(cfg) | set(default)) - {"holdout"}
+                       if cfg.get(key) != default.get(key)}
             expected = {"name", "k", "graph_from"} | ({"grid"} if k == 100 else set())
             assert changed == expected, (base, k, changed)
             assert cfg["name"] == f"{base}_k{k}" and cfg["k"] == k and cfg["graph_from"] == base

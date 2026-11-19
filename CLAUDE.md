@@ -67,6 +67,16 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   retuned): arms plain, resume, features and v1 that end every query at v1's stop list
   size with the same distances and top-k (checked), plus plain_pile, v1_timed_path and
   one_shot; paired parts per subset in `results/<exp>/overhead/` only, DECISIONS 65
+- `PYTHONPATH=python python scripts/fresh_msmarco_queries.py --device mps`: task F, 10,000
+  fresh MS MARCO queries (`$BUDGET_BEAM_DATA/msmarco1m_fresh.npz` / `.json`, written once):
+  rebuilds the bundle's query rows as `embed_msmarco.py` drew them, re-embeds them and stops
+  below 99% of rows at cosine >= 0.9999 (the recipe check), then draws the pool with
+  default_rng(1), never a bundle query's text (`docs/DATA.md`, DECISIONS 66)
+- `python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout` (also `_nsg`, `_vamana`):
+  task F, the holdout file named by the config's `holdout: {name: ...}` (never in records'
+  config) read once with the graph, models, half-A knobs and committed rivals frozen,
+  counted; records in `results/<exp>/holdout/<name>/`, holdout traces in
+  `$BUDGET_BEAM_DATA/<exp>/holdout/`; a second run is refused without `--again`
 - `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
@@ -105,7 +115,8 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   (`cpp/src/probed_query.cpp`); never put clocks or counters in the timed loop.
 - Train, half A and half B queries are disjoint by content (checked at bundle load).
 - Every reported number comes from a JSON record under `results/`; records carry the
-  resolved config, commit, dirty flag and chip.
+  resolved config (less the `holdout` key, which the holdout records name themselves,
+  DECISIONS 66), commit, dirty flag and chip.
 
 ## Tests that must keep passing
 - expansion order is independent of list size
@@ -135,7 +146,12 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   (quiet run 3); `diagnose` at `35276e4`. `model_size`, `tail` and `jump` were not
   rerun after K1: their only records (`results/msmarco1m_cap256_oldkernel/`,
   `results/msmarco200k/`) come from older kernels and configurations.
-- `scripts/embed_msmarco.py` is written but has not been run.
+- `scripts/embed_msmarco.py`: `msmarco1m.json` names its recipe (the user's facts of Nov 18);
+  that the bundle was built exactly by it is untested until `fresh_msmarco_queries.py`'s
+  recipe check runs.
+- Task F (DECISIONS 66: `scripts/fresh_msmarco_queries.py`, the `holdout` step) has no
+  records and no `msmarco1m_fresh` file yet; tested on synthetic data only. Task O (GIST1M's
+  official queries through the same step) is not built.
 - GIST1M was re-imported on Nov 15 with repeated learn vectors dropped (DECISIONS 43;
   `gist1m.json` in the data directory); the import matched the official ground truth
   on 100 queries and the bundle passes the content check. Reading an `.fvecs` export

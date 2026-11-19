@@ -76,6 +76,11 @@ class ExperimentConfig:
     # is imported read-only (graph kind faiss_hnsw, task G); left out of records
     # while unset, like graph_from.
     graph_import: str | None = field(default=None, metadata={"omit_if_none": True})
+    # The holdout query file the `holdout` step reads ({name: <file in the data
+    # directory>}, DECISIONS 66). No other step reads it, so it is never written
+    # into records' config (committed records keep comparing equal); the holdout
+    # records name the file and its digest themselves.
+    holdout: dict | None = field(default=None, metadata={"omit_from_config": True})
 
     def __post_init__(self):
         self.timing = {**DEFAULT_TIMING, **self.timing}
@@ -89,6 +94,9 @@ class ExperimentConfig:
                              "is read from that file and never built")
         if self.graph_import and self.graph_from:
             raise ValueError("graph_import and graph_from both name a graph; give one")
+        if self.holdout is not None and (set(self.holdout) != {"name"} or
+                                         not isinstance(self.holdout["name"], str)):
+            raise ValueError(f"holdout takes {{name: <holdout file>}}, got {self.holdout}")
 
     @property
     def search(self) -> SearchConfig:
@@ -267,6 +275,12 @@ def check_cached_models(models: Models, search: SearchConfig, path) -> None:
                          "the experiment its own name")
 
 
+def models_path(cfg: ExperimentConfig) -> Path:
+    """The cached models of this config (cost and GBDT overrides name the file)."""
+    tag = "_".join([cfg.cost] + [f"{key}{value}" for key, value in sorted(cfg.model.items())])
+    return data_dir() / cfg.name / f"models_{tag}.npz"
+
+
 def open_workspace(cfg: ExperimentConfig) -> Workspace:
     """Builds whatever is missing (graph, traces, models) and caches it on disk."""
     folder = data_dir() / cfg.name
@@ -303,8 +317,7 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
             graph, bundle.test, bundle.kth_test, cfg.k, cfg.grid[-1], cfg.threads)
         test.save(folder / "traces_test.npz")
 
-    tag = "_".join([cfg.cost] + [f"{key}{value}" for key, value in sorted(cfg.model.items())])
-    model_path = folder / f"models_{tag}.npz"
+    model_path = models_path(cfg)
     if model_path.exists():
         models = Models.load(model_path)
         check_cached_models(models, cfg.search, model_path)

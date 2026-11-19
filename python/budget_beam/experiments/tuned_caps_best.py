@@ -53,10 +53,13 @@ def _clean_record(path: Path, config, refuse) -> dict:
     return record
 
 
-def read_best(ws, choices: dict, refuse) -> dict:
+def read_best(ws, choices: dict, refuse, targets=None, verb: str = "timed") -> dict:
     """{target: the committed tuned/best rule}: row, cap, grid, the timed row's name
-    (None when not timed) and its status. Refuses unless tuned/best is committed,
-    clean, of this config, and ran exactly once with its records written."""
+    (None when not timed) and its status, at the curve targets among `targets`
+    (BEST_TARGETS when None; `verb` names what happens to a default-grid rule:
+    "timed" here, "read" in the holdout step). Refuses unless tuned/best is
+    committed, clean, of this config, and ran exactly once with its records
+    written."""
     cfg = ws.config
     folder = cfg.results_dir / TB.FOLDER
     if not folder.is_dir():
@@ -72,7 +75,8 @@ def read_best(ws, choices: dict, refuse) -> dict:
                      f"written ({runs.get('runs')})")
     grids = {a.name: a.grid for a in R.ablations() if a.kind == "one_shot"}
     best = {}
-    for t in [t for t in cfg.curve_targets if t in BEST_TARGETS]:
+    targets = BEST_TARGETS if targets is None else targets
+    for t in [t for t in cfg.curve_targets if t in targets]:
         path = folder / f"choice_{t}_{TB.RIVAL}.json"
         r = _clean_record(path, config, refuse)
         if r.get("run") != 1 or r.get("one_shot_chosen_cap") != choices[t]["chosen_cap"]:
@@ -87,17 +91,18 @@ def read_best(ws, choices: dict, refuse) -> dict:
             raise refuse(f"{path} names row {rule['row']} on grid {rule['grid']}, R1's row "
                          f"is on {grids.get(rule['row'])}")
         elif rule["grid"] != "default":
-            rule["status"] = f"not timed (grid {rule['grid']})"
+            rule["status"] = f"not {verb} (grid {rule['grid']})"
         else:
-            rule.update(status="timed", name=best_row(rule["row"], rule["cap"]))
+            rule.update(status=verb, name=best_row(rule["row"], rule["cap"]))
         best[t] = rule
     return best
 
 
-def best_rows(ws, choices: dict, refuse) -> tuple[dict, dict, dict]:
+def best_rows(ws, choices: dict, refuse, targets=None,
+              verb: str = "timed") -> tuple[dict, dict, dict]:
     """The timed one_shot_best rows {name: (spec, test traces)}, their facts, and the
     rule at each best target. The rival_choice records must name the same rules."""
-    best = read_best(ws, choices, refuse)
+    best = read_best(ws, choices, refuse, targets, verb)
     try:
         rules = TB.read_rules(ws, choices)
         for t, b in best.items():
