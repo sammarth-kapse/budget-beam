@@ -14,6 +14,10 @@
 
 namespace bb {
 
+struct QueryResult;  // bb/runner.h
+struct QueryProbe;
+struct StageProbe;
+
 struct TimedRun {
   std::vector<int> schedule;
   const Policy* policy = nullptr;
@@ -48,6 +52,12 @@ class TimedSearch {
                              double* seconds, double* feature_s, double* policy_s,
                              int32_t* model_calls, int32_t* final_list, uint32_t* work,
                              int32_t* n_checks);
+
+  // One instrumented run of one query with a clock at every checkpoint
+  // (bb/runner.h: StageProbe); defined in timed_search_stages.cpp. Its times
+  // are never the reported ones. Returns the whole run's seconds.
+  double run_instrumented_stages(const float* query, const TimedRun& run, QueryResult& result,
+                                 QueryProbe& probe, StageProbe& stages);
 
  private:
   const Graph& graph_;

@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 250 250 247;
+  --surface: 255 255 255;
+  --ink: 26 26 26;
+  --muted: 92 92 85;
+  --line: 230 230 224;
+  --grid: 228 228 221;
+  --hover: 241 241 236;
+  --accent: 213 94 0;
+  --fixed: 0 114 178;
+  --one-shot: 0 158 115;
+  --authors: 86 180 233;
+  color-scheme: light;
+}
+
+@layer base {
+  html { background: rgb(var(--bg)); }
+  body {
+    @apply bg-bg font-sans text-base text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection { background: rgb(var(--accent) / 0.2); color: rgb(var(--ink)); }
+  :focus-visible { outline: 2px solid rgb(var(--fixed)); outline-offset: 2px; border-radius: 8px; }
+  * { scrollbar-width: thin; scrollbar-color: #CFCFC8 transparent; }
+  ::-webkit-scrollbar { height: 10px; width: 10px; }
+  ::-webkit-scrollbar-thumb { background: #CFCFC8; border-radius: 999px; border: 2px solid rgb(var(--bg)); }
+  code, kbd { @apply font-mono text-sm; }
+  a { text-underline-offset: 3px; }
+}
+
+@layer components {
+  .num { @apply text-right font-mono tabular-nums; }
+  .kbd {
+    @apply inline-grid h-5 min-w-5 place-items-center rounded border border-line bg-bg px-1 font-mono text-sm leading-none text-muted;
+  }
+  /* Tables of numbers: one value per column, right-aligned, aligned across rows. */
+  .data-table { @apply w-full border-collapse; }
+  .data-table th { @apply whitespace-nowrap border-b border-line px-2.5 pb-2 pt-1 text-left text-sm font-medium text-muted; }
+  .data-table th.num { @apply text-right font-sans; }
+  .data-table td { @apply h-10 whitespace-nowrap border-b border-line/70 px-2.5 align-middle; }
+  .data-table tr:last-child td { @apply border-b-0; }
+  .data-table th:first-child, .data-table td:first-child { @apply pl-6; }
+  .data-table th:last-child, .data-table td:last-child { @apply pr-6; }
+  .data-table tbody tr:hover td { @apply bg-hover/60; }
+}
+
+/* Observable Plot: the app's type and colours on every chart. */
+.plot svg { overflow: visible; }
+.plot [aria-label="x-axis tick label"] text, .plot [aria-label="y-axis tick label"] text { fill: rgb(var(--muted)); }
+.plot [aria-label="x-axis label"] text, .plot [aria-label="y-axis label"] text { fill: rgb(var(--muted)); }

@@ -1,5 +1,19 @@
 # Demo screen (tasks D1, D2, D3)
 
+Task U1 moved the screen into the app (`app/`, `app/README.md`): `demo/web` is now
+`app/web` and `demo/serve.py` is `app/server` (FastAPI, `python -m app.server`, port 8770).
+The demo's left half is the app's Results page (fixed, from the export) and a new Live
+search page; the right half is on Results. The export, the live search and their checks
+below stay in this folder and are imported by the server. Sections below that name
+`demo/serve.py` or `demo/web` describe the D3 screen; the commands now are:
+
+```
+PYTHONPATH=python python -m demo.export --exp msmarco1m   # unchanged
+PYTHONPATH=python python -m app.server                    # was: python demo/serve.py
+PYTHONPATH=python python -m pytest app/tests demo/tests -q
+(cd app/web && npm run build && npx playwright test)      # was: demo/web
+```
+
 The talk's demo screen (slide 4), laid out for 1920 x 1080. Left: one held-out query searched
 live on this laptop by every method of ours. Right: recorded speedups at exactly the chosen
 recall over all 2,500 held-out queries, copied from committed records of quiet runs. Nothing
@@ -103,7 +117,7 @@ in `demo/methods.py`; nothing is chosen here.
   method's stop, distances, expansions, recall and model calls, and Budget Beam's decision
   codes. So the screen works before the live server answers.
 
-## The live server (`demo/serve.py`, `demo/live.py`)
+## The live server (`app/server`, was `demo/serve.py`; `demo/live.py`)
 
 Binds 127.0.0.1 only, needs no network, writes nothing. It holds one experiment at a time,
 loaded read-only in the background (about 15 to 17 s for an MS MARCO graph and 24 s for
@@ -118,7 +132,11 @@ model-call count, decision and the path equal the export's stored replay when th
 stored; then times each method on that query with `TimedSearch.run_pass` (the timed loop of
 the recorded runs), 100 runs per method in rotated order, and returns the median and p10 /
 p90. These are warm-cache times (the same query again) on a machine that is not quiet; the
-screen labels them "live on this laptop". Any disagreement is an HTTP 422 with the reason,
+screen labels them "live on this laptop". For the app's time axis (task U1) it also runs the
+plain staged search over the whole grid and each method on the instrumented pass with a
+clock at every checkpoint (`TimedSearch.run_instrumented_stages`), 30 rounds in rotated
+order, checking the plain search's work at every checkpoint against the cached trace and
+each method's stop against the checked search (`probe` in the answer). Any disagreement is an HTTP 422 with the reason,
 never a number. A load whose rivals' records differ from the export's (read there, not here,
 or the reverse) is refused.
 

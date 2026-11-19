@@ -5,6 +5,7 @@
 #include <thread>
 
 #include "bb/list_curves.h"
+#include "bb/runner.h"
 #include "bb/timed_search.h"
 #include "py_common.h"
 
@@ -104,6 +105,38 @@ py::dict run_instrumented(PyTimedSearch& ts, Array<float> queries, std::vector<i
                   py::arg("n_checks") = checks);
 }
 
+py::dict run_stages(PyTimedSearch& ts, Array<float> query, std::vector<int> schedule,
+                    std::shared_ptr<Policy> policy) {
+  check_queries(*ts.graph, query);
+  check_schedule(schedule, ts.k);
+  if (query.shape(0) != 1) throw std::invalid_argument("one query, shape (1, dim)");
+  QueryResult r;
+  QueryProbe probe;
+  StageProbe stages;
+  double seconds = 0;
+  {
+    py::gil_scoped_release release;
+    seconds = ts.search.run_instrumented_stages(query.data(), TimedRun{schedule, policy.get()},
+                                                r, probe, stages);
+  }
+  const size_t m = stages.stage.size();
+  auto stage = zeros<int32_t>({m});
+  auto stage_s = zeros<double>({m});
+  auto stage_work = zeros<uint32_t>({m, 2});
+  for (size_t j = 0; j < m; ++j) {
+    stage.mutable_data()[j] = stages.stage[j];
+    stage_s.mutable_data()[j] = stages.seconds[j];
+    stage_work.mutable_data()[2 * j] = stages.work[j].ndist;
+    stage_work.mutable_data()[2 * j + 1] = stages.work[j].nexp;
+  }
+  return py::dict(py::arg("seconds") = seconds, py::arg("stage") = stage,
+                  py::arg("stage_seconds") = stage_s, py::arg("stage_work") = stage_work,
+                  py::arg("stop_stage") = r.stop_stage, py::arg("final_list") = r.final_list,
+                  py::arg("ndist") = r.work.ndist, py::arg("nexp") = r.work.nexp,
+                  py::arg("n_checks") = r.n_checks, py::arg("model_calls") = probe.model_calls,
+                  py::arg("feature_s") = probe.feature_s, py::arg("policy_s") = probe.policy_s);
+}
+
 py::dict curves(const PyGraph& pg, Array<float> queries, Array<float> limits, size_t k,
                 size_t max_list, int threads) {
   check_queries(pg, queries);
@@ -139,7 +172,9 @@ void bind_timing(py::module_& m) {
       .def("run_pass_each", &run_pass_each, py::arg("queries"), py::arg("schedules"),
            py::arg("policy"))
       .def("run_instrumented_pass", &run_instrumented, py::arg("queries"),
-           py::arg("schedule"), py::arg("policy"));
+           py::arg("schedule"), py::arg("policy"))
+      .def("run_instrumented_stages", &run_stages, py::arg("query"), py::arg("schedule"),
+           py::arg("policy"));
   m.def("list_curves", &curves, py::arg("graph"), py::arg("queries"), py::arg("limits"),
         py::arg("k"), py::arg("max_list"), py::arg("threads") = 0);
 }

@@ -1,0 +1,123 @@
+"""The app's server (task U1): the built web app, the demo exports, the Overview's
+copied records and the live search of one half-B query.
+
+    PYTHONPATH=python python -m app.server          # http://127.0.0.1:8770
+
+Endpoints (JSON):
+  GET  /api/health                          {"app": "budget-beam"}
+  GET  /data/index.json, /data/<exp>.json   the exports in $BUDGET_BEAM_DATA/demo/
+  GET  /api/overview                        headline numbers copied from records
+  GET  /api/experiments                     the four experiments, the loaded one, the state
+  POST /api/load {"experiment": <exp>}      load one experiment (read-only, in the background)
+  GET  /api/query?exp=&target=&query=       every method on one half-B query, live
+                                            (`demo.live.Live.query`); 409 while loading,
+                                            422 with the reason when live and replay disagree
+Any other path serves the web app (its pages are client-side routes).
+
+Binds the loopback address only, needs no network (no docs pages, which would load
+scripts from a CDN) and writes nothing: no records, no caches, no exports.
+"""
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+
+from demo.load import REPO
+
+from .engine import Engine
+from .overview import overview
+
+HOST = "127.0.0.1"
+PORT = 8770
+WEB = REPO / "app" / "web" / "dist"
+NAME = re.compile(r"^[A-Za-z0-9_]+$")
+NO_STORE = {"Cache-Control": "no-store"}
+
+
+def data_folder() -> Path:
+    return Path(os.environ.get("BUDGET_BEAM_DATA", "data")) / "demo"
+
+
+def exports(folder: Path, order: tuple = ()) -> list[str]:
+    names = sorted(p.stem for p in folder.glob("*.json") if NAME.match(p.stem))
+    return [n for n in order if n in names] + [n for n in names if n not in order]
+
+
+def _json(status: int, payload: dict) -> JSONResponse:
+    return JSONResponse(payload, status_code=status, headers=NO_STORE)
+
+
+def create_app(data: Path, engine: Engine | None, web: Path = WEB,
+               repo: Path = REPO) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    order = tuple(engine.experiments) if engine is not None else ()
+
+    @app.get("/api/health")
+    def health():
+        return _json(200, {"app": "budget-beam", "live": engine is not None})
+
+    @app.get("/data/index.json")
+    def index():
+        return _json(200, {"exports": exports(data, order)})
+
+    @app.get("/data/{name}.json")
+    def export(name: str):
+        file = data / f"{name}.json"
+        if not NAME.match(name) or not file.is_file():
+            return _json(404, {"error": "no such export"})
+        return Response(file.read_bytes(), media_type="application/json", headers=NO_STORE)
+
+    @app.get("/api/overview")
+    def headline():
+        return _json(200, overview(repo))
+
+    @app.get("/api/experiments")
+    def experiments():
+        if engine is None:
+            return _json(503, {"error": "the live search is off (--no-live)"})
+        return _json(200, engine.snapshot())
+
+    @app.post("/api/load")
+    async def load(request: Request):
+        if engine is None:
+            return _json(503, {"error": "the live search is off (--no-live)"})
+        try:
+            body = await request.json()
+            return _json(202, engine.load(str(body["experiment"])))
+        except KeyError as err:
+            return _json(400, {"error": str(err).strip("'\"")})
+        except (ValueError, TypeError):
+            return _json(400, {"error": "the body must be JSON with an experiment"})
+
+    @app.get("/api/query")
+    def query(exp: str | None = None, target: str | None = None, query: str | None = None,
+              runs: str = "100"):
+        if engine is None:
+            return _json(503, {"error": "the live search is off (--no-live)"})
+        try:
+            if exp is None or target is None or query is None:
+                raise ValueError
+            index, n = int(query), int(runs)
+        except ValueError:
+            return _json(400, {"error": "exp, target and query are required"})
+        return _json(*engine.query(exp, target, index, n))
+
+    @app.api_route("/api/{rest:path}", methods=["GET", "POST"])
+    def unknown(rest: str):
+        return _json(404, {"error": "no such endpoint"})
+
+    @app.get("/{rest:path}")
+    def page(rest: str):
+        root = web.resolve()
+        file = (root / rest).resolve()
+        if rest and file.is_file() and file.is_relative_to(root):
+            return FileResponse(file)
+        if rest.startswith(("data/", "assets/")) or Path(rest).suffix:
+            return _json(404, {"error": "not found"})
+        return FileResponse(root / "index.html", headers=NO_STORE)
+
+    return app

@@ -49,6 +49,19 @@ QueryResult run_query_probed(Searcher& searcher, FeatureExtractor& features,
                              const std::vector<int>& schedule, const Policy* policy,
                              const float* query, QueryProbe& out);
 
+// Each checkpoint an instrumented run reached: its stage, the seconds since the
+// query began when its stage, features and decision were done, and the work.
+struct StageProbe {
+  std::vector<int> stage;
+  std::vector<double> seconds;
+  std::vector<Work> work;
+};
+
+// run_query_probed plus a clock at every checkpoint (the app's time axis, task U1).
+QueryResult run_query_probed_stages(Searcher& searcher, FeatureExtractor& features,
+                                    const std::vector<int>& schedule, const Policy* policy,
+                                    const float* query, QueryProbe& out, StageProbe& stages);
+
 void trace_batch(const Graph& graph, const float* queries, size_t n_queries,
                  const std::vector<int>& schedule, size_t k, int threads,
                  float* feats, int32_t* ids, float* dists, uint32_t* work,

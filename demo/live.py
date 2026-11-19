@@ -14,7 +14,14 @@ from `methods.MethodTable` (the holdout step's readers). For a query it:
    recorded runs, called once per method per round for `runs` rounds in rotated
    order. Each run is the same query again, so its data is in the CPU caches
    (warm), unlike the recorded runs' cold passes. Every timed run must end at the
-   checked stop with the checked work.
+   checked stop with the checked work;
+4. for the app's time axis, runs the plain staged search over the whole grid and
+   each method on the instrumented pass with a clock at every checkpoint
+   (`TimedSearch.run_instrumented_stages`, cpp/src/probed_query.cpp; never the timed
+   loop), `PROBE_RUNS` rounds in rotated order. The plain search's work at every
+   checkpoint must equal the cached trace's, and each method must stop where the
+   checked search did. Its times are slower than the timed loop's (extra clocks)
+   and are shown only as "live, this laptop".
 
 Any mismatch raises `LiveMismatch`; the server then answers with the error, never
 a number. Nothing is written anywhere.
@@ -41,6 +48,11 @@ from .methods import METHODS, MethodTable
 from .rules import horizon_scores, run_rule
 
 MIN_RUNS = 100
+PROBE_RUNS = 30
+PROBE_NOTE = ("live, this laptop: cumulative time at each checkpoint from the instrumented "
+              "pass (TimedSearch.run_instrumented_stages: clocks at every checkpoint, never "
+              "in the timed loop), median of {runs} runs of this query in rotated order; "
+              "warm caches, not a quiet machine, a little slower than the timed loop")
 TIMING_NOTE = ("live on this laptop: the same query searched {runs} times per method in "
                "rotated order (TimedSearch.run_pass, the recorded runs' timed loop); warm "
                "caches, not a quiet machine; median and p10 / p90 in ms")
@@ -118,6 +130,7 @@ class Live:
                                "oracle": self.table.oracle[t],
                                "best_tuned": self.table.best_tuned(t)}
         return {"experiment": self.cfg.name, "half_b": len(self.half_b),
+                "half_b_indices": self.half_b.tolist(), "k": self.k, "grid": list(self.grid),
                 "export": self.export is not None, "rivals_error": self.table.rivals_error,
                 "targets": targets}
 
@@ -155,6 +168,7 @@ class Live:
                        "best": float32_text(shown_best)}
         matches_export = self._check_export(t, test_index, stops, codes, path, checkpoints)
         times = self._time(ws.bundle.test[rows], plans, stops, runs)
+        probe = self._probe(ws.bundle.test[rows], plans, stops, cached)
         methods = {}
         for m in METHODS:
             e = self.table.entries[t].get(m)
@@ -167,7 +181,8 @@ class Live:
         return {"experiment": self.cfg.name, "target": t, "test_index": test_index,
                 "path": path, "checkpoints": checkpoints, "decisions": codes, "price": bb.knob,
                 "methods": methods, "runs": runs, "timing_note": TIMING_NOTE.format(runs=runs),
-                "matches_export": matches_export, "checks": "live search equals the replay"}
+                "matches_export": matches_export, "checks": "live search equals the replay",
+                "probe": probe}
 
     def _stops(self, t: float, rows: np.ndarray, cached: Traces) -> tuple[dict, dict]:
         """{method: stop entry} from the checked live search, and {method: (schedule,
@@ -236,6 +251,58 @@ class Live:
             out[m] = {"median_ms": float(np.median(ms)), "p10_ms": float(np.percentile(ms, 10)),
                       "p90_ms": float(np.percentile(ms, 90)), "runs": len(ms)}
         return out
+
+
+    def _probe(self, query: np.ndarray, plans: dict, stops: dict, cached: Traces,
+               runs: int = PROBE_RUNS) -> dict:
+        """Cumulative time at each checkpoint, per method and for the plain staged search
+        over the whole grid (the path), from the instrumented pass."""
+        query = np.ascontiguousarray(query, np.float32)
+        grid = [int(g) for g in self.grid]
+        keys = {("path", None): (None, grid, None)}
+        for m, (curve, knob, schedule, policy) in plans.items():
+            keys.setdefault((curve, knob), (m, [int(s) for s in schedule], policy))
+        order = list(keys)
+        stages: dict = {}
+        seconds: dict = {key: [] for key in order}
+        for r in range(runs):
+            shift = r % len(order)
+            for key in order[shift:] + order[:shift]:
+                m, schedule, policy = keys[key]
+                out = self.session.run_instrumented_stages(query, schedule, policy)
+                visited = out["stage"].tolist()
+                if m is None:
+                    if visited != list(range(len(grid))) or not np.array_equal(
+                            out["stage_work"], cached.work[0].astype(np.uint32)):
+                        raise LiveMismatch("the instrumented plain search left the cached "
+                                           "trace's path")
+                else:
+                    if out["final_list"] != stops[m]["stop"] or out["ndist"] != stops[m]["dist"]:
+                        raise LiveMismatch(f"{m}: an instrumented run stopped elsewhere than "
+                                           "the checked search")
+                    if schedule == grid and not np.array_equal(
+                            out["stage_work"], cached.work[0, visited].astype(np.uint32)):
+                        raise LiveMismatch(f"{m}: an instrumented run's checkpoints left the "
+                                           "cached trace's path")
+                if stages.setdefault(key, visited) != visited:
+                    raise LiveMismatch("instrumented runs of one rule visited other checkpoints")
+                seconds[key].append((out["seconds"], out["stage_seconds"]))
+
+        def summary(key) -> dict:
+            total = np.array([t for t, _ in seconds[key]]) * 1e6
+            per = np.stack([s for _, s in seconds[key]]) * 1e6
+            schedule = keys[key][1]
+            return {"stage": stages[key], "list": [schedule[s] for s in stages[key]],
+                    "stage_us": np.median(per, 0).tolist(), "total_us": float(np.median(total)),
+                    "p10_us": float(np.percentile(total, 10)),
+                    "p90_us": float(np.percentile(total, 90)), "runs": len(total)}
+
+        path = summary(("path", None))
+        path.update(dist=cached.work[0, :, 0].tolist(),
+                    hits=np.rint(cached.recall[0] * self.k).astype(int).tolist())
+        methods = {m: summary((curve, knob)) for m, (curve, knob, _, _) in plans.items()}
+        return {"runs": runs, "note": PROBE_NOTE.format(runs=runs), "path": path,
+                "methods": methods}
 
 
 def load_timed(experiment: str, config: Path | None = None, progress=print) -> tuple[Live, float]:

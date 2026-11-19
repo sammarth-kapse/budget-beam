@@ -113,3 +113,29 @@ def test_cost_step_measures_and_reproduces_the_caches(workspace, tmp_path, monke
     assert record["git_sha"] and "config" in record
     table = cli.format_table("cost", rows)
     assert "cost: model size" in table and "ground_truth_train" in table
+
+
+@pytest.mark.parametrize("name", ["fixed", "one_shot", "one_shot_staged", "recall_target",
+                                  "patience", "budget_beam"])
+def test_instrumented_stages_follow_the_trace(workspace, name):
+    """The per-checkpoint clocks (task U1) take the timed path: the same stop and work as
+    run_pass, every checkpoint's work equals the cached trace's, and times only grow."""
+    ws = workspace
+    spec = ws.specs()[name]
+    knob = spec.knobs()[len(spec.knobs()) // 2]
+    session = _core.TimedSearch(ws.graph.core, ws.config.k, ws.config.grid[-1])
+    for row in ws.half_b[:40]:
+        query = np.ascontiguousarray(ws.bundle.test[[row]], np.float32)
+        timed = session.run_pass(query, spec.schedule(knob), spec.build(knob))
+        out = session.run_instrumented_stages(query, spec.schedule(knob), spec.build(knob))
+        assert out["final_list"] == timed["final_list"][0]
+        assert (out["ndist"], out["nexp"]) == tuple(timed["work"][0])
+        assert out["n_checks"] == timed["n_checks"][0]
+        s = out["stage_seconds"]
+        assert len(s) and np.all(np.diff(s) >= 0) and s[-1] <= out["seconds"]
+        if len(spec.schedule(knob)) == len(ws.config.grid):  # staged: checkpoints = grid
+            trace = ws.test.subset(np.array([row]))
+            assert np.array_equal(out["stage_work"], trace.work[0, out["stage"]])
+    plain = session.run_instrumented_stages(query, list(ws.config.grid), None)
+    assert plain["stage"].tolist() == list(range(len(ws.config.grid)))
+    assert plain["feature_s"] == 0 and plain["policy_s"] == 0

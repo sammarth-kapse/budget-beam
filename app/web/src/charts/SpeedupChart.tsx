@@ -1,0 +1,222 @@
+// Recorded speedups at exactly the target (copied from committed records, demo/recorded.py):
+// one row per method, a Plot strip with its dot and interval on a shared log axis, and
+// the numbers in their own right-aligned columns. Rows without a dot say why.
+import * as Plot from "@observablehq/plot";
+import type { AuthorRow, Doc, Measure, Ratio, RecordedRow } from "@/lib/types";
+import { capText, COLORS, STYLE, times, type Mode } from "@/lib/data";
+import { Swatch } from "@/components/Glyph";
+import { Badge } from "@/components/ui/card";
+import { FONT, usePlot, useWidth } from "./usePlot";
+
+const TICKS = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
+const PAD = 12;
+const ROW_H = 38;
+
+type Row = { time?: Measure | null; dist?: Measure | null };
+
+function measure(row: Row, mode: Mode): Measure | null {
+  return (mode === "time" ? row.time : row.dist) ?? null;
+}
+
+function value(row: Row, mode: Mode): Ratio {
+  const m = measure(row, mode);
+  return m && m.in_range ? m.ratio : null;
+}
+
+/** One x domain for both blocks at this target and switch position, always holding 1. */
+export function domainOf(rows: Row[], mode: Mode): [number, number] {
+  let lo = 1, hi = 1;
+  for (const r of rows) {
+    const v = value(r, mode);
+    if (!v) continue;
+    lo = Math.min(lo, v[1] ?? v[0], v[0]);
+    hi = Math.max(hi, v[2] ?? v[0], v[0]);
+  }
+  return [Math.max(0.3, lo / 1.08), hi * 1.08];
+}
+
+const ivl = (r: Ratio) => (!r ? "" : r[1] === null || r[2] === null ? "no interval" : `${r[1].toFixed(2)}–${r[2].toFixed(2)}`);
+
+function rowLabel(r: RecordedRow): string {
+  if (r.method === "one_shot_chosen") return `One-shot, ${r.chosen_cap === undefined || r.chosen_cap === null ? "cap per target" : capText(r.chosen_cap)} (half A)`;
+  if (r.method === "one_shot_best") return `One-shot best${r.best_cap !== undefined && r.best_cap !== null ? `, ${capText(r.best_cap)}` : ""}`;
+  if (r.method === "fixed") return "Fixed ef (plain search)";
+  return STYLE[r.method].label;
+}
+
+/** What a row with no dot says: a status, and for an untimed tuned row the counted ratio
+ * of its record (Budget Beam over it, not a speedup). */
+function rowNote(r: RecordedRow, mode: Mode): [string, string] {
+  if (r.method === "oracle" && mode === "time") return ["distances only: a bound, not timed", ""];
+  if (r.status === "no record") return ["no record", ""];
+  const m = measure(r, mode);
+  if (r.counted) {
+    const c = r.counted.ratio ? `counted: its distances / Budget Beam's ${times(r.counted.ratio[0])} (${ivl(r.counted.ratio)})` : "";
+    return [r.status, c];
+  }
+  if (!m || !m.in_range) return ["out of range", ""];
+  return ["", ""];
+}
+
+interface StripProps { v: Ratio; domain: [number, number]; width: number; color: string; shape: "circle" | "diamond" | "triangle" | "square" | "hexagon"; hollow: boolean; big?: boolean; dashed?: boolean }
+
+function Strip({ v, domain, width, color, shape, hollow, big, dashed }: StripProps) {
+  const ref = usePlot(() => Plot.plot({
+    width, height: ROW_H, marginLeft: PAD, marginRight: PAD, marginTop: 0, marginBottom: 0, style: FONT,
+    x: { type: "log", domain, axis: null }, y: { domain: [-1, 1], axis: null }, r: { type: "identity" },
+    marks: [
+      Plot.ruleX(TICKS.filter((t) => t >= domain[0] && t <= domain[1] && t !== 1), { stroke: COLORS.grid }),
+      Plot.ruleX([1], { stroke: COLORS.ink, strokeWidth: 1.5 }),
+      v && v[1] !== null && v[2] !== null ? Plot.ruleY([0], { x1: v[1], x2: v[2], stroke: color, strokeWidth: 2.5, strokeDasharray: dashed ? "4 3" : undefined }) : null,
+      v ? Plot.dot([0], { x: v[0], y: 0, symbol: shape, r: big ? 8.5 : 7, fill: hollow ? COLORS.surface : color, stroke: hollow ? color : COLORS.surface, strokeWidth: hollow ? 2.2 : 1.5 }) : null,
+    ],
+  }), [v, domain, width, color, shape, hollow, big, dashed]);
+  return <div ref={ref} className="plot" style={{ width, height: ROW_H }} />;
+}
+
+/** Ticks at least 36 px apart (1 always kept), left to right. */
+function spaced(domain: [number, number], width: number): number[] {
+  const inner = width - 2 * PAD;
+  const px = (t: number) => (Math.log(t / domain[0]) / Math.log(domain[1] / domain[0])) * inner;
+  const all = TICKS.filter((t) => t >= domain[0] && t <= domain[1]);
+  const out: number[] = [];
+  for (const t of all) {
+    const near = out.length ? px(t) - px(out[out.length - 1]) : Infinity;
+    if (t === 1) {
+      while (out.length && px(1) - px(out[out.length - 1]) < 36) out.pop();
+      out.push(t);
+    } else if (near >= 36 && (t < 1 || px(t) - px(1) >= 36)) out.push(t);
+  }
+  return out;
+}
+
+function Axis({ domain, width }: { domain: [number, number]; width: number }) {
+  const ref = usePlot(() => Plot.plot({
+    width, height: 26, marginLeft: PAD, marginRight: PAD, marginTop: 0, marginBottom: 20, style: FONT,
+    x: { type: "log", domain, ticks: spaced(domain, width), tickFormat: (t: number) => (t === 1 ? "1×" : String(t)), label: null, tickSize: 4 },
+    marks: [Plot.ruleX([1], { stroke: COLORS.ink, strokeWidth: 1.5 })],
+  }), [domain, width]);
+  return <div ref={ref} className="plot" style={{ width, height: 26 }} />;
+}
+
+const GRID = "grid grid-cols-[minmax(190px,250px)_minmax(220px,1fr)_64px_96px_44px] items-center gap-x-4";
+
+function useStripWidth() {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  return [ref, width] as const;
+}
+
+export function SpeedupChart({ doc, target, mode }: { doc: Doc; target: string; mode: Mode }) {
+  const rec = doc.targets[target].recorded;
+  const authors = rec.authors?.rows ?? [];
+  const domain = domainOf([...rec.rows, ...authors], mode);
+  const [ref, width] = useStripWidth();
+  const rows = [...rec.rows].sort((a, b) => {
+    const va = value(a, mode), vb = value(b, mode);
+    if (va && vb) return vb[0] - va[0];
+    return va ? -1 : vb ? 1 : 0;
+  });
+  return (
+    <div data-testid="speedup" data-mode={mode} className="min-w-[640px]">
+      <div className={`${GRID} border-b border-line px-6 pb-2 text-sm font-medium text-muted`}>
+        <span>Method</span>
+        <span ref={ref}>{mode === "time" ? "Time, the fastest plain search = 1" : "Distances computed, fixed ef = 1 (counted)"}</span>
+        <span className="text-right">Speedup</span>
+        <span className="text-right">95% interval</span>
+        <span className="text-right">Verdict</span>
+      </div>
+      {rows.map((r) => {
+        const v = value(r, mode);
+        const style = STYLE[r.method];
+        const note = rowNote(r, mode);
+        const ours = r.method === "budget_beam";
+        const m = measure(r, mode);
+        return (
+          <div key={r.method} className={`${GRID} border-b border-line/70 px-6`} style={{ minHeight: ROW_H }}
+            data-testid={`speedup-row-${r.method}`} data-value={v ? v[0].toFixed(4) : ""} data-note={note.join(" ")} data-tuned={r.tuned ? "1" : "0"}>
+            <span className={`flex min-w-0 items-center gap-2 ${ours ? "font-semibold" : ""}`}>
+              <Swatch shape={r.method === "oracle" ? "circle" : style.shape} color={style.color} hollow={style.hollow || r.method === "oracle"} />
+              <span className="truncate" title={rowLabel(r)}>{rowLabel(r)}</span>
+              {r.tuned && <Badge tone="tuned">tuned</Badge>}
+            </span>
+            <span className="relative">
+              {width > 0 && <Strip v={v} domain={domain} width={width} color={style.color} shape={r.method === "oracle" ? "circle" : style.shape === "tick" ? "circle" : style.shape}
+                hollow={style.hollow || r.method === "oracle"} big={ours} dashed={r.method === "oracle"} />}
+              {!v && (
+                <span className="absolute inset-y-0 left-2 flex flex-col justify-center py-1 text-sm" data-testid={`note-${r.method}`}>
+                  <span className="w-fit bg-surface/90 pr-2 italic text-muted">{note[0]}</span>
+                  {note[1] && <span className="w-fit bg-surface/90 pr-2 text-muted">{note[1]}</span>}
+                </span>
+              )}
+            </span>
+            <span className={`num ${ours ? "font-semibold" : ""}`}>{v ? times(v[0]) : ""}</span>
+            <span className="num text-muted">{v ? ivl(v) : ""}</span>
+            <span className="text-right text-sm text-muted">{v ? m?.verdict ?? "" : ""}</span>
+          </div>
+        );
+      })}
+      <div className={`${GRID} px-6 pt-1`}>
+        <span />
+        {width > 0 ? <Axis domain={domain} width={width} /> : <span />}
+        <span /><span /><span />
+      </div>
+      <p className="px-6 pt-1 text-sm text-muted">Right of the line: faster than the plain search. Hollow rows are tuned (chosen on half A), never the headline.</p>
+      <Authors doc={doc} target={target} mode={mode} rows={authors} domain={domain} width={width} />
+    </div>
+  );
+}
+
+function authorNote(r: AuthorRow): string {
+  if (r.status === "refused") return `refused: ${(r.copied?.refused ?? "").split(",")[0]}`;
+  if (r.status === "no record") return "no record";
+  return "out of range";
+}
+
+function Authors({ doc, target, mode, rows, domain, width }: {
+  doc: Doc; target: string; mode: Mode; rows: AuthorRow[]; domain: [number, number]; width: number;
+}) {
+  const present = doc.targets[target].recorded.authors !== null;
+  return (
+    <div className="mt-6 border-t border-line pt-5" data-testid="authors" data-present={present ? "1" : "0"}>
+      <div className="px-6">
+        <h3 className="text-base font-semibold">The authors' code</h3>
+        <p className="mt-0.5 max-w-[75ch] text-sm text-muted">Their graph and kernel: each method over their own plain HNSW at the mean recall it reached. Ratios within their codebase only; milliseconds are never compared across codebases.</p>
+      </div>
+      {!present ? (
+        <p className="px-6 pb-2 pt-3 text-muted" data-testid="authors-none">Not run on this graph: their code searches HNSW only (run on MS MARCO 1M and GIST1M).</p>
+      ) : (
+        <div className="mt-3">
+          <div className={`${GRID} border-b border-line px-6 pb-2 text-sm font-medium text-muted`}>
+            <span>Method</span><span>{mode === "time" ? "Time over their plain HNSW" : "Distances over their plain HNSW"}</span>
+            <span className="text-right">Speedup</span><span className="text-right">At recall</span><span />
+          </div>
+          {rows.map((r) => {
+            const m = mode === "time" ? r.time : r.dist;
+            const v = m && m.in_range && r.status === "recorded" ? m.ratio : null;
+            const recall = r.copied?.recall_mean;
+            return (
+              <div key={r.method} className={`${GRID} border-b border-line/70 px-6`} style={{ minHeight: ROW_H }}
+                data-testid={`author-row-${r.method}`} data-value={v ? v[0].toFixed(4) : ""}>
+                <span className="flex min-w-0 items-center gap-2">
+                  <Swatch shape="square" color={COLORS.authors} hollow={false} />
+                  <span className="flex min-w-0 flex-col leading-tight">
+                    <span className="truncate">{r.label.replace(/, efSearch 1024$/, "")}</span>
+                    {r.setting.startsWith("not") && <span className="truncate text-sm text-muted">efSearch 1024, not the authors' setting</span>}
+                  </span>
+                </span>
+                <span className="relative">
+                  {width > 0 && <Strip v={v} domain={domain} width={width} color={COLORS.authors} shape="square" hollow={false} />}
+                  {!v && <span className="absolute inset-y-0 left-2 flex items-center text-sm"><span className="bg-surface/90 pr-2 italic text-muted">{authorNote(r)}</span></span>}
+                </span>
+                <span className="num">{v ? times(v[0]) : ""}</span>
+                <span className="num text-muted">{v && recall !== undefined ? recall.toFixed(3) : ""}</span>
+                <span />
+              </div>
+            );
+          })}
+          <p className="px-6 pt-2 text-sm text-muted">Declared target {Number(target).toFixed(2)}; "at recall" is the mean recall the method reached. efSearch 1024 rows are not the authors' setting.</p>
+        </div>
+      )}
+    </div>
+  );
+}

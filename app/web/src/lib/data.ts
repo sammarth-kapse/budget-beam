@@ -1,0 +1,139 @@
+// Reading the export and the live answers. Nothing here decides a stop: stops, recalls,
+// decisions, picks and recorded values are all in the JSON (or the live answer); this
+// file decodes the path, names things and formats numbers.
+import type { Doc, Knob, LiveAnswer, Method, Path, Query, Ratio, Stop, Target } from "./types";
+
+export const TARGET_KEYS = ["0.9", "0.92", "0.95", "0.97", "0.98", "0.99"] as const;
+export type TargetKey = (typeof TARGET_KEYS)[number];
+export type Mode = "time" | "dist";
+
+export const EXPERIMENTS: { id: string; label: string; dataset: string; graph: string }[] = [
+  { id: "msmarco1m", label: "MS MARCO 1M · HNSW", dataset: "MS MARCO 1M", graph: "HNSW" },
+  { id: "msmarco1m_nsg", label: "MS MARCO 1M · NSG", dataset: "MS MARCO 1M", graph: "NSG" },
+  { id: "msmarco1m_vamana", label: "MS MARCO 1M · Vamana", dataset: "MS MARCO 1M", graph: "Vamana" },
+  { id: "gist1m", label: "GIST1M · HNSW", dataset: "GIST1M", graph: "HNSW" },
+];
+export const labelOf = (id: string) => EXPERIMENTS.find((e) => e.id === id)?.label ?? id;
+
+// Concrete colours for the charts (the same values as the CSS tokens).
+export const COLORS = {
+  bg: "#FAFAF7",
+  surface: "#FFFFFF",
+  ink: "#1A1A1A",
+  muted: "#5C5C55",
+  grid: "#E4E4DD",
+  bb: "#D55E00",
+  fixed: "#0072B2",
+  oneShot: "#009E73",
+  recallTarget: "#CC79A7",
+  patience: "#999999",
+  oracle: "#1A1A1A",
+  authors: "#56B4E9",
+};
+
+export type Shape = "circle" | "diamond" | "triangle" | "square" | "tick" | "hexagon";
+
+export interface MethodStyle { label: string; color: string; shape: Shape; hollow: boolean; tuned: boolean }
+
+export const STYLE: Record<Method, MethodStyle> = {
+  fixed_matched: { label: "Fixed ef, matched in recall", color: COLORS.fixed, shape: "circle", hollow: false, tuned: false },
+  fixed: { label: "Fixed ef, half-A knob", color: COLORS.fixed, shape: "circle", hollow: true, tuned: false },
+  budget_beam: { label: "Budget Beam", color: COLORS.bb, shape: "diamond", hollow: false, tuned: false },
+  one_shot: { label: "One-shot (LAET-style)", color: COLORS.oneShot, shape: "triangle", hollow: false, tuned: false },
+  one_shot_staged: { label: "One-shot, staged", color: COLORS.oneShot, shape: "square", hollow: false, tuned: false },
+  one_shot_cap256: { label: "One-shot, cap 256", color: COLORS.oneShot, shape: "triangle", hollow: true, tuned: true },
+  one_shot_chosen: { label: "One-shot, cap per target", color: COLORS.oneShot, shape: "triangle", hollow: true, tuned: true },
+  one_shot_best: { label: "One-shot, R1's best", color: COLORS.oneShot, shape: "hexagon", hollow: true, tuned: true },
+  recall_target: { label: "Recall target (DARTH-style)", color: COLORS.recallTarget, shape: "square", hollow: false, tuned: false },
+  patience: { label: "Patience", color: COLORS.patience, shape: "circle", hollow: false, tuned: false },
+  oracle: { label: "Oracle (sees true recall)", color: COLORS.oracle, shape: "tick", hollow: false, tuned: false },
+};
+
+/** Methods whose stop markers are on by default; the tuned one is the export's best_tuned. */
+export function defaultShown(t: Target): Set<Method> {
+  return new Set<Method>(["fixed_matched", "budget_beam", t.best_tuned, "oracle"]);
+}
+
+export interface PathPoint { list: number; dist: number; recall: number }
+
+/** demo/encode.py's path: hits as change points, work as first value then increases. */
+export function decodePath(path: Path, k: number): PathPoint[] {
+  const out: PathPoint[] = [];
+  let dist = 0;
+  let h = 0;
+  let next = 0;
+  for (let i = 0; i < path.ndist.length; i++) {
+    const list = path.from + i;
+    dist += path.ndist[i];
+    while (next < path.hits.length && path.hits[next][0] <= list) h = path.hits[next++][1];
+    out.push({ list, dist, recall: h / k });
+  }
+  return out;
+}
+
+const pathCache = new WeakMap<Path, PathPoint[]>();
+export function pathOf(path: Path, k: number): PathPoint[] {
+  let p = pathCache.get(path);
+  if (!p) pathCache.set(path, (p = decodePath(path, k)));
+  return p;
+}
+
+/** Out of range: the method's half-A knob misses the target (the export's flags). */
+export function outOfRange(knob: Knob | undefined): boolean {
+  return !knob || knob.curve === null || !(knob.in_range && knob.reached);
+}
+
+/** The stop a method shows at a target in the export, or null with the reason. */
+export function stopOf(doc: Doc, query: Query, key: string, m: Method): { stop: Stop | null; why: string } {
+  const t = doc.targets[key];
+  const s = query.rules[key]?.[m] ?? null;
+  if (m === "oracle") return { stop: s, why: s ? "" : "no stop" };
+  if (m === "fixed_matched") {
+    if (!t.fixed_matched.budget_beam_in_range) return { stop: null, why: "Budget Beam is out of range: nothing to match" };
+    if (t.fixed_matched.list_size === null) return { stop: null, why: "no list size reaches Budget Beam's recall" };
+    return { stop: s, why: "" };
+  }
+  const knob = t.knobs[m];
+  if (!knob || knob.curve === null) return { stop: null, why: knob?.status ?? "not run" };
+  if (outOfRange(knob)) return { stop: null, why: `out of range (half A reaches at most ${knob.recall_range_half_a?.[1].toFixed(3)})` };
+  return { stop: s, why: "" };
+}
+
+/** The stop a method shows in a live answer, or null with the server's reason. */
+export function liveStopOf(answer: LiveAnswer, m: Method): { stop: Stop | null; why: string } {
+  const r = answer.methods[m];
+  if (!r) return { stop: null, why: "not run" };
+  if (!r.stop) return { stop: null, why: r.status };
+  if (m !== "oracle" && m !== "fixed_matched" && !r.in_range) return { stop: null, why: "out of range (its half-A knob misses the target)" };
+  return { stop: r.stop, why: "" };
+}
+
+export const targetLabel = (key: string | number) => Number(key).toFixed(2);
+export const int = (n: number) => Math.round(n).toLocaleString("en-US");
+export const times = (n: number, digits = 2) => `${n.toFixed(digits)}×`;
+export const interval = (r: Ratio | undefined | null) =>
+  !r ? "" : r[1] === null || r[2] === null ? "no interval" : `${r[1].toFixed(2)}–${r[2].toFixed(2)}`;
+export const us = (v: number) => (v < 10 ? String(Number(v.toFixed(1))) : int(v));
+
+export function priceText(p: number): string {
+  if (p === 0) return "0";
+  const [m, e] = p.toExponential(2).split("e");
+  return `${m}e${Number(e)}`;
+}
+
+export function capText(cap: unknown): string {
+  return cap === "none" ? "no cap" : cap === null || cap === undefined ? "" : `cap ${cap}`;
+}
+
+/** The row label of a tuned one-shot names what its record chose (row, cap). */
+export function tunedDetail(t: Target, m: Method): string {
+  const facts = (t.knobs[m]?.facts ?? {}) as Record<string, unknown>;
+  if (m === "one_shot_chosen") return capText(facts.cap);
+  if (m === "one_shot_best") return facts.row ? `${facts.row}, ${capText(facts.cap)}` : "";
+  return "";
+}
+
+/** Worse than matched fixed ef on this query: more distances or lower recall. */
+export function lossVsMatched(s: Stop, matched: Stop | null): boolean {
+  return matched !== null && (s.dist > matched.dist || s.recall < matched.recall);
+}

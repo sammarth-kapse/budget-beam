@@ -1,0 +1,149 @@
+"""app/server: the loopback address only, no network pages, the exports and nothing else
+from the data folder, records copied for the Overview, unknown experiments refused, and a
+live search that equals the export's replay (or an error, never a number)."""
+import json
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.server import __main__ as cli
+from app.server import main as server
+from app.server.engine import EXPERIMENTS, Engine
+from app.server.overview import TARGETS, overview
+from demo.export import write
+from demo.load import REPO
+
+from .conftest import CONFIG
+
+
+@pytest.fixture
+def static(tmp_path):
+    web, data = tmp_path / "dist", tmp_path / "data" / "demo"
+    (web / "assets").mkdir(parents=True)
+    data.mkdir(parents=True)
+    (web / "index.html").write_text("<!doctype html><title>app</title>")
+    (web / "assets" / "a.js").write_text("console.log(1)")
+    (data / "gist1m.json").write_text('{"meta": 1}')
+    (data / "msmarco1m.json").write_text('{"meta": 2}')
+    (tmp_path / "data" / "secret.json").write_text("{}")
+    (tmp_path / "secret.txt").write_text("no")
+    engine = Engine({k: (v, None) for k, v in EXPERIMENTS.items()})
+    return TestClient(server.create_app(data, engine, web=web)), TestClient(
+        server.create_app(data, None, web=web))
+
+
+def test_serves_the_app_the_exports_and_client_routes(static):
+    client, _ = static
+    assert client.get("/data/index.json").json() == {"exports": ["msmarco1m", "gist1m"]}
+    assert client.get("/data/gist1m.json").json() == {"meta": 1}
+    assert client.get("/api/health").json() == {"app": "budget-beam", "live": True}
+    for route in ("/", "/results", "/live", "/load-test", "/lab"):
+        res = client.get(route)
+        assert res.status_code == 200 and "<title>app</title>" in res.text, route
+    assert client.get("/assets/a.js").text == "console.log(1)"
+
+
+@pytest.mark.parametrize("path", ["/data/nope.json", "/data/../secret.json",
+                                  "/data/%2e%2e/secret.json", "/data/demo.txt",
+                                  "/%2e%2e/secret.txt", "/assets/../../secret.txt",
+                                  "/assets/missing.js", "/api/nope"])
+def test_serves_nothing_else(static, path):
+    client, _ = static
+    assert client.get(path).status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_no_pages_that_load_from_the_network(static, path):
+    client, _ = static
+    res = client.get(path)
+    assert "swagger" not in res.text.lower() and "redoc" not in res.text.lower()
+    assert "openapi" not in res.text.lower()
+
+
+def test_without_live_search_the_api_says_so(static):
+    _, off = static
+    assert off.get("/api/experiments").status_code == 503
+    assert off.post("/api/load", json={"experiment": "gist1m"}).status_code == 503
+    assert off.get("/api/query?exp=gist1m&target=0.95&query=1").status_code == 503
+
+
+def test_unknown_experiment_and_bad_requests_are_refused(static):
+    client, _ = static
+    assert client.post("/api/load", json={"experiment": "nope"}).status_code == 400
+    assert client.post("/api/load", content=b"not json").status_code == 400
+    assert client.get("/api/query?exp=nope&target=0.95&query=1").status_code == 400
+    assert client.get("/api/query?exp=gist1m&target=0.95").status_code == 400
+    res = client.get("/api/query?exp=gist1m&target=0.95&query=1")
+    assert res.status_code == 409 and "not loaded" in res.json()["error"]
+
+
+def test_main_binds_the_loopback_address(monkeypatch, tmp_path):
+    bound = {}
+    web = tmp_path / "dist"
+    web.mkdir()
+    (web / "index.html").write_text("x")
+    (tmp_path / "demo").mkdir()
+    (tmp_path / "demo" / "msmarco1m.json").write_text("{}")
+    monkeypatch.setattr(server, "WEB", web)
+    monkeypatch.setenv("BUDGET_BEAM_DATA", str(tmp_path))
+    monkeypatch.setattr(cli.uvicorn, "run", lambda app, **kw: bound.update(kw))
+    cli.main(["--port", "8799", "--no-live"])
+    assert (bound["host"], bound["port"]) == ("127.0.0.1", 8799)
+    cli.main(["--port", "8798", "--load", ""])  # live engine, nothing loaded at start
+    assert bound["host"] == "127.0.0.1" and server.HOST == "127.0.0.1"
+    assert Path.cwd() == REPO  # records are read from results/ under the repository root
+
+
+def test_overview_copies_the_records():
+    doc = overview(REPO)
+    assert [e["id"] for e in doc["experiments"]] == list(EXPERIMENTS)
+    for e in doc["experiments"]:
+        for row in e["rows"]:
+            assert row["target"] in TARGETS
+            bb = REPO / row["sources"][0]["path"]
+            if not bb.exists():
+                assert row["status"] == "no record"
+                continue
+            record = json.loads(bb.read_text())
+            assert row["time_speedup"] == record["time_speedup"]
+            assert row["dist_speedup_vs_fixed"] == record["dist_speedup_vs_fixed"]
+            assert row["baseline"] == record["baseline"]
+            rule = json.loads((REPO / row["sources"][1]["path"]).read_text())
+            assert row["vs_rule"] == {"rival": rule["rival"], "ratio": rule["ratio"],
+                                      "verdict": rule["verdict"]}
+
+
+def _snapshot(root: Path) -> dict:
+    return {str(p.relative_to(root)): (p.stat().st_size, p.stat().st_mtime_ns)
+            for p in root.rglob("*") if p.is_file()}
+
+
+def test_live_search_over_http_equals_the_replay(demo_doc, config_file, demo_data):
+    write(demo_doc, CONFIG["name"])
+    engine = Engine({CONFIG["name"]: ("synthetic", config_file)})
+    client = TestClient(server.create_app(demo_data / "demo", engine))
+    before, results = _snapshot(demo_data), _snapshot(REPO / "results")
+    q = demo_doc["queries"][0]
+    key = next(iter(q["rules"]))
+    url = f"/api/query?exp={CONFIG['name']}&target={key}&query={q['test_index']}"
+    assert client.get(url).status_code == 409  # not loaded
+    res = client.post("/api/load", json={"experiment": CONFIG["name"]})
+    assert res.status_code == 202 and res.json()["loading"] == CONFIG["name"]
+    for _ in range(600):
+        state = client.get("/api/experiments").json()
+        if state["loaded"] or state["error"]:
+            break
+        time.sleep(0.1)
+    assert state["loaded"] == CONFIG["name"] and state["error"] is None, state
+    assert state["info"]["half_b_indices"] and state["info"]["k"] == demo_doc["meta"]["k"]
+    res = client.get(url)
+    body = res.json()
+    assert res.status_code == 200 and body["matches_export"] is True
+    for m, stored in q["rules"][key].items():
+        assert body["methods"][m]["stop"] == stored, m
+    assert body["probe"]["path"]["dist"] == q["checkpoints"]["dist"]
+    bad = f"/api/query?exp={CONFIG['name']}&target={key}&query=-1"
+    assert client.get(bad).status_code == 400
+    assert _snapshot(demo_data) == before and _snapshot(REPO / "results") == results
