@@ -15,7 +15,7 @@ def faiss_module():
     try:
         import faiss
     except ImportError as err:
-        raise ImportError("this needs Faiss: pip install faiss-cpu") from err
+        raise ImportError("this needs Faiss: ./.venv/bin/python -m pip install faiss-cpu") from err
     return faiss
 
 

@@ -1,14 +1,19 @@
 # Budget Beam: working notes for agents
 
+For UI tasks, read `docs/UI_CONTEXT.md` and `docs/UI_HANDOFF.md`. Update the handoff with changes, verification and remaining work.
+
 Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) first.
 
 ## Commands
+
+Run from the repository root. If the package is not installed in editable mode, prefix direct `budget_beam` module commands with `PYTHONPATH=python`.
+
 - `make build`: compile the C++ core into `python/budget_beam/_core*.so`
 - `build/compile_commands.json` (for clangd) is written by `make build`; it changes no
   compile or link flag (the core library builds byte-identical)
 - `make test`: run the test suite (needs a build)
 - `make smoke`: full pipeline on synthetic data
-- `python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
+- `./.venv/bin/python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
   (also `disk`, `cost`, `tail`, `jump`, `diagnose`: M0, and `variants`: V2a; the last two
   read half A only and time nothing; `tuned_pareto` and `tuned_disk`: V3, the labelled
   tuned rows grid10 and cap256 beside every default row, records in
@@ -47,53 +52,53 @@ Read `docs/SCOPE.md` (what we claim) and `docs/DESIGN.md` (how it is built) firs
   checked against its half-A distances, then read once on half B, counted, against v1 and
   one_shot at its tuned_caps cap, records in `tuned/best/` only; a second run on an
   experiment is refused without `--again`, DECISIONS 61)
-- `PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
+- `PYTHONPATH=python ./.venv/bin/python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
   (and 500000 / msmarco500k): E3's nested corpus-size subsets (`docs/DATA.md`)
-- `PYTHONPATH=python python scripts/ablate_table.py <exp>`: reprint the `ablate` tables
+- `PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py <exp>`: reprint the `ablate` tables
   from the records; `--verdicts` (no experiment): IMP-B's PASS-A / EFFECT / DROP per signal
   and final row from the four experiments' records (`docs/ABLATIONS.md`)
-- `python -m budget_beam.cli configs/msmarco1m_k1.yaml --steps offline` (also `_k100`,
+- `./.venv/bin/python -m budget_beam.cli configs/msmarco1m_k1.yaml --steps offline` (also `_k100`,
   `gist1m_k1`, `gist1m_k100`): task K, k = 1 and 100 on the k = 10 experiment's graph
   (`graph_from`, read-only); the first run computes exact ground truth at that k into
   `$BUDGET_BEAM_DATA/<bundle>_gt_k<k>.npz` (DECISIONS 54, 55)
-- `python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted`: task G,
+- `./.venv/bin/python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted`: task G,
   Budget Beam on the authors' own Faiss HNSW graph of GIST1M (`graph_import`, read-only from
   `$BUDGET_BEAM_DATA/gist1m/baselines/hnsw_M16_efC200.index`, which the gist1m `baselines`
   step builds; DECISIONS 60); `counted` times nothing, checks our plain search against the
   authors' saved plain HNSW runs, and writes `results/<exp>/counted/` (any experiment)
-- `python -m budget_beam.cli configs/msmarco1m.yaml --steps overhead` (also gist1m; add
+- `./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps overhead` (also gist1m; add
   `--provisional` on a machine that is not quiet): task IMP-O, where v1's extra time per
   distance goes, timed on half B at v1's committed `timed` knobs (0.95, 0.97, never
   retuned): arms plain, resume, features and v1 that end every query at v1's stop list
   size with the same distances and top-k (checked), plus plain_pile, v1_timed_path and
   one_shot; paired parts per subset in `results/<exp>/overhead/` only, DECISIONS 65
-- `PYTHONPATH=python python scripts/fresh_msmarco_queries.py --device mps`: task F, 10,000
+- `PYTHONPATH=python ./.venv/bin/python scripts/fresh_msmarco_queries.py --device mps`: task F, 10,000
   fresh MS MARCO queries (`$BUDGET_BEAM_DATA/msmarco1m_fresh.npz` / `.json`, written once):
   rebuilds the bundle's query rows as `embed_msmarco.py` drew them, re-embeds them and stops
   below 99% of rows at cosine >= 0.9999 (the recipe check), then draws the pool with
   default_rng(1), never a bundle query's text (`docs/DATA.md`, DECISIONS 66)
-- `python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout` (also `_nsg`, `_vamana`,
+- `./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout` (also `_nsg`, `_vamana`,
   and `gist1m` on `gist1m_official`, task O):
   task F, the holdout file named by the config's `holdout: {name: ...}` (never in records'
   config) read once with the graph, models, half-A knobs and committed rivals frozen,
   counted; records in `results/<exp>/holdout/<name>/`, holdout traces in
   `$BUDGET_BEAM_DATA/<exp>/holdout/`; a second run is refused without `--again`
-- `PYTHONPATH=python python scripts/gist1m_official_queries.py`: task O, GIST1M's official
+- `PYTHONPATH=python ./.venv/bin/python scripts/gist1m_official_queries.py`: task O, GIST1M's official
   queries as the holdout file `gist1m_official` (`$BUDGET_BEAM_DATA/gist1m_official.npz` /
   `.json`, written once): base checked row for row, official queries equal to a bundle
   train or test query dropped and counted, exact top-10 checked against the official
   ground truth (`docs/DATA.md`, DECISIONS 67); `configs/gist1m.yaml` names it for `holdout`
-- `python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored` (any experiment):
+- `./.venv/bin/python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored` (any experiment):
   task K-cens, one_shot's censored need labels from the cached `traces_train.npz` only
   (builds nothing, refuses without them), `results/<exp>/censored/one_shot_label.json`,
   DECISIONS 68
-- `python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
+- `./.venv/bin/python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
   needed by the `baselines` step (B1, B2, B3, `docs/BASELINES.md`), which loads only the
   bundle; `--rows` picks its rows (darth, laet, darth_plus, darth_ef1024,
   darth_plus_ef1024, laet_ef1024; default all), `--memory-gb` its memory budget
-- `python -m budget_beam.microbench <config.yaml>`: us per distance, single thread, for fixed
+- `./.venv/bin/python -m budget_beam.microbench <config.yaml>`: us per distance, single thread, for fixed
   ef, staged bookkeeping and the library references (a tuning guide: prints only, never
   writes to `results/`)
 - Data and caches live in `$BUDGET_BEAM_DATA` (default `./data`), never in git.

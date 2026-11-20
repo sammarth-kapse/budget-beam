@@ -1,6 +1,6 @@
 """GIST1M's official 1,000 queries as the holdout file gist1m_official (task O, DECISIONS 67).
 
-    PYTHONPATH=python python scripts/gist1m_official_queries.py
+    PYTHONPATH=python ./.venv/bin/python scripts/gist1m_official_queries.py
 
 Reads gist_query.fvecs and gist_groundtruth.ivecs from the folder the bundle was
 imported from (default $BUDGET_BEAM_DATA/raw/gist), checks the bundle's base is

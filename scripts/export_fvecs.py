@@ -1,8 +1,8 @@
 """Exports a dataset bundle as .fvecs / .ivecs for other codebases (tasks B0, B1, B2).
 
-    python scripts/export_fvecs.py gist1m
-    python scripts/export_fvecs.py msmarco1m --out /path/to/folder
-    python scripts/export_fvecs.py gist1m --halves     # what the `baselines` step reads
+    ./.venv/bin/python scripts/export_fvecs.py gist1m
+    ./.venv/bin/python scripts/export_fvecs.py msmarco1m --out /path/to/folder
+    ./.venv/bin/python scripts/export_fvecs.py gist1m --halves     # what the `baselines` step reads
 
 Writes <name>_base.fvecs, <name>_train.fvecs, <name>_test.fvecs and the exact
 top-k neighbour ids <name>_gt_train.ivecs, <name>_gt_test.ivecs (k = the

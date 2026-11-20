@@ -1,7 +1,7 @@
 """Writes a corpus-size subset of a bundle (task E3, docs/DATA.md).
 
-    PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k
-    PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 500000 --name msmarco500k
+    PYTHONPATH=python ./.venv/bin/python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k
+    PYTHONPATH=python ./.venv/bin/python scripts/subset_bundle.py msmarco1m 500000 --name msmarco500k
 
 The base is the first N rows of one fixed permutation of SOURCE's base rows
 (numpy default_rng(seed)), so with one seed the 250K subset lies inside the

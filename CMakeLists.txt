@@ -22,6 +22,14 @@ endif()
 # Lets the compiler vectorize float sums without the unsafe parts of -ffast-math.
 add_compile_options(-fno-math-errno -fno-trapping-math -fno-signed-zeros -fassociative-math)
 
+# Use the project's interpreter to configure the Python extension.
+set(Python_EXECUTABLE "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+if(NOT EXISTS "${Python_EXECUTABLE}" OR NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.venv/pyvenv.cfg")
+  message(FATAL_ERROR "Budget Beam requires .venv/bin/python. See README.md.")
+endif()
+set(PYBIND11_FINDPYTHON ON)
+find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
+
 # Dependencies: use a local checkout if given, otherwise download.
 include(FetchContent)
 set(BB_HNSWLIB_DIR "" CACHE PATH "Path to an hnswlib checkout (optional)")

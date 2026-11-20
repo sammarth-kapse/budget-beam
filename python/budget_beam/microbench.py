@@ -1,6 +1,6 @@
 """Microbenchmark: microseconds per distance computation, single thread.
 
-    python -m budget_beam.microbench configs/smoke.yaml [--queries 1000] [--reps 3]
+    ./.venv/bin/python -m budget_beam.microbench configs/smoke.yaml [--queries 1000] [--reps 3]
 
 For each target, fixed ef runs at its list size calibrated on half A, and
 beside it, in the same rotated passes (`timing.time_runs`):

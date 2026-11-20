@@ -1,6 +1,6 @@
 """Fresh MS MARCO test queries for the `holdout` step (task F, DECISIONS 66).
 
-    PYTHONPATH=python python scripts/fresh_msmarco_queries.py --device mps
+    PYTHONPATH=python ./.venv/bin/python scripts/fresh_msmarco_queries.py --device mps
 
 1. Rebuilds the bundle's query rows as scripts/embed_msmarco.py drew them
    (default_rng(0): passage rows first, then train + test query rows), embeds

@@ -1,17 +1,20 @@
-PYTHON ?= python3
+.DEFAULT_GOAL := build
 export PYTHONPATH := python
 
-.PHONY: build test smoke clean
+.PHONY: build test smoke check-venv clean
 
-build:
+check-venv:
+	@test -x .venv/bin/python && test -f .venv/pyvenv.cfg || { echo "Budget Beam requires .venv/bin/python. See README.md." >&2; exit 1; }
+
+build: check-venv
 	cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 	cmake --build build -j
 
-test:
-	$(PYTHON) -m pytest tests -q
+test: check-venv
+	./.venv/bin/python -m pytest tests -q
 
-smoke:
-	BUDGET_BEAM_DATA=$${BUDGET_BEAM_DATA:-/tmp/bb-data} $(PYTHON) -m budget_beam.cli configs/smoke.yaml --steps offline timed loaded
+smoke: check-venv
+	BUDGET_BEAM_DATA=$${BUDGET_BEAM_DATA:-/tmp/bb-data} ./.venv/bin/python -m budget_beam.cli configs/smoke.yaml --steps offline timed loaded
 
 clean:
 	rm -rf build python/budget_beam/_core*.so

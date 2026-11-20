@@ -23,11 +23,14 @@ and one number trades recall against capacity for the whole server.
 
 ## Quick start
 
+Run commands from the repository root. Reuse the existing `.venv` when present.
+For a new checkout only, create it with an explicitly chosen base Python
+using `/path/to/python3.12 -m venv .venv`.
+
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+./.venv/bin/python -m pip install -e . -r requirements.txt
 make build            # compiles the C++ core into python/budget_beam
-make test             # 24 tests, a few seconds
+make test
 make smoke            # whole pipeline on synthetic data, about a minute
 ```
 
@@ -35,7 +38,7 @@ Run an experiment:
 
 ```bash
 export BUDGET_BEAM_DATA=/path/to/data     # datasets and caches live outside git
-python -m budget_beam.cli configs/esci200k.yaml --steps offline timed loaded
+PYTHONPATH=python ./.venv/bin/python -m budget_beam.cli configs/esci200k.yaml --steps offline timed loaded
 ```
 
 Steps: `offline` (counted work, all policies), `timed` (wall clock on the live
@@ -43,3 +46,4 @@ loop), `loaded` (open-loop multi-threaded server), `model_size` (ablation).
 Each step prints a table and writes JSON records under `results/<name>/`.
 
 See `docs/DATA.md` for getting the ESCI and MS MARCO datasets in place.
+See [the app guide](app/README.md) for backend startup, frontend development and browser tests.

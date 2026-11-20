@@ -1,6 +1,6 @@
 """Prints the docs/V2.md table from the `variants` records (task V2a, half A).
 
-    python scripts/v2_table.py > /tmp/v2_table.md
+    ./.venv/bin/python scripts/v2_table.py > /tmp/v2_table.md
 
 Each cell is share of the oracle's saving / distance speedup over fixed ef /
 model calls per query, at exactly the target on half A. A mark follows the

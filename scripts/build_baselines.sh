@@ -11,6 +11,10 @@
 set -euo pipefail
 
 REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+if [[ ! -x "$REPO/.venv/bin/python" || ! -f "$REPO/.venv/pyvenv.cfg" ]]; then
+    echo "Budget Beam requires .venv/bin/python. See README.md." >&2
+    exit 1
+fi
 source "$REPO/baselines/pins.env"
 DATA=${BUDGET_BEAM_DATA:-$REPO/data}
 EXT=${BUDGET_BEAM_EXTERNAL:-$DATA/external}
@@ -71,7 +75,7 @@ CXX=$(grep -m1 '^CMAKE_CXX_COMPILER:' "$EXT/build/CMakeCache.txt" | cut -d= -f2)
 DRIVER_SHA=$(cat "$REPO/baselines/driver/counting.h" "$REPO/baselines/driver/official_driver.cpp" \
              "$REPO/baselines/driver/summary.h" "$REPO/baselines/CMakeLists.txt" \
              | shasum -a 256 | cut -d' ' -f1)
-python3 - "$EXT/manifest.json" <<EOF
+"$REPO/.venv/bin/python" - "$EXT/manifest.json" <<EOF
 import json, platform, subprocess, sys
 compiler = subprocess.run(["$CXX", "--version"], capture_output=True, text=True).stdout
 json.dump({

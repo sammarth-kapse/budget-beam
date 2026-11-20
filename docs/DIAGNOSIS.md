@@ -2,7 +2,7 @@
 
 Task M0 in `docs/PLAN.md`. Read-only: nothing is timed, no cache is written, no policy
 or default changes. Every number below comes from a record under
-`results/<experiment>/diagnose/` made by `python -m budget_beam.cli <config> --steps
+`results/<experiment>/diagnose/` made by `./.venv/bin/python -m budget_beam.cli <config> --steps
 diagnose` at commit `35276e4` on a clean tree (records give the commit, config and chip),
 or from a committed `pareto` record (cited by path). The four experiments are
 `gist1m` (GIST1M, HNSW), `msmarco1m` (MS MARCO 1M, HNSW), `msmarco1m_nsg` and
@@ -458,7 +458,7 @@ leaves a gap, since the part of M1 this diagnosis can measure (own work) buys no
 ## Reproduce
 
 ```
-python -m budget_beam.cli configs/<experiment>.yaml --steps diagnose
+./.venv/bin/python -m budget_beam.cli configs/<experiment>.yaml --steps diagnose
 ```
 
 for `gist1m`, `msmarco1m`, `msmarco1m_nsg` and `msmarco1m_vamana`, with the caches in

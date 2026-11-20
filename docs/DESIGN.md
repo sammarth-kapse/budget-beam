@@ -54,7 +54,7 @@ Consequences:
   distances and whole staged traces against that kernel). Other platforms use
   the portable loop. The arithmetic is what the compiler already emitted; the
   speed-up came from the memory and comparison changes above.
-- `python -m budget_beam.microbench <config>` prints microseconds per
+- `./.venv/bin/python -m budget_beam.microbench <config>` prints microseconds per
   distance, single thread, for fixed ef, the same list size reached through
   every checkpoint (`staged`, the cost of staged bookkeeping alone), Budget
   Beam and the library references. It is a tuning guide and writes no record.
@@ -173,7 +173,7 @@ Consequences:
   together, so each expansion is one random read of
   `ceil((4 d + 4 + 4 R) / 4096)` blocks: one for MS MARCO (384-d, R <= 64),
   two for GIST1M (960-d).
-- `t_read` is measured by `python -m budget_beam.ssd`: uncached random 4 KB
+- `t_read` is measured by `./.venv/bin/python -m budget_beam.ssd`: uncached random 4 KB
   `pread`s at queue depth 1 (C++, `SsdReader`) on a fresh 2 GB file in the data
   directory, with `F_NOCACHE` on macOS (`O_DIRECT` on Linux). Everything fits in
   RAM, so without the bypass the reads would come from memory; the probe

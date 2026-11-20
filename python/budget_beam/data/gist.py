@@ -1,6 +1,6 @@
 """Imports GIST1M (TEXMEX, 960-d) as a dataset bundle (task D1).
 
-    python -m budget_beam.data.gist /path/to/gist --name gist1m
+    ./.venv/bin/python -m budget_beam.data.gist /path/to/gist --name gist1m
 
 The folder holds the files of ftp://ftp.irisa.fr/local/texmex/corpus/gist.tar.gz:
 gist_base.fvecs (1M), gist_learn.fvecs (500K), gist_query.fvecs (1K) and

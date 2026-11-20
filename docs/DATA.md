@@ -20,7 +20,7 @@ A config with `graph_from: <experiment>` reads the graph, `hnswlib.bin` and
 traces and models go under its own name.
 
 ```bash
-python -m budget_beam.cli configs/msmarco1m_k1.yaml --steps offline   # ground truth, traces, models
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_k1.yaml --steps offline   # ground truth, traces, models
 ```
 
 The `censored` step (task K-cens, DECISIONS 68) counts one_shot's censored need labels
@@ -29,7 +29,7 @@ The `censored` step (task K-cens, DECISIONS 68) counts one_shot's censored need 
 nothing and refuses when the traces are missing (seconds):
 
 ```bash
-python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored
 ```
 
 ## ESCI 200K (the pilot's data)
@@ -38,16 +38,16 @@ Needs `esci_bge-small.npz` from the team drive (bge-small embeddings of 200K
 product titles and 25K shopping queries).
 
 ```bash
-python -m budget_beam.data.esci /path/to/esci_bge-small.npz --name esci200k
-python -m budget_beam.cli configs/esci200k.yaml --steps offline timed loaded model_size
+./.venv/bin/python -m budget_beam.data.esci /path/to/esci_bge-small.npz --name esci200k
+./.venv/bin/python -m budget_beam.cli configs/esci200k.yaml --steps offline timed loaded model_size
 ```
 
 ## MS MARCO 1M
 
 ```bash
-pip install sentence-transformers datasets
-python scripts/embed_msmarco.py --passages 1000000 --device mps
-python -m budget_beam.cli configs/msmarco1m.yaml --steps offline timed loaded
+./.venv/bin/python -m pip install sentence-transformers datasets
+./.venv/bin/python scripts/embed_msmarco.py --passages 1000000 --device mps
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps offline timed loaded
 ```
 
 The bundle's `msmarco1m.json` names this script's recipe (source BeIR/msmarco, model
@@ -81,11 +81,11 @@ Embeddings are cached in `$BUDGET_BEAM_DATA/msmarco1m_fresh_shards/` (5,000 text
 shard, each with a digest of its texts), so an interrupted run resumes.
 
 ```bash
-pip install sentence-transformers datasets
-PYTHONPATH=python python scripts/fresh_msmarco_queries.py --device mps
-python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout
-python -m budget_beam.cli configs/msmarco1m_nsg.yaml --steps holdout
-python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps holdout
+./.venv/bin/python -m pip install sentence-transformers datasets
+PYTHONPATH=python ./.venv/bin/python scripts/fresh_msmarco_queries.py --device mps
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_nsg.yaml --steps holdout
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps holdout
 ```
 
 The `holdout` step reads the file named by the config's `holdout: {name: ...}` (the
@@ -98,17 +98,17 @@ with the file's digest; move it away to trace again), and writes
 `results/<experiment>/holdout/<name>/`. It counts its runs there and refuses a second
 without `--again`.
 
-NSG graph over the same bundle (needs `pip install faiss-cpu`). It caches under
+NSG graph over the same bundle (needs `./.venv/bin/python -m pip install faiss-cpu`). It caches under
 its own name, `msmarco1m_nsg`:
 
 ```bash
-python -m budget_beam.cli configs/msmarco1m_nsg.yaml --steps offline timed pareto loaded
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_nsg.yaml --steps offline timed pareto loaded
 ```
 
 Vamana graph over the same bundle (no extra dependency; cached as `msmarco1m_vamana`):
 
 ```bash
-python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps offline timed pareto loaded
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps offline timed pareto loaded
 ```
 
 ### Corpus-size subsets (task E3)
@@ -127,18 +127,18 @@ trend is the committed msmarco1m record. The older local `msmarco200k` bundle is
 different sample with different queries and is not part of this trend.
 
 ```bash
-PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k
-PYTHONPATH=python python scripts/subset_bundle.py msmarco1m 500000 --name msmarco500k
-python -m budget_beam.cli configs/msmarco250k.yaml --steps offline pareto
-python -m budget_beam.cli configs/msmarco500k.yaml --steps offline pareto
+PYTHONPATH=python ./.venv/bin/python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k
+PYTHONPATH=python ./.venv/bin/python scripts/subset_bundle.py msmarco1m 500000 --name msmarco500k
+./.venv/bin/python -m budget_beam.cli configs/msmarco250k.yaml --steps offline pareto
+./.venv/bin/python -m budget_beam.cli configs/msmarco500k.yaml --steps offline pareto
 ```
 
 Disk latency model (G3 tier 1): measure one uncached SSD read once per machine,
 then run the `disk` step on any experiment:
 
 ```bash
-python -m budget_beam.ssd
-python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps disk
+./.venv/bin/python -m budget_beam.ssd
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps disk
 ```
 Memory: 1M vectors at 384 dimensions is 1.5 GB, and hnswlib holds a second copy
 while building.
@@ -157,8 +157,8 @@ bundle query, so they serve as a holdout set (task O, below).
 ```bash
 mkdir -p "${BUDGET_BEAM_DATA:-data}/raw" && cd "${BUDGET_BEAM_DATA:-data}/raw"
 curl -O ftp://ftp.irisa.fr/local/texmex/corpus/gist.tar.gz && tar xzf gist.tar.gz && cd -
-PYTHONPATH=python python -m budget_beam.data.gist "${BUDGET_BEAM_DATA:-data}/raw/gist" --name gist1m
-python -m budget_beam.cli configs/gist1m.yaml --steps offline timed pareto loaded
+PYTHONPATH=python ./.venv/bin/python -m budget_beam.data.gist "${BUDGET_BEAM_DATA:-data}/raw/gist" --name gist1m
+./.venv/bin/python -m budget_beam.cli configs/gist1m.yaml --steps offline timed pareto loaded
 ```
 
 Memory: the base vectors are 3.8 GB; the HNSW build holds a second copy (about
@@ -196,8 +196,8 @@ by ties at the 10th distance, tie-aware recall 1.0), nearest training query at c
 >= 0.98 for 0.00% of the official queries against 0.24% of half A and 0.44% of half B.
 
 ```bash
-PYTHONPATH=python python scripts/gist1m_official_queries.py   # done once; refuses to overwrite
-python -m budget_beam.cli configs/gist1m.yaml --steps holdout
+PYTHONPATH=python ./.venv/bin/python scripts/gist1m_official_queries.py   # done once; refuses to overwrite
+./.venv/bin/python -m budget_beam.cli configs/gist1m.yaml --steps holdout
 ```
 
 The `timed` and `pareto` steps hold hnswlib's index and Faiss's HNSW index (about
@@ -212,7 +212,7 @@ DARTH and LAET read the TEXMEX formats. This writes a bundle's base, train and
 test queries and exact top-k ids to `$BUDGET_BEAM_DATA/<name>_fvecs/`:
 
 ```bash
-PYTHONPATH=python python scripts/export_fvecs.py gist1m
+PYTHONPATH=python ./.venv/bin/python scripts/export_fvecs.py gist1m
 ```
 
 ## Synthetic

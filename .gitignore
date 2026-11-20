@@ -13,3 +13,5 @@ results/dryrun/
 results/unit/
 # clangd index (build/compile_commands.json)
 .cache/
+# local Claude Code settings
+.claude/settings.local.json

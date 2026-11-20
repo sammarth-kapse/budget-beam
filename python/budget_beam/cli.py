@@ -1,24 +1,24 @@
 """Command line entry point.
 
-    python -m budget_beam.cli configs/smoke.yaml --steps offline timed pareto loaded
-    python -m budget_beam.cli configs/smoke.yaml --steps disk   # after python -m budget_beam.ssd
-    python -m budget_beam.cli configs/smoke.yaml --steps cost   # cost of the method
-    python -m budget_beam.cli configs/smoke.yaml --steps diagnose   # M0, half A, no timing
-    python -m budget_beam.cli configs/smoke.yaml --steps variants   # V2a, half A, no timing
-    python -m budget_beam.cli configs/smoke.yaml --steps ablate     # E8, half A, no timing
-    python -m budget_beam.cli configs/smoke.yaml --steps ablate --ablate-rows bb_exact depth
-    python -m budget_beam.cli configs/smoke.yaml --steps ablate --ablate-rows q50 rival_choice
-    python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1-B3, authors' code
-    python -m budget_beam.cli configs/gist1m.yaml --steps baselines --rows darth_plus
-    python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
-    python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pairs tuned_caps  # T1, no timing
-    python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64  # T2
-    python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64 128 --best  # T2b
-    python -m budget_beam.cli configs/gist1m.yaml --steps tuned_best  # T1d, counted, once
-    python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted  # G
-    python -m budget_beam.cli configs/msmarco1m.yaml --steps overhead [--provisional]  # IMP-O
-    python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout  # F, counted, once
-    python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored  # K-cens, counted
+    ./.venv/bin/python -m budget_beam.cli configs/smoke.yaml --steps offline timed pareto loaded
+    ./.venv/bin/python -m budget_beam.cli configs/smoke.yaml --steps disk   # after ./.venv/bin/python -m budget_beam.ssd
+    ./.venv/bin/python -m budget_beam.cli configs/smoke.yaml --steps cost   # cost of the method
+    ./.venv/bin/python -m budget_beam.cli configs/smoke.yaml --steps diagnose   # M0, half A, no timing
+    ./.venv/bin/python -m budget_beam.cli configs/smoke.yaml --steps variants   # V2a, half A, no timing
+    ./.venv/bin/python -m budget_beam.cli configs/smoke.yaml --steps ablate     # E8, half A, no timing
+    ./.venv/bin/python -m budget_beam.cli configs/smoke.yaml --steps ablate --ablate-rows bb_exact depth
+    ./.venv/bin/python -m budget_beam.cli configs/smoke.yaml --steps ablate --ablate-rows q50 rival_choice
+    ./.venv/bin/python -m budget_beam.cli configs/gist1m.yaml --steps baselines  # B1-B3, authors' code
+    ./.venv/bin/python -m budget_beam.cli configs/gist1m.yaml --steps baselines --rows darth_plus
+    ./.venv/bin/python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pareto tuned_disk  # V3
+    ./.venv/bin/python -m budget_beam.cli configs/gist1m.yaml --steps tuned_pairs tuned_caps  # T1, no timing
+    ./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64  # T2
+    ./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps tuned_caps_timed --caps 48 64 128 --best  # T2b
+    ./.venv/bin/python -m budget_beam.cli configs/gist1m.yaml --steps tuned_best  # T1d, counted, once
+    ./.venv/bin/python -m budget_beam.cli configs/gist1m_faissgraph.yaml --steps offline counted  # G
+    ./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps overhead [--provisional]  # IMP-O
+    ./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout  # F, counted, once
+    ./.venv/bin/python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored  # K-cens, counted
 """
 from __future__ import annotations
 

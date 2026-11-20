@@ -1,6 +1,6 @@
 """Imports the pilot's ESCI embeddings (bge-small) as a dataset bundle.
 
-    python -m budget_beam.data.esci /path/to/esci_bge-small.npz --name esci200k
+    ./.venv/bin/python -m budget_beam.data.esci /path/to/esci_bge-small.npz --name esci200k
 """
 from __future__ import annotations
 

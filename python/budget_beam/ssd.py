@@ -1,6 +1,6 @@
 """What one uncached 4 KB read costs on this machine's SSD (G3 tier 1).
 
-    python -m budget_beam.ssd          # writes results/ssd/read_4k.json
+    ./.venv/bin/python -m budget_beam.ssd          # writes results/ssd/read_4k.json
 
 Random block reads at queue depth 1 on a fresh file in the data directory
 (the SSD the indexes live on). The OS page cache is bypassed (F_NOCACHE on
@@ -77,7 +77,7 @@ def measure_read_latency(folder: Path, size_bytes: int = 2 << 30, n_reads: int =
 def load_read_latency(path: Path = RECORD) -> dict:
     """The measured read cost; refuses a missing record or one read from cache."""
     if not Path(path).exists():
-        raise FileNotFoundError(f"{path} not found; measure it first: python -m budget_beam.ssd")
+        raise FileNotFoundError(f"{path} not found; measure it first: ./.venv/bin/python -m budget_beam.ssd")
     record = json.loads(Path(path).read_text())
     if not record.get("cache_bypassed"):
         raise ValueError(f"{path} was not measured with the page cache bypassed")

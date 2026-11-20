@@ -248,7 +248,7 @@ Notes on the rows:
 
 ## Verdicts (task IMP-B)
 
-`PYTHONPATH=python python scripts/ablate_table.py --verdicts` reads the signal and final
+`PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py --verdicts` reads the signal and final
 rows of `gist1m`, `msmarco1m`, `msmarco1m_nsg` and `msmarco1m_vamana` (`--experiments`
 changes the list) and prints per row, with the comparator `vs_no_change` (signal rows) or
 `vs_v1` (final rows):
@@ -326,7 +326,7 @@ ratio of two costs, not a share of a saving; read `saving_per_query` instead.
 ## Running it and printing the table
 
 ```bash
-python -m budget_beam.cli configs/<exp>.yaml --steps ablate
+./.venv/bin/python -m budget_beam.cli configs/<exp>.yaml --steps ablate
 ```
 
 The step prints the table and writes it to `results/<exp>/ablate/table.txt`.
@@ -334,14 +334,14 @@ The step prints the table and writes it to `results/<exp>/ablate/table.txt`.
 To run only some rows, keeping every other record as it is (task IMP-A):
 
 ```bash
-python -m budget_beam.cli configs/<exp>.yaml --steps ablate \
+./.venv/bin/python -m budget_beam.cli configs/<exp>.yaml --steps ablate \
     --ablate-rows bb_exact bb_done price_need_m50 price_need_p50 depth
 ```
 
 Task R1's rows and records (half A, counted; nothing timed):
 
 ```bash
-python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
+./.venv/bin/python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
     label_final label_r90 label_cens1024 label_oracle95 label_oracle97 q50 q70 m200x31 \
     at32 at48 boot1 boot2 boot3 boot4 boot5 \
     one_shot_boot1 one_shot_boot2 one_shot_boot3 one_shot_boot4 one_shot_boot5 \
@@ -351,21 +351,21 @@ python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
 Task IMP-B's rows (half A, counted; nothing timed), then the verdicts:
 
 ```bash
-python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
+./.venv/bin/python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
     mem_first mem_first_h1 need_feat need_feat_h1 mem_need mem_need_h1 \
     profile profile_h1 cohesion cohesion_h1 \
     one_shot_profile one_shot_cap256_profile one_shot_cohesion one_shot_cap256_cohesion \
     p_final_w1 p_final_w8
-PYTHONPATH=python python scripts/ablate_table.py --verdicts
+PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py --verdicts
 ```
 
 Task IMP-C2's rows (half A, counted; nothing timed; the first run on an experiment traces
 the training queries and half A once with the frontier values):
 
 ```bash
-python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
+./.venv/bin/python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows \
     frontier_plus frontier_plus_h1 one_shot_frontier_plus one_shot_cap256_frontier_plus
-PYTHONPATH=python python scripts/ablate_table.py --verdicts
+PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py --verdicts
 ```
 
 `--ablate-rows` takes any row but v1, and `depth`, `rival_choice` and `boot_spread`. A
@@ -379,7 +379,7 @@ disk. The variants check and the seed spread run only in the whole step. To prin
 again from the records on disk, timing and fitting nothing:
 
 ```bash
-PYTHONPATH=python python scripts/ablate_table.py msmarco1m
+PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py msmarco1m
 ```
 
 Experiments: `gist1m`, `msmarco1m`, `msmarco1m_nsg`, `msmarco1m_vamana`. The first run

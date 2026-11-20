@@ -1,6 +1,6 @@
 """Builds the MS MARCO 1M bundle: sample passages and queries, embed, ground truth.
 
-    python scripts/embed_msmarco.py --passages 1000000 --device mps
+    ./.venv/bin/python scripts/embed_msmarco.py --passages 1000000 --device mps
 
 NOT YET RUN. The dataset ids and column names below are our best knowledge of
 the BeIR/msmarco layout on Hugging Face; check them on first use.

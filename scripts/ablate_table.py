@@ -1,8 +1,8 @@
 """Prints the `ablate` tables from the records on disk (task E8, docs/ABLATIONS.md).
 
-    PYTHONPATH=python python scripts/ablate_table.py msmarco1m
-    PYTHONPATH=python python scripts/ablate_table.py gist1m --results results
-    PYTHONPATH=python python scripts/ablate_table.py --verdicts
+    PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py msmarco1m
+    PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py gist1m --results results
+    PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py --verdicts
 
 Reads every record under results/<exp>/ablate/ (rows in step order, then the
 depth records one row per target, group and rule, then any other folder), fits
