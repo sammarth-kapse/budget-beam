@@ -1,0 +1,875 @@
+{
+ "schema": "bb.groups/1",
+ "synthetic": true,
+ "note": "toy arrays through demo.groups.target_block; not data",
+ "both_flags_and_overlap": {
+  "matched": {
+   "status": "available",
+   "reason": null,
+   "list_size": 40,
+   "budget_beam_in_range": true,
+   "rule": "export targets[t].fixed_matched (matched.py): matched once on all half-B queries, never per group"
+  },
+  "methods": [
+   "fixed_matched",
+   "budget_beam"
+  ],
+  "in_range": {},
+  "rows": {
+   "bb_stop": [
+    64,
+    96,
+    16,
+    16
+   ],
+   "bb_dist": [
+    900,
+    1500,
+    100,
+    120
+   ],
+   "bb_recall": [
+    0.8,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "fm_stop": [
+    40,
+    40,
+    40,
+    40
+   ],
+   "fm_dist": [
+    500,
+    500,
+    500,
+    500
+   ],
+   "fm_recall": [
+    0.9,
+    0.7,
+    1.0,
+    1.0
+   ],
+   "extra_dist": [
+    400,
+    1000,
+    -400,
+    -380
+   ],
+   "recall_change": [
+    -0.1,
+    0.3,
+    0.0,
+    0.0
+   ],
+   "more_work": [
+    true,
+    true,
+    false,
+    false
+   ],
+   "lower_recall": [
+    true,
+    false,
+    false,
+    false
+   ]
+  },
+  "groups": {
+   "all": {
+    "id": "all",
+    "label": "All queries",
+    "version": "all@1",
+    "rule": "every half-B (held-out) query of this experiment",
+    "needs_match": false,
+    "eligible": 4,
+    "status": "available",
+    "reason": null,
+    "count": 4,
+    "members": [
+     5,
+     9,
+     12,
+     20
+    ],
+    "replay_members": [
+     9
+    ],
+    "means": {
+     "fixed_matched": {
+      "n": 4,
+      "recall_mean": 0.9,
+      "dist_mean": 500.0,
+      "exp_mean": 50.0,
+      "calls_mean": 0.0
+     },
+     "budget_beam": {
+      "n": 4,
+      "recall_mean": 0.95,
+      "dist_mean": 655.0,
+      "exp_mean": 65.5,
+      "calls_mean": 0.0
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 4,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "available",
+      "n": 4,
+      "estimate": 0.7633587786259542,
+      "low": null,
+      "high": null,
+      "reference_dist_mean": 500.0,
+      "method_dist_mean": 655.0,
+      "reference_recall_mean": 0.9,
+      "method_recall_mean": 0.95,
+      "interval_note": "no interval below 20 queries"
+     }
+    }
+   },
+   "hard": {
+    "id": "hard",
+    "label": "Hard",
+    "version": "hard@1",
+    "rule": "Budget Beam stops at a larger list size than matched fixed ef and reaches higher tie-aware recall (the export's hard pick pool)",
+    "needs_match": true,
+    "eligible": 4,
+    "status": "available",
+    "reason": null,
+    "count": 1,
+    "members": [
+     9
+    ],
+    "replay_members": [
+     9
+    ],
+    "means": {
+     "fixed_matched": {
+      "n": 1,
+      "recall_mean": 0.7,
+      "dist_mean": 500.0,
+      "exp_mean": 50.0,
+      "calls_mean": 0.0
+     },
+     "budget_beam": {
+      "n": 1,
+      "recall_mean": 1.0,
+      "dist_mean": 1500.0,
+      "exp_mean": 150.0,
+      "calls_mean": 0.0
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 1,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "available",
+      "n": 1,
+      "estimate": 0.3333333333333333,
+      "low": null,
+      "high": null,
+      "reference_dist_mean": 500.0,
+      "method_dist_mean": 1500.0,
+      "reference_recall_mean": 0.7,
+      "method_recall_mean": 1.0,
+      "interval_note": "no interval below 20 queries"
+     }
+    }
+   },
+   "later_stop": {
+    "id": "later_stop",
+    "label": "Later stop",
+    "version": "later_stop@1",
+    "rule": "Budget Beam stops at a larger list size than matched fixed ef, whatever its recall (the export's hard_median pick pool)",
+    "needs_match": true,
+    "eligible": 4,
+    "status": "available",
+    "reason": null,
+    "count": 2,
+    "members": [
+     5,
+     9
+    ],
+    "replay_members": [
+     9
+    ],
+    "means": {
+     "fixed_matched": {
+      "n": 2,
+      "recall_mean": 0.8,
+      "dist_mean": 500.0,
+      "exp_mean": 50.0,
+      "calls_mean": 0.0
+     },
+     "budget_beam": {
+      "n": 2,
+      "recall_mean": 0.9,
+      "dist_mean": 1200.0,
+      "exp_mean": 120.0,
+      "calls_mean": 0.0
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 2,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "available",
+      "n": 2,
+      "estimate": 0.4166666666666667,
+      "low": null,
+      "high": null,
+      "reference_dist_mean": 500.0,
+      "method_dist_mean": 1200.0,
+      "reference_recall_mean": 0.8,
+      "method_recall_mean": 0.9,
+      "interval_note": "no interval below 20 queries"
+     }
+    }
+   },
+   "more_work_or_lower_recall": {
+    "id": "more_work_or_lower_recall",
+    "label": "More work or lower recall",
+    "version": "more_work_or_lower_recall@1",
+    "rule": "Budget Beam computes more distances than matched fixed ef, or reaches lower tie-aware recall, or both; each query counted once (the export's loss pick pool and fixed_matched.losses)",
+    "needs_match": true,
+    "eligible": 4,
+    "status": "available",
+    "reason": null,
+    "count": 2,
+    "members": [
+     5,
+     9
+    ],
+    "replay_members": [
+     9
+    ],
+    "means": {
+     "fixed_matched": {
+      "n": 2,
+      "recall_mean": 0.8,
+      "dist_mean": 500.0,
+      "exp_mean": 50.0,
+      "calls_mean": 0.0
+     },
+     "budget_beam": {
+      "n": 2,
+      "recall_mean": 0.9,
+      "dist_mean": 1200.0,
+      "exp_mean": 120.0,
+      "calls_mean": 0.0
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 2,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "available",
+      "n": 2,
+      "estimate": 0.4166666666666667,
+      "low": null,
+      "high": null,
+      "reference_dist_mean": 500.0,
+      "method_dist_mean": 1200.0,
+      "reference_recall_mean": 0.8,
+      "method_recall_mean": 0.9,
+      "interval_note": "no interval below 20 queries"
+     }
+    }
+   },
+   "easy": {
+    "id": "easy",
+    "label": "Easy",
+    "version": "easy@1",
+    "rule": "the floor(n/4) queries a plain search finishes with the least work: sorted by (need_dist, test index), ranks [0, q). need_dist = distances of the plain search at need_list, the smallest list size whose recall equals the largest recall of any list size k..last grid size (from the cached list curves). Independent of Budget Beam's and fixed ef's stops",
+    "needs_match": false,
+    "eligible": 4,
+    "status": "available",
+    "reason": null,
+    "count": 1,
+    "members": [
+     9
+    ],
+    "replay_members": [
+     9
+    ],
+    "means": {
+     "fixed_matched": {
+      "n": 1,
+      "recall_mean": 0.7,
+      "dist_mean": 500.0,
+      "exp_mean": 50.0,
+      "calls_mean": 0.0
+     },
+     "budget_beam": {
+      "n": 1,
+      "recall_mean": 1.0,
+      "dist_mean": 1500.0,
+      "exp_mean": 150.0,
+      "calls_mean": 0.0
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 1,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "available",
+      "n": 1,
+      "estimate": 0.3333333333333333,
+      "low": null,
+      "high": null,
+      "reference_dist_mean": 500.0,
+      "method_dist_mean": 1500.0,
+      "reference_recall_mean": 0.7,
+      "method_recall_mean": 1.0,
+      "interval_note": "no interval below 20 queries"
+     }
+    }
+   },
+   "typical_savings": {
+    "id": "typical_savings",
+    "label": "Typical savings",
+    "version": "typical_savings@1",
+    "rule": "the central half by saving (matched fixed ef's distances minus Budget Beam's): sorted by (saving, test index), ranks [q, n - q) with q = floor(n/4)",
+    "needs_match": true,
+    "eligible": 4,
+    "status": "available",
+    "reason": null,
+    "count": 2,
+    "members": [
+     5,
+     20
+    ],
+    "replay_members": [],
+    "means": {
+     "fixed_matched": {
+      "n": 2,
+      "recall_mean": 0.95,
+      "dist_mean": 500.0,
+      "exp_mean": 50.0,
+      "calls_mean": 0.0
+     },
+     "budget_beam": {
+      "n": 2,
+      "recall_mean": 0.9,
+      "dist_mean": 510.0,
+      "exp_mean": 51.0,
+      "calls_mean": 0.0
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 2,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "available",
+      "n": 2,
+      "estimate": 0.9803921568627451,
+      "low": null,
+      "high": null,
+      "reference_dist_mean": 500.0,
+      "method_dist_mean": 510.0,
+      "reference_recall_mean": 0.95,
+      "method_recall_mean": 0.9,
+      "interval_note": "no interval below 20 queries"
+     }
+    }
+   }
+  },
+  "flag_counts": {
+   "more_work": 2,
+   "lower_recall": 1,
+   "both": 1,
+   "either": 2
+  },
+  "overlap": {
+   "hard_and_more_work_or_lower_recall": 1,
+   "hard_and_later_stop": 1
+  }
+ },
+ "eligible_empty": {
+  "matched": {
+   "status": "available",
+   "reason": null,
+   "list_size": 40,
+   "budget_beam_in_range": true,
+   "rule": "export targets[t].fixed_matched (matched.py): matched once on all half-B queries, never per group"
+  },
+  "methods": [
+   "fixed_matched",
+   "budget_beam"
+  ],
+  "in_range": {},
+  "rows": {
+   "bb_stop": [
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16
+   ],
+   "bb_dist": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "bb_recall": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "fm_stop": [
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40
+   ],
+   "fm_dist": [
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ],
+   "fm_recall": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "extra_dist": [
+    -200,
+    -200,
+    -200,
+    -200,
+    -200,
+    -200,
+    -200,
+    -200
+   ],
+   "recall_change": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "more_work": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "lower_recall": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  "groups": {
+   "all": {
+    "id": "all",
+    "label": "All queries",
+    "version": "all@1",
+    "rule": "every half-B (held-out) query of this experiment",
+    "needs_match": false,
+    "eligible": 8,
+    "status": "available",
+    "reason": null,
+    "count": 8,
+    "members": [
+     0,
+     3,
+     6,
+     9,
+     12,
+     15,
+     18,
+     21
+    ],
+    "replay_members": [],
+    "means": {
+     "fixed_matched": {
+      "n": 8,
+      "recall_mean": 1.0,
+      "dist_mean": 300.0,
+      "exp_mean": 30.0,
+      "calls_mean": 0.0
+     },
+     "budget_beam": {
+      "n": 8,
+      "recall_mean": 1.0,
+      "dist_mean": 100.0,
+      "exp_mean": 10.0,
+      "calls_mean": 0.0
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 8,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "available",
+      "n": 8,
+      "estimate": 3.0,
+      "low": null,
+      "high": null,
+      "reference_dist_mean": 300.0,
+      "method_dist_mean": 100.0,
+      "reference_recall_mean": 1.0,
+      "method_recall_mean": 1.0,
+      "interval_note": "no interval below 20 queries"
+     }
+    }
+   },
+   "hard": {
+    "id": "hard",
+    "label": "Hard",
+    "version": "hard@1",
+    "rule": "Budget Beam stops at a larger list size than matched fixed ef and reaches higher tie-aware recall (the export's hard pick pool)",
+    "needs_match": true,
+    "eligible": 8,
+    "status": "empty",
+    "reason": null,
+    "count": 0,
+    "members": [],
+    "replay_members": [],
+    "means": {
+     "fixed_matched": {
+      "n": 0,
+      "recall_mean": null,
+      "dist_mean": null,
+      "exp_mean": null,
+      "calls_mean": null
+     },
+     "budget_beam": {
+      "n": 0,
+      "recall_mean": null,
+      "dist_mean": null,
+      "exp_mean": null,
+      "calls_mean": null
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 0,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "empty",
+      "n": 0,
+      "estimate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "later_stop": {
+    "id": "later_stop",
+    "label": "Later stop",
+    "version": "later_stop@1",
+    "rule": "Budget Beam stops at a larger list size than matched fixed ef, whatever its recall (the export's hard_median pick pool)",
+    "needs_match": true,
+    "eligible": 8,
+    "status": "empty",
+    "reason": null,
+    "count": 0,
+    "members": [],
+    "replay_members": [],
+    "means": {
+     "fixed_matched": {
+      "n": 0,
+      "recall_mean": null,
+      "dist_mean": null,
+      "exp_mean": null,
+      "calls_mean": null
+     },
+     "budget_beam": {
+      "n": 0,
+      "recall_mean": null,
+      "dist_mean": null,
+      "exp_mean": null,
+      "calls_mean": null
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 0,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "empty",
+      "n": 0,
+      "estimate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "more_work_or_lower_recall": {
+    "id": "more_work_or_lower_recall",
+    "label": "More work or lower recall",
+    "version": "more_work_or_lower_recall@1",
+    "rule": "Budget Beam computes more distances than matched fixed ef, or reaches lower tie-aware recall, or both; each query counted once (the export's loss pick pool and fixed_matched.losses)",
+    "needs_match": true,
+    "eligible": 8,
+    "status": "empty",
+    "reason": null,
+    "count": 0,
+    "members": [],
+    "replay_members": [],
+    "means": {
+     "fixed_matched": {
+      "n": 0,
+      "recall_mean": null,
+      "dist_mean": null,
+      "exp_mean": null,
+      "calls_mean": null
+     },
+     "budget_beam": {
+      "n": 0,
+      "recall_mean": null,
+      "dist_mean": null,
+      "exp_mean": null,
+      "calls_mean": null
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 0,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "empty",
+      "n": 0,
+      "estimate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "easy": {
+    "id": "easy",
+    "label": "Easy",
+    "version": "easy@1",
+    "rule": "the floor(n/4) queries a plain search finishes with the least work: sorted by (need_dist, test index), ranks [0, q). need_dist = distances of the plain search at need_list, the smallest list size whose recall equals the largest recall of any list size k..last grid size (from the cached list curves). Independent of Budget Beam's and fixed ef's stops",
+    "needs_match": false,
+    "eligible": 8,
+    "status": "available",
+    "reason": null,
+    "count": 2,
+    "members": [
+     0,
+     3
+    ],
+    "replay_members": [],
+    "means": {
+     "fixed_matched": {
+      "n": 2,
+      "recall_mean": 1.0,
+      "dist_mean": 300.0,
+      "exp_mean": 30.0,
+      "calls_mean": 0.0
+     },
+     "budget_beam": {
+      "n": 2,
+      "recall_mean": 1.0,
+      "dist_mean": 100.0,
+      "exp_mean": 10.0,
+      "calls_mean": 0.0
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 2,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "available",
+      "n": 2,
+      "estimate": 3.0,
+      "low": null,
+      "high": null,
+      "reference_dist_mean": 300.0,
+      "method_dist_mean": 100.0,
+      "reference_recall_mean": 1.0,
+      "method_recall_mean": 1.0,
+      "interval_note": "no interval below 20 queries"
+     }
+    }
+   },
+   "typical_savings": {
+    "id": "typical_savings",
+    "label": "Typical savings",
+    "version": "typical_savings@1",
+    "rule": "the central half by saving (matched fixed ef's distances minus Budget Beam's): sorted by (saving, test index), ranks [q, n - q) with q = floor(n/4)",
+    "needs_match": true,
+    "eligible": 8,
+    "status": "available",
+    "reason": null,
+    "count": 4,
+    "members": [
+     6,
+     9,
+     12,
+     15
+    ],
+    "replay_members": [],
+    "means": {
+     "fixed_matched": {
+      "n": 4,
+      "recall_mean": 1.0,
+      "dist_mean": 300.0,
+      "exp_mean": 30.0,
+      "calls_mean": 0.0
+     },
+     "budget_beam": {
+      "n": 4,
+      "recall_mean": 1.0,
+      "dist_mean": 100.0,
+      "exp_mean": 10.0,
+      "calls_mean": 0.0
+     }
+    },
+    "time": {
+     "status": "unavailable",
+     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+    },
+    "vs_fixed_matched": {
+     "fixed_matched": {
+      "status": "reference",
+      "n": 4,
+      "estimate": 1.0
+     },
+     "budget_beam": {
+      "status": "available",
+      "n": 4,
+      "estimate": 3.0,
+      "low": null,
+      "high": null,
+      "reference_dist_mean": 300.0,
+      "method_dist_mean": 100.0,
+      "reference_recall_mean": 1.0,
+      "method_recall_mean": 1.0,
+      "interval_note": "no interval below 20 queries"
+     }
+    }
+   }
+  },
+  "flag_counts": {
+   "more_work": 0,
+   "lower_recall": 0,
+   "both": 0,
+   "either": 0
+  },
+  "overlap": {
+   "hard_and_more_work_or_lower_recall": 0,
+   "hard_and_later_stop": 0
+  }
+ }
+}

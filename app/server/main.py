@@ -1,17 +1,23 @@
 """The app's server (task U1): the built web app, the demo exports, the Overview's
 copied records and the live search of one half-B query.
 
-    PYTHONPATH=python python -m app.server          # http://127.0.0.1:8770
+    PYTHONPATH=python ./.venv/bin/python -m app.server          # http://127.0.0.1:8770
 
 Endpoints (JSON):
   GET  /api/health                          {"app": "budget-beam"}
   GET  /data/index.json, /data/<exp>.json   the exports in $BUDGET_BEAM_DATA/demo/
+  GET  /data/groups/<exp>.json              the query groups (demo/groups.py, bb.groups/1);
+                                            404 with the command when not generated
   GET  /api/overview                        headline numbers copied from records
   GET  /api/experiments                     the four experiments, the loaded one, the state
   POST /api/load {"experiment": <exp>}      load one experiment (read-only, in the background)
   GET  /api/query?exp=&target=&query=       every method on one half-B query, live
                                             (`demo.live.Live.query`); 409 while loading,
-                                            422 with the reason when live and replay disagree
+                                            422 with the reason when live and replay disagree;
+                                            adds ranked results, the exact list and text
+  POST /api/search {"experiment", "target", "text"[, "runs"]}
+                                            typed MS MARCO text, every method live (not a
+                                            held-out result); 501 when it cannot run here
 Any other path serves the web app (its pages are client-side routes).
 
 Binds the loopback address only, needs no network (no docs pages, which would load
@@ -62,7 +68,17 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
 
     @app.get("/data/index.json")
     def index():
-        return _json(200, {"exports": exports(data, order)})
+        return _json(200, {"exports": exports(data, order),
+                           "groups": exports(data / "groups", order)})
+
+    @app.get("/data/groups/{name}.json")
+    def groups(name: str):
+        file = data / "groups" / f"{name}.json"
+        if not NAME.match(name) or not file.is_file():
+            return _json(404, {"error": "no groups file for this experiment",
+                               "generate": f"PYTHONPATH=python ./.venv/bin/python -m demo.groups "
+                                           f"--exp {name}" if NAME.match(name) else None})
+        return Response(file.read_bytes(), media_type="application/json", headers=NO_STORE)
 
     @app.get("/data/{name}.json")
     def export(name: str):
@@ -105,6 +121,20 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
         except ValueError:
             return _json(400, {"error": "exp, target and query are required"})
         return _json(*engine.query(exp, target, index, n))
+
+    @app.post("/api/search")
+    async def search(request: Request):
+        if engine is None:
+            return _json(503, {"error": "the live search is off (--no-live)"})
+        try:
+            body = await request.json()
+            exp, target, text = str(body["experiment"]), str(body["target"]), body["text"]
+            runs = int(body.get("runs", 100))
+        except KeyError as err:
+            return _json(400, {"error": f"missing {str(err).strip(chr(39))}"})
+        except (ValueError, TypeError, AttributeError):
+            return _json(400, {"error": "the body must be JSON with experiment, target, text"})
+        return _json(*engine.custom(exp, target, text, runs))
 
     @app.api_route("/api/{rest:path}", methods=["GET", "POST"])
     def unknown(rest: str):

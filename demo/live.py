@@ -28,7 +28,10 @@ a number. Nothing is written anywhere.
 """
 from __future__ import annotations
 
+import hashlib
+import importlib.util
 import json
+import os
 import time
 from pathlib import Path
 
@@ -42,13 +45,15 @@ from budget_beam.traces import Traces, collect
 
 from .encode import encode_path, float32_text
 from .export import decisions, entry
+from .hits import ORDER, TIE_POLICY, attach_text, exact_reference, ranked
 from .load import REPO, open_read_only
 from .matched import matched_fixed
 from .methods import METHODS, MethodTable
+from .probe import PROBE_RUNS, ProbeMismatch, probe
 from .rules import horizon_scores, run_rule
+from .text import TextStore
 
 MIN_RUNS = 100
-PROBE_RUNS = 30
 PROBE_NOTE = ("live, this laptop: cumulative time at each checkpoint from the instrumented "
               "pass (TimedSearch.run_instrumented_stages: clocks at every checkpoint, never "
               "in the timed loop), median of {runs} runs of this query in rotated order; "
@@ -58,8 +63,19 @@ TIMING_NOTE = ("live on this laptop: the same query searched {runs} times per me
                "caches, not a quiet machine; median and p10 / p90 in ms")
 
 
+CUSTOM_MAX_CHARS = 1000
+CUSTOM_NOTE = ("typed text, not a benchmark query: embedded on this laptop with the corpus "
+               "recipe, searched live by every method at its half-A knob; the exact "
+               "reference and recall are computed for this query by exact_topk over every "
+               "base row; never part of the held-out results")
+
+
 class LiveMismatch(RuntimeError):
     """The live search disagrees with the replay or the export: no number is given."""
+
+
+class CustomUnavailable(RuntimeError):
+    """Typed-text search cannot run here (no text recipe, package or cached model)."""
 
 
 def _same(name: str, a, b) -> None:
@@ -93,7 +109,53 @@ class Live:
         progress("matching fixed ef")
         self.matched = self._matched()
         self.session = _core.TimedSearch(self.ws.graph.core, self.k, self.grid[-1])
+        self.text, self.text_status = self._text()
+        self.embedder = None
         progress("ready")
+
+    def _text(self) -> tuple[TextStore | None, str]:
+        meta, name = self.ws.bundle.meta or {}, self.ws.bundle.name
+        if not meta.get("query_prefix"):
+            return None, "this corpus has no source text (vectors only); results show base-row ids"
+        try:
+            store = TextStore.open(name)
+        except Exception as err:  # a file that is not verified gives no text, never wrong text
+            return None, f"text file refused: {err}"
+        if store is None:
+            return None, (f"no text file; build it once with `PYTHONPATH=python "
+                          f"./.venv/bin/python -m demo.text --bundle {name}`")
+        return store, "available"
+
+    def custom_status(self) -> dict:
+        meta = self.ws.bundle.meta or {}
+        if not (meta.get("model") and meta.get("query_prefix")):
+            return {"status": "unavailable",
+                    "reason": "no text recipe for this corpus (GIST1M is image descriptors)"}
+        if importlib.util.find_spec("sentence_transformers") is None:
+            return {"status": "unavailable",
+                    "reason": "sentence-transformers is not installed in .venv"}
+        try:
+            from huggingface_hub import try_to_load_from_cache
+            cached = try_to_load_from_cache(meta["model"], "config.json")
+        except Exception as err:
+            return {"status": "unavailable", "reason": f"cannot check the model cache: {err}"}
+        if not isinstance(cached, str):
+            return {"status": "unavailable",
+                    "reason": f"{meta['model']} is not in the local Hugging Face cache (the "
+                              "server never downloads)"}
+        return {"status": "available", "model": meta["model"],
+                "query_prefix": meta["query_prefix"],
+                "note": "the model loads on the first typed query (offline, CPU)"}
+
+    def capabilities(self) -> dict:
+        return {"held_out_ranked": True, "exact_reference": True,
+                "text": ({"status": "available", **self.text.verification()} if self.text
+                         else {"status": "unavailable", "reason": self.text_status}),
+                "custom_text": self.custom_status(),
+                "results": "results.<method> for every method run at the target; "
+                           "default budget_beam",
+                "namespaces": {"query": "test_index (held-out) or text (custom)",
+                               "result": "base_row (graph node id)"}}
 
     def _export(self) -> dict | None:
         path = data_dir() / "demo" / f"{self.cfg.name}.json"
@@ -132,7 +194,7 @@ class Live:
         return {"experiment": self.cfg.name, "half_b": len(self.half_b),
                 "half_b_indices": self.half_b.tolist(), "k": self.k, "grid": list(self.grid),
                 "export": self.export is not None, "rivals_error": self.table.rivals_error,
-                "targets": targets}
+                "capabilities": self.capabilities(), "targets": targets}
 
     def _target(self, target) -> float:
         for t in self.cfg.curve_targets:
@@ -153,7 +215,7 @@ class Live:
                        threads=1, with_lists=True)
         for name in ("feats", "work", "recall", "list_recall", "list_work"):
             _same(f"trace {name}", getattr(live, name), getattr(cached, name))
-        stops, plans = self._stops(t, rows, cached)
+        stops, plans, lists = self._stops(t, rows, cached)
         per_horizon, best = horizon_scores(ws, live)
         bb = self.table.entries[t]["budget_beam"]
         codes = decisions(best, bb.knob, self.grid, np.array([stops["budget_beam"]["stop"]]))[0]
@@ -178,39 +240,147 @@ class Live:
             methods[m] = {"status": status, "stop": stops.get(m),
                           "in_range": e.in_range if e is not None else m in stops,
                           "time": times.get(m)}
+        # ranked lists, exact reference and text: after the timed runs, never inside them
+        exact = exact_reference(ws.bundle.base, ws.bundle.test[test_index],
+                                ws.bundle.gt_test[test_index], ws.bundle.kth_test[test_index],
+                                "bundle ground truth (data/ground_truth.exact_topk over every "
+                                "base row), recomputed distances")
+        results = self._ranked(stops, lists, float(ws.bundle.kth_test[test_index]),
+                               ws.bundle.gt_test[test_index])
+        text = attach_text({**results, "exact": exact}, self.text, "base_row")
+        query_text = (self.text.query(test_index) if self.text else None) or \
+            {"status": "unavailable", "reason": self.text_status if not self.text else
+             "no text for this test index"}
         return {"experiment": self.cfg.name, "target": t, "test_index": test_index,
+                "identity": {"kind": "held_out", "experiment": self.cfg.name, "target": t,
+                             "test_index": test_index, "population": "half_b",
+                             "benchmark": True},
+                "query_text": query_text,
                 "path": path, "checkpoints": checkpoints, "decisions": codes, "price": bb.knob,
                 "methods": methods, "runs": runs, "timing_note": TIMING_NOTE.format(runs=runs),
                 "matches_export": matches_export, "checks": "live search equals the replay",
-                "probe": probe}
+                "probe": probe, "results": results, "result_default": "budget_beam",
+                "exact": exact, "text": text,
+                "ranking": {"order": ORDER, "tie_policy": TIE_POLICY, "k": self.k}}
 
-    def _stops(self, t: float, rows: np.ndarray, cached: Traces) -> tuple[dict, dict]:
-        """{method: stop entry} from the checked live search, and {method: (schedule,
-        C++ policy or None)} to time."""
-        stops, plans = {}, {}
+    def _ranked(self, stops: dict, lists: dict, kth: float, exact_ids) -> dict:
+        out = {}
+        for m, (ids, dists) in lists.items():
+            got = ranked(ids, dists, kth, self.k, exact_ids)
+            if abs(got["recall"] - stops[m]["recall"]) > 1e-9:
+                raise LiveMismatch(f"{m}: the ranked list's tie-aware recall {got['recall']} "
+                                   f"is not the checked search's {stops[m]['recall']}")
+            out[m] = {"method": m, "stop": stops[m]["stop"], **got}
+        return out
+
+    def _embed(self, text: str) -> np.ndarray:
+        meta = self.ws.bundle.meta
+        if self.embedder is None:
+            os.environ.setdefault("HF_HUB_OFFLINE", "1")
+            from sentence_transformers import SentenceTransformer
+            self.embedder = SentenceTransformer(meta["model"], device="cpu")
+        vec = self.embedder.encode([meta["query_prefix"] + text], normalize_embeddings=True,
+                                   convert_to_numpy=True)
+        return np.ascontiguousarray(vec, np.float32)
+
+    def custom(self, target, text, runs: int = MIN_RUNS) -> dict:
+        """Every method on typed text: same checked searches, timings and checkpoints as a
+        held-out query, with the exact reference computed for this query."""
+        t = self._target(target)
+        if runs < MIN_RUNS:
+            raise ValueError(f"at least {MIN_RUNS} timed runs per method")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("text must be a non-empty string")
+        text = " ".join(text.split())
+        if len(text) > CUSTOM_MAX_CHARS:
+            raise ValueError(f"text longer than {CUSTOM_MAX_CHARS} characters")
+        status = self.custom_status()
+        if status["status"] != "available":
+            raise CustomUnavailable(status["reason"])
+        from budget_beam.data.ground_truth import exact_topk
+        ws = self.ws
+        vec = self._embed(text)
+        gt, kth = exact_topk(ws.bundle.base, vec, self.k)
+        live = collect(ws.graph, vec, kth, self.cfg.search, threads=1, with_lists=True)
+        stops, plans, lists = self._stops(t, np.array([0]), live, vec, kth)
+        per_horizon, best = horizon_scores(ws, live)
+        bb = self.table.entries[t]["budget_beam"]
+        codes = decisions(best, bb.knob, self.grid, np.array([stops["budget_beam"]["stop"]]))[0]
+        hits = np.rint(live.list_recall[0, self.k:] * self.k).astype(np.int64)
+        path = encode_path(hits, live.list_work[0, self.k:, 0], live.list_work[0, self.k:, 1],
+                           self.k)
+        ratio, shown_best = per_horizon[0].copy(), best[0].copy()
+        ratio[-1], shown_best[-1] = np.nan, np.nan
+        checkpoints = {"dist": live.work[0, :, 0].tolist(), "exp": live.work[0, :, 1].tolist(),
+                       "hits": np.rint(live.recall[0] * self.k).astype(int).tolist(),
+                       "ratio": [float32_text(r) for r in ratio],
+                       "best": float32_text(shown_best)}
+        times = self._time(vec, plans, stops, runs)
+        probe = self._probe(vec, plans, stops, live)
+        methods = {}
+        for m in METHODS:
+            e = self.table.entries[t].get(m)
+            status_m = ("run" if m in stops else e.status if e is not None else
+                        "Budget Beam is out of range: nothing to match" if m == "fixed_matched"
+                        else "not run")
+            methods[m] = {"status": status_m, "stop": stops.get(m),
+                          "in_range": e.in_range if e is not None else m in stops,
+                          "time": times.get(m)}
+        exact = exact_reference(ws.bundle.base, vec[0], gt[0], float(kth[0]),
+                                "exact_topk over every base row for this typed query")
+        results = self._ranked(stops, lists, float(kth[0]), gt[0])
+        text_status = attach_text({**results, "exact": exact}, self.text, "base_row")
+        meta = ws.bundle.meta
+        return {"experiment": self.cfg.name, "target": t, "test_index": None,
+                "identity": {"kind": "custom", "experiment": self.cfg.name, "target": t,
+                             "text": text,
+                             "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                             "benchmark": False, "population": None},
+                "query_text": {"namespace": "typed", "text": text},
+                "embedding": {"model": meta["model"], "query_prefix": meta["query_prefix"],
+                              "normalized": True, "dtype": "float32", "device": "cpu",
+                              "note": "the bundle's queries were embedded the same way and "
+                                      "stored as float16 shards; typed queries stay float32"},
+                "note": CUSTOM_NOTE,
+                "path": path, "checkpoints": checkpoints, "decisions": codes, "price": bb.knob,
+                "methods": methods, "runs": runs, "timing_note": TIMING_NOTE.format(runs=runs),
+                "matches_export": None,
+                "checks": "live search equals the replay of this query's live traces",
+                "probe": probe, "results": results, "result_default": "budget_beam",
+                "exact": exact, "text": text_status,
+                "ranking": {"order": ORDER, "tie_policy": TIE_POLICY, "k": self.k}}
+
+    def _stops(self, t: float, rows: np.ndarray, cached: Traces, queries=None,
+               kth=None) -> tuple[dict, dict, dict]:
+        """{method: stop entry} from the checked live search, {method: (schedule, C++
+        policy or None)} to time, and {method: (ids, dists)}, the search's own top-k."""
+        stops, plans, lists = {}, {}, {}
         for m, e in self.table.runnable(t).items():
             spec = self.table.specs[e.curve]
             try:
-                run = run_rule(self.ws, spec, e.knob, rows, cached)
+                run = run_rule(self.ws, spec, e.knob, rows, cached, queries, kth)
             except RuntimeError as err:
                 raise LiveMismatch(f"{m}: {err}") from err
             stops[m] = entry(run, 0)
             plans[m] = (e.curve, e.knob, spec.schedule(e.knob), spec.build(e.knob))
+            lists[m] = (run["ids"][0], run["dists"][0])
         size = self.matched[t]
         if size is not None:
-            run = run_rule(self.ws, self.table.specs["fixed"], size, rows, cached)
+            run = run_rule(self.ws, self.table.specs["fixed"], size, rows, cached, queries, kth)
             stops["fixed_matched"] = {**entry(run, 0), "calls": 0}
             plans["fixed_matched"] = ("fixed", size, [int(size)], None)
+            lists["fixed_matched"] = (run["ids"][0], run["dists"][0])
         stage = int(oracle_stops(cached, self.table.oracle[t]["price"])[0])
         size = self.grid[stage]
-        run = run_rule(self.ws, self.table.specs["fixed"], size, rows, cached)
+        run = run_rule(self.ws, self.table.specs["fixed"], size, rows, cached, queries, kth)
         if (run["ndist"][0], run["nexp"][0]) != (cached.ndist[0, stage], cached.nexp[0, stage]) \
                 or np.float32(run["recall"][0]) != cached.recall[0, stage]:
             raise LiveMismatch("oracle: a plain search at its stop does not do the staged "
                                "trace's work")
         stops["oracle"] = {**entry(run, 0), "calls": 0}
         plans["oracle"] = ("fixed", size, [int(size)], None)
-        return stops, plans
+        lists["oracle"] = (run["ids"][0], run["dists"][0])
+        return stops, plans, lists
 
     def _check_export(self, t, test_index, stops, codes, path, checkpoints) -> bool | None:
         if self.export is None or test_index not in self.export["queries"]:
@@ -256,53 +426,14 @@ class Live:
     def _probe(self, query: np.ndarray, plans: dict, stops: dict, cached: Traces,
                runs: int = PROBE_RUNS) -> dict:
         """Cumulative time at each checkpoint, per method and for the plain staged search
-        over the whole grid (the path), from the instrumented pass."""
-        query = np.ascontiguousarray(query, np.float32)
-        grid = [int(g) for g in self.grid]
-        keys = {("path", None): (None, grid, None)}
-        for m, (curve, knob, schedule, policy) in plans.items():
-            keys.setdefault((curve, knob), (m, [int(s) for s in schedule], policy))
-        order = list(keys)
-        stages: dict = {}
-        seconds: dict = {key: [] for key in order}
-        for r in range(runs):
-            shift = r % len(order)
-            for key in order[shift:] + order[:shift]:
-                m, schedule, policy = keys[key]
-                out = self.session.run_instrumented_stages(query, schedule, policy)
-                visited = out["stage"].tolist()
-                if m is None:
-                    if visited != list(range(len(grid))) or not np.array_equal(
-                            out["stage_work"], cached.work[0].astype(np.uint32)):
-                        raise LiveMismatch("the instrumented plain search left the cached "
-                                           "trace's path")
-                else:
-                    if out["final_list"] != stops[m]["stop"] or out["ndist"] != stops[m]["dist"]:
-                        raise LiveMismatch(f"{m}: an instrumented run stopped elsewhere than "
-                                           "the checked search")
-                    if schedule == grid and not np.array_equal(
-                            out["stage_work"], cached.work[0, visited].astype(np.uint32)):
-                        raise LiveMismatch(f"{m}: an instrumented run's checkpoints left the "
-                                           "cached trace's path")
-                if stages.setdefault(key, visited) != visited:
-                    raise LiveMismatch("instrumented runs of one rule visited other checkpoints")
-                seconds[key].append((out["seconds"], out["stage_seconds"]))
-
-        def summary(key) -> dict:
-            total = np.array([t for t, _ in seconds[key]]) * 1e6
-            per = np.stack([s for _, s in seconds[key]]) * 1e6
-            schedule = keys[key][1]
-            return {"stage": stages[key], "list": [schedule[s] for s in stages[key]],
-                    "stage_us": np.median(per, 0).tolist(), "total_us": float(np.median(total)),
-                    "p10_us": float(np.percentile(total, 10)),
-                    "p90_us": float(np.percentile(total, 90)), "runs": len(total)}
-
-        path = summary(("path", None))
-        path.update(dist=cached.work[0, :, 0].tolist(),
-                    hits=np.rint(cached.recall[0] * self.k).astype(int).tolist())
-        methods = {m: summary((curve, knob)) for m, (curve, knob, _, _) in plans.items()}
-        return {"runs": runs, "note": PROBE_NOTE.format(runs=runs), "path": path,
-                "methods": methods}
+        over the whole grid (the path), from the instrumented pass (`probe.py`)."""
+        try:
+            got = probe(self.session, self.grid, query, plans, stops, cached.work[0], runs)
+        except ProbeMismatch as err:
+            raise LiveMismatch(str(err)) from err
+        got["path"].update(dist=cached.work[0, :, 0].tolist(),
+                           hits=np.rint(cached.recall[0] * self.k).astype(int).tolist())
+        return {"runs": runs, "note": PROBE_NOTE.format(runs=runs), **got}
 
 
 def load_timed(experiment: str, config: Path | None = None, progress=print) -> tuple[Live, float]:

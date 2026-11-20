@@ -36,7 +36,8 @@ def static(tmp_path):
 
 def test_serves_the_app_the_exports_and_client_routes(static):
     client, _ = static
-    assert client.get("/data/index.json").json() == {"exports": ["msmarco1m", "gist1m"]}
+    assert client.get("/data/index.json").json() == {"exports": ["msmarco1m", "gist1m"],
+                                                     "groups": []}
     assert client.get("/data/gist1m.json").json() == {"meta": 1}
     assert client.get("/api/health").json() == {"app": "budget-beam", "live": True}
     for route in ("/", "/results", "/live", "/load-test", "/lab"):
@@ -147,3 +148,35 @@ def test_live_search_over_http_equals_the_replay(demo_doc, config_file, demo_dat
     bad = f"/api/query?exp={CONFIG['name']}&target={key}&query=-1"
     assert client.get(bad).status_code == 400
     assert _snapshot(demo_data) == before and _snapshot(REPO / "results") == results
+
+
+def test_serves_groups_files_read_only(tmp_path):
+    web, data = tmp_path / "dist", tmp_path / "data" / "demo"
+    (data / "groups").mkdir(parents=True)
+    web.mkdir()
+    (web / "index.html").write_text("<!doctype html>")
+    (data / "msmarco1m.json").write_text('{"meta": 2}')
+    (data / "groups" / "msmarco1m.json").write_text('{"schema": "bb.groups/1"}')
+    client = TestClient(server.create_app(data, None, web=web))
+    assert client.get("/data/index.json").json()["groups"] == ["msmarco1m"]
+    assert client.get("/data/groups/msmarco1m.json").json() == {"schema": "bb.groups/1"}
+    res = client.get("/data/groups/gist1m.json")
+    assert res.status_code == 404 and "demo.groups --exp gist1m" in res.json()["generate"]
+    assert client.get("/data/groups/..%2Fmsmarco1m.json").status_code == 404
+
+
+def test_typed_search_needs_live_and_a_loaded_experiment(tmp_path):
+    web, data = tmp_path / "dist", tmp_path / "data" / "demo"
+    data.mkdir(parents=True)
+    web.mkdir()
+    (web / "index.html").write_text("<!doctype html>")
+    off = TestClient(server.create_app(data, None, web=web))
+    assert off.post("/api/search", json={"experiment": "msmarco1m", "target": "0.95",
+                                         "text": "x"}).status_code == 503
+    engine = Engine({k: (v, None) for k, v in EXPERIMENTS.items()})
+    on = TestClient(server.create_app(data, engine, web=web))
+    assert on.post("/api/search", json={"experiment": "msmarco1m"}).status_code == 400
+    assert on.post("/api/search", json={"experiment": "nope", "target": "0.95",
+                                        "text": "x"}).status_code == 400
+    assert on.post("/api/search", json={"experiment": "msmarco1m", "target": "0.95",
+                                        "text": "x"}).status_code == 409

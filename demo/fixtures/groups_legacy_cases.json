@@ -1,0 +1,150 @@
+[
+ {
+  "case": "D3+ export, match available, hard pick null",
+  "meta": {
+   "n": 2500,
+   "picks": [
+    "hard"
+   ]
+  },
+  "target": {
+   "fixed_matched": {
+    "budget_beam_in_range": true,
+    "list_size": 100,
+    "losses": 3
+   },
+   "picks": {
+    "hard": null,
+    "loss": {
+     "pool": 3
+    }
+   }
+  },
+  "group": "hard",
+  "expected": {
+   "status": "known",
+   "count": 0,
+   "why": "D3+ export (meta.picks present), match available and picks.hard is null: pick() writes null only for an empty pool there"
+  }
+ },
+ {
+  "case": "loss pool preferred over fixed_matched.losses",
+  "meta": {
+   "n": 2500,
+   "picks": [
+    "hard"
+   ]
+  },
+  "target": {
+   "fixed_matched": {
+    "budget_beam_in_range": true,
+    "list_size": 100,
+    "losses": 22
+   },
+   "picks": {
+    "loss": {
+     "pool": 19
+    }
+   }
+  },
+  "group": "more_work_or_lower_recall",
+  "expected": {
+   "status": "known",
+   "count": 19,
+   "why": "picks.loss.pool"
+  }
+ },
+ {
+  "case": "losses fallback when the loss pick is null",
+  "meta": {
+   "n": 2500,
+   "picks": [
+    "hard"
+   ]
+  },
+  "target": {
+   "fixed_matched": {
+    "budget_beam_in_range": true,
+    "list_size": 100,
+    "losses": 0
+   },
+   "picks": {
+    "loss": null
+   }
+  },
+  "group": "more_work_or_lower_recall",
+  "expected": {
+   "status": "known",
+   "count": 0,
+   "why": "fixed_matched.losses"
+  }
+ },
+ {
+  "case": "out of range with a numeric list size",
+  "meta": {
+   "n": 2500,
+   "picks": [
+    "hard"
+   ]
+  },
+  "target": {
+   "fixed_matched": {
+    "budget_beam_in_range": false,
+    "list_size": 1012,
+    "losses": 7
+   },
+   "picks": {
+    "hard": null
+   }
+  },
+  "group": "hard",
+  "expected": {
+   "status": "unavailable",
+   "count": null,
+   "why": "no matched comparison"
+  }
+ },
+ {
+  "case": "pre-D3 export (no meta.picks)",
+  "meta": {
+   "n": 500
+  },
+  "target": {
+   "fixed_matched": {
+    "budget_beam_in_range": true,
+    "list_size": 100
+   },
+   "picks": {
+    "hard": null
+   }
+  },
+  "group": "hard",
+  "expected": {
+   "status": "unknown",
+   "count": null,
+   "why": "pre-D3 export (no meta.picks): its hard / loss picks compare with half-A fixed ef, not matched fixed ef"
+  }
+ },
+ {
+  "case": "Easy before bb.groups/1",
+  "meta": {
+   "n": 2500,
+   "picks": [
+    "hard"
+   ]
+  },
+  "target": {
+   "fixed_matched": {
+    "budget_beam_in_range": true,
+    "list_size": 100
+   },
+   "picks": {}
+  },
+  "group": "easy",
+  "expected": {
+   "status": "unknown",
+   "count": null,
+   "why": "exports before bb.groups/1 hold no count for this group"
+  }
+ }
+]

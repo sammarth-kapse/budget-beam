@@ -1,6 +1,6 @@
 """A static fallback of the demo screen, drawn from the export's JSON only.
 
-    python -m demo.fallback --exp msmarco1m --target 0.95
+    ./.venv/bin/python -m demo.fallback --exp msmarco1m --target 0.95
 
 Reads $BUDGET_BEAM_DATA/demo/<exp>.json and writes
 $BUDGET_BEAM_DATA/demo/fallback_<exp>_<target>.png. It imports no part of the

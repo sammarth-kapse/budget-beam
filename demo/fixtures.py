@@ -1,0 +1,135 @@
+"""Small fixtures for the UI from the real groups files, plus the edge cases no real
+target has (an eligible empty group, both loss flags on one query) and the legacy-count
+table. Reads $BUDGET_BEAM_DATA/demo/groups/; writes demo/fixtures/ in the repository.
+
+    PYTHONPATH=python ./.venv/bin/python -m demo.fixtures
+    PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --live msmarco1m 0.95 2193 1624 \
+        --custom "what is the capital of wisconsin"
+
+--live loads the experiment (as the server does), runs each held-out test index and the
+optional typed text through demo.live, and writes each full response as
+live_<exp>_<target>_<id>.json (custom: live_<exp>_<target>_custom.json).
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+from .groups import SCHEMA, legacy_group_count, target_block
+from .load import REPO
+
+OUT = REPO / "demo" / "fixtures"
+SLICES = (("msmarco1m", "0.95"), ("msmarco1m", "0.97"), ("msmarco1m_nsg", "0.99"),
+          ("msmarco1m_vamana", "0.9"), ("gist1m", "0.98"))
+
+
+def _ratio(a, b, draws=2000, seed=0):
+    from budget_beam.evaluate import paired_ratio_ci
+    return paired_ratio_ci(a, b, draws, seed)
+
+
+def edge_cases() -> dict:
+    def run(stop, nd, rec):
+        return {"stop": np.array(stop), "ndist": np.array(nd), "nexp": np.array(nd) // 10,
+                "recall": np.array(rec, float), "calls": np.zeros(len(stop), int)}
+    ids = np.array([5, 9, 12, 20])
+    both = target_block(ids, {"budget_beam": run([64, 96, 16, 16], [900, 1500, 100, 120],
+                                                 [0.8, 1.0, 1.0, 1.0]),
+                              "fixed_matched": run([40] * 4, [500] * 4, [0.9, 0.7, 1.0, 1.0])},
+                        ["fixed_matched", "budget_beam"],
+                        {"budget_beam_in_range": True, "list_size": 40},
+                        np.array([3, 1, 4, 2]), np.array([False, True, False, False]), _ratio)
+    empty = target_block(np.arange(8) * 3, {"budget_beam": run([16] * 8, [100] * 8, [1.0] * 8),
+                                            "fixed_matched": run([40] * 8, [300] * 8,
+                                                                 [1.0] * 8)},
+                         ["fixed_matched", "budget_beam"],
+                         {"budget_beam_in_range": True, "list_size": 40}, np.arange(8),
+                         np.zeros(8, bool), _ratio)
+    return {"schema": SCHEMA, "synthetic": True,
+            "note": "toy arrays through demo.groups.target_block; not data",
+            "both_flags_and_overlap": both, "eligible_empty": empty}
+
+
+LEGACY = [
+    ("D3+ export, match available, hard pick null", {"n": 2500, "picks": ["hard"]},
+     {"fixed_matched": {"budget_beam_in_range": True, "list_size": 100, "losses": 3},
+      "picks": {"hard": None, "loss": {"pool": 3}}}, "hard"),
+    ("loss pool preferred over fixed_matched.losses", {"n": 2500, "picks": ["hard"]},
+     {"fixed_matched": {"budget_beam_in_range": True, "list_size": 100, "losses": 22},
+      "picks": {"loss": {"pool": 19}}}, "more_work_or_lower_recall"),
+    ("losses fallback when the loss pick is null", {"n": 2500, "picks": ["hard"]},
+     {"fixed_matched": {"budget_beam_in_range": True, "list_size": 100, "losses": 0},
+      "picks": {"loss": None}}, "more_work_or_lower_recall"),
+    ("out of range with a numeric list size", {"n": 2500, "picks": ["hard"]},
+     {"fixed_matched": {"budget_beam_in_range": False, "list_size": 1012, "losses": 7},
+      "picks": {"hard": None}}, "hard"),
+    ("pre-D3 export (no meta.picks)", {"n": 500},
+     {"fixed_matched": {"budget_beam_in_range": True, "list_size": 100},
+      "picks": {"hard": None}}, "hard"),
+    ("Easy before bb.groups/1", {"n": 2500, "picks": ["hard"]},
+     {"fixed_matched": {"budget_beam_in_range": True, "list_size": 100}, "picks": {}}, "easy"),
+]
+
+
+def live_fixtures(exp: str, target: str, ids: list[int], custom: str | None) -> None:
+    from .live import Live
+    live = Live(exp, progress=print)
+    OUT.mkdir(parents=True, exist_ok=True)
+    print("capabilities:", json.dumps(live.capabilities()))
+    for i in ids:
+        got = live.query(target, i)
+        out = OUT / f"live_{exp}_{target}_{i}.json"
+        out.write_text(json.dumps(got, indent=1))
+        top = got["results"]["budget_beam"]["list"][:3]
+        print(f"{out.name}: matches_export {got['matches_export']}; budget_beam recall "
+              f"{got['results']['budget_beam']['recall']}; top ids {[r['id'] for r in top]}; "
+              f"text {got['text']['status']}")
+    if custom:
+        status = live.custom_status()
+        if status["status"] != "available":
+            print(f"typed search unavailable: {status['reason']}")
+            return
+        got = live.custom(target, custom)
+        out = OUT / f"live_{exp}_{target}_custom.json"
+        out.write_text(json.dumps(got, indent=1))
+        print(f"{out.name}: budget_beam recall {got['results']['budget_beam']['recall']}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--live", nargs="+", metavar="EXP TARGET ID",
+                        help="experiment, target, then held-out test indices")
+    parser.add_argument("--custom", help="typed text to run after the held-out queries")
+    args = parser.parse_args(argv)
+    if args.live:
+        if len(args.live) < 2:
+            raise SystemExit("--live needs an experiment and a target")
+        live_fixtures(args.live[0], args.live[1], [int(i) for i in args.live[2:]], args.custom)
+        return
+    from budget_beam.config import data_dir
+    OUT.mkdir(parents=True, exist_ok=True)
+    written = []
+    for exp, key in SLICES:
+        path = data_dir() / "demo" / "groups" / f"{exp}.json"
+        if not path.exists():
+            print(f"skip {exp} {key}: {path} not generated")
+            continue
+        doc = json.loads(path.read_text())
+        doc["targets"] = {key: doc["targets"][key]}
+        doc["meta"]["fixture"] = f"one target ({key}) of {path.name}; every other field as is"
+        out = OUT / f"groups_{exp}_{key}.json"
+        out.write_text(json.dumps(doc, separators=(",", ":")))
+        written.append(out.name)
+    (OUT / "groups_edge_cases.json").write_text(json.dumps(edge_cases(), indent=1))
+    cases = [{"case": c, "meta": m, "target": t, "group": g,
+              "expected": legacy_group_count({"meta": m, "targets": {"0.95": t}}, "0.95", g)}
+             for c, m, t, g in LEGACY]
+    (OUT / "groups_legacy_cases.json").write_text(json.dumps(cases, indent=1))
+    print("wrote", ", ".join(written + ["groups_edge_cases.json", "groups_legacy_cases.json"]))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,4 @@
-"""`python -m app.server`: serve the app on 127.0.0.1 (see `main.py`)."""
+"""`./.venv/bin/python -m app.server`: serve the app on 127.0.0.1."""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"{server.WEB} has no build; run `npm run build` in app/web first")
     data = server.data_folder()
     if not server.exports(data):
-        raise SystemExit(f"no exports in {data}; run `python -m demo.export` first")
+        raise SystemExit(f"no exports in {data}; run `PYTHONPATH=python ./.venv/bin/python -m demo.export` first")
     engine = None if args.no_live else Engine({k: (v, None) for k, v in EXPERIMENTS.items()})
     if engine is not None and args.load:
         engine.load(args.load)

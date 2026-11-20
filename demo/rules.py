@@ -29,23 +29,32 @@ def specs(ws: Workspace) -> dict[str, PolicySpec]:
 
 
 def run_rule(ws: Workspace, spec: PolicySpec, knob: float, rows: np.ndarray,
-             traces: Traces) -> dict[str, np.ndarray]:
-    """Per-query stop, work, model calls and recall of one rule at one knob."""
-    queries = np.ascontiguousarray(ws.bundle.test[rows], np.float32)
+             traces: Traces, queries: np.ndarray | None = None,
+             kth: np.ndarray | None = None) -> dict[str, np.ndarray]:
+    """Per-query stop, work, model calls and recall of one rule at one knob. `queries`
+    and `kth` replace the bundle's test rows for a typed query (Live Search's custom
+    text); `traces` must then be that query's live traces."""
+    if (queries is None) != (kth is None):
+        raise ValueError("give both queries and kth, or neither")
+    queries = np.ascontiguousarray(ws.bundle.test[rows] if queries is None else queries,
+                                   np.float32)
+    kth = ws.bundle.kth_test[rows] if kth is None else np.asarray(kth, np.float32)
     live = _core.search(ws.graph.core, queries, spec.schedule(knob), spec.build(knob),
                         ws.config.k, ws.config.threads)
     stop = spec.stop_lists(traces, knob)
     if not np.array_equal(live["final_list"], stop):
         raise RuntimeError(f"{spec.name} at {knob}: live search and replay stop apart")
     outcome = spec.outcome(traces, knob)
-    recall = tie_aware_recall(live["dists"], ws.bundle.kth_test[rows]).astype(np.float64)
+    recall = tie_aware_recall(live["dists"], kth).astype(np.float64)
     if not np.array_equal(recall.astype(np.float32), outcome.recall.astype(np.float32)):
         raise RuntimeError(f"{spec.name} at {knob}: live recall differs from the replay's")
     ndist, nexp = live["work"][:, 0].astype(np.int64), live["work"][:, 1].astype(np.int64)
     if not (np.array_equal(ndist, outcome.ndist) and np.array_equal(nexp, outcome.nexp)):
         raise RuntimeError(f"{spec.name} at {knob}: live work differs from the replay's")
     out = {"stop": stop.astype(np.int64), "ndist": ndist, "nexp": nexp, "recall": recall,
-           "calls": spec.model_calls(traces, knob).astype(np.int64)}
+           "calls": spec.model_calls(traces, knob).astype(np.int64),
+           # the checked live search's own top-k (core order), for Live Search's ranked hits
+           "ids": np.asarray(live["ids"]), "dists": np.asarray(live["dists"])}
     # The list curve's work at the stop list size: a plain search there.
     row_ids = np.arange(len(rows))
     out["path_ndist"] = traces.list_work[row_ids, stop, 0].astype(np.int64)

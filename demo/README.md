@@ -1,17 +1,17 @@
 # Demo screen (tasks D1, D2, D3)
 
 Task U1 moved the screen into the app (`app/`, `app/README.md`): `demo/web` is now
-`app/web` and `demo/serve.py` is `app/server` (FastAPI, `python -m app.server`, port 8770).
+`app/web` and `demo/serve.py` is `app/server` (FastAPI, `./.venv/bin/python -m app.server`, port 8770).
 The demo's left half is the app's Results page (fixed, from the export) and a new Live
 search page; the right half is on Results. The export, the live search and their checks
 below stay in this folder and are imported by the server. Sections below that name
 `demo/serve.py` or `demo/web` describe the D3 screen; the commands now are:
 
 ```
-PYTHONPATH=python python -m demo.export --exp msmarco1m   # unchanged
-PYTHONPATH=python python -m app.server                    # was: python demo/serve.py
-PYTHONPATH=python python -m pytest app/tests demo/tests -q
-(cd app/web && npm run build && npx playwright test)      # was: demo/web
+PYTHONPATH=python ./.venv/bin/python -m demo.export --exp msmarco1m   # unchanged
+./.venv/bin/python -m app.server
+./.venv/bin/python -m pytest app/tests demo/tests -q
+npm --prefix app/web run e2e
 ```
 
 The talk's demo screen (slide 4), laid out for 1920 x 1080. Left: one held-out query searched
@@ -19,28 +19,30 @@ live on this laptop by every method of ours. Right: recorded speedups at exactly
 recall over all 2,500 held-out queries, copied from committed records of quiet runs. Nothing
 on the right is measured live, and nothing live is ever placed on the right.
 
-## Commands
+See [the app guide](../app/README.md#browser-tests-on-macos) before running Playwright on macOS.
+
+## Historical D3 commands
 
 ```
 export BUDGET_BEAM_DATA=/path/to/data          # the folder with the experiment caches
-# 1. rebuild the exports (counted, nothing timed; never during a quiet run).
+# 1. rebuild the exports (includes warm-cache checkpoint timings for the replay examples; run outside a quiet benchmark).
 #    Run times on an M1 Pro (peak memory): msmarco1m 34 s (2.7 GB), msmarco1m_nsg 29 s
 #    (2.6 GB), msmarco1m_vamana 30 s (2.9 GB), gist1m 71 s (5.1 GB); about 0.5 MB each.
-PYTHONPATH=python python -m demo.export --exp msmarco1m
-PYTHONPATH=python python -m demo.export --exp msmarco1m_nsg
-PYTHONPATH=python python -m demo.export --exp msmarco1m_vamana
-PYTHONPATH=python python -m demo.export --exp gist1m
+PYTHONPATH=python ./.venv/bin/python -m demo.export --exp msmarco1m
+PYTHONPATH=python ./.venv/bin/python -m demo.export --exp msmarco1m_nsg
+PYTHONPATH=python ./.venv/bin/python -m demo.export --exp msmarco1m_vamana
+PYTHONPATH=python ./.venv/bin/python -m demo.export --exp gist1m
 # 2. build the web app (Node 18+; npm ci needs the network once, the app never does)
 (cd demo/web && npm ci && npm run build)
 # 3. serve it with the live search on http://127.0.0.1:8765 (loads msmarco1m at start;
 #    --no-live serves the build and the exports only)
-python demo/serve.py
+./.venv/bin/python demo/serve.py
 # tests: export and server (Python, synthetic data), then the screen (Playwright, uses the
 # installed Google Chrome; PW_CHANNEL=chromium after `npx playwright install chromium`)
-PYTHONPATH=python python -m pytest demo/tests -q
+PYTHONPATH=python ./.venv/bin/python -m pytest demo/tests -q
 (cd demo/web && npm run build && npx playwright test)
 # fallback figure, needs matplotlib (demo/requirements.txt)
-PYTHONPATH=python python -m demo.fallback --exp msmarco1m --target 0.95
+PYTHONPATH=python ./.venv/bin/python -m demo.fallback --exp msmarco1m --target 0.95
 ```
 
 The Playwright run starts `demo/serve.py` itself (or reuses one on port 8765), reads the
@@ -190,3 +192,16 @@ its stored rule; changing the target keeps the query so its stops can be compare
 - **Never during a quiet run.** The export and the live server load a 1M-vector bundle and
   use every core while loading; the live search times queries. Do not run them while a timed
   step is running.
+
+## Query groups, ranked Live Search results and text (November 20)
+
+Contract, payloads and review: `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md`.
+
+```
+PYTHONPATH=python ./.venv/bin/python -m demo.groups --exp msmarco1m      # $BUDGET_BEAM_DATA/demo/groups/<exp>.json (bb.groups/1)
+PYTHONPATH=python ./.venv/bin/python -m demo.text --bundle msmarco1m --device mps   # $BUDGET_BEAM_DATA/demo/text/msmarco1m.sqlite
+PYTHONPATH=python ./.venv/bin/python -m demo.fixtures                    # demo/fixtures/groups_*.json
+PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --live msmarco1m 0.95 2193 1624
+```
+
+`demo.groups` replays every method on all half-B queries through `export.target_runs` (live re-check on) and refuses to write if a shared number differs from the demo export. Nothing is timed; group ratios are counted distances over matched fixed ef and are descriptive, never the published equal-recall speedups. `/api/query` now also returns each method's ranked top-k from the same checked searches, the exact list and, where the verified text file exists, query and passage text; `POST /api/search` runs typed MS MARCO text (not a held-out result).

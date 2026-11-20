@@ -320,3 +320,25 @@ def test_export_refuses_missing_caches(demo_data, tmp_path, monkeypatch, config_
     with pytest.raises(FileNotFoundError, match="never builds caches"):
         main(["--exp", CONFIG["name"], "--config", str(config_file)])
     assert not any(tmp_path.iterdir())
+
+
+def test_stored_queries_carry_instrumented_checkpoint_times(demo_doc):
+    """Every stored query has the plain path's checkpoint times over the whole grid and,
+    per target, every method with a stop has its own instrumented run ending there."""
+    from demo.probe import PROBE_RUNS
+    meta, grid = demo_doc["meta"], demo_doc["meta"]["grid"]
+    assert meta["probe"]["runs"] == PROBE_RUNS and "instrumented pass" in meta["probe"]["note"]
+    assert "not a recorded result" in meta["probe"]["note"]
+    for q in demo_doc["queries"]:
+        path = q["probe"]["path"]
+        assert path["list"] == grid and len(path["stage_us"]) == len(grid)
+        assert all(b >= a for a, b in zip(path["stage_us"], path["stage_us"][1:]))
+        for key, rules in q["rules"].items():
+            times = q["probe"]["targets"][key]
+            for m, stop in rules.items():
+                if stop is None:
+                    assert m not in times, (m, key)
+                    continue
+                run = times[m]
+                assert run["runs"] == PROBE_RUNS and run["list"][-1] <= stop["stop"]
+                assert run["stage_us"][-1] <= run["total_us"] and run["p10_us"] <= run["p90_us"]

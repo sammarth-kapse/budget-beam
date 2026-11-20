@@ -121,3 +121,57 @@ def test_an_instrumented_run_off_the_trace_is_refused(exported, live, monkeypatc
     monkeypatch.setattr(live, "session", Session(live.session))
     with pytest.raises(LiveMismatch, match="cached trace's path"):
         live.query(key, q["test_index"])
+
+
+def test_ranked_results_are_the_checked_search_and_exact_reference(exported, live, demo_ws):
+    """Every method's ranked list is its own checked search's top-k, sorted by distance,
+    with the tie-aware hit count equal to its recall; the exact list is the bundle's."""
+    q = exported["queries"][0]
+    key = next(iter(exported["targets"]))
+    got = live.query(key, q["test_index"])
+    ws, i = demo_ws, q["test_index"]
+    assert got["identity"] == {"kind": "held_out", "experiment": CONFIG["name"],
+                               "target": got["target"], "test_index": i,
+                               "population": "half_b", "benchmark": True}
+    exact = got["exact"]
+    ed = [(r["distance"], r["id"]) for r in exact["list"]]
+    assert ed == sorted(ed)
+    assert set(r["id"] for r in exact["list"]) == set(ws.bundle.gt_test[i].tolist())
+    assert exact["kth_distance"] == pytest.approx(float(ws.bundle.kth_test[i]))
+    for m, res in got["results"].items():
+        stop = got["methods"][m]["stop"]
+        assert res["recall"] == pytest.approx(stop["recall"]) and res["stop"] == stop["stop"]
+        d = [r["distance"] for r in res["list"]]
+        assert d == sorted(d) and [r["rank"] for r in res["list"]] == list(range(1, len(d) + 1))
+        assert res["hits"] == sum(r["within_kth"] for r in res["list"])
+    assert got["result_default"] == "budget_beam" and "budget_beam" in got["results"]
+    assert got["text"]["status"] == "unavailable"  # the synthetic bundle has no text
+    assert got["query_text"]["status"] == "unavailable"
+    caps = live.capabilities()
+    assert caps["held_out_ranked"] and caps["custom_text"]["status"] == "unavailable"
+
+
+def test_custom_text_path_runs_every_method_with_its_own_exact_list(live, demo_ws,
+                                                                    monkeypatch):
+    """With an embedder stubbed to return a held-out vector, the typed path equals that
+    query's held-out answer method by method and is labelled as not a benchmark query."""
+    from demo.live import CustomUnavailable
+    with pytest.raises(CustomUnavailable):
+        live.custom("0.95", "anything")
+    i = int(np.sort(demo_ws.half_b)[3])
+    monkeypatch.setattr(live, "custom_status", lambda: {"status": "available"})
+    monkeypatch.setattr(live, "_embed", lambda text: np.ascontiguousarray(
+        demo_ws.bundle.test[[i]], np.float32))
+    monkeypatch.setitem(live.ws.bundle.meta, "model", "stub")
+    monkeypatch.setitem(live.ws.bundle.meta, "query_prefix", "stub: ")
+    got = live.custom("0.95", "  a   typed query ")
+    ref = live.query("0.95", i)
+    assert got["identity"]["kind"] == "custom" and got["identity"]["benchmark"] is False
+    assert got["identity"]["text"] == "a typed query" and got["test_index"] is None
+    for m in ref["results"]:
+        assert [r["id"] for r in got["results"][m]["list"]] == \
+            [r["id"] for r in ref["results"][m]["list"]], m
+        assert got["methods"][m]["stop"] == ref["methods"][m]["stop"], m
+    assert [r["id"] for r in got["exact"]["list"]] == [r["id"] for r in ref["exact"]["list"]]
+    with pytest.raises(ValueError):
+        live.custom("0.95", "   ")

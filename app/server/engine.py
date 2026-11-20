@@ -78,3 +78,23 @@ class Engine:
                 return 422, {"error": f"live search refused: {err}"}
             except (KeyError, ValueError) as err:
                 return 400, {"error": str(err).strip("'\"")}
+
+    def custom(self, experiment: str, target: str, text: str, runs: int) -> tuple[int, dict]:
+        """Typed text (MS MARCO only): every method, live; never a held-out result."""
+        if experiment not in self.experiments:
+            return 400, {"error": f"unknown experiment {experiment!r}"}
+        with self.lock:
+            live, state = self.live, dict(self.state)
+        if state["loaded"] != experiment or live is None:
+            why = "loading" if state["loading"] == experiment else "not loaded"
+            return 409, {"error": f"{experiment} is {why}", "state": state}
+        from demo.live import CustomUnavailable, LiveMismatch
+        with self.search_lock:
+            try:
+                return 200, live.custom(target, text, runs)
+            except CustomUnavailable as err:
+                return 501, {"error": f"typed search unavailable: {err}"}
+            except LiveMismatch as err:
+                return 422, {"error": f"live search refused: {err}"}
+            except (KeyError, ValueError) as err:
+                return 400, {"error": str(err).strip("'\"")}

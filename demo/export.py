@@ -1,6 +1,6 @@
 """Writes the demo screen's JSON for one experiment (task D3).
 
-    PYTHONPATH=python python -m demo.export --exp msmarco1m
+    PYTHONPATH=python ./.venv/bin/python -m demo.export --exp msmarco1m
 
 Reads the experiment's caches (never builds them) and the committed records. Runs
 every method at its half-A knob on all half-B queries (counted replays, each stop
@@ -8,7 +8,10 @@ checked against the untimed live search), adds fixed ef matched to Budget Beam's
 recall on those queries, picks the shown queries by stated rules, and stores those
 queries' paths and every method's stops so the screen works before the live server
 answers. The recorded block is copied from committed records (`recorded.py`).
-Writes $BUDGET_BEAM_DATA/demo/<exp>.json and nothing else. Nothing is timed.
+For the app's fixed Results page, each stored query is also run once on the
+instrumented pass with a clock at every checkpoint (`probe.py`: never the timed
+loop; warm caches, this machine, not a quiet run), labelled as such in `meta.probe`.
+Writes $BUDGET_BEAM_DATA/demo/<exp>.json and nothing else. No recorded result is timed.
 """
 from __future__ import annotations
 
@@ -22,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
+from budget_beam import _core
 from budget_beam.config import data_dir
 from budget_beam.evaluate import summarize
 from budget_beam.experiments.setup import ExperimentConfig, load_config
@@ -33,6 +37,7 @@ from .load import REPO, open_read_only, split_check
 from .matched import matched_fixed
 from .methods import BEST_TUNED_RULE, LABELS, METHODS, TUNED, MethodTable
 from .picks import PICKS, RANDOM_RULE, pick, random_draws
+from .probe import PROBE_RUNS, probe
 from .recorded import NOTE, recorded
 from .rules import horizon_scores, oracle_rule, run_rule
 
@@ -41,6 +46,27 @@ STATEMENT = ("left: counted replays at half-A knobs, live search on request; rig
 DECISION_CODES = ("per checkpoint: 1 = Budget Beam's best score >= its price (continue), "
                   "0 = below it (stop), - = the last checkpoint (the policy is not asked)")
 RANDOM_SEED, RANDOM_DRAWS = 0, 12
+PROBE_NOTE = ("cumulative time at each checkpoint from the instrumented pass "
+              "(TimedSearch.run_instrumented_stages: clocks at every checkpoint, never in the "
+              "timed loop), median of {runs} runs per stored query in rotated order, measured "
+              "once when this export was made: warm caches, this machine, not a quiet run, a "
+              "little slower than the timed loop; not a recorded result")
+
+
+def plans_at(table: MethodTable, t: float, runs: dict, i: int) -> tuple[dict, dict]:
+    """{method: (curve, knob, schedule, policy)} and {method: stop entry} for query i at
+    target t: every run method, matched fixed ef and the oracle as plain searches."""
+    plans, stops = {}, {}
+    for m, e in table.runnable(t).items():
+        spec = table.specs[e.curve]
+        plans[m] = (e.curve, e.knob, spec.schedule(e.knob), spec.build(e.knob))
+        stops[m] = entry(runs[m], i)
+    for m in ("fixed_matched", "oracle"):
+        if m in runs:
+            size = int(runs[m]["stop"][i])
+            plans[m] = ("fixed", size, [size], None)
+            stops[m] = entry(runs[m], i)
+    return plans, stops
 
 
 def decisions(best: np.ndarray, price: float, grid: tuple, stops: np.ndarray) -> list[str]:
@@ -146,6 +172,8 @@ def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
     position = {int(r): i for i, r in enumerate(rows)}
     hits = np.rint(traces.list_recall[:, k:] * k).astype(np.int64)
     queries = []
+    session = _core.TimedSearch(ws.graph.core, k, grid[-1])
+    progress(f"timing {len(set(shown))} stored queries on the instrumented pass")
     for test_index in sorted(set(shown)):
         i = position[test_index]
         q = {"test_index": test_index,
@@ -157,13 +185,21 @@ def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
                              "ratio": [float32_text(r) for r in shown_ratio[i]],
                              "best": float32_text(shown_best[i])},
              "rules": {}, "decisions": {}}
+        vector = ws.bundle.test[[test_index]]
+        q["probe"] = {"path": probe(session, grid, vector, {}, {}, traces.work[i])["path"],
+                      "targets": {}}
         for key, runs in runs_by_target.items():
             q["rules"][key] = {m: (entry(runs[m], i) if m in runs else None) for m in METHODS}
             q["decisions"][key] = codes_by_target[key][i]
+            plans, stops = plans_at(table, float(key), runs, i)
+            q["probe"]["targets"][key] = probe(session, grid, vector, plans, stops,
+                                               traces.work[i], path=False)["methods"]
         queries.append(q)
     meta = _meta(ws, cfg, len(rows), split, files, table)
     meta["random"]["test_indices"] = shown[:RANDOM_DRAWS]
     meta["picks"] = list(PICKS)
+    meta["probe"] = {"runs": PROBE_RUNS, "note": PROBE_NOTE.format(runs=PROBE_RUNS),
+                     "units": "microseconds"}
     return {"meta": meta, "targets": targets, "queries": queries}
 
 
