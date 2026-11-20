@@ -406,6 +406,11 @@ test("Live search: Hard ranked lists, any test query by index, others refused, t
   await liveOk(page);
   const ranked = page.getByTestId("ranked-results");
   await expect(ranked).toContainText("define seasickness");
+  const disclosure = ranked.getByRole("button", {name: "Ranked results", exact: true});
+  await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+  await expect(ranked.getByRole("row")).toHaveCount(0);
+  await disclosure.press("Enter");
+  await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await expect(ranked).toContainText("10 of 10 tie-aware hits");
   await expect(ranked.getByRole("row").nth(1)).toContainText("480322");
   await ranked.getByLabel("Method").selectOption("fixed_matched");
@@ -416,7 +421,13 @@ test("Live search: Hard ranked lists, any test query by index, others refused, t
   await dismissNote(page, matchedInfo);
   await ranked.getByText("Exact nearest by vector").click();
   await expect(ranked.locator("details").filter({has: page.getByText("Exact nearest by vector", {exact: true})})).toContainText("480322");
-  await page.getByLabel("Sample", {exact: true}).selectOption("1624");
+  await disclosure.press("Space");
+  await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+  await expect(ranked.getByRole("row")).toHaveCount(0);
+  const sample = page.getByLabel("Sample", {exact: true});
+  await sample.selectOption("1624", {timeout: 5_000});
+  await expect(sample).toHaveValue("1624");
+  await expect(live).toHaveAttribute("data-query", "1624");
   await liveOk(page);
   await expect(ranked).not.toContainText("define seasickness");
   const state = await (await page.request.get("/api/experiments")).json();
@@ -505,7 +516,10 @@ test("Live search: typed results require the submitted text identity", async ({p
   await page.getByTestId("query-index").fill(words);
   await page.getByTestId("query-go").click();
   const results = page.getByTestId("ranked-results");
-  await expect(results).toContainText("Madison", {timeout: LOAD});
+  await expect(page.getByTestId("page-live")).toHaveAttribute("data-query", words);
+  await liveOk(page);
+  await results.getByRole("button", {name: "Ranked results", exact: true}).click();
+  await expect(results).toContainText("Madison");
   await expect(page.getByTestId("query-line")).toContainText("outside the benchmark");
   const fixture = new URL("../../../demo/fixtures/live_msmarco1m_0.95_custom.json", import.meta.url);
   await page.route("**/api/search", route => route.fulfill({path: fileURLToPath(fixture), contentType: "application/json"}));

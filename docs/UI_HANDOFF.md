@@ -1,5 +1,22 @@
 # Budget Beam UI handoff
 
+## November 20, 2026 · Step 3 closeout · Live Search picker and ranked results
+
+Regular macOS Chrome on `83dfa37` reported 28 passes and one failure. Every Results and Overview check passed. The retained trace confirms that the Hard Live Search test reached the exact “Sample” lookup after the matched note, Escape and focus-return assertions passed. The lookup waited for the test’s seven-minute timeout.
+
+The Live Search Sample select now has a standalone label linked by ID. The Hard test still uses the exact label, gives selection five seconds, and verifies that #1624 becomes the selected query. Ranked results start collapsed for each query or target. The disclosure is keyboard operable and preserves the selected method while closed.
+
+The production build and a fixture-backed DOM check passed. The DOM check verified the label association, selection of #1624, switching the ranked method, and opening, closing, and resetting the ranked results. The macOS seatbelt guard stopped the targeted Chrome command before launch. The revised Chrome run remains pending. In regular macOS Terminal, run the targeted check and then the full Step 4 suite:
+
+```sh
+cd "$HOME/Code/budget-beam"
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
+  npm --prefix app/web run e2e -- --project=app -g 'Hard ranked lists' --trace retain-on-failure &&
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
+  APP_SHOTS_DIR="$HOME/bb-data/app/shots/r2-results" \
+  npm --prefix app/web run e2e -- --trace retain-on-failure
+```
+
 ## November 20, 2026 · Step 3 follow-up · Ranked group records and keyboard fixes
 
 The right Results chart ranks the active group's numeric `at_target[method][mode].ratio` values in descending order. Exact ties keep `targets[t].methods` order. For MS MARCO HNSW at 0.95 on All, One-shot best and Budget Beam both display 1.33× in Time. Their raw ratios are approximately 1.333403 and 1.331042, respectively. On Hard, plain fixed ef ranks first in Time at 1×. Budget Beam shows a 0.565× loss with mean recalls of 0.785 and 0.626. The source and reference are available on each plotted record.

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { STYLE } from "@/lib/data";
 import type { LiveAnswer, Method, RankedHit } from "@/lib/types";
@@ -27,20 +28,32 @@ function Hits({rows, exact = false}: {rows: RankedHit[]; exact?: boolean}) {
 }
 
 export function RankedResults({answer}: {answer: LiveAnswer}) {
+  const [expanded, setExpanded] = useState(false);
   const [method, setMethod] = useState(answer.result_default);
   const list = answer.results[method]!;
   return <Card data-testid="ranked-results">
-    <CardHeader title="Ranked results" description={answer.query_text.text ?? screenText(answer.query_text.reason ?? "")}
-      actions={<><label>Method <select className="query-control" value={method} onChange={e => setMethod(e.target.value as Method)}>
-        {(Object.keys(answer.results) as Method[]).map(m => <option key={m} value={m}>{STYLE[m].label}{m === "oracle" ? " · bound" : answer.methods[m]?.in_range === false ? " · out of range" : ""}</option>)}
-      </select></label>{method === "fixed_matched" && <MatchInfo note={answer.methods.fixed_matched?.note} />}</>} />
-    <p className="px-6 py-3 text-sm text-muted">{list.hits} of {list.k} tie-aware hits · recall {list.recall.toFixed(2)} · list size {list.stop}.
-      {" "}Ties at the exact cutoff count toward recall. {answer.text.status !== "available" && screenText(answer.text.reason ?? "Some passages have no text.")}</p>
-    {!answer.results.fixed_matched && <p className="px-6 pb-3 text-sm text-muted">{screenText(answer.methods.fixed_matched?.status ?? "")}</p>}
-    <Hits rows={list.list} />
-    <details className="px-6 py-4"><summary className="cursor-pointer font-medium">Exact nearest by vector</summary>
-      <p className="py-2 text-sm text-muted">Exact top {answer.exact.k} · squared L2 cutoff {answer.exact.kth_distance.toFixed(4)}</p>
-      <Hits exact rows={answer.exact.list} />
-    </details>
+    <CardHeader className="pb-4" title={
+      <button type="button" aria-expanded={expanded} aria-controls="live-ranked-results"
+        onClick={() => setExpanded(value => !value)} className="inline-flex items-center gap-2 rounded text-left hover:text-accent">
+        <ChevronDown size={16} aria-hidden="true" className={expanded ? "" : "-rotate-90"} />
+        Ranked results
+      </button>
+    } description={answer.query_text.text ?? screenText(answer.query_text.reason ?? "")} />
+    <div id="live-ranked-results" hidden={!expanded}>
+      <div className="flex flex-wrap items-center gap-2 px-6">
+        <label>Method <select className="query-control" value={method} onChange={e => setMethod(e.target.value as Method)}>
+          {(Object.keys(answer.results) as Method[]).map(m => <option key={m} value={m}>{STYLE[m].label}{m === "oracle" ? " · bound" : answer.methods[m]?.in_range === false ? " · out of range" : ""}</option>)}
+        </select></label>
+        {method === "fixed_matched" && <MatchInfo note={answer.methods.fixed_matched?.note} />}
+      </div>
+      <p className="px-6 py-3 text-sm text-muted">{list.hits} of {list.k} tie-aware hits · recall {list.recall.toFixed(2)} · list size {list.stop}.
+        {" "}Ties at the exact cutoff count toward recall. {answer.text.status !== "available" && screenText(answer.text.reason ?? "Some passages have no text.")}</p>
+      {!answer.results.fixed_matched && <p className="px-6 pb-3 text-sm text-muted">{screenText(answer.methods.fixed_matched?.status ?? "")}</p>}
+      <Hits rows={list.list} />
+      <details className="px-6 py-4"><summary className="cursor-pointer font-medium">Exact nearest by vector</summary>
+        <p className="py-2 text-sm text-muted">Exact top {answer.exact.k} · squared L2 cutoff {answer.exact.kth_distance.toFixed(4)}</p>
+        <Hits exact rows={answer.exact.list} />
+      </details>
+    </div>
   </Card>;
 }

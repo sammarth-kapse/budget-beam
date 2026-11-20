@@ -167,11 +167,14 @@ function LiveExperiment() {
                 onChange={e => {setDifficulty(e.target.value as QueryGroup); setSelection(null); setNotice("");}}>
                 {GROUPS.map(g => <option key={g.id} value={g.id}>{g.id === "all" ? "No filter" : g.label}</option>)}
               </select></label>
-              <label className="min-w-0 max-w-full">Sample <select className="query-control sm:max-w-[26rem]" value={typeof chosen === "number" ? chosen : ""} disabled={!members.length}
-                onChange={e => {setSelection(Number(e.target.value)); setNotice("");}}>
-                {(typeof chosen !== "number" || !members.length) && <option value="" disabled>Select a test query</option>}
-                {sampleOptions}
-              </select></label>
+              <div className="flex min-w-0 max-w-full items-center gap-1">
+                <label htmlFor="live-sample">Sample</label>
+                <select id="live-sample" className="query-control min-w-0 sm:max-w-[26rem]" value={typeof chosen === "number" ? chosen : ""} disabled={!members.length}
+                  onChange={e => {setSelection(Number(e.target.value)); setNotice("");}}>
+                  {(typeof chosen !== "number" || !members.length) && <option value="" disabled>Select a test query</option>}
+                  {sampleOptions}
+                </select>
+              </div>
               <Button variant="ghost" size="sm" disabled={!members.length} onClick={() => {
                 setSelection(members[Math.floor(Math.random() * members.length)]); setNotice("");
               }}>Random sample</Button>
