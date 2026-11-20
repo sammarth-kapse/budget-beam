@@ -84,7 +84,7 @@ and set `PW_CHANNEL=chromium`.
 Playwright serves Results and Overview tests with `--no-live` on `APP_PORT + 1`. The remaining tests use the live-capable server on `APP_PORT` (default 8770). The suite reads the real exports, records and caches, checks every page
 at 1280 x 720, 1440 x 900 and 1920 x 1080 with the drawer open and closed (no overlapping
 boxes, no sideways page scroll), and saves screenshots at 1440 x 900 to
-`$BUDGET_BEAM_DATA/app/shots/` (`overview.png`, `results.png`, `results_full.png`, `results_hard.png`,
+`$BUDGET_BEAM_DATA/app/shots/` (`overview.png`, `results.png`, `results_full.png`, `results_hard.png`, `results_out_of_range.png`,
 `live.png`, `live_full.png`, `load-test.png`, `lab.png`). Set `APP_SHOTS_DIR` to keep
 a run's screenshots in a separate directory. The suite loads msmarco1m and msmarco1m_nsg's
 live engines in turn (a few minutes in all).

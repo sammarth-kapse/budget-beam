@@ -1,4 +1,4 @@
-// Overview (a placeholder for now): what Budget Beam is, and the headline numbers copied
+// Overview (the recorded summary): what Budget Beam is, and the headline numbers copied
 // from the committed pareto records by the server (app/server/overview.py).
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
@@ -55,15 +55,15 @@ export function OverviewPage() {
         {!doc ? <Loading text={error || "Reading the committed records…"} error={!!error} /> : (
           <Card className="pb-2" data-testid="headline">
             <CardHeader title="Headline: time speedup at exactly equal mean recall"
-              className="[&>div]:max-w-none" description={screenText(doc.note)} />
+              className="[&>div]:w-full [&>div]:max-w-none" description={screenText(doc.note)} />
             <div className="overflow-x-auto pt-3" data-box="table-scroll">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Graph</th><th className="num">Target</th>
-                    <th className="num">Time speedup</th><th className="num">95% interval</th>
-                    <th className="num">Distances</th><th className="num">95% interval</th>
-                    <th>Best other rule</th><th className="num">vs. best other rule</th><th className="num">95% interval</th>
+                    <th scope="col">Graph</th><th scope="col" className="num">Target</th>
+                    <th scope="col" className="num">Time speedup</th><th scope="col" className="num">95% interval</th>
+                    <th scope="col" className="num">Distances</th><th scope="col" className="num">95% interval</th>
+                    <th scope="col">Best other rule</th><th scope="col" className="num">vs. best other rule</th><th scope="col" className="num">95% interval</th>
                   </tr>
                 </thead>
                 <tbody>

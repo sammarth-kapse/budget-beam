@@ -1,5 +1,27 @@
 # Budget Beam UI handoff
 
+## November 20, 2026 · Step 3 follow-up · Ranked group records and keyboard fixes
+
+The right Results chart ranks the active group's numeric `at_target[method][mode].ratio` values in descending order. Exact ties keep `targets[t].methods` order. For MS MARCO HNSW at 0.95 on All, One-shot best and Budget Beam both display 1.33× in Time. Their raw ratios are approximately 1.333403 and 1.331042, respectively. On Hard, plain fixed ef ranks first in Time at 1×. Budget Beam shows a 0.565× loss with mean recalls of 0.785 and 0.626. The source and reference are available on each plotted record.
+
+Methods without an estimate keep their supplied status and reason. “Out of range” groups the affected methods at the bottom of the list. The info controls include the full recorded recall ranges. GIST1M at 0.99 has no numeric rows, so its comparison omits the axis. The replay-reference footer explains the single matched list size and the separate reference in each group record.
+
+**Chrome failure report from `481c47d`.** The regular-Terminal suite recorded 22 passes and five failures. Escape left the source popover, both generations of the Results match note, and the Live ranked-list match note open. The shared note popover now focuses its content and handles Escape on the trigger and the dialog. Closing it by keyboard returns focus to its trigger. The fifth failure was the Overview column-header lookup. Its header cells now explicitly declare column scope. The tests still check keyboard focus, visible wording and source provenance.
+
+**Verification of this revision.** The production build passed. Four focused read-only server tests passed. A production-bundle DOM check against `--no-live` verified ranked order and method coverage in 288 views across four graphs, including 2,076 numeric ratio and recall entries and 246 replay paths. Additional DOM checks passed for both wording generations, Escape and focus return on the matching note, missing intervals, empty groups, GIST saved and missing replays, delayed response isolation and Overview provenance. These checks used supplied element sizes.
+
+**Browser review pending.** Playwright discovered 29 tests. The targeted and full commands reached the macOS seatbelt guard before Chrome launched. This sandbox ran zero browser assertions. The revised suite checks raw and rounded ties, all method identities, visible losses, out-of-range details, the oracle in both modes, and reduced-motion layout at all three presentation sizes. Use regular macOS Terminal for native keyboard and visual verification and fresh screenshots.
+
+```sh
+cd "$HOME/Code/budget-beam"
+set -o pipefail
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
+  APP_SHOTS_DIR="$HOME/bb-data/app/shots/r2-results" \
+  npm --prefix app/web run e2e -- --trace retain-on-failure 2>&1 | tee /tmp/bb-step3-fix-chrome.log
+```
+
+The run captures `results.png`, `results_hard.png`, `results_out_of_range.png` and `overview.png` in the supplied screenshot directory.
+
 ## November 20, 2026 · Round 2 Step 3 · Results and Overview
 
 Results opens on All. Graph, target and group select the population. The searchable member picker and Random select a query by its test index. Its saved path, method stops, hatched work comparison and decision strip appear before the group chart when the cards stack. Time / Distances selects the measure for both charts and for the published comparison below.

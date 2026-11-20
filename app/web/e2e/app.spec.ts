@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 // End-to-end checks of the app against the real exports, the committed records and the
 // live server, which holds one experiment at a time: a test that needs the live search
 // waits for its experiment to load.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -413,8 +413,7 @@ test("Live search: Hard ranked lists, any test query by index, others refused, t
   const matchedInfo = ranked.getByRole("button", {name: "How fixed ef is matched"});
   await matchedInfo.press("Enter");
   await expect(page.getByRole("dialog")).toHaveText(matching);
-  await page.keyboard.press("Escape");
-  await expect(matchedInfo).toBeFocused();
+  await dismissNote(page, matchedInfo);
   await ranked.getByText("Exact nearest by vector").click();
   await expect(ranked.locator("details").filter({has: page.getByText("Exact nearest by vector", {exact: true})})).toContainText("480322");
   await page.getByLabel("Sample", {exact: true}).selectOption("1624");
@@ -520,6 +519,14 @@ const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../../../demo
 const population = "test queries (not used to train the model or choose its settings)";
 const matching = "Fixed ef is matched to Budget Beam's recall on these same test queries.";
 
+async function dismissNote(page: Page, trigger: Locator) {
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveCSS("outline-style", "solid");
+}
+
 async function pickMember(page: Page, id: number) {
   const picker = page.getByTestId("member-picker");
   await picker.press("Enter");
@@ -550,7 +557,7 @@ test("Results: source fields, path stops, marker defaults and group members", as
     await expect(path).toHaveAttribute("data-axis", mode);
     for (const method of membership.methods) {
       const metric = records.groups.all.at_target[method][mode];
-      const row = group.getByTestId(`group-row-${method}`);
+      const row = group.locator(`[data-method="${method}"]`);
       await expect(row).toBeVisible();
       if (metric?.ratio == null) continue;
       await expect(row).toContainText(`${metric.ratio.toFixed(metric.ratio < 1 ? 3 : 2)}×`);
@@ -585,8 +592,7 @@ test("Results: source fields, path stops, marker defaults and group members", as
   const source = row.getByRole("button", {name: "Record for Budget Beam"});
   await source.press("Enter");
   await expect(page.getByRole("dialog")).toContainText(records.groups.hard.at_target.budget_beam.denominator.record);
-  await page.keyboard.press("Escape");
-  await expect(source).toBeFocused();
+  await dismissNote(page, source);
   const before = await group.innerText();
   await page.getByTestId("legend-patience").press("Space");
   await expect(path).toHaveAttribute("data-markers", /patience/);
@@ -628,6 +634,7 @@ test("Results: group eligibility, missing interval, oracle and absent records", 
   const metric = group.at_target.budget_beam.time;
   metric.low = metric.high = null;
   metric.interval_note = "Too few resampled queries for an interval.";
+  group.at_target.one_shot_best.time.ratio = metric.ratio;
   delete group.at_target.patience;
   data.targets["0.95"].groups.hard = fixture("groups_edge_cases").eligible_empty.groups.hard;
   await page.route("**/data/groups/msmarco1m.json", route => route.fulfill({json: data}));
@@ -636,8 +643,15 @@ test("Results: group eligibility, missing interval, oracle and absent records", 
   const row = page.getByTestId("group-row-budget_beam");
   await expect(row).toContainText(metric.interval_note);
   await expect(row.locator('[aria-label="dot"]')).toHaveCount(1);
+  expect((await methodIds(page.getByTestId("group-plot").locator("[data-method]"))).slice(0, 2))
+    .toEqual(["budget_beam", "one_shot_best"]);
   await expect(page.getByTestId("group-row-patience")).toContainText("unavailable");
-  await expect(page.getByTestId("group-row-oracle")).toContainText("never timed");
+  const oracle = page.getByTestId("group-row-oracle");
+  await expect(oracle).not.toContainText("never timed");
+  const why = oracle.getByRole("button");
+  await why.press("Enter");
+  await expect(page.getByRole("dialog")).toContainText(group.at_target.oracle.time.reason);
+  await dismissNote(page, why);
   await page.getByTestId("mode-dist").click();
   await expect(page.getByTestId("group-row-oracle")).toHaveAttribute("data-status", "available");
   await page.getByTestId("group-hard").click();
@@ -695,15 +709,13 @@ for (const generation of ["legacy", "current"]) {
       expect((await rule.innerText()).split(matching)).toHaveLength(2);
     }
     await expect(lines).not.toContainText(/half[ -][ab]\b|held-out|never used to train or tune/i);
-    await page.keyboard.press("Escape");
-    await expect(info).toBeFocused();
+    await dismissNote(page, info);
     await page.getByTestId("group-hard").click();
     const legend = page.getByRole("group", {name: "Method stops"});
     const matchInfo = legend.getByRole("button", {name: "How fixed ef is matched"});
     await matchInfo.press("Enter");
     await expect(page.getByRole("dialog")).toHaveText(matching);
-    await page.keyboard.press("Escape");
-    await expect(matchInfo).toBeFocused();
+    await dismissNote(page, matchInfo);
   });
 }
 
@@ -794,10 +806,17 @@ test("Overview: provenance and full-width copy at presentation sizes", async ({p
     await page.setViewportSize(size);
     await page.goto("/");
     const headline = page.getByTestId("headline");
-    await expect(headline.getByRole("columnheader", {name: "vs. best other rule"})).toBeVisible();
+    await expect(headline.getByRole("columnheader", {name: "vs. best other rule", exact: true})).toBeVisible();
     await expect(headline.getByRole("columnheader", {name: /Record/})).toHaveCount(0);
     await expect(headline).toContainText("How much faster Budget Beam is than the fastest other untuned stopping rule at the same recall, on the same queries (1.21× = 21% faster).");
     await expect(headline).toContainText(population);
+    const [intro, table, footnote] = await Promise.all([
+      headline.locator("header p").boundingBox(), headline.locator("table").boundingBox(),
+      headline.locator(":scope > p").first().boundingBox(),
+    ]);
+    expect(intro!.y + intro!.height).toBeLessThan(table!.y);
+    expect(footnote!.y).toBeGreaterThanOrEqual(table!.y + table!.height - 1);
+    expect(Math.abs(intro!.width - (footnote!.width - 2 * (intro!.x - footnote!.x)))).toBeLessThan(2);
     const row = page.getByTestId("headline-msmarco1m-0.95");
     const info = row.getByRole("button", {name: /Records for/});
     await info.press("Enter");
@@ -805,8 +824,108 @@ test("Overview: provenance and full-width copy at presentation sizes", async ({p
       const item = page.getByRole("dialog").locator("li").filter({hasText: source.path});
       for (const field of ["date", "git_sha", "committed_in"]) await expect(item).toContainText(source[field]);
     }
-    await page.keyboard.press("Escape");
-    await expect(info).toBeFocused();
+    await dismissNote(page, info);
     expect(await overlaps(page)).toEqual([]);
   }
+});
+
+async function methodIds(rows: Locator) {
+  return rows.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-method")));
+}
+
+test("Results: group ranking follows raw fixture ratios in both modes at presentation sizes", async ({page}) => {
+  const records = fixture("groups_at_target_msmarco1m_0.95").groups;
+  const methods: string[] = fixture("groups_msmarco1m_0.95").targets["0.95"].methods;
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.goto("/results");
+  const card = page.getByTestId("group-ratios");
+  const plot = card.getByTestId("group-plot");
+  const source = card.getByRole("button", {name: "Record for Budget Beam", exact: true});
+  await expect(source).toBeVisible();
+  const originalButton = await source.elementHandle();
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    for (const id of ["all", "hard"]) {
+      await page.getByTestId(`group-${id}`).press("Enter");
+      const recordsByMethod = records[id].at_target;
+      for (const mode of ["time", "dist"]) {
+        await page.getByTestId(`mode-${mode}`).press("Space");
+        await expect(card).toHaveAttribute("data-mode", mode);
+        const ranked = methods.filter(m => typeof recordsByMethod[m][mode]?.ratio === "number")
+          .sort((a, b) => recordsByMethod[b][mode].ratio - recordsByMethod[a][mode].ratio);
+        expect(await methodIds(plot.locator("[data-method]"))).toEqual(ranked);
+        expect((await methodIds(card.locator("[data-method]"))).sort()).toEqual([...methods].sort());
+        await expect(plot.getByTestId("group-row-fixed")).toContainText("fixed ef (plain search)");
+        await expect(card.getByTestId("group-reference")).toHaveText("Replay reference · fixed ef (matched)");
+        if (mode === "time" && id === "all") {
+          // These two records round alike, but their raw ratios reverse the backend method order.
+          expect(ranked.slice(0, 2)).toEqual(["one_shot_best", "budget_beam"]);
+          for (const m of ranked.slice(0, 2)) await expect(plot.getByTestId(`group-row-${m}`)).toContainText("1.33×");
+        }
+        for (const m of ranked) {
+          const row = plot.getByTestId(`group-row-${m}`);
+          await expect(row.locator("[aria-label=dot]")).toHaveCount(1);
+          await expect(row).toContainText(recordsByMethod[m][mode].verdict);
+        }
+        expect(await plot.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        expect(await plot.locator("[data-method] > div").evaluateAll(cells =>
+          cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1))).toBe(true);
+        expect(await card.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
+        expect(await originalButton!.evaluate(el => el.isConnected)).toBe(true);
+      }
+    }
+  }
+  const reference = card.getByTestId("group-reference").getByRole("button");
+  await reference.press("Enter");
+  const details = page.getByRole("dialog");
+  await expect(details.getByText(matching, {exact: true})).toHaveCount(1);
+  await expect(details).toContainText("one matched list size");
+  await expect(details).toContainText("fixed-ef reference from each method’s record");
+  await dismissNote(page, reference);
+});
+
+test("Results: unavailable methods keep their reasons and out-of-range methods come last", async ({page}) => {
+  await page.goto("/results");
+  const card = page.getByTestId("group-ratios");
+  for (const [exp, target] of [["msmarco1m", "0.98"], ["gist1m", "0.99"]]) {
+    if (exp === "gist1m") {
+      await page.getByTestId("graph").click();
+      await page.getByTestId("graph-gist1m").click();
+      await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", exp);
+    }
+    await page.getByTestId(`target-${target}`).click();
+    await expect(card).toContainText(`at exactly ${target} mean recall`);
+    const data = (await (await page.request.get(`/data/groups/${exp}.json`)).json()).targets[target];
+    const methods: string[] = data.methods;
+    const records = data.groups.all.at_target;
+    const list = card.getByTestId("group-statuses");
+    const rows = list.locator("[data-method]");
+    const outOfRange = methods.filter(m => records[m].status === "out_of_range");
+    await expect(list.getByRole("heading", {name: "Out of range", exact: true})).toHaveCount(1);
+    expect((await methodIds(rows)).slice(-outOfRange.length)).toEqual(outOfRange);
+    expect((await methodIds(card.locator("[data-method]"))).sort()).toEqual([...methods].sort());
+    await expect(card).not.toContainText(/recall range|never timed|vs_fixed_matched|not a curve/i);
+    if (exp === "msmarco1m") {
+      expect(await methodIds(rows)).toEqual(["one_shot_best", "one_shot_chosen", "oracle", ...outOfRange]);
+    } else {
+      await expect(card.getByTestId("group-plot")).toHaveCount(0);
+      await expect(list.getByTestId("group-row-fixed")).toHaveText("fixed ef (plain search)");
+      await expect(card.getByTestId("group-reference")).toHaveCount(0);
+    }
+    for (const method of await methodIds(rows)) {
+      const record = records[method!];
+      const reason = record.reason ?? record.time.reason;
+      const row = list.getByTestId(`group-row-${method}`);
+      await expect(row.locator(".plot")).toHaveCount(0);
+      const button = row.getByRole("button");
+      await button.press("Space");
+      await expect(page.getByRole("dialog")).toContainText(reason.replace("all test queries (recall range", `all ${population} (recall range`));
+      await dismissNote(page, button);
+    }
+  }
+  mkdirSync(SHOTS, {recursive: true});
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({path: join(SHOTS, "results_out_of_range.png"), fullPage: true});
+  await page.getByTestId("target-0.95").click();
+  await expect(card.getByTestId("group-row-budget_beam").locator("[aria-label=dot]")).toBeVisible();
 });
