@@ -41,8 +41,8 @@ AUTHOR_FIELDS = ("method", "target", "target_in_range", "recall_mean", "meets_ta
                  "dist_speedup_vs_plain", "time_speedup_vs_plain", "fastest_plain",
                  "plain_in_range", "bracket_ok", "bracket_knob_limit", "refused", "dist_mean",
                  "plain_dist_mean")
-NOTE = ("copied from committed records (all 2,500 test queries, never used to train or "
-        "tune; timed on a quiet machine, five passes); NaN is written as null; verdicts "
+NOTE = ("copied from committed records (all 2,500 test queries, not used to train the "
+        "model or choose its settings; timed on a quiet machine, five passes); NaN is written as null; verdicts "
         "apply evaluate.verdict (tie when the interval holds 1, unknown without an "
         "interval)")
 

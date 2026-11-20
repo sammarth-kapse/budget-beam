@@ -199,3 +199,22 @@ def test_at_target_and_text_say_why_they_are_missing(groups_doc):
             assert g["time"]["status"] == "unavailable"
     for spec in GROUPS.values():
         assert "half-B" not in spec["rule"] and "held-out" not in spec["rule"]
+
+
+def test_wording_says_test_queries_and_notes_the_match(groups_doc, demo_doc):
+    """Round 2 wording: the backend's screen strings carry the agreed phrases."""
+    from pathlib import Path
+
+    from demo.wording import MATCHED_NOTE, TEST_QUERIES
+    root = Path(__file__).resolve().parents[2]
+    for path in [*root.glob("demo/*.py"), *root.glob("app/server/*.py")]:
+        assert "never used to train" not in path.read_text(), path
+    assert TEST_QUERIES.replace("test queries", "test query") in GROUPS["all"]["rule"]
+    meta = groups_doc["meta"]
+    assert meta["ratio"]["note"] == MATCHED_NOTE and MATCHED_NOTE in meta["note"]
+    assert meta["method_notes"] == {"fixed_matched": MATCHED_NOTE}
+    for t in groups_doc["targets"].values():
+        assert t["matched"]["note"] == MATCHED_NOTE
+    for t in demo_doc["targets"].values():
+        assert t["fixed_matched"]["note"] == MATCHED_NOTE
+    assert demo_doc["meta"]["method_notes"]["fixed_matched"] == MATCHED_NOTE

@@ -20,14 +20,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from .encode import decode_path  # noqa: E402
+from .wording import MATCHED_NOTE  # noqa: E402
 
 BB, FIXED, ONE_SHOT, ORACLE = "#D55E00", "#0072B2", "#009E73", "black"
 INK, MUTED, GRID = "#222222", "#6b6b6b", "#e4e4e4"
 STRIP_KEY = ("decision strips: one square per Budget Beam checkpoint; filled = best predicted "
              "gain per distance >= price (continue), open = below (stop), black edge = its "
              "stop, faded = not reached")
-CAPTION = ("illustration: counted replays of test queries (never used to train or tune); "
-           "the reported numbers are the recorded ones")
+CAPTION = ("illustration: counted replays of test queries (not used to train the model or "
+           "choose its settings); "
+           "the reported numbers are the recorded ones. " + MATCHED_NOTE)
 PANELS = ("typical", "hard", "loss")
 
 

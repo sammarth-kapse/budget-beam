@@ -17,6 +17,7 @@ from budget_beam.policies import Outcome, PolicySpec
 from budget_beam.traces import Traces
 
 from .rules import run_rule
+from .wording import MATCHED_NOTE
 
 LABEL = ("fixed ef matched to Budget Beam's recall on these queries (sampling only, as "
          "pareto places ladder points by the test queries' recall)")
@@ -59,7 +60,7 @@ def matched_fixed(ws: Workspace, fixed: PolicySpec, rows: np.ndarray, traces: Tr
     sizes, total = list_hits(fixed, traces, k, ws.config.grid[-1])
     size = smallest_matching(sizes, total, needed)
     best = int(np.argmax(total))
-    block = {"label": LABEL, "rule": RULE, "list_size": size,
+    block = {"label": LABEL, "note": MATCHED_NOTE, "rule": RULE, "list_size": size,
              "status": "matched" if size is not None else "unreachable",
              "budget_beam_in_range": bool(in_range),
              "budget_beam_recall_mean": needed / (k * n),

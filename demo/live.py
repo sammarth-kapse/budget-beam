@@ -52,8 +52,10 @@ from .methods import METHODS, MethodTable
 from .probe import PROBE_RUNS, ProbeMismatch, probe
 from .rules import horizon_scores, run_rule
 from .text import TextStore
+from .wording import MATCHED_NOTE, METHOD_NOTES
 
 MIN_RUNS = 100
+METHOD_NOTE_FIELDS = {m: {"note": note} for m, note in METHOD_NOTES.items()}
 PROBE_NOTE = ("live, this laptop: cumulative time at each checkpoint from the instrumented "
               "pass (TimedSearch.run_instrumented_stages: clocks at every checkpoint, never "
               "in the timed loop), median of {runs} runs of this query in rotated order; "
@@ -189,6 +191,7 @@ class Live:
         targets = {}
         for t in self.cfg.curve_targets:
             targets[f"{t}"] = {"knobs": self.table.describe(t), "matched_list": self.matched[t],
+                               "matched_note": MATCHED_NOTE,
                                "oracle": self.table.oracle[t],
                                "best_tuned": self.table.best_tuned(t)}
         return {"experiment": self.cfg.name, "half_b": len(self.half_b),
@@ -239,7 +242,7 @@ class Live:
                       else "not run")
             methods[m] = {"status": status, "stop": stops.get(m),
                           "in_range": e.in_range if e is not None else m in stops,
-                          "time": times.get(m)}
+                          "time": times.get(m), **METHOD_NOTE_FIELDS.get(m, {})}
         # ranked lists, exact reference and text: after the timed runs, never inside them
         exact = exact_reference(ws.bundle.base, ws.bundle.test[test_index],
                                 ws.bundle.gt_test[test_index], ws.bundle.kth_test[test_index],
@@ -325,7 +328,7 @@ class Live:
                         else "not run")
             methods[m] = {"status": status_m, "stop": stops.get(m),
                           "in_range": e.in_range if e is not None else m in stops,
-                          "time": times.get(m)}
+                          "time": times.get(m), **METHOD_NOTE_FIELDS.get(m, {})}
         exact = exact_reference(ws.bundle.base, vec[0], gt[0], float(kth[0]),
                                 "exact_topk over every base row for this typed query")
         results = self._ranked(stops, lists, float(kth[0]), gt[0])

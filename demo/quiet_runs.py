@@ -24,6 +24,7 @@ from budget_beam.experiments.saved_timings import RECORDS, _result
 
 from . import at_target as AT
 from .recorded import PARETO, best_row, chosen_row
+from .wording import MATCHED_NOTE
 
 N_BOOT = 1000  # pareto_curves' draws
 TIMED_STEPS = ("pareto", "tuned", "tuned_caps_timed")
@@ -128,7 +129,7 @@ def plan(repo: Path, experiment: str, t: float, method: str) -> dict:
         return {"status": "not_a_curve",
                 "reason": "matched fixed ef is the counted comparison at one list size "
                           "(vs_fixed_matched); at exactly the target its place is taken by "
-                          "fixed ef on its ladder, the denominator"}
+                          "fixed ef on its ladder, the denominator. " + MATCHED_NOTE}
     if method in PARETO:
         return {"step": "pareto", "row": method}
     if method == "one_shot_cap256":

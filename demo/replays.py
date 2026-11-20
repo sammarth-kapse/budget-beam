@@ -34,7 +34,7 @@ from budget_beam.records import code_state, machine
 from .encode import DESCRIPTION
 from .export import DECISION_CODES, PROBE_NOTE, query_entry, replay_targets
 from .load import REPO
-from .methods import LABELS, METHODS
+from .methods import LABELS, METHOD_NOTES, METHODS
 from .probe import PROBE_RUNS
 
 SCHEMA, INDEX_SCHEMA = "bb.replay/1", "bb.replays/1"
@@ -121,7 +121,7 @@ def build(cfg, runs: int = REPLAY_RUNS, progress=print, limit: int | None = None
                               "export_git_sha": export["meta"]["git_sha"] if export else None,
                               "export_date": export["meta"]["date"] if export else None},
              "targets": [f"{t}" for t in cfg.curve_targets], "methods": list(METHODS),
-             "method_labels": LABELS, "grid": list(cfg.grid), "k": cfg.k,
+             "method_labels": LABELS, "method_notes": METHOD_NOTES, "grid": list(cfg.grid), "k": cfg.k,
              "path_encoding": DESCRIPTION, "decision_codes": DECISION_CODES,
              "units": {"probe": "microseconds", "dist": "distance computations",
                        "recall": "tie-aware recall@k (metrics.py)"},

@@ -20,6 +20,7 @@ from budget_beam.experiments.tuned_caps import cap_spec
 from budget_beam.policies import PolicySpec
 
 from .rules import oracle_price
+from .wording import METHOD_NOTES  # noqa: F401 (re-exported)
 
 # Display order; `fixed_matched` and `oracle` have no knob of their own here.
 METHODS = ("fixed_matched", "budget_beam", "one_shot_best", "one_shot_chosen",

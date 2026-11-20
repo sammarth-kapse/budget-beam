@@ -44,6 +44,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .wording import MATCHED_NOTE, METHOD_NOTES
+
 SCHEMA = "bb.groups/1"
 INTERVAL_MIN_N = 20
 BOOT = {"draws": 2000, "seed": 0, "procedure": "budget_beam.evaluate.paired_ratio_ci: "
@@ -57,7 +59,8 @@ RATIO = {"name": "distance ratio over matched fixed ef",
                       "distances over the same queries)",
          "direction": "above 1 = the method computes fewer distances than matched fixed ef "
                       "on these queries (the published chart's direction)",
-         "reference": "fixed_matched", "unit": "distance computations per query (counted)",
+         "reference": "fixed_matched", "note": MATCHED_NOTE,
+         "unit": "distance computations per query (counted)",
          "interval": {**BOOT, "min_n": INTERVAL_MIN_N}}
 TIME = {"status": "unavailable",
         "reason": "no committed quiet-run timings for this experiment's curves, so no group "
@@ -99,7 +102,8 @@ SIGNS = {"extra_dist": "Budget Beam's distances minus matched fixed ef's (positi
          "saving": "matched fixed ef's distances minus Budget Beam's (= -extra_dist)"}
 GROUPS = {
     "all": {"version": "all@1", "label": "All queries", "needs_match": False,
-            "rule": "every test query (never used to train or tune) of this experiment"},
+            "rule": ("every test query (not used to train the model or choose its "
+                     "settings) of this experiment")},
     "hard": {"version": "hard@1", "label": "Hard", "needs_match": True,
              "rule": "Budget Beam stops at a larger list size than matched fixed ef and "
                      "reaches higher tie-aware recall (the export's hard pick pool)"},
@@ -132,12 +136,13 @@ REPLAY_STORE = {"endpoint": "/data/replays/{exp}/<test_index>.json",
 REPRESENTATIVE = {"hard": "hard", "later_stop": "hard_median",
                   "more_work_or_lower_recall": "loss", "easy": "easy",
                   "typical_savings": "typical"}
-NOTE = ("Counted replays at half-A knobs on all test queries (never used to train or "
-        "tune). Group means and ratios "
+NOTE = ("Counted replays at half-A knobs on all test queries (not used to train the "
+        "model or choose its settings). Group means and ratios "
         "are descriptive: Hard, later stop, more work or lower recall and Typical savings "
         "are chosen by the outcomes they compare, so a ratio inside them is not an "
         "estimate for a kind of query. Matched fixed ef is matched on the whole "
         "population, not per group: recall can differ by method inside a group. "
+        f"{MATCHED_NOTE} "
         "at_target is read from the quiet-machine records at exactly the target mean "
         "recall over all test queries (a group's own recall there is given beside it); "
         "for all test queries it equals the published comparison (export "
@@ -292,6 +297,7 @@ def target_block(test_index: np.ndarray, runs: dict, order: list[str], matched_b
     out = {"matched": {"status": status, "reason": reason,
                        "list_size": matched_block.get("list_size"),
                        "budget_beam_in_range": bool(matched_block.get("budget_beam_in_range")),
+                       "note": MATCHED_NOTE,
                        "rule": "export targets[t].fixed_matched (matched.py): matched once on "
                                "all test queries, never per group"},
            "methods": order,
@@ -504,7 +510,7 @@ def _build(cfg, progress=print) -> dict:
                     "generated": {"date": date.today().isoformat(), **code_state(),
                                   "command": f"PYTHONPATH=python ./.venv/bin/python -m "
                                              f"demo.groups --exp {cfg.name}"},
-                    "groups": GROUPS, "ratio": RATIO,
+                    "method_notes": METHOD_NOTES, "groups": GROUPS, "ratio": RATIO,
                     "time": {"status": "per group: targets[t].groups[g].time",
                              "available": TIME_AVAILABLE, "unavailable": TIME},
                     "at_target": AT_TARGET, "signs": SIGNS, "in_range": IN_RANGE,

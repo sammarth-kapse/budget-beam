@@ -36,7 +36,7 @@ from budget_beam.records import code_state, machine, resolved
 from .encode import DESCRIPTION, encode_path, float32_text
 from .load import REPO, open_read_only, split_check
 from .matched import matched_fixed
-from .methods import BEST_TUNED_RULE, LABELS, METHODS, TUNED, MethodTable
+from .methods import BEST_TUNED_RULE, LABELS, METHOD_NOTES, METHODS, TUNED, MethodTable
 from .picks import PICKS, RANDOM_RULE, pick, random_draws
 from .probe import PROBE_RUNS, probe
 from .recorded import NOTE, recorded
@@ -123,7 +123,7 @@ def _meta(ws, cfg: ExperimentConfig, n: int, split: dict, files: dict, table) ->
             "n_base": int(ws.bundle.base.shape[0]), "dim": int(ws.bundle.base.shape[1]),
             "k": cfg.k, "grid": list(cfg.grid), "horizons": list(cfg.horizons),
             "targets": list(cfg.curve_targets), "methods": list(METHODS),
-            "method_labels": LABELS, "tuned": list(TUNED), "best_tuned_rule": BEST_TUNED_RULE,
+            "method_labels": LABELS, "method_notes": METHOD_NOTES, "tuned": list(TUNED), "best_tuned_rule": BEST_TUNED_RULE,
             "rivals_error": table.rivals_error,
             **code_state(), "chip": machine()["chip"], "config_digest": digest,
             "config": config, "queries_from": "half_b", "n": n,
