@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLElement>) {
-  return <section data-box="card" className={cn("min-w-0 rounded-2xl border border-line bg-surface shadow-card", className)} {...props} />;
+  return <section data-box="card" className={cn("min-w-0 rounded-xl border border-line bg-surface", className)} {...props} />;
 }
 
 /** A card's title row: a title, an optional description under it, actions on the right. */
@@ -23,9 +23,9 @@ export function CardHeader({ title, description, actions, className }: {
 export function Badge({ children, tone = "neutral", className, ...rest }: { children: ReactNode; tone?: "neutral" | "tuned" | "loss" | "accent"; className?: string } & HTMLAttributes<HTMLSpanElement>) {
   const tones = {
     neutral: "border-line text-muted",
-    tuned: "border-oneshot/50 text-[#00704f]",
-    loss: "border-ink bg-ink text-bg",
-    accent: "border-accent/40 text-[#a84800]",
+    tuned: "border-oneshot/55 text-oneshot",
+    loss: "border-loss/40 bg-loss/10 text-loss",
+    accent: "border-accent/55 text-accent",
   };
   return <span className={cn("inline-flex h-5 items-center rounded-md border px-1.5 text-sm font-medium leading-none", tones[tone], className)} {...rest}>{children}</span>;
 }

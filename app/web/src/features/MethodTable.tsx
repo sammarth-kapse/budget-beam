@@ -37,11 +37,11 @@ function TimeCells({ cell }: { cell: TimeCell }) {
   return <td colSpan={3} className="text-right text-sm text-muted">{text}</td>;
 }
 
-export function MethodTable({ groups, target, mode, methods, onToggle, live }: {
-  groups: Group[]; target: Target; mode: Mode; methods: Set<Method>; onToggle: (m: Method) => void; live: boolean;
+export function MethodTable({ groups, target, mode, methods, onToggle, times }: {
+  groups: Group[]; target: Target; mode: Mode; methods: Set<Method>; onToggle: (m: Method) => void; times: boolean;
 }) {
   const single = groups.length === 1;
-  const timeCols = live && mode === "time";
+  const timeCols = times && mode === "time";
   const head = (m: Method) => {
     const style = STYLE[m];
     const on = methods.has(m);
@@ -53,7 +53,7 @@ export function MethodTable({ groups, target, mode, methods, onToggle, live }: {
           className="group inline-flex items-center gap-2.5 rounded-md py-1 pr-1 text-left">
           <Swatch shape={style.shape} color={style.color} hollow={style.hollow} dim={!on} />
           <span className="flex flex-col leading-tight">
-            <span className={cn(on ? "text-ink" : "text-muted", m === "budget_beam" && "font-semibold", "group-hover:underline decoration-grid")}>{style.label}</span>
+            <span className={cn(on ? "text-ink" : "text-muted", m === "budget_beam" && "font-semibold", "group-hover:underline decoration-muted/60")}>{style.label}</span>
             {detail && <span className="text-sm font-normal text-muted">{detail}</span>}
           </span>
           {style.tuned && <Badge tone="tuned">tuned</Badge>}
@@ -81,7 +81,7 @@ export function MethodTable({ groups, target, mode, methods, onToggle, live }: {
               <th className="num">Model calls</th>
               <th className="num">Δ distances</th>
               <th className="num">Δ recall</th>
-              <th title="More distances or lower recall than matched fixed ef on this query">Loss</th>
+              <th title="More distances or lower recall than matched fixed ef on this query">Comparison</th>
             </tr>
           </thead>
           <tbody>
@@ -105,7 +105,7 @@ export function MethodTable({ groups, target, mode, methods, onToggle, live }: {
                   <td className="num">{d.recall}</td>
                   <td className="text-sm">
                     {m === "oracle" ? <span className="text-muted">bound</span>
-                      : d.loss ? <Badge tone="loss" data-testid={`loss-${m}`}>loss</Badge> : null}
+                      : d.loss ? <Badge tone="loss" data-testid={`loss-${m}`}>{[matched && stop.dist > matched.dist && "more work", matched && stop.recall < matched.recall && "lower recall"].filter(Boolean).join(" · ")}</Badge> : null}
                   </td>
                 </tr>
               );
@@ -125,7 +125,7 @@ export function MethodTable({ groups, target, mode, methods, onToggle, live }: {
           </tr>
           <tr>
             {groups.map((g) => [
-              <th key={`${g.name}-d`} className="num">Distances</th>,
+              <th key={`${g.name}-d`} className="num">{timeCols ? "Time µs" : "Distances"}</th>,
               <th key={`${g.name}-r`} className="num">Recall</th>,
               <th key={`${g.name}-l`} className="w-14"><span className="sr-only">vs matched</span></th>,
             ])}
@@ -139,8 +139,9 @@ export function MethodTable({ groups, target, mode, methods, onToggle, live }: {
                 const { stop } = g.stops[m];
                 if (!stop) return [<td key={`${g.name}-d`} className="num text-muted">–</td>, <td key={`${g.name}-r`} />, <td key={`${g.name}-l`} />];
                 const d = delta(stop, g.stops.fixed_matched.stop, m);
+                const tm = timeCols && g.time ? g.time(m) : null;
                 return [
-                  <td key={`${g.name}-d`} className="num">{int(stop.dist)}</td>,
+                  <td key={`${g.name}-d`} className="num">{!timeCols ? int(stop.dist) : tm && typeof tm === "object" ? (tm.median_ms * 1000).toFixed(1) : "–"}</td>,
                   <td key={`${g.name}-r`} className="num">{stop.recall.toFixed(1)}</td>,
                   <td key={`${g.name}-l`}>{d.loss && <Badge tone="loss">loss</Badge>}</td>,
                 ];

@@ -1,0 +1,43 @@
+import { useState } from "react";
+import { Card, CardHeader } from "@/components/ui/card";
+import { STYLE } from "@/lib/data";
+import type { LiveAnswer, Method, RankedHit } from "@/lib/types";
+
+function Passage({hit}: {hit: RankedHit}) {
+  if (!hit.passage) return <>Unavailable</>;
+  const {title, text} = hit.passage;
+  if (text.length <= 220) return <>{title && <strong>{title} </strong>}{text}</>;
+  const preview = text.slice(0, 220).replace(/\s+\S*$/, "");
+  return <details>
+    <summary className="cursor-pointer">{title && <strong>{title} </strong>}{preview}…</summary>
+    <p className="py-2">{text}</p>
+  </details>;
+}
+
+function Hits({rows, exact = false}: {rows: RankedHit[]; exact?: boolean}) {
+  return <div className="overflow-x-auto"><table className="data-table w-full">
+    <thead><tr><th>Rank</th><th>Base row ID</th><th>Squared L2</th>{!exact && <><th>Tie-aware hit</th><th>In exact list</th></>}<th>Passage</th></tr></thead>
+    <tbody>{rows.map(hit => <tr key={hit.rank}><td className="num">{hit.rank}</td><td className="num">{hit.id}</td>
+      <td className="num">{hit.distance.toFixed(4)}</td>{!exact && <><td>{hit.within_kth ? "Yes" : "No"}</td><td>{hit.in_exact_list ? "Yes" : "No"}</td></>}
+      <td className="min-w-48 max-w-[65ch] !whitespace-normal"><Passage hit={hit} /></td></tr>)}</tbody>
+  </table></div>;
+}
+
+export function RankedResults({answer}: {answer: LiveAnswer}) {
+  const [method, setMethod] = useState(answer.result_default);
+  const list = answer.results[method]!;
+  return <Card data-testid="ranked-results">
+    <CardHeader title="Ranked results" description={answer.query_text.text ?? answer.query_text.reason}
+      actions={<label>Method <select className="query-control" value={method} onChange={e => setMethod(e.target.value as Method)}>
+        {(Object.keys(answer.results) as Method[]).map(m => <option key={m} value={m}>{STYLE[m].label}{m === "oracle" ? " · bound" : answer.methods[m]?.in_range === false ? " · out of range" : ""}</option>)}
+      </select></label>} />
+    <p className="px-6 py-3 text-sm text-muted">{list.hits} of {list.k} tie-aware hits · recall {list.recall.toFixed(2)} · list size {list.stop}.
+      {" "}Ties at the exact cutoff count toward recall. {answer.text.status !== "available" && (answer.text.reason ?? "Some passages have no text.")}</p>
+    {!answer.results.fixed_matched && <p className="px-6 pb-3 text-sm text-muted">{answer.methods.fixed_matched?.status}</p>}
+    <Hits rows={list.list} />
+    <details className="px-6 py-4"><summary className="cursor-pointer font-medium">Exact nearest by vector</summary>
+      <p className="py-2 text-sm text-muted">Exact top {answer.exact.k} · squared L2 cutoff {answer.exact.kth_distance.toFixed(4)}</p>
+      <Hits exact rows={answer.exact.list} />
+    </details>
+  </Card>;
+}

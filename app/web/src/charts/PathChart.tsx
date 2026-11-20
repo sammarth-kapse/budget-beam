@@ -18,9 +18,9 @@ const ORDER: Method[] = ["oracle", "fixed", "patience", "recall_target", "one_sh
 
 const HATCH = `<defs>
   <pattern id="hatch-saved" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-    <rect width="9" height="9" fill="${COLORS.surface}"/><line x1="0" y1="0" x2="0" y2="9" stroke="${COLORS.bb}" stroke-width="2" stroke-opacity="0.3"/></pattern>
+    <rect width="9" height="9" fill="${COLORS.chrome}"/><line x1="0" y1="0" x2="0" y2="9" stroke="var(--hatch-saved)" stroke-width="2"/></pattern>
   <pattern id="hatch-loss" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-    <rect width="8" height="8" fill="${COLORS.surface}"/><line x1="0" y1="0" x2="0" y2="8" stroke="${COLORS.ink}" stroke-width="1.4" stroke-opacity="0.4"/><line x1="0" y1="0" x2="8" y2="0" stroke="${COLORS.ink}" stroke-width="1.4" stroke-opacity="0.4"/></pattern>
+    <rect width="8" height="8" fill="${COLORS.chrome}"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--hatch-loss)" stroke-width="1.4"/><line x1="0" y1="0" x2="8" y2="0" stroke="var(--hatch-loss)" stroke-width="1.4"/></pattern>
 </defs>`;
 
 export function yLow(series: Series[]): number {
@@ -42,25 +42,25 @@ export function PathChart({ series, markers, checkpoints, band, domain, xLabel, 
   const single = series.length === 1;
   const ref = usePlot((width) => {
     const marks: Plot.Markish[] = [];
-    if (band) marks.push(Plot.rect([band], { x1: "x1", x2: "x2", y1: low, y2: 1, fill: COLORS.bg }),
-      Plot.ruleX([band.x1, band.x2], { stroke: COLORS.ink, strokeOpacity: 0.3 }));
+    if (band) marks.push(Plot.rect([band], { x1: "x1", x2: "x2", y1: low, y2: 1, fill: COLORS.chrome }),
+      Plot.ruleX([band.x1, band.x2], { stroke: COLORS.trace, strokeOpacity: 0.4 }));
     for (const s of series) {
       const pts = s.points.filter((p) => p.x <= domain[1] * 1.0001);
-      marks.push(Plot.lineY(pts, { x: "x", y: "recall", curve: "step-after", stroke: COLORS.ink, strokeWidth: single ? 2.25 : 2, strokeDasharray: s.dash || undefined }));
+      marks.push(Plot.lineY(pts, { x: "x", y: "recall", curve: "step-after", stroke: COLORS.trace, strokeWidth: single ? 2.25 : 2, strokeDasharray: s.dash || undefined }));
     }
-    if (checkpoints) marks.push(Plot.dot(checkpoints.filter((c) => c.x <= domain[1]), { x: "x", y: "recall", r: 3, fill: COLORS.surface, stroke: COLORS.muted, strokeWidth: 1.3 }));
+    if (checkpoints) marks.push(Plot.dot(checkpoints.filter((c) => c.x <= domain[1]), { x: "x", y: "recall", r: 3, fill: COLORS.chrome, stroke: COLORS.muted, strokeWidth: 1.3 }));
     marks.push(Plot.ruleX(oracles, { x: "x", y1: (d: Marker) => d.recall - tick, y2: (d: Marker) => d.recall + tick, stroke: COLORS.ink, strokeWidth: 2, strokeDasharray: "4 3" }));
     marks.push(Plot.dot(dots, {
       x: "x", y: "recall", symbol: (d: Marker) => STYLE[d.method].shape,
-      fill: (d: Marker) => (STYLE[d.method].hollow ? COLORS.surface : STYLE[d.method].color),
-      stroke: (d: Marker) => (STYLE[d.method].hollow ? STYLE[d.method].color : COLORS.surface),
+      fill: (d: Marker) => (STYLE[d.method].hollow ? COLORS.chrome : STYLE[d.method].color),
+      stroke: (d: Marker) => (STYLE[d.method].hollow ? STYLE[d.method].color : COLORS.chrome),
       strokeWidth: (d: Marker) => (STYLE[d.method].hollow ? 2.2 : 1.5),
       r: (d: Marker) => (d.method === "budget_beam" ? (single ? 9.5 : 7.5) : single ? 7.5 : 6),
       title: (d: Marker) => `${STYLE[d.method].label}: ${xFormat(d.x)}, recall ${d.recall.toFixed(1)}`,
     }));
     if (!single) marks.push(Plot.text(dots.filter((d) => d.method === "budget_beam" && d.key), {
       x: "x", y: "recall", text: "key", dy: -15, fill: COLORS.bb, fontWeight: 600, fontFamily: '"IBM Plex Mono", monospace',
-      stroke: COLORS.surface, strokeWidth: 4, paintOrder: "stroke",
+      stroke: COLORS.chrome, strokeWidth: 4, paintOrder: "stroke",
     }));
     const chart = Plot.plot({
       width, height, marginLeft: MARGIN.left, marginRight: MARGIN.right, marginTop: 16, marginBottom: 46, style: FONT,

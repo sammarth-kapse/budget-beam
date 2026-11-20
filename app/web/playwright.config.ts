@@ -1,6 +1,14 @@
 import { defineConfig } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 
-// e2e against the built app (npm run build) served by `python -m app.server` with the real
+if (process.platform === "darwin" && process.env.CODEX_SANDBOX === "seatbelt" && !process.argv.includes("--list")) {
+  throw new Error(
+    "The Codex macOS sandbox can abort browsers at _RegisterApplication. " +
+    "Run the browser test with command-scoped approval or from regular macOS Terminal. See app/README.md.",
+  );
+}
+
+// E2E against the built app served by the project's virtual environment with the real
 // exports in $BUDGET_BEAM_DATA/demo and the committed records. Uses the installed Google
 // Chrome (PW_CHANNEL=chromium for Playwright's own). APP_PORT moves the server (default 8770).
 const port = Number(process.env.APP_PORT ?? 8770);
@@ -13,9 +21,12 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${port}`,
     viewport: { width: 1440, height: 900 },
     channel: process.env.PW_CHANNEL ?? "chrome",
+    // Playwright disables Chromium's sandbox by default.
+    launchOptions: { chromiumSandbox: true },
   },
   webServer: {
-    command: `cd ../.. && PYTHONPATH=python python -m app.server --port ${port}`,
+    command: `./.venv/bin/python -m app.server --port ${port}`,
+    cwd: fileURLToPath(new URL("../..", import.meta.url)),
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: true,
     timeout: 60_000,

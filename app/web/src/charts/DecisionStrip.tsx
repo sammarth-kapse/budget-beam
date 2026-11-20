@@ -37,7 +37,7 @@ export function DecisionStrip({ points, codes, price, out, domain, height = 92 }
       marks: [
         Plot.ruleY([lo], { stroke: COLORS.grid }),
         bar(before, COLORS.ink, 0.7),
-        bar(after, COLORS.ink, 0.2),
+        bar(after, COLORS.ink, 0.4),
         bar(stop, COLORS.bb, 1),
         out ? null : Plot.ruleY([price], { stroke: COLORS.bb, strokeWidth: 2, strokeDasharray: "7 4" }),
         out ? null : Plot.text([price], { x: domain[1], y: price, text: () => `λ ${priceText(price)}`, dx: 10, textAnchor: "start", fill: COLORS.ink }),

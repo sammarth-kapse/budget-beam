@@ -25,7 +25,7 @@ export function Swatch({ shape, color, hollow, size = 16, dim }: { shape: Shape;
   }
   return (
     <svg width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} aria-hidden="true"
-      className="shrink-0" style={{ opacity: dim ? 0.3 : 1 }}>{mark}</svg>
+      className="shrink-0" style={{ opacity: dim ? 0.55 : 1 }}>{mark}</svg>
   );
 }
 

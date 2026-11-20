@@ -15,20 +15,20 @@ export const EXPERIMENTS: { id: string; label: string; dataset: string; graph: s
 ];
 export const labelOf = (id: string) => EXPERIMENTS.find((e) => e.id === id)?.label ?? id;
 
-// Concrete colours for the charts (the same values as the CSS tokens).
+// Plot marks and SVG swatches use the same theme tokens as the rest of the app.
 export const COLORS = {
-  bg: "#FAFAF7",
-  surface: "#FFFFFF",
-  ink: "#1A1A1A",
-  muted: "#5C5C55",
-  grid: "#E4E4DD",
-  bb: "#D55E00",
-  fixed: "#0072B2",
-  oneShot: "#009E73",
-  recallTarget: "#CC79A7",
-  patience: "#999999",
-  oracle: "#1A1A1A",
-  authors: "#56B4E9",
+  chrome: "rgb(var(--chrome))",
+  surface: "rgb(var(--surface))",
+  ink: "rgb(var(--ink))",
+  muted: "rgb(var(--muted))",
+  grid: "rgb(var(--grid))",
+  trace: "rgb(var(--trace))",
+  bb: "rgb(var(--accent))",
+  fixed: "rgb(var(--fixed))",
+  oneShot: "rgb(var(--one-shot))",
+  recallTarget: "rgb(var(--recall-target))",
+  patience: "rgb(var(--patience))",
+  authors: "rgb(var(--authors))",
 };
 
 export type Shape = "circle" | "diamond" | "triangle" | "square" | "tick" | "hexagon";
@@ -46,7 +46,7 @@ export const STYLE: Record<Method, MethodStyle> = {
   one_shot_best: { label: "One-shot, R1's best", color: COLORS.oneShot, shape: "hexagon", hollow: true, tuned: true },
   recall_target: { label: "Recall target (DARTH-style)", color: COLORS.recallTarget, shape: "square", hollow: false, tuned: false },
   patience: { label: "Patience", color: COLORS.patience, shape: "circle", hollow: false, tuned: false },
-  oracle: { label: "Oracle (sees true recall)", color: COLORS.oracle, shape: "tick", hollow: false, tuned: false },
+  oracle: { label: "Oracle (sees true recall)", color: COLORS.ink, shape: "tick", hollow: false, tuned: false },
 };
 
 /** Methods whose stop markers are on by default; the tuned one is the export's best_tuned. */
@@ -89,6 +89,7 @@ export function stopOf(doc: Doc, query: Query, key: string, m: Method): { stop: 
   const s = query.rules[key]?.[m] ?? null;
   if (m === "oracle") return { stop: s, why: s ? "" : "no stop" };
   if (m === "fixed_matched") {
+    if (!t.fixed_matched) return {stop: null, why: "No matched comparison in this export"};
     if (!t.fixed_matched.budget_beam_in_range) return { stop: null, why: "Budget Beam is out of range: nothing to match" };
     if (t.fixed_matched.list_size === null) return { stop: null, why: "no list size reaches Budget Beam's recall" };
     return { stop: s, why: "" };
@@ -106,6 +107,12 @@ export function liveStopOf(answer: LiveAnswer, m: Method): { stop: Stop | null; 
   if (!r.stop) return { stop: null, why: r.status };
   if (m !== "oracle" && m !== "fixed_matched" && !r.in_range) return { stop: null, why: "out of range (its half-A knob misses the target)" };
   return { stop: r.stop, why: "" };
+}
+
+/** The published benchmark can cover more queries than an older replay export. */
+export function benchmarkPopulation(target: Target): number | undefined {
+  const row = target.recorded.rows.find(row => row.method === "budget_beam");
+  return row?.sources.find(source => source.kind === "pareto" && source.found)?.n_queries;
 }
 
 export const targetLabel = (key: string | number) => Number(key).toFixed(2);

@@ -9,8 +9,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-ink text-bg hover:bg-ink/85",
-        outline: "border border-line bg-surface text-ink hover:bg-hover",
+        default: "bg-accent text-bg hover:bg-accent/90",
+        outline: "border border-control bg-raised text-ink hover:bg-hover",
         ghost: "text-ink hover:bg-hover",
       },
       size: { default: "h-9 px-3.5", sm: "h-8 px-2.5", icon: "size-9" },

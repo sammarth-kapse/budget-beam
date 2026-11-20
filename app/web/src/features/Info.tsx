@@ -2,7 +2,7 @@
 // the commit it was made at and the commit it was committed in.
 import { Info as InfoIcon, X } from "lucide-react";
 import type { Doc, Source } from "@/lib/types";
-import { targetLabel } from "@/lib/data";
+import { benchmarkPopulation, int, targetLabel } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -15,6 +15,7 @@ function sourcesOf(doc: Doc, target: string): Source[] {
 
 export function InfoPopover({ doc, target, open, onOpenChange }: { doc: Doc; target: string; open: boolean; onOpenChange: (v: boolean) => void }) {
   const sources = sourcesOf(doc, target);
+  const population = benchmarkPopulation(doc.targets[target]);
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
@@ -26,11 +27,11 @@ export function InfoPopover({ doc, target, open, onOpenChange }: { doc: Doc; tar
         <div className="space-y-4">
           <section>
             <h3 className="font-semibold">Fixed results, nothing live</h3>
-            <p className="mt-1 text-muted">Everything on this page is fixed. The query view replays the export: every method at its knob calibrated on half A, on half-B queries, with stops from the C++ policies, checked against the untimed live search when the export was made. Its numbers are counted and the same in every run. Live times are on the Live search page.</p>
+            <p className="mt-1 text-muted">The group charts read counted replays at knobs calibrated on half A. Both methods in each ratio cover the same half-B queries. Fixed ef is matched across the whole population. Older exports display individual saved paths and instrumented timings when available. The published benchmark uses separate quiet-run records.</p>
           </section>
           <section>
             <h3 className="font-semibold">Recorded on a quiet machine</h3>
-            <p className="mt-1 text-muted">Speedups are copied field by field from committed records under <code>results/{doc.meta.experiment}/</code>: exactly {targetLabel(target)} mean recall over all {doc.meta.n.toLocaleString("en-US")} half-B queries, with the 95% interval. Tuned rows were chosen on half A; untimed ones keep their status and a counted ratio.</p>
+            <p className="mt-1 text-muted">Speedups are copied field by field from committed records under <code>results/{doc.meta.experiment}/</code>: exactly {targetLabel(target)} mean recall over {population == null ? "the full benchmark" : `all ${int(population)} held-out queries`}, with the 95% interval. Tuned rows were chosen on half A; untimed ones keep their status and a counted ratio.</p>
           </section>
           <section>
             <h3 className="font-semibold">Rules</h3>

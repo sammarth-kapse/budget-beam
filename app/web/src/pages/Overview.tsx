@@ -45,7 +45,7 @@ export function OverviewPage() {
           <h2 className="text-base font-semibold">Budget Beam</h2>
           <p className="mt-1 max-w-[75ch] text-muted">A graph search that pauses at checkpoints. A small tree model predicts the recall each query would gain by searching further, and the search continues only while that gain per unit of work is worth one shared price. One price for all queries spends work where it buys the most recall, for a target mean recall.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => go("/results")} data-testid="go-results">Results <ArrowRight strokeWidth={1.75} /></Button>
+            <Button onClick={() => go("/results")} data-testid="go-results">Results <ArrowRight strokeWidth={1.75} /></Button>
             <Button variant="outline" onClick={() => go("/live")} data-testid="go-live">Live search <ArrowRight strokeWidth={1.75} /></Button>
           </div>
         </Card>
@@ -76,7 +76,7 @@ export function OverviewPage() {
                 </tbody>
               </table>
             </div>
-            <p className="px-6 pb-3 pt-3 text-sm text-muted">Time is over the fastest plain search (fixed ef or the library's own); distances over fixed ef, counted. The paired ratio is Budget Beam over the cheapest other rule at that target; an interval holding 1 is a tie. Stronger tuned one-shot rivals narrow the margin (see Results).</p>
+            <p className="px-6 pb-3 pt-3 text-sm text-muted">Time is over the fastest plain search (fixed ef or the library's own); distances over fixed ef, counted. The paired ratio is Budget Beam over the cheapest other rule at that target; an interval holding 1 is a tie. A one-shot tuned per target is level in time with Budget Beam. Across 22 cells, 12 are ties and Budget Beam has three small losses at 0.90–0.92.</p>
           </Card>
         )}
       </PageBody>

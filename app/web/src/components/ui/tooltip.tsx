@@ -12,7 +12,7 @@ export function Tip({ content, children, side = "right", disabled }: {
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content side={side} sideOffset={8}
-          className="z-50 rounded-md bg-ink px-2.5 py-1.5 text-sm text-bg shadow-pop">
+          className="z-50 rounded-md bg-raised px-2.5 py-1.5 text-sm text-ink shadow-pop ring-1 ring-inset ring-line">
           {content}
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>

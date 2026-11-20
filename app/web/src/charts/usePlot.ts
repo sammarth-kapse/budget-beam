@@ -1,5 +1,6 @@
 // Renders an Observable Plot chart into a div at the div's width, again on resize.
 import { useEffect, useLayoutEffect, useRef, useState, type DependencyList } from "react";
+import { COLORS } from "@/lib/data";
 
 export function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
   const ref = useRef<T>(null);
@@ -47,4 +48,4 @@ export function logTicks([lo, hi]: [number, number], max = 9): number[] {
   return out.length > max ? out.filter((v) => !String(v).startsWith("2")) : out;
 }
 
-export const FONT = { fontFamily: '"IBM Plex Sans", system-ui, sans-serif', fontSize: "13px", background: "transparent", color: "#1A1A1A", overflow: "visible" };
+export const FONT = { fontFamily: '"IBM Plex Sans", system-ui, sans-serif', fontSize: "13px", background: "transparent", color: COLORS.ink, overflow: "visible" };

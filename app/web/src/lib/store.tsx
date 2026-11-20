@@ -1,7 +1,7 @@
 // App-wide state: the chosen experiment, target and Time | Distances switch (shared by
 // every page), the exports, the server's engine state and the live answers.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import type { Doc, Live, LiveAnswer, ServerState } from "./types";
+import type { Doc, GroupsDoc, Live, LiveAnswer, ServerState } from "./types";
 import type { Mode } from "./data";
 
 const docs = new Map<string, Doc>();
@@ -26,13 +26,15 @@ interface Store {
   mode: Mode;
   setMode: Dispatch<SetStateAction<Mode>>;
   doc: Doc | null;
+  groups: GroupsDoc | null | undefined;
+  groupsError: string;
   docError: string;
   server: ServerState | null;
   engine: EngineState;
   ensureLoaded: () => void;
   live: Map<string, Live>;
-  ask: (target: string, query: number) => void;
-  liveKey: (target: string, query: number) => string;
+  ask: (target: string, query: number | string) => void;
+  liveKey: (target: string, query: number | string) => string;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -66,6 +68,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { on = false; };
   }, [exp, exports]);
 
+  const [groupFile, setGroupFile] = useState<{exp: string; data?: GroupsDoc | null; error?: string}>();
+  useEffect(() => {
+    const abort = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch(`/data/groups/${exp}.json`, {signal: abort.signal});
+        if (res.status === 404) { setGroupFile({exp, data: null}); return; }
+        if (!res.ok) throw new Error(`Group export returned HTTP ${res.status}`);
+        const data: GroupsDoc = await res.json();
+        if (data.schema !== "bb.groups/1" || data.meta.experiment !== exp) throw new Error("Unexpected group export");
+        setGroupFile({exp, data});
+      } catch (e) {
+        if (!abort.signal.aborted) setGroupFile({exp, error: String(e)});
+      }
+    }
+    load();
+    return () => abort.abort();
+  }, [exp]);
+
   const poll = useCallback(async () => {
     try {
       const res = await fetch("/api/experiments");
@@ -94,37 +115,55 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .then(() => poll()).catch(() => setServerOff(true));
   }, [exp, server, serverOff, poll]);
 
-  const liveKey = useCallback((t: string, q: number) => `${exp}|${t}|${q}`, [exp]);
+  const liveKey = useCallback((t: string, q: number | string) => JSON.stringify([exp, t, q]), [exp]);
 
   // One request at a time (the server times one query at a time); each answer is stored
   // under the key it was asked for, whatever is shown by then.
-  const ask = useCallback((t: string, q: number) => {
-    const key = `${exp}|${t}|${q}`;
+  const ask = useCallback((t: string, q: number | string) => {
+    const key = JSON.stringify([exp, t, q]);
     if (asked.current.has(key)) return;
     asked.current.add(key);
-    const url = `/api/query?exp=${exp}&target=${t}&query=${q}`;
+    const custom = typeof q === "string";
+    const url = custom ? "/api/search" : `/api/query?exp=${exp}&target=${t}&query=${q}`;
     queue.current = queue.current.then(async () => {
       setLive((m) => new Map(m).set(key, { kind: "pending" }));
       let value: Live;
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, custom ? {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({experiment: exp, target: t, text: q}),
+        } : undefined);
         const body = await res.json();
+        if (res.ok) {
+          const id = (body as LiveAnswer).identity;
+          let matches = id?.experiment === exp && id.target === Number(t);
+          if (custom) {
+            const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(q));
+            const digest = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+            matches &&= id.kind === "custom" && id.text_sha256 === digest;
+          } else {
+            matches &&= id.kind === "held_out" && id.test_index === q;
+          }
+          if (!matches) throw new Error("The server answered a different query or target.");
+        }
         value = res.ok ? { kind: "ok", answer: body as LiveAnswer } : { kind: "error", error: body.error ?? String(res.status) };
-        if (res.status === 409) asked.current.delete(key);
+        if (!res.ok) asked.current.delete(key);
+        if (res.status === 409) await poll();
       } catch (e) {
         asked.current.delete(key);
         value = { kind: "error", error: String(e) };
       }
       setLive((m) => new Map(m).set(key, value));
     });
-  }, [exp]);
+  }, [exp, poll]);
 
   const setExp = useCallback((id: string) => setExpState(id), []);
 
   const value = useMemo<Store>(() => ({
     exports, exp, setExp, target, setTarget, mode, setMode, doc: doc?.meta.experiment === exp ? doc : null,
+    groups: groupFile?.exp === exp ? groupFile.data : undefined, groupsError: groupFile?.exp === exp ? groupFile.error ?? "" : "",
     docError, server, engine, ensureLoaded, live, ask, liveKey,
-  }), [exports, exp, setExp, target, mode, doc, docError, server, engine, ensureLoaded, live, ask, liveKey]);
+  }), [exports, exp, setExp, target, mode, doc, groupFile, docError, server, engine, ensureLoaded, live, ask, liveKey]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -140,7 +179,7 @@ export function useKeys(onKey: (key: string) => void) {
     const on = (ev: KeyboardEvent) => {
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       const el = document.activeElement;
-      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.getAttribute?.("role") === "combobox") return;
+      if (el instanceof HTMLSelectElement || el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.getAttribute?.("role") === "combobox") return;
       onKey(ev.key.toLowerCase());
     };
     window.addEventListener("keydown", on);

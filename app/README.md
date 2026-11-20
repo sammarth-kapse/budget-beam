@@ -7,40 +7,88 @@ stay in `demo/` (`export.py`, `live.py`, ...), imported by the server.
 | Page | What it shows | Where the numbers come from |
 | --- | --- | --- |
 | Overview | What Budget Beam is; headline time speedups at 0.95 and 0.97 on every graph with the paired ratio over the best other rule | copied from `results/<exp>/pareto/` by the server (`app/server/overview.py`) |
-| Results | The fixed screen. Left: one held-out query replayed (picks, path chart, decision strip, method table). Right: recorded speedups at exactly the target and the authors' code | the export (counted, the same in every run) and the records it copied (`demo/recorded.py`). Nothing on this page is live |
+| Results | The fixed screen. Left: one held-out query replayed (picks, path chart, decision strip, method table). Right: recorded speedups at exactly the target and the authors' code | the export (counted distances and stored checkpoint times, with counted fallback on older exports) and the records it copied (`demo/recorded.py`). Nothing on this page is live |
 | Live search | Any half-B query searched now by every method: path chart, decision strip, method table with live times | the server's live answer only (`demo/live.py`), labelled "live, this laptop" |
 | Load test, Lab | "Coming soon" | nothing |
 
 ## Commands
 
+Run from the repository root with the existing `.venv`.
+
 ```
 export BUDGET_BEAM_DATA=/path/to/data      # the folder with the experiment caches and demo/<exp>.json
 # install (needs the network once; the app never does)
-python -m pip install -r app/requirements.txt
+./.venv/bin/python -m pip install -r app/requirements.txt
 (cd app/web && npm ci)
 # build: the core (for the live search's checkpoint clocks) and the web app
 make build
 (cd app/web && npm run build)
-# the exports, if missing or stale (counted, nothing timed; never during a quiet run)
-PYTHONPATH=python python -m demo.export --exp msmarco1m      # also msmarco1m_nsg, msmarco1m_vamana, gist1m
+# the exports, if missing or stale (includes warm-cache checkpoint timings for the replay examples; run outside a quiet benchmark)
+PYTHONPATH=python ./.venv/bin/python -m demo.export --exp msmarco1m      # also msmarco1m_nsg, msmarco1m_vamana, gist1m
 # run on http://127.0.0.1:8770 (loads msmarco1m's live engine at start; --load '' for none,
 # --no-live for the build, the exports and the records only; --port to move it)
-PYTHONPATH=python python -m app.server
-# test: server and live search (Python, synthetic data), then the app (Playwright, the
-# installed Google Chrome; PW_CHANNEL=chromium after `npx playwright install chromium`)
-PYTHONPATH=python python -m pytest app/tests demo/tests -q
-(cd app/web && npm run build && npx playwright test)
+./.venv/bin/python -m app.server
+# test the server and live search using synthetic data
+./.venv/bin/python -m pytest app/tests demo/tests -q
 # develop: Vite on :5173, proxying /api and /data to the server on :8770
 (cd app/web && npm run dev)
 ```
+
+VS Code’s **Budget Beam backend** launch configuration and both Budget Beam
+tasks use the checkout’s interpreter explicitly. For backend startup, VS Code
+needs the repo’s `data` directory or `BUDGET_BEAM_DATA` in its environment.
+If VS Code already remembers another interpreter for this workspace, use
+**Python: Select Interpreter** once and select `.venv/bin/python` for editor
+features and Test Explorer.
+
+Verify the interpreter from the repository root.
+
+```sh
+./.venv/bin/python -X faulthandler -c 'import sys; print(sys.executable, sys.prefix, sys.base_prefix, sep=chr(10))'
+```
+
+On Sammarth’s Mac, `sys.executable` should be
+`/Users/sammarth/Code/budget-beam/.venv/bin/python` and `sys.prefix` the checkout’s
+`.venv`. A different `sys.base_prefix` identifies the base Python installation.
+The Homebrew framework can appear in a crash report from a virtual-environment process.
+
+## Browser tests on macOS
+
+On the affected VS Code/Codex setup, macOS aborts browser and Qt GUI processes in
+HIServices `_RegisterApplication` with `SIGABRT`. Headless launches can hit the
+same restriction. For Codex, request approval to run the browser command
+outside its sandbox. When the session uses `approval_policy = "never"` or the
+client cannot grant escalation, run it in regular macOS Terminal. The Step 2
+suite passed there with installed Chrome and port 18772. Keep Chromium’s own
+sandbox enabled. [Codex GUI registration issue](https://github.com/openai/codex/issues/30043)
+
+The Playwright config stops before launching a browser when Codex marks the
+macOS process as sandboxed with `CODEX_SANDBOX=seatbelt`. Test discovery
+with `--list` still works there.
+
+```sh
+cd /Users/sammarth/Code/budget-beam
+export BUDGET_BEAM_DATA="$HOME/bb-data" APP_PORT=18772 PW_CHANNEL=chrome
+# One browser smoke test
+npm --prefix app/web run e2e -- -g 'Results: exports without checkpoint times'
+# Full suite
+npm --prefix app/web run e2e
+```
+
+The entry point builds the frontend and uses the repository’s Playwright
+installation. Use a free port or the running Budget Beam backend started with
+`.venv/bin/python`. For the full suite, leave live search enabled. For
+Playwright-managed Chromium, install it with `(cd app/web && npx --no-install playwright install chromium)`
+and set `PW_CHANNEL=chromium`.
 
 The Playwright run starts the server itself (or reuses one answering `/api/health` on port
 8770; `APP_PORT` moves both), reads the real exports, records and caches, checks every page
 at 1280 x 720, 1440 x 900 and 1920 x 1080 with the drawer open and closed (no overlapping
 boxes, no sideways page scroll), and saves screenshots at 1440 x 900 to
 `$BUDGET_BEAM_DATA/app/shots/` (`overview.png`, `results.png`, `results_full.png`,
-`live.png`, `live_full.png`, `load-test.png`, `lab.png`). It loads msmarco1m and
-msmarco1m_nsg's live engines in turn (a few minutes in all).
+`live.png`, `live_full.png`, `load-test.png`, `lab.png`). Set `APP_SHOTS_DIR` to keep
+a run's screenshots in a separate directory. The suite loads msmarco1m and msmarco1m_nsg's
+live engines in turn (a few minutes in all).
 
 ## Server (`app/server`)
 
@@ -51,6 +99,8 @@ at a time, loaded read-only in the background; the app shows the progress.
 
 - `GET /api/health`, `GET /api/overview`, `GET /data/index.json`, `GET /data/<exp>.json`
 - `GET /api/experiments` (the engine state; with an experiment loaded its half-B indices)
+- `GET /data/groups/<exp>.json` serves the optional counted group export.
+- `POST /api/search` accepts experiment, target and custom text when the loaded engine advertises the capability.
 - `POST /api/load {"experiment": ...}`: an unknown experiment is refused (400)
 - `GET /api/query?exp=&target=&query=`: 409 while loading, 422 with the reason when the live
   search and the replay disagree (never a number), 400 for a query that is not half B
@@ -76,15 +126,15 @@ React + TypeScript + Vite, Tailwind CSS, shadcn/ui-style components on Radix (se
 segmented control, popover, tooltip), lucide icons, charts with Observable Plot (no
 hand-drawn SVG charts; the small method swatches in tables are icons). IBM Plex Sans and
 Mono bundled into the build. Three text sizes (13, 15 and 22 px), tabular figures, numbers
-right-aligned in their own columns. Colours: background #FAFAF7, ink #1A1A1A, Budget Beam
-#D55E00 (the one accent), fixed ef #0072B2, one-shot family #009E73 (tuned hollow), recall
-target #CC79A7, patience #999999, oracle black dashed, the authors' code #56B4E9 squares.
-The drawer is a 64 px icon rail when closed and 232 px with labels when open; below 1100 px
-it opens over the page. Results puts its two cards side by side from 1800 px.
+right-aligned in their own columns. All five pages use a dark graphite theme with inset chart
+backgrounds and dark selected controls. Shared CSS tokens style the controls, tables and Plot
+marks. Budget Beam and primary actions use warm orange, fixed ef uses blue,
+the one-shot family uses green (tuned variants are hollow), recall target uses pink,
+patience uses slate, the oracle uses a light dashed mark, and the authors' rows use cyan squares.
+Every fresh page load starts with a 64 px icon rail. The orange diamond toggles a 232 px
+drawer with labels. Below 1100 px the drawer opens over the page. Results opens on All queries. Both charts show counted measurements for the selected group, followed by the published whole-benchmark comparison. A 404 for the groups export enables the legacy saved-replay view.
 
-Keys: on Results A, T, H, L, E, R pick the query, I the records popover; on Live search
-T, H, L, E, R; on both 1 to 6 the targets, M Time | Distances, G the next graph. Markers no
-longer slide on a target change (Plot redraws the chart).
+On Results, A, T, H, L and E select groups and I opens the records popover. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph. Live Search accepts a held-out ID or supported custom text. Its optional difficulty filter limits the sample list and random draw. Ranked results and the exact vector reference precede the path and method table.
 
 ## Honesty rules (as in `demo/README.md`)
 

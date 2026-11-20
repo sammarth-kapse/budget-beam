@@ -7,6 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
+    "pree2e": "npm run build",
     "e2e": "playwright test"
   },
   "dependencies": {

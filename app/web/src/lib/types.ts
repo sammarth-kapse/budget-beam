@@ -131,6 +131,8 @@ export interface Query {
   checkpoints: Checkpoints;
   rules: Record<string, Record<Method, Stop | null>>;
   decisions: Record<string, string>;
+  /** Instrumented-pass times stored when the export was made (absent in older exports). */
+  probe?: { path: ProbeRun; targets: Record<string, Partial<Record<Method, ProbeRun>>> };
 }
 
 export interface Doc {
@@ -150,6 +152,8 @@ export interface Doc {
     best_tuned_rule: string;
     rivals_error: string | null;
     random: { seed: number; rule: string; test_indices: number[] };
+    chip?: string;
+    probe?: { runs: number; note: string; units: string };
   };
   targets: Record<string, Target>;
   queries: Query[];
@@ -169,6 +173,13 @@ export interface Probe {
 export interface LiveMethod { status: string; stop: Stop | null; in_range: boolean; time: LiveTime | null }
 
 export interface LiveAnswer {
+  identity: Identity;
+  results: Partial<Record<Method, RankedList>>;
+  result_default: Method;
+  exact: {k: number; kth_distance: number; list: RankedHit[]};
+  query_text: {text?: string; reason?: string};
+  text: {status: string; reason?: string};
+
   experiment: string;
   test_index: number;
   target: number;
@@ -184,6 +195,7 @@ export interface LiveAnswer {
 }
 
 export interface EngineInfo {
+  capabilities?: {custom_text: {status: string; reason?: string}};
   experiment: string;
   half_b: number;
   half_b_indices: number[];
@@ -223,3 +235,50 @@ export interface Overview {
   targets: number[];
   experiments: { id: string; label: string; rows: OverviewRow[] }[];
 }
+
+export type GroupId = "all" | "hard" | "more_work_or_lower_recall" | "easy" | "typical_savings" | "later_stop";
+export interface GroupRatio {
+  status: "available" | "reference";
+  estimate: number;
+  low?: number | null;
+  high?: number | null;
+  interval_note?: string;
+  reference_recall_mean?: number;
+  method_recall_mean?: number;
+}
+export interface GroupStats {
+  label: string;
+  rule: string;
+  status: "available" | "empty" | "unavailable";
+  reason: string | null;
+  count: number | null;
+  members: number[] | null;
+  replay_members: number[] | null;
+  means: Record<Method, Aggregate> | null;
+  vs_fixed_matched: Partial<Record<Method, GroupRatio>> | {status: "unavailable"; reason: string} | null;
+  representative: {test_index: number; in_group: boolean} | null;
+}
+export interface GroupTarget {
+  methods: Method[];
+  in_range: Record<Method, boolean>;
+  matched: {status: string; reason: string; list_size: number | null};
+  groups: Record<GroupId, GroupStats>;
+}
+export interface GroupsDoc {
+  schema: "bb.groups/1";
+  meta: {experiment: string; groups: Record<GroupId, {rule: string}>};
+  targets: Record<string, GroupTarget>;
+}
+
+export interface RankedHit {
+  rank: number;
+  id: number;
+  distance: number;
+  within_kth?: boolean;
+  in_exact_list?: boolean;
+  passage?: {title: string; text: string} | null;
+}
+export interface RankedList {k: number; hits: number; recall: number; stop: number; list: RankedHit[]}
+export type Identity = {experiment: string; target: number} & (
+  {kind: "held_out"; test_index: number} | {kind: "custom"; text_sha256: string}
+);

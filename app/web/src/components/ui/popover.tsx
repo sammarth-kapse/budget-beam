@@ -10,7 +10,7 @@ export const PopoverContent = forwardRef<ElementRef<typeof PopoverPrimitive.Cont
   ({ className, align = "end", sideOffset = 8, ...props }, ref) => (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content ref={ref} align={align} sideOffset={sideOffset} collisionPadding={16}
-        className={cn("z-50 rounded-2xl border border-line bg-surface p-6 text-ink shadow-pop outline-none", className)} {...props} />
+        className={cn("z-50 rounded-xl border border-line bg-raised p-6 text-ink shadow-pop outline-none", className)} {...props} />
     </PopoverPrimitive.Portal>
   ),
 );
