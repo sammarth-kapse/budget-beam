@@ -16,7 +16,7 @@ function Page() {
     case "/load-test": return <ComingSoon testId="page-load-test" title="Load test" icon={Gauge}
       text="Open-loop load against the live engine: latency including queue wait against offered load, fixed ef beside Budget Beam at the same recall." />;
     case "/lab": return <ComingSoon testId="page-lab" title="Lab" icon={FlaskConical}
-      text="Try one change to the method at a time on half A, counted, beside the committed default." />;
+      text="Try one change to the method at a time on calibration queries, counted, beside the committed default." />;
     default: return <OverviewPage />;
   }
 }

@@ -31,6 +31,7 @@ export interface Aggregate {
 }
 
 export interface FixedMatched {
+  note?: string;
   list_size: number | null;
   budget_beam_in_range: boolean;
   budget_beam_recall_mean: number;
@@ -138,6 +139,8 @@ export interface Query {
 export interface Doc {
   meta: {
     experiment: string;
+    path_encoding?: string;
+    method_notes?: {fixed_matched?: string};
     dataset: { name: string };
     graph: { kind: string; [key: string]: unknown };
     n_base: number;
@@ -170,7 +173,7 @@ export interface Probe {
   methods: Partial<Record<Method, ProbeRun>>;
 }
 
-export interface LiveMethod { status: string; stop: Stop | null; in_range: boolean; time: LiveTime | null }
+export interface LiveMethod { note?: string; status: string; stop: Stop | null; in_range: boolean; time: LiveTime | null }
 
 export interface LiveAnswer {
   identity: Identity;
@@ -237,14 +240,24 @@ export interface Overview {
 }
 
 export type GroupId = "all" | "hard" | "more_work_or_lower_recall" | "easy" | "typical_savings" | "later_stop";
-export interface GroupRatio {
-  status: "available" | "reference";
-  estimate: number;
+export interface GroupMetric {
+  status: string;
+  reason?: string;
+  ratio?: number | null;
   low?: number | null;
   high?: number | null;
+  recall_mean?: number | null;
+  denominator_recall_mean?: number | null;
+  verdict?: string;
   interval_note?: string;
-  reference_recall_mean?: number;
-  method_recall_mean?: number;
+}
+export interface GroupRecord {
+  status: string;
+  reason?: string;
+  source?: {record: string; step: string};
+  denominator?: {method: string; record: string; what: string};
+  time?: GroupMetric;
+  dist?: GroupMetric;
 }
 export interface GroupStats {
   label: string;
@@ -254,19 +267,19 @@ export interface GroupStats {
   count: number | null;
   members: number[] | null;
   replay_members: number[] | null;
-  means: Record<Method, Aggregate> | null;
-  vs_fixed_matched: Partial<Record<Method, GroupRatio>> | {status: "unavailable"; reason: string} | null;
-  representative: {test_index: number; in_group: boolean} | null;
+  at_target?: Partial<Record<Method, GroupRecord>> | null;
+  representative?: {test_index: number; in_group: boolean; rule?: string} | null;
 }
 export interface GroupTarget {
   methods: Method[];
   in_range: Record<Method, boolean>;
-  matched: {status: string; reason: string; list_size: number | null};
+  matched: {status: string; reason: string | null; note?: string; list_size: number | null};
   groups: Record<GroupId, GroupStats>;
 }
 export interface GroupsDoc {
   schema: "bb.groups/1";
-  meta: {experiment: string; groups: Record<GroupId, {rule: string}>};
+  query_text?: Record<string, string>;
+  meta: {experiment: string; note?: string; method_notes?: {fixed_matched?: string}; groups: Record<GroupId, {rule: string}>};
   targets: Record<string, GroupTarget>;
 }
 

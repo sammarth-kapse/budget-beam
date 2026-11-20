@@ -3,6 +3,8 @@
 // file decodes the path, names things and formats numbers.
 import type { Doc, Knob, LiveAnswer, Method, Path, Query, Ratio, Stop, Target } from "./types";
 
+import { MATCHED, screenText } from "./wording";
+
 export const TARGET_KEYS = ["0.9", "0.92", "0.95", "0.97", "0.98", "0.99"] as const;
 export type TargetKey = (typeof TARGET_KEYS)[number];
 export type Mode = "time" | "dist";
@@ -36,8 +38,8 @@ export type Shape = "circle" | "diamond" | "triangle" | "square" | "tick" | "hex
 export interface MethodStyle { label: string; color: string; shape: Shape; hollow: boolean; tuned: boolean }
 
 export const STYLE: Record<Method, MethodStyle> = {
-  fixed_matched: { label: "Fixed ef, matched in recall", color: COLORS.fixed, shape: "circle", hollow: false, tuned: false },
-  fixed: { label: "Fixed ef, half-A knob", color: COLORS.fixed, shape: "circle", hollow: true, tuned: false },
+  fixed_matched: { label: MATCHED, color: COLORS.fixed, shape: "circle", hollow: false, tuned: false },
+  fixed: { label: "fixed ef at its calibrated setting", color: COLORS.fixed, shape: "circle", hollow: true, tuned: false },
   budget_beam: { label: "Budget Beam", color: COLORS.bb, shape: "diamond", hollow: false, tuned: false },
   one_shot: { label: "One-shot (LAET-style)", color: COLORS.oneShot, shape: "triangle", hollow: false, tuned: false },
   one_shot_staged: { label: "One-shot, staged", color: COLORS.oneShot, shape: "square", hollow: false, tuned: false },
@@ -95,8 +97,14 @@ export function stopOf(doc: Doc, query: Query, key: string, m: Method): { stop: 
     return { stop: s, why: "" };
   }
   const knob = t.knobs[m];
-  if (!knob || knob.curve === null) return { stop: null, why: knob?.status ?? "not run" };
-  if (outOfRange(knob)) return { stop: null, why: `out of range (half A reaches at most ${knob.recall_range_half_a?.[1].toFixed(3)})` };
+  if (!knob || knob.curve === null) return { stop: null, why: screenText(knob?.status ?? "not run") };
+  if (outOfRange(knob)) {
+    const range = knob.recall_range_half_a;
+    const why = knob.status && knob.status !== "run" ? screenText(knob.status)
+      : range ? `out of range (recall on calibration queries spans ${range[0].toFixed(3)}–${range[1].toFixed(3)})`
+      : "out of range on calibration queries";
+    return {stop: null, why};
+  }
   return { stop: s, why: "" };
 }
 
@@ -104,8 +112,8 @@ export function stopOf(doc: Doc, query: Query, key: string, m: Method): { stop: 
 export function liveStopOf(answer: LiveAnswer, m: Method): { stop: Stop | null; why: string } {
   const r = answer.methods[m];
   if (!r) return { stop: null, why: "not run" };
-  if (!r.stop) return { stop: null, why: r.status };
-  if (m !== "oracle" && m !== "fixed_matched" && !r.in_range) return { stop: null, why: "out of range (its half-A knob misses the target)" };
+  if (!r.stop) return { stop: null, why: screenText(r.status) };
+  if (m !== "oracle" && m !== "fixed_matched" && !r.in_range) return { stop: null, why: "out of range (its setting chosen on calibration queries misses the target)" };
   return { stop: r.stop, why: "" };
 }
 

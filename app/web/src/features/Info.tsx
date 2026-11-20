@@ -1,10 +1,12 @@
 // What the Results page shows and where each number comes from: every record's path,
 // the commit it was made at and the commit it was committed in.
 import { Info as InfoIcon, X } from "lucide-react";
-import type { Doc, Source } from "@/lib/types";
+import type { Doc, GroupsDoc, Source } from "@/lib/types";
 import { benchmarkPopulation, int, targetLabel } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+import { POPULATION, ruleText } from "@/lib/wording";
 
 function sourcesOf(doc: Doc, target: string): Source[] {
   const rec = doc.targets[target].recorded;
@@ -13,7 +15,7 @@ function sourcesOf(doc: Doc, target: string): Source[] {
   return all.filter((s) => s.found && !seen.has(s.path) && seen.add(s.path));
 }
 
-export function InfoPopover({ doc, target, open, onOpenChange }: { doc: Doc; target: string; open: boolean; onOpenChange: (v: boolean) => void }) {
+export function InfoPopover({ doc, groups, target, open, onOpenChange }: { doc: Doc; groups?: GroupsDoc | null; target: string; open: boolean; onOpenChange: (v: boolean) => void }) {
   const sources = sourcesOf(doc, target);
   const population = benchmarkPopulation(doc.targets[target]);
   return (
@@ -23,25 +25,28 @@ export function InfoPopover({ doc, target, open, onOpenChange }: { doc: Doc; tar
           <InfoIcon strokeWidth={1.75} />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="grid w-[min(920px,calc(100vw-32px))] grid-cols-1 gap-8 md:grid-cols-2" data-testid="info">
+      <PopoverContent className="grid max-h-[80vh] overflow-y-auto w-[min(920px,calc(100vw-32px))] grid-cols-1 gap-8 md:grid-cols-2" data-testid="info">
         <div className="space-y-4">
           <section>
-            <h3 className="font-semibold">Fixed results, nothing live</h3>
-            <p className="mt-1 text-muted">The group charts read counted replays at knobs calibrated on half A. Both methods in each ratio cover the same half-B queries. Fixed ef is matched across the whole population. Older exports display individual saved paths and instrumented timings when available. The published benchmark uses separate quiet-run records.</p>
+            <h3 className="font-semibold">Query replay and group records</h3>
+            <p className="mt-1 text-muted">The query path uses saved stops and counted distances. Its times were measured on this laptop, warm cache.
+              Group ratios use quiet-machine records for the selected members.</p>
+            {groups?.meta.note && <details className="mt-2 text-sm text-muted"><summary>Group definitions and measurements</summary>
+              <p>{ruleText(groups.meta.note, groups.targets[target]?.matched.note ?? groups.meta.method_notes?.fixed_matched)}</p></details>}
           </section>
           <section>
-            <h3 className="font-semibold">Recorded on a quiet machine</h3>
-            <p className="mt-1 text-muted">Speedups are copied field by field from committed records under <code>results/{doc.meta.experiment}/</code>: exactly {targetLabel(target)} mean recall over {population == null ? "the full benchmark" : `all ${int(population)} held-out queries`}, with the 95% interval. Tuned rows were chosen on half A; untimed ones keep their status and a counted ratio.</p>
+            <h3 className="font-semibold">Published comparison</h3>
+            <p className="mt-1 text-muted">Committed records at exactly {targetLabel(target)} mean recall on {population == null ? "" : `${int(population)} `}{POPULATION}.
+              Tuned settings were chosen on calibration queries.</p>
           </section>
-          <section>
-            <h3 className="font-semibold">Rules</h3>
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-muted">
-              <li>One decision code path: no stop is re-implemented in Python or TypeScript.</li>
-              <li>Knobs from half A, queries from half B; picks by the stored rule, ties by query index.</li>
-              <li>Losses are drawn as losses; out-of-range and untimed rows stay, labelled.</li>
-              <li>Never run the app's live search during a quiet (timed) run.</li>
+          <details className="text-sm text-muted">
+            <summary className="cursor-pointer">Saved example rules and historical draws</summary>
+            <ul className="mt-2 space-y-2">
+              {Object.entries(doc.targets[target].picks ?? {}).map(([name, pick]) => pick?.rule && <li key={name}>
+                <strong>{name.replace(/_/g, " ")}</strong> · {ruleText(pick.rule, doc.targets[target].fixed_matched?.note ?? doc.meta.method_notes?.fixed_matched)}</li>)}
+              {doc.meta.random && <li><strong>Historical draws · seed {doc.meta.random.seed}</strong> · {ruleText(doc.meta.random.rule)}</li>}
             </ul>
-          </section>
+          </details>
         </div>
         <section className="min-w-0">
           <h3 className="font-semibold">Records at {targetLabel(target)} <span className="font-normal text-muted">· path · made at · committed in</span></h3>

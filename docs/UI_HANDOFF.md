@@ -1,5 +1,34 @@
 # Budget Beam UI handoff
 
+## November 20, 2026 · Round 2 Step 3 · Results and Overview
+
+Results opens on All. Graph, target and group select the population. The searchable member picker and Random select a query by its test index. Its saved path, method stops, hatched work comparison and decision strip appear before the group chart when the cards stack. Time / Distances selects the measure for both charts and for the published comparison below.
+
+The local All groups omit `representative`. Sammarth confirmed the compatibility rule during implementation. When that field is absent on All, use the export’s Typical pick if it belongs to All. An invalid representative, or a group without an eligible pick, leaves the picker ready. MS MARCO HNSW at 0.95 opens on 2,500 queries and #711. Hard opens on 101 queries and #2193, “define seasickness”.
+
+| Display | Source and check |
+| --- | --- |
+| Query choices and text | `targets[t].groups[g].members`, `representative.test_index`, and `query_text[String(test_index)]`. GIST1M uses the descriptor ID. The historical draws and their seed are documented separately in the Results info control. |
+| Query path and decisions | The identity-checked replay supplies `path`, `checkpoints`, `rules[t]`, `decisions[t]` and `probe`. A 404 can use the same export query. At #2193 the counted Budget Beam stop is L 192, 3,517 distances, recall 1.0. The fixed ef (matched) stop is L 100, 2,183 distances, recall 0.5. Fixed ef is matched to Budget Beam's recall on these same test queries. The time markers use each method’s `probe.targets[t][method].total_us` on this laptop, warm cache. |
+| Group comparison | Target method order. Each `at_target[method][time or dist]` supplies the ratio, interval, verdict and both achieved recalls. Row info identifies `source.record` and `denominator.record`. All’s Budget Beam time is 1.33× (1.25–1.40). Hard’s is 0.565× (0.53–0.60), with method recall 0.785 and reference recall 0.626. Missing metrics keep their reason. |
+| Published and Overview | Results reads `targets[t].recorded.rows` and `recorded.authors` for the whole benchmark. Overview reads `time_speedup`, `dist_speedup_vs_fixed` and `vs_rule.ratio` from `/api/overview`. Each target’s info button carries both source records, dates and commits. |
+
+The R2.2.1 display adapter handles older rule, status and population text. The matching note is available beside matched labels. Live Search received the wording correction only.
+
+**Verification.** TypeScript and the Vite production build passed. Four focused server tests passed for read-only groups and replays, Overview record copying and live-off behavior. A DOM harness ran the production bundle against the real `--no-live` server. Across four graphs, six targets, six groups and both modes it checked 288 views, 2,076 available ratio/recall displays and 246 path/decision-strip views. Separate DOM checks exercised legacy and current wording in popovers, unsaved members, Random, marker selection, GIST1M fallback, missing replays, wrong identity, missing probe, absent interval, empty group, a delayed response and Overview provenance. These checks supplied element widths. The Impeccable detector returned no findings.
+
+**Browser verification pending.** Playwright discovered 27 tests. The Step 4 command reached the configured macOS seatbelt guard and stopped before launching Chrome. Native focus, layout and screenshots at the requested viewport sizes still need the Terminal run. Ports 18772 and 18773 serve the live-capable and recorded-only projects respectively.
+
+```sh
+cd "$HOME/Code/budget-beam"
+set -o pipefail
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
+  APP_SHOTS_DIR="$HOME/bb-data/app/shots/r2-results" \
+  npm --prefix app/web run e2e 2>&1 | tee /tmp/bb-e2e-r2-results.log
+```
+
+Review `results.png`, `results_hard.png` and `overview.png` from this run. The original checkout’s Git metadata is read-only in this session (`.git/index.lock: Operation not permitted`). The scoped commit uses a separate checkout of the same main revision.
+
 ## November 20 · Results group charts
 
 Both charts use the selected group at the selected target. The left plots achieved recall and mean distances. The right plots counted distance ratios and paired intervals against the population-matched fixed ef. The published record follows below. A missing groups file retains the legacy replay view. The production build passed. The running MS MARCO HNSW server at 0.95 returned All 2,500, Hard 101 and more work or lower recall 440. DOM verification and the browser limitation are recorded below.

@@ -79,3 +79,21 @@
 .query-control {
   @apply max-w-full rounded-lg border border-control bg-chrome px-3 py-1.5 text-ink;
 }
+
+.group-record {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1.15fr) minmax(6rem, 1fr) 5.5rem 7.5rem;
+  align-items: center;
+  column-gap: .65rem;
+  padding: .45rem 1.25rem;
+  border-bottom: 1px solid rgb(var(--line));
+}
+.group-records { overflow-x: auto; }
+.group-record { min-width: 36rem; }
+@container (min-width: 1200px) {
+  .query-group-panels { grid-template-columns: minmax(0, .9fr) minmax(620px, 1.1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-body *, [data-testid="page-results"] .choice { transition-duration: 0s; animation-duration: 0s; }
+}

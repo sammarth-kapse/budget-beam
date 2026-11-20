@@ -21,6 +21,8 @@ import { PathChart, type Band, type Marker } from "@/charts/PathChart";
 import { DecisionStrip } from "@/charts/DecisionStrip";
 import { cn } from "@/lib/utils";
 
+import { screenText } from "@/lib/wording";
+
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 
@@ -81,10 +83,10 @@ function LiveExperiment() {
     if (!text) { setNotice("Enter a query."); return; }
     if (/^#?\d+$/.test(text)) {
       const id = Number(text.replace("#", ""));
-      if (!info?.half_b_indices.includes(id)) { setNotice(`Query #${id} is not a half-B (held-out) query.`); return; }
+      if (!info?.half_b_indices.includes(id)) { setNotice(`Query #${id} is not a test query.`); return; }
       setSelection(id);
     } else {
-      if (custom?.status !== "available") { setNotice(custom?.reason ?? "Enter a held-out query ID."); return; }
+      if (custom?.status !== "available") { setNotice(custom?.reason ?? "Enter a test query ID."); return; }
       setSelection(text);
     }
     setDifficulty("all");
@@ -153,13 +155,13 @@ function LiveExperiment() {
           <CardHeader title="Search queries" actions={<EngineChip />} />
           <div className="grid gap-3 px-6 py-4">
             <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
-              <label htmlFor="query-index" className="sr-only">Query text or held-out ID</label>
+              <label htmlFor="query-index" className="sr-only">Query text or test query ID</label>
               <input id="query-index" data-testid="query-index" className="query-control min-w-0 grow"
                 maxLength={1000} value={typed} onChange={e => setTyped(e.target.value)}
-                placeholder={custom?.status === "available" ? "Enter query text or a held-out ID" : "Enter a held-out query ID"} />
+                placeholder={custom?.status === "available" ? "Enter query text or a test query ID" : "Enter a test query ID"} />
               <Button type="submit" data-testid="query-go" disabled={engine !== "ready" || !typed.trim()}><Play />Search</Button>
             </form>
-            {custom?.status === "unavailable" && <p className="text-sm text-muted">{custom.reason}</p>}
+            {custom?.status === "unavailable" && <p className="text-sm text-muted">{screenText(custom.reason ?? "")}</p>}
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <label>Difficulty <select className="query-control" value={difficulty} disabled={!groups}
                 onChange={e => {setDifficulty(e.target.value as QueryGroup); setSelection(null); setNotice("");}}>
@@ -167,7 +169,7 @@ function LiveExperiment() {
               </select></label>
               <label className="min-w-0 max-w-full">Sample <select className="query-control sm:max-w-[26rem]" value={typeof chosen === "number" ? chosen : ""} disabled={!members.length}
                 onChange={e => {setSelection(Number(e.target.value)); setNotice("");}}>
-                {(typeof chosen !== "number" || !members.length) && <option value="" disabled>Select a held-out query</option>}
+                {(typeof chosen !== "number" || !members.length) && <option value="" disabled>Select a test query</option>}
                 {sampleOptions}
               </select></label>
               <Button variant="ghost" size="sm" disabled={!members.length} onClick={() => {
@@ -175,8 +177,8 @@ function LiveExperiment() {
               }}>Random sample</Button>
             </div>
             <p aria-live="polite" className="text-sm text-muted" data-testid="query-line">
-              {chosen != null && (typeof chosen === "number" ? `Held-out query #${chosen}` : "Custom query · outside the benchmark")}
-              {notice && <span className="ml-2" data-testid="notice">{notice}</span>}
+              {chosen != null && (typeof chosen === "number" ? `Test query #${chosen}` : "Custom query · outside the benchmark")}
+              {notice && <span className="ml-2" data-testid="notice">{screenText(notice)}</span>}
               {groupsError && <span> Group data unavailable. {groupsError}</span>}
             </p>
           </div>
@@ -185,9 +187,9 @@ function LiveExperiment() {
         {offline ? <Loading error text="The live search is off: the server was started with --no-live. Start it without that flag to search queries live." />
           : engine === "error" ? <Loading error text={`The live engine failed to load: ${server?.error ?? "unknown error"}.`} />
           : engine !== "ready" ? <Loading text={`Loading ${labelOf(server?.loading ?? exp)} read-only${server?.progress ? `: ${server.progress}` : "…"} (about 15 to 25 s; one experiment is held at a time).`} />
-          : state?.kind === "error" ? <Loading error text={state.error}><p className="text-sm text-muted" data-testid="live-error">No verified result for this request.</p>
+          : state?.kind === "error" ? <Loading error text={screenText(state.error)}><p className="text-sm text-muted" data-testid="live-error">No verified result for this request.</p>
               {chosen != null && <Button variant="outline" onClick={() => ask(target, chosen)}>Retry query</Button>}</Loading>
-          : chosen == null ? <p className="px-6">{stats?.reason ?? "No sample queries in this group."}</p>
+          : chosen == null ? <p className="px-6">{screenText(stats?.reason ?? "No sample queries in this group.")}</p>
           : !answer || !view ? <Loading text={`Searching ${typeof chosen === "number" ? `query #${chosen}` : "custom text"} live and timing every method…`} />
           : <>
             <RankedResults key={liveKey(target, chosen)} answer={answer} />
@@ -195,7 +197,7 @@ function LiveExperiment() {
               <CardHeader title={mode === "time" ? "Search path · time, live on this laptop" : "Search path · distances, counted live"}
                 description={mode === "time" ? sentence(answer.probe.note) : "Distance counts from the checked live search."} />
               <div className="flex min-h-7 flex-wrap items-center gap-x-5 px-6 pt-3 text-sm">
-                <BandNote fixed={view.fixed} bb={view.bb} />
+                <BandNote note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} />
               </div>
               <div className="mx-4 mb-4 mt-1 rounded-lg bg-chrome pt-1">
                 <PathChart series={[{ name: "q", dash: "", points: view.path }]} markers={view.markers} checkpoints={view.checkpoints} band={view.band}
@@ -211,7 +213,7 @@ function LiveExperiment() {
                 description={mode === "time" ? `${sentence(answer.timing_note)}. Shown in µs.` : "Counted by the live search; equal to the replay, or the server refuses."} />
               <div className="pt-3">
                 <MethodTable groups={[{ name: "q", label: "", stops: view.stops, time: view.timeCell }]} target={doc?.targets[target] ?? ({ knobs: {} } as never)}
-                  mode={mode} methods={methods} onToggle={toggle} times />
+                  matchedNote={answer.methods.fixed_matched?.note} mode={mode} methods={methods} onToggle={toggle} times />
               </div>
             </Card>
           </>}

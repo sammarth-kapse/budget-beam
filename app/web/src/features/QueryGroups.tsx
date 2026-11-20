@@ -1,24 +1,29 @@
+import { MATCHED, POPULATION, ruleText, screenText } from "@/lib/wording";
+import { MatchInfo } from "./NoteInfo";
 import { int } from "@/lib/data";
 import type { Doc, GroupsDoc, GroupId, PickName, Target } from "@/lib/types";
 
 export type QueryGroup = "all" | PickName;
 
-export const groupId: Record<QueryGroup, GroupId> = {all: "all", hard: "hard", loss: "more_work_or_lower_recall", easy: "easy", typical: "typical_savings"};
+export type ResultsGroup = QueryGroup | "later_stop";
+export const groupId: Record<ResultsGroup, GroupId> = {later_stop: "later_stop", all: "all", hard: "hard", loss: "more_work_or_lower_recall", easy: "easy", typical: "typical_savings"};
 
 export const GROUPS = [
-  { id: "all", label: "All queries", key: "a", definition: "Every held-out query used to evaluate this graph." },
+  { id: "all", label: "All queries", key: "a", definition: `All ${POPULATION} for this graph.` },
   { id: "hard", label: "Hard", key: "h", definition: "Budget Beam searched with a larger list than matched fixed ef and retrieved more true neighbors." },
   { id: "loss", label: "More work or lower recall", key: "l", definition: "Budget Beam computed more distances, retrieved fewer true neighbors, or did both compared with matched fixed ef. Some Hard queries also qualify." },
   { id: "easy", label: "Easy", key: "e", definition: "The export saves the query where Budget Beam computed the fewest distances." },
   { id: "typical", label: "Typical savings", key: "t", definition: "The export saves a query with the median distance saving against matched fixed ef." },
 ] as const;
 
+export const RESULTS_GROUPS = [...GROUPS.slice(0, 2), { id: "later_stop", label: "Later stop", key: "s", definition: "Budget Beam stops at a larger list size than matched fixed ef." }, ...GROUPS.slice(2)] as const;
+
 export function hasMatch(record: Target) {
   return record.fixed_matched?.budget_beam_in_range && record.fixed_matched.list_size != null;
 }
 
 /** Only the Hard and Loss picker pools are group sizes in the current export. */
-export function groupCount(doc: Doc, record: Target, group: QueryGroup) {
+export function groupCount(doc: Doc, record: Target, group: ResultsGroup) {
   if (group === "all") return doc.meta.n;
   if (!hasMatch(record) || !("picks" in doc.meta)) return undefined;
   if (group === "hard") return record.picks.hard?.pool ?? (record.picks.hard === null ? 0 : undefined);
@@ -34,7 +39,7 @@ function PopulationMeans({ record, k }: { record: Target; k: number }) {
         const measured = method === "budget_beam" ? record.fixed_matched?.budget_beam_in_range : hasMatch(record);
         const mean = measured ? record.aggregates?.[method] : undefined;
         return <tr key={method} data-testid={`group-mean-${method}`}>
-          <th scope="row" className="!bg-transparent !py-2 !text-ink">{method === "budget_beam" ? "Budget Beam" : "Matched fixed ef"}</th>
+          <th scope="row" className="!bg-transparent !py-2 !text-ink">{method === "budget_beam" ? "Budget Beam" : <>{MATCHED} <MatchInfo note={record.fixed_matched?.note} /></>}</th>
           <td className="num">{mean?.recall_mean?.toFixed(4) ?? "Unavailable"}</td>
           <td className="num">{mean?.dist_mean?.toLocaleString("en-US", {maximumFractionDigits: 1}) ?? "Unavailable"}</td>
         </tr>;
@@ -44,18 +49,19 @@ function PopulationMeans({ record, k }: { record: Target; k: number }) {
 }
 
 export function QueryGroups({ doc, target, group, onChange, file }: {
-  file?: GroupsDoc | null; doc: Doc; target: string; group: QueryGroup; onChange: (group: QueryGroup) => void;
+  file?: GroupsDoc | null; doc: Doc; target: string; group: ResultsGroup; onChange: (group: ResultsGroup) => void;
 }) {
   const record = doc.targets[target];
-  const selected = GROUPS.find(item => item.id === group)!;
+  const choices = file ? RESULTS_GROUPS : GROUPS;
+  const selected = choices.find(item => item.id === group)!;
   const all = group === "all";
   const stats = file?.targets[target]?.groups[groupId[group]];
-  const count = stats ? stats.count : groupCount(doc, record, group);
+  const count = file ? stats?.count : groupCount(doc, record, group);
   const representative = group === "easy" || group === "typical";
   const title = stats ? selected.label : representative ? (group === "easy" ? "Easy example" : "Typical example") : selected.label;
   return <header className="border-b border-line px-6 pb-3" aria-label="Query group results">
     <div role="group" aria-label="Query group" className="flex max-w-full flex-wrap gap-1">
-      {GROUPS.map(item => <button key={item.id} aria-pressed={group === item.id}
+      {choices.map(item => <button key={item.id} aria-pressed={group === item.id}
         data-testid={`group-${item.id}`} aria-keyshortcuts={item.key.toUpperCase()}
         className="choice rounded-lg px-3 py-1.5 font-medium motion-reduce:transition-none"
         onClick={() => onChange(item.id)}>{item.label}</button>)}
@@ -65,15 +71,15 @@ export function QueryGroups({ doc, target, group, onChange, file }: {
         <h2 className="flex flex-wrap items-baseline gap-x-3 font-semibold tracking-tight">
           <span className="text-lg">{title}</span>
           {count != null && <span className="text-accent" data-testid="group-count">
-            {int(count)}{all ? " held-out queries" : ` of ${int(doc.meta.n)} queries`}
+            {int(count)}{all ? " test queries" : ` of ${int(doc.meta.n)} queries`}
           </span>}
         </h2>
-        <p className="max-w-[85ch] text-sm text-muted">{file?.meta.groups[groupId[group]].rule ?? selected.definition}</p>
+        <p className="max-w-[85ch] text-sm text-muted">{ruleText(file?.meta.groups[groupId[group]]?.rule ?? selected.definition, file?.targets[target]?.matched.note ?? record.fixed_matched?.note)}</p>
         <div className="text-sm text-muted" data-testid="group-availability">
           {count === 0 && <p>No queries in this group.</p>}
-          {stats?.reason && <p>{stats.reason}</p>}
-          {!stats && count == null && (representative || hasMatch(record) || all) && <p>This export doesn't include a group count.</p>}
-          {!stats && !hasMatch(record) && <p>{record.fixed_matched?.budget_beam_in_range
+          {stats?.reason && <p>{screenText(stats.reason)}</p>}
+          {!file && count == null && (representative || hasMatch(record) || all) && <p>This export doesn't include a group count.</p>}
+          {!file && !hasMatch(record) && <p>{record.fixed_matched?.budget_beam_in_range
             ? "No fixed-ef list size matched Budget Beam’s mean recall."
             : "Budget Beam is outside its calibrated range at this target."} The matched comparison is unavailable.</p>}
         </div>

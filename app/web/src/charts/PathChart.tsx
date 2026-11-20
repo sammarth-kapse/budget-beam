@@ -3,6 +3,7 @@
 import * as Plot from "@observablehq/plot";
 import type { Method } from "@/lib/types";
 import { COLORS, STYLE } from "@/lib/data";
+import { MATCH_NOTE } from "@/lib/wording";
 import { FONT, logTicks, usePlot } from "./usePlot";
 
 /** Shared with the decision strip so the two x axes line up. */
@@ -32,7 +33,7 @@ export function PathChart({ series, markers, checkpoints, band, domain, xLabel, 
   series: Series[]; markers: Marker[]; checkpoints?: { x: number; recall: number }[]; band?: Band | null;
   domain: [number, number]; xLabel: string; xFormat: (v: number) => string; k: number; height: number; testId?: string; axis: string;
 }) {
-  const low = yLow(series);
+  const low = Math.min(yLow(series), ...markers.map(m => m.recall));
   const yTicks: number[] = [];
   for (let v = low; v <= 1.0001; v += 0.1) yTicks.push(Math.round(v * 10) / 10);
   const sorted = [...markers].sort((a, b) => ORDER.indexOf(a.method) - ORDER.indexOf(b.method));
@@ -56,7 +57,7 @@ export function PathChart({ series, markers, checkpoints, band, domain, xLabel, 
       stroke: (d: Marker) => (STYLE[d.method].hollow ? STYLE[d.method].color : COLORS.chrome),
       strokeWidth: (d: Marker) => (STYLE[d.method].hollow ? 2.2 : 1.5),
       r: (d: Marker) => (d.method === "budget_beam" ? (single ? 9.5 : 7.5) : single ? 7.5 : 6),
-      title: (d: Marker) => `${STYLE[d.method].label}: ${xFormat(d.x)}, recall ${d.recall.toFixed(1)}`,
+      title: (d: Marker) => `${STYLE[d.method].label}: ${xFormat(d.x)}, recall ${d.recall.toFixed(1)}${d.method === "fixed_matched" ? ". " + MATCH_NOTE : ""}`,
     }));
     if (!single) marks.push(Plot.text(dots.filter((d) => d.method === "budget_beam" && d.key), {
       x: "x", y: "recall", text: "key", dy: -15, fill: COLORS.bb, fontWeight: 600, fontFamily: '"IBM Plex Mono", monospace',

@@ -8,6 +8,8 @@ import { Swatch } from "@/components/Glyph";
 import { Badge } from "@/components/ui/card";
 import { FONT, usePlot, useWidth } from "./usePlot";
 
+import { screenText } from "@/lib/wording";
+
 const TICKS = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
 const PAD = 12;
 const ROW_H = 38;
@@ -56,8 +58,8 @@ function rowNote(r: RecordedRow, mode: Mode): { short: string; full: string } {
   if (r.counted) {
     const c = r.counted.ratio;
     const counted = c ? `Distance ratio vs Budget Beam: ${times(c[0])}` : "";
-    return { short: sentence(r.status.split(" (")[0]),
-      full: [sentence(r.status), c ? `${counted} (${ivl(c)}), counted on held-out queries.` : ""].filter(Boolean).join(". ") };
+    return { short: sentence(screenText(r.status)),
+      full: [sentence(screenText(r.status)), c ? `${counted} (${ivl(c)}), counted on test queries.` : ""].filter(Boolean).join(". ") };
   }
   if (!m || !m.in_range) return { short: "Out of range", full: "The recorded curve does not cover this recall target." };
   if (!m.ratio) return { short: "Unavailable", full: "The record contains no ratio for this measure." };
@@ -66,7 +68,7 @@ function rowNote(r: RecordedRow, mode: Mode): { short: string; full: string } {
 
 interface StripProps { v: Ratio; domain: [number, number]; width: number; color: string; shape: "circle" | "diamond" | "triangle" | "square" | "hexagon"; hollow: boolean; big?: boolean; dashed?: boolean }
 
-function Strip({ v, domain, width, color, shape, hollow, big, dashed }: StripProps) {
+export function Strip({ v, domain, width, color, shape, hollow, big, dashed }: StripProps) {
   const ref = usePlot(() => Plot.plot({
     width, height: ROW_H, marginLeft: PAD, marginRight: PAD, marginTop: 0, marginBottom: 0, style: FONT,
     x: { type: "log", domain, axis: null }, y: { domain: [-1, 1], axis: null }, r: { type: "identity" },
@@ -96,7 +98,7 @@ function spaced(domain: [number, number], width: number): number[] {
   return out;
 }
 
-function Axis({ domain, width }: { domain: [number, number]; width: number }) {
+export function Axis({ domain, width }: { domain: [number, number]; width: number }) {
   const ref = usePlot(() => Plot.plot({
     width, height: 26, marginLeft: PAD, marginRight: PAD, marginTop: 0, marginBottom: 20, style: FONT,
     x: { type: "log", domain, ticks: spaced(domain, width), tickFormat: (t: number) => (t === 1 ? "1×" : String(t)), label: null, tickSize: 4 },
@@ -145,14 +147,14 @@ export function SpeedupChart({ doc, target, mode }: { doc: Doc; target: string; 
             <span className={`flex min-w-0 items-center gap-2 ${ours ? "font-semibold" : ""}`}>
               <Swatch shape={r.method === "oracle" ? "circle" : style.shape} color={style.color} hollow={style.hollow || r.method === "oracle"} />
               <span className="whitespace-normal leading-tight" title={rowLabel(r)}>{rowLabel(r)}</span>
-              {r.tuned && <Badge tone="tuned" title="Chosen on half A: a labelled tuned row, never the headline">tuned</Badge>}
+              {r.tuned && <Badge tone="tuned" title="Chosen on calibration queries. a labelled tuned row, never the headline">tuned</Badge>}
             </span>
             <span className="relative flex min-w-0 items-center">
               {width > 0 && v && <Strip v={v} domain={domain} width={width} color={style.color} shape={r.method === "oracle" ? "circle" : style.shape === "tick" ? "circle" : style.shape}
                 hollow={style.hollow || r.method === "oracle"} big={ours} dashed={r.method === "oracle"} />}
               {!v && (
-                <span className="block min-w-0 truncate px-3 text-sm text-muted" data-testid={`note-${r.method}`} title={note.full}>
-                  <span className="truncate">{note.short}</span>
+                <span className="block min-w-0 py-1 px-3 text-sm text-muted" data-testid={`note-${r.method}`} title={note.full}>
+                  <span>{note.short}</span>
                 </span>
               )}
             </span>
@@ -211,7 +213,7 @@ function Authors({ target, mode, rows, domain, width }: {
                 </span>
                 <span className="relative flex min-w-0 items-center">
                   {width > 0 && v && <Strip v={v} domain={domain} width={width} color={COLORS.authors} shape="square" hollow={false} />}
-                  {!v && <span className="block min-w-0 truncate px-3 text-sm text-muted" title={r.copied?.refused ?? undefined}><span className="truncate">{authorNote(r)}</span></span>}
+                  {!v && <span className="block min-w-0 py-1 px-3 text-sm text-muted" title={r.copied?.refused ?? undefined}><span className="truncate">{authorNote(r)}</span></span>}
                 </span>
                 <span className="num">{v ? times(v[0]) : ""}</span>
                 <span className="num text-muted">{v && recall !== undefined ? recall.toFixed(3) : ""}</span>

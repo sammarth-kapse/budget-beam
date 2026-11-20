@@ -1,21 +1,27 @@
-import { useCallback, useMemo, useState } from "react";
-import type { Doc, LiveTime, Method, ProbeRun, Query } from "@/lib/types";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Doc, GroupsDoc, GroupId, LiveTime, Method, ProbeRun, Query } from "@/lib/types";
 import { METHODS, PICKS, type PickName, type Target } from "@/lib/types";
-import { COLORS, defaultShown, int, benchmarkPopulation, pathOf, stopOf, targetLabel, TARGET_KEYS, us, type Mode } from "@/lib/data";
+import { COLORS, STYLE, defaultShown, int, benchmarkPopulation, pathOf, stopOf, targetLabel, TARGET_KEYS, us, type Mode } from "@/lib/data";
 import { useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Card, CardHeader } from "@/components/ui/card";
 import { GraphSelect, ModeToggle, TargetButtons, useSharedKeys } from "@/features/controls";
 import { InfoPopover } from "@/features/Info";
 import { MethodTable, type Group } from "@/features/MethodTable";
-import { GroupCharts } from "@/charts/GroupCharts";
-import { groupId, GROUPS, QueryGroups, groupCount, hasMatch, type QueryGroup } from "@/features/QueryGroups";
+import { GroupChart } from "@/charts/GroupCharts";
+import { groupId, RESULTS_GROUPS, QueryGroups, groupCount, hasMatch, type ResultsGroup, type QueryGroup } from "@/features/QueryGroups";
 import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { PathChart, type Band, type Marker, type Series } from "@/charts/PathChart";
 import { DecisionStrip } from "@/charts/DecisionStrip";
 import { SpeedupChart } from "@/charts/SpeedupChart";
 import { BandNote, Loading } from "@/features/bits";
+
+import { readReplay, type Replay } from "@/lib/replay";
+import { MATCH_NOTE, ruleText, screenText } from "@/lib/wording";
+import { MatchInfo, NoteInfo } from "@/features/NoteInfo";
+import { MemberPicker } from "@/features/MemberPicker";
+import { Swatch } from "@/components/Glyph";
 
 const LABEL: Record<PickName, string> = { typical: "Typical", hard: "Hard", loss: "More work or lower recall", easy: "Easy" };
 const DASH: Record<PickName, string> = { typical: "", hard: "9 5", loss: "2 4", easy: "10 4 2 4" };
@@ -29,11 +35,11 @@ export function xDomainOf(doc: Doc, queries: Query[]): [number, number] {
     lo = Math.min(lo, path[0].dist);
     end = Math.max(end, path[path.length - 1].dist);
     for (const key of TARGET_KEYS) for (const m of METHODS) {
-      const s = stopOf(doc, q, key, m).stop;
-      if (s) hi = Math.max(hi, s.dist);
+      const s = q.rules[key]?.[m];
+      if (s) { lo = Math.min(lo, s.dist); hi = Math.max(hi, s.dist); }
     }
   }
-  return [lo * 0.9, Math.min(end, Math.max(hi * 1.15, lo * 3))];
+  return [lo * 0.9, Math.max(hi * 1.05, Math.min(end, Math.max(hi * 1.15, lo * 3)))];
 }
 
 /** The same for the stored instrumented times (µs): the plain path's checkpoints and every
@@ -63,7 +69,8 @@ const asTime = (r: ProbeRun | undefined): LiveTime | null =>
 
 export function ResultsPage() {
   const { doc, docError, groups, groupsError, target, mode, exp } = useStore();
-  const [group, setGroup] = useState<QueryGroup>("all");
+  const [selection, setGroup] = useState<ResultsGroup>("all");
+  const group = !groups && selection === "later_stop" ? "all" : selection;
   const [info, setInfo] = useState(false);
   const shared = useSharedKeys();
 
@@ -71,25 +78,29 @@ export function ResultsPage() {
     if (key === "escape") setInfo(false);
     else if (key === "i") setInfo(v => !v);
     else if (!shared(key)) {
-      const next = GROUPS.find(item => item.key === key);
+      const next = RESULTS_GROUPS.find(item => item.key === key && (groups || item.id !== "later_stop"));
       if (next) setGroup(next.id);
     }
-  }, [shared]));
+  }, [groups, shared]));
 
   return <div data-testid="page-results" data-exp={doc?.meta.experiment ?? ""} data-target={target} data-group={group} data-mode={mode}>
     <TopBar title="Results">
       <GraphSelect /><TargetButtons /><ModeToggle />
-      {doc && <InfoPopover doc={doc} target={target} open={info} onOpenChange={setInfo} />}
+      {doc && <InfoPopover groups={groups} doc={doc} target={target} open={info} onOpenChange={setInfo} />}
     </TopBar>
     <PageBody className="results-body gap-4 pt-4">
       {!doc ? <Loading text={docError || `Loading the export of ${exp}…`} error={!!docError} /> : <>
         {groups === undefined
           ? <Loading error={!!groupsError} text={groupsError || "Loading group measurements…"} />
           : <QueryGroups file={groups} doc={doc} target={target} group={group} onChange={setGroup} />}
-        {groups && <GroupCharts block={groups.targets[target]} id={groupId[group]} k={doc.meta.k} time={mode === "time"} />}
+        {groups && groups.targets[target]?.groups[groupId[group]] && <div className="query-group-panels grid items-start gap-4">
+          <QueryReplay key={`${exp}/${target}/${group}`} doc={doc} file={groups} target={target} id={groupId[group]} mode={mode} />
+          <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode} />
+        </div>}
+        {groups && !groups.targets[target]?.groups[groupId[group]] && <p className="px-6">Unavailable. The groups file has no record for this selection.</p>}
         <div className={groups === null ? "results-panels grid items-start gap-4" : undefined}>
           {groups === null && <SavedExamples key={`${doc.meta.experiment}/${target}/${group}`}
-            doc={doc} target={target} group={group} mode={mode} />}
+            doc={doc} target={target} group={group === "later_stop" ? "all" : group} mode={mode} />}
           <PublishedBenchmark doc={doc} target={target} mode={mode} />
         </div>
       </>}
@@ -97,11 +108,94 @@ export function ResultsPage() {
   </div>;
 }
 
+function QueryReplay({doc, file, target, id, mode}: {doc: Doc; file: GroupsDoc; target: string; id: GroupId; mode: Mode}) {
+  const block = file.targets[target];
+  const group = block.groups[id];
+  const members = group.status === "available" ? group.members ?? [] : [];
+  const pick = id === "all" && !("representative" in group) ? doc.targets[target].picks.typical : group.representative;
+  const representative = group.representative?.in_group === false ? undefined : pick?.test_index;
+  const [selected, select] = useState(representative != null && members.includes(representative) ? representative : undefined);
+  const refMethod = block.matched.status === "available" ? "fixed_matched" : "fixed";
+  const note = block.matched.note ?? file.meta.method_notes?.fixed_matched ?? doc.targets[target].fixed_matched?.note ?? doc.meta.method_notes?.fixed_matched;
+  const [methods, setMethods] = useState(() => new Set<Method>(["budget_beam", refMethod]));
+  const label = (n: number) => doc.meta.experiment === "gist1m" ? `image descriptor #${n}` : `${file.query_text?.[String(n)] ?? "Query text unavailable"} · #${n}`;
+  return <Card data-testid="query-card" data-query={selected ?? ""} className="pb-4">
+    <CardHeader title={selected == null ? "Query replay" : `Query replay · #${selected}`} />
+    <div className="px-6 py-3"><MemberPicker members={members} value={selected} label={label} onChange={select} /></div>
+    {refMethod === "fixed" && <p className="px-6 pb-2 text-sm text-muted">Using fixed ef at its calibrated setting.
+      {" "}{screenText(block.matched.reason ?? "The recall match is unavailable.")}</p>}
+    {selected == null ? <p role="status" className="px-6 text-sm text-muted">{group.status === "available"
+      ? "Select a member to see its path and stopping decisions."
+      : `${group.status === "empty" ? "Empty group" : "Unavailable"}. ${screenText(group.reason ?? "No members are available.")}`}</p>
+      : <MemberPath key={selected} doc={doc} target={target} selected={selected} mode={mode}
+          methods={methods} reference={refMethod} note={note} toggle={method => setMethods(current => {
+            const next = new Set(current);
+            if (next.has(method)) next.delete(method); else next.add(method);
+            return next;
+          })} />}
+    {selected != null && selected === representative && pick?.rule && <details className="mx-6 mt-3 text-sm text-muted">
+      <summary className="cursor-pointer">How the representative was chosen</summary><p>{ruleText(pick.rule, note)}</p>
+    </details>}
+  </Card>;
+}
+
+function MemberPath({doc, target, selected, mode, methods, reference, toggle, note}: {
+  doc: Doc; target: string; selected: number; mode: Mode; methods: Set<Method>; reference: "fixed" | "fixed_matched";
+  toggle: (m: Method) => void; note?: string;
+}) {
+  const [result, setResult] = useState<Replay | string>();
+  useEffect(() => {
+    const abort = new AbortController();
+    readReplay(doc, selected, target, abort.signal).then(query => {
+      if (!abort.signal.aborted) setResult(query);
+    }).catch(error => {if (!abort.signal.aborted) setResult(String(error.message ?? error));});
+    return () => abort.abort();
+  }, [doc, target, selected]);
+  if (!result || typeof result === "string") return <p role="status" className="px-6 text-sm text-muted">
+    {result ? `Replay unavailable. ${screenText(result)}` : "Loading replay…"}</p>;
+  const time = mode === "time";
+  const probe = result.probe;
+  if (time && (!probe?.path?.stage_us?.length || !probe.targets?.[target])) {
+    return <p role="status" className="px-6 text-sm text-muted">Time unavailable. This replay has no saved checkpoint or method timings for this target.</p>;
+  }
+  const view = buildReplay(doc, target, [{name: "query", label: "", key: "", dash: "", query: result}], methods, time, true, reference, true);
+  const cost = time ? us : int;
+  return <>
+    <div className="space-y-1 px-6 pb-2 text-sm">
+      {time && <p className="text-muted">this laptop, warm cache <NoteInfo label="Saved replay timing">{result.meta?.label ?? doc.meta.probe?.note ?? "Saved instrumented pass"}</NoteInfo></p>}
+      <BandNote fixed={view.fixed} bb={view.bb} reference={reference} note={note} extra={view.band?.loss} />
+    </div>
+    <div className="mx-4 rounded-lg bg-chrome pt-1">
+      <PathChart series={view.series} markers={view.markers} checkpoints={view.checkpoints} band={view.band} domain={view.domain}
+        k={doc.meta.k} height={258} axis={mode} xLabel={time ? "cumulative time, µs (log scale)" : "distances computed (log scale)"} xFormat={cost} />
+      <DecisionStrip points={view.strip} codes={result.decisions[target]} domain={view.domain} price={doc.targets[target].price}
+        out={!result.rules[target].budget_beam} />
+    </div>
+    <fieldset className="mx-6 mt-3"><legend className="mb-1 text-sm font-medium">Method stops</legend>
+      <div className="flex flex-wrap gap-1">{METHODS.filter(m => reference === "fixed_matched" || m !== "fixed_matched").map(m => {
+        const style = STYLE[m], stop = result.rules[target][m];
+        const x = time ? probe?.targets[target]?.[m]?.total_us : stop?.dist;
+        const eligibility = stopOf(doc, result, target, m).why;
+        const reason = !stop ? eligibility || "No saved stop." : x == null ? "No saved timing for this method." : "";
+        return <span key={m} className="inline-flex max-w-full items-center">
+          <button className="choice inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-left text-sm motion-reduce:transition-none" data-testid={`legend-${m}`}
+            aria-pressed={methods.has(m)} disabled={!!reason} onClick={() => toggle(m)}>
+            <Swatch shape={style.shape} color={style.color} hollow={style.hollow} dim={!methods.has(m)} />
+            <span>{style.label}{methods.has(m) && stop && x != null && <span className="block font-mono text-muted">
+              L {stop.stop} · {cost(x)} {time ? "µs" : "distances"} · recall {stop.recall.toFixed(1)}
+            </span>}{stop && eligibility && ` · ${eligibility}`}{reason && ` · unavailable: ${reason}`}</span>
+          </button>{m === "fixed_matched" && <MatchInfo note={note} />}
+        </span>;
+      })}</div>
+    </fieldset>
+  </>;
+}
+
 function PublishedBenchmark({ doc, target, mode }: { doc: Doc; target: string; mode: Mode }) {
   const population = benchmarkPopulation(doc.targets[target]);
   return <Card data-testid="recorded-card" id="published-benchmark" className="scroll-mt-24 rounded-2xl pb-5">
     <CardHeader className="[&_h2]:text-lg [&_h2]:tracking-tight" title="Published whole-benchmark comparison"
-      description={`Speedup at exactly ${targetLabel(target)} mean recall${population != null ? ` across ${int(population)} held-out queries` : " across the whole benchmark"}. ${mode === "time" ? "Time relative to the fastest plain search" : "Distances relative to fixed ef"}. Quiet-run records.`} />
+      description={`Speedup at exactly ${targetLabel(target)} mean recall${population != null ? ` across ${int(population)} test queries` : " across the whole benchmark"}. ${mode === "time" ? "Time relative to the fastest plain search" : "Distances relative to fixed ef"}. From quiet-machine records.`} />
     <div className="overflow-x-auto pt-4" data-box="table-scroll"><SpeedupChart doc={doc} target={target} mode={mode} /></div>
   </Card>;
 }
@@ -187,13 +281,13 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
       {view && <>
         <div className="flex min-h-7 flex-wrap items-center gap-x-5 gap-y-1 px-6 pt-3 text-sm">
           {mode === "time" && !stored && <span className="font-medium" data-testid="no-times">Stored replay times are unavailable. Showing counted distances.</span>}
-          {isSingle ? <BandNote fixed={view.fixed} bb={view.bb} />
+          {isSingle ? <BandNote fixed={view.fixed} bb={view.bb} extra={view.band?.loss} note={record.fixed_matched?.note} />
             : shown.map((s) => <LineKey key={s.name} label={s.label} dash={s.dash} testId={`label-${s.name}`} />)}
         </div>
         <div className="mx-4 mt-1 rounded-lg bg-chrome pt-1">
           <PathChart series={view.series} markers={view.markers} checkpoints={view.checkpoints} band={view.band}
             domain={view.domain} k={doc.meta.k} height={isSingle ? 268 : 360} axis={time ? "time" : "dist"}
-            xLabel={time ? "cumulative time, µs (log scale) · saved instrumented pass" : "distances computed (log scale)"}
+            xLabel={time ? "cumulative time, µs (log scale) · this laptop, warm cache" : "distances computed (log scale)"}
             xFormat={time ? (v) => us(v) : (v) => int(v)} />
           {isSingle && <DecisionStrip domain={view.domain} price={doc.targets[target].price}
             out={!doc.targets[target].knobs.budget_beam || !(doc.targets[target].knobs.budget_beam.in_range && doc.targets[target].knobs.budget_beam.reached)}
@@ -202,12 +296,12 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
         </div>
         {rule && <details className="mt-3 px-6 text-sm text-muted">
           <summary className="w-fit cursor-pointer">How this example was chosen</summary>
-          <p className="mt-1">{rule}</p>
+          <p className="mt-1">{ruleText(rule, record.fixed_matched?.note)}</p>
         </details>}
         <div className="mt-4 border-t border-line pt-3">
           <p className="px-6 pb-1 text-sm text-muted" data-testid="table-label">{time
             ? `Time: instrumented pass, median and p10 / p90 of ${doc.meta.probe?.runs ?? ""} runs, ${measured}. Distances, recall and Δ: counted.`
-            : "Counted distances from the saved replay."} Δ is against fixed ef matched to Budget Beam's recall on all half-B queries.</p>
+            : "Counted distances from the saved replay."} Δ is against fixed ef (matched). {record.fixed_matched?.note ?? MATCH_NOTE}</p>
           <MethodTable groups={view.groups} target={doc.targets[target]} mode={time ? "time" : "dist"} methods={methods} onToggle={toggle} times={stored} />
         </div>
       </>}
@@ -219,13 +313,14 @@ interface ReplaySeries {
   name: string; label: string; key: string; query: Query; dash: string;
 }
 
-function buildReplay(doc: Doc, target: string, shown: ReplaySeries[], methods: Set<Method>, time: boolean, isSingle: boolean) {
+function buildReplay(doc: Doc, target: string, shown: ReplaySeries[], methods: Set<Method>, time: boolean, isSingle: boolean, reference: "fixed" | "fixed_matched" = "fixed_matched", useReplayStops = false) {
   const k = doc.meta.k;
   const queries = shown.map((s) => s.query);
   const domain = time ? timeDomainOf(queries) : xDomainOf(doc, queries);
+  const stop = (q: Query, m: Method) => useReplayStops ? q.rules[target][m] : stopOf(doc, q, target, m).stop;
   const probeOf = (q: Query, m: Method) => q.probe?.targets[target]?.[m];
   const xOf = (q: Query, m: Method) => {
-    const st = stopOf(doc, q, target, m).stop;
+    const st = stop(q, m);
     if (!st) return null;
     return time ? probeOf(q, m)?.total_us ?? null : st.dist;
   };
@@ -234,16 +329,16 @@ function buildReplay(doc: Doc, target: string, shown: ReplaySeries[], methods: S
     : pathOf(q.path, k).map((p) => ({ x: p.dist, recall: p.recall }));
   const series: Series[] = shown.map((s) => ({ name: s.name, dash: s.dash, points: pathPoints(s.query) }));
   const markers: Marker[] = shown.flatMap((s) => [...methods].flatMap((m) => {
-    const st = stopOf(doc, s.query, target, m).stop;
+    const st = stop(s.query, m);
     const x = xOf(s.query, m);
     return st && x !== null ? [{ method: m, series: s.name, x, recall: st.recall, key: s.key }] : [];
   }));
   const q0 = shown[0].query;
-  const fixed = stopOf(doc, q0, target, "fixed_matched").stop;
-  const bb = stopOf(doc, q0, target, "budget_beam").stop;
-  const fx = xOf(q0, "fixed_matched"), bx = xOf(q0, "budget_beam");
+  const fixed = stop(q0, reference);
+  const bb = stop(q0, "budget_beam");
+  const fx = xOf(q0, reference), bx = xOf(q0, "budget_beam");
   const band: Band | null = isSingle && fixed && bb && fx !== null && bx !== null
-    ? { x1: Math.min(fx, bx), x2: Math.max(fx, bx), loss: bb.dist > fixed.dist || bb.recall < fixed.recall } : null;
+    ? { x1: Math.min(fx, bx), x2: Math.max(fx, bx), loss: bx > fx } : null;
   const checkpoints = isSingle
     ? (time ? q0.probe!.path.stage_us : q0.checkpoints.dist).map((x, i) => ({ x, recall: q0.checkpoints.hits[i] / k })) : undefined;
   const strip = (time ? q0.probe?.path.stage_us ?? [] : q0.checkpoints.dist).map((x, i) => ({ x, best: q0.checkpoints.best[i] }));

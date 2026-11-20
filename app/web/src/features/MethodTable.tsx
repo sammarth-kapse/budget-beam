@@ -8,6 +8,8 @@ import { Swatch } from "@/components/Glyph";
 import { Badge } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+import { MatchInfo } from "./NoteInfo";
+
 export interface Shown { stop: Stop | null; why: string }
 export type TimeCell = LiveTime | "pending" | "queued" | "refused" | "off" | null;
 export interface Group { name: string; label: string; stops: Record<Method, Shown>; time?: (m: Method) => TimeCell }
@@ -37,8 +39,8 @@ function TimeCells({ cell }: { cell: TimeCell }) {
   return <td colSpan={3} className="text-right text-sm text-muted">{text}</td>;
 }
 
-export function MethodTable({ groups, target, mode, methods, onToggle, times }: {
-  groups: Group[]; target: Target; mode: Mode; methods: Set<Method>; onToggle: (m: Method) => void; times: boolean;
+export function MethodTable({ groups, target, mode, methods, onToggle, times, matchedNote }: {
+  groups: Group[]; target: Target; mode: Mode; methods: Set<Method>; onToggle: (m: Method) => void; times: boolean; matchedNote?: string;
 }) {
   const single = groups.length === 1;
   const timeCols = times && mode === "time";
@@ -57,7 +59,7 @@ export function MethodTable({ groups, target, mode, methods, onToggle, times }: 
             {detail && <span className="text-sm font-normal text-muted">{detail}</span>}
           </span>
           {style.tuned && <Badge tone="tuned">tuned</Badge>}
-        </button>
+        </button>{m === "fixed_matched" && <MatchInfo note={matchedNote ?? target.fixed_matched?.note} />}
       </td>
     );
   };
@@ -81,7 +83,7 @@ export function MethodTable({ groups, target, mode, methods, onToggle, times }: 
               <th className="num">Model calls</th>
               <th className="num">Δ distances</th>
               <th className="num">Δ recall</th>
-              <th title="More distances or lower recall than matched fixed ef on this query">Comparison</th>
+              <th title="More distances or lower recall than the reference on this query">Comparison</th>
             </tr>
           </thead>
           <tbody>

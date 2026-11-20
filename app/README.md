@@ -7,7 +7,7 @@ stay in `demo/` (`export.py`, `live.py`, ...), imported by the server.
 | Page | What it shows | Where the numbers come from |
 | --- | --- | --- |
 | Overview | What Budget Beam is; headline time speedups at 0.95 and 0.97 on every graph with the paired ratio over the best other rule | copied from `results/<exp>/pareto/` by the server (`app/server/overview.py`) |
-| Results | The fixed screen. Left: one held-out query replayed (picks, path chart, decision strip, method table). Right: recorded speedups at exactly the target and the authors' code | the export (counted distances and stored checkpoint times, with counted fallback on older exports) and the records it copied (`demo/recorded.py`). Nothing on this page is live |
+| Results | A selected test query’s replay and a group comparison at exactly the target. The published benchmark follows below | replay files, group records and the export’s published comparison |
 | Live search | Any half-B query searched now by every method: path chart, decision strip, method table with live times | the server's live answer only (`demo/live.py`), labelled "live, this laptop" |
 | Load test, Lab | "Coming soon" | nothing |
 
@@ -81,11 +81,10 @@ installation. Use a free port or the running Budget Beam backend started with
 Playwright-managed Chromium, install it with `(cd app/web && npx --no-install playwright install chromium)`
 and set `PW_CHANNEL=chromium`.
 
-The Playwright run starts the server itself (or reuses one answering `/api/health` on port
-8770; `APP_PORT` moves both), reads the real exports, records and caches, checks every page
+Playwright serves Results and Overview tests with `--no-live` on `APP_PORT + 1`. The remaining tests use the live-capable server on `APP_PORT` (default 8770). The suite reads the real exports, records and caches, checks every page
 at 1280 x 720, 1440 x 900 and 1920 x 1080 with the drawer open and closed (no overlapping
 boxes, no sideways page scroll), and saves screenshots at 1440 x 900 to
-`$BUDGET_BEAM_DATA/app/shots/` (`overview.png`, `results.png`, `results_full.png`,
+`$BUDGET_BEAM_DATA/app/shots/` (`overview.png`, `results.png`, `results_full.png`, `results_hard.png`,
 `live.png`, `live_full.png`, `load-test.png`, `lab.png`). Set `APP_SHOTS_DIR` to keep
 a run's screenshots in a separate directory. The suite loads msmarco1m and msmarco1m_nsg's
 live engines in turn (a few minutes in all).
@@ -99,7 +98,8 @@ at a time, loaded read-only in the background; the app shows the progress.
 
 - `GET /api/health`, `GET /api/overview`, `GET /data/index.json`, `GET /data/<exp>.json`
 - `GET /api/experiments` (the engine state; with an experiment loaded its half-B indices)
-- `GET /data/groups/<exp>.json` serves the optional counted group export.
+- `GET /data/groups/<exp>.json` supplies membership, representatives, query text and per-method `at_target` records.
+- `GET /data/replays/<exp>/<test_index>.json` serves one saved path, decisions and warm-cache timings. A 404 falls back to the same ID in the export.
 - `POST /api/search` accepts experiment, target and custom text when the loaded engine advertises the capability.
 - `POST /api/load {"experiment": ...}`: an unknown experiment is refused (400)
 - `GET /api/query?exp=&target=&query=`: 409 while loading, 422 with the reason when the live
@@ -132,9 +132,9 @@ marks. Budget Beam and primary actions use warm orange, fixed ef uses blue,
 the one-shot family uses green (tuned variants are hollow), recall target uses pink,
 patience uses slate, the oracle uses a light dashed mark, and the authors' rows use cyan squares.
 Every fresh page load starts with a 64 px icon rail. The orange diamond toggles a 232 px
-drawer with labels. Below 1100 px the drawer opens over the page. Results opens on All queries. Both charts show counted measurements for the selected group, followed by the published whole-benchmark comparison. A 404 for the groups export enables the legacy saved-replay view.
+drawer with labels. Below 1100 px the drawer opens over the page. Results opens on All queries. Search the group’s members by text or ID, or draw one with Random. The left card shows its path and decisions. The right card compares the group’s methods with each record’s plain-search reference. Time / Distances changes both cards and the published whole-benchmark comparison below. A 404 for the groups export enables the legacy saved-replay view.
 
-On Results, A, T, H, L and E select groups and I opens the records popover. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph. Live Search accepts a held-out ID or supported custom text. Its optional difficulty filter limits the sample list and random draw. Ranked results and the exact vector reference precede the path and method table.
+On Results, A, T, H, S (Later stop), L and E select groups and I opens the records popover. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph. Live Search accepts a test query ID or supported custom text. Its optional difficulty filter limits the sample list and random draw. Ranked results and the exact vector reference precede the path and method table.
 
 ## Honesty rules (as in `demo/README.md`)
 

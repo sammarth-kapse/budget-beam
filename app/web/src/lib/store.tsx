@@ -11,6 +11,7 @@ async function fetchDoc(name: string): Promise<Doc> {
   const res = await fetch(`/data/${name}.json`);
   if (!res.ok) throw new Error(`/data/${name}.json: ${res.status}`);
   const doc = (await res.json()) as Doc;
+  if (doc.meta.experiment !== name) throw new Error("The export belongs to a different experiment.");
   docs.set(name, doc);
   return doc;
 }
@@ -74,11 +75,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async function load() {
       try {
         const res = await fetch(`/data/groups/${exp}.json`, {signal: abort.signal});
+        if (abort.signal.aborted) return;
         if (res.status === 404) { setGroupFile({exp, data: null}); return; }
         if (!res.ok) throw new Error(`Group export returned HTTP ${res.status}`);
         const data: GroupsDoc = await res.json();
         if (data.schema !== "bb.groups/1" || data.meta.experiment !== exp) throw new Error("Unexpected group export");
-        setGroupFile({exp, data});
+        if (!abort.signal.aborted) setGroupFile({exp, data});
       } catch (e) {
         if (!abort.signal.aborted) setGroupFile({exp, error: String(e)});
       }

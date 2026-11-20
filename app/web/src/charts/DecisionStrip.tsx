@@ -48,7 +48,7 @@ export function DecisionStrip({ points, codes, price, out, domain, height = 92 }
   return (
     <div>
       <p className="px-0 text-sm text-muted" style={{ paddingLeft: MARGIN.left }}>
-        {out ? "Budget Beam is out of range at this target (its half-A price misses it): no price or stop drawn."
+        {out ? "Budget Beam is out of range at this target (its price chosen on calibration queries misses it): no price or stop drawn."
           : "Budget Beam at each checkpoint: predicted gain per distance (bars) against its price λ (dashed). It stops at the first bar below."}
       </p>
       <div ref={ref} className="plot w-full" style={{ height }} data-testid="decision-strip" data-stop={out ? "" : String(stopIndex)}

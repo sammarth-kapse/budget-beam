@@ -24,11 +24,18 @@ export default defineConfig({
     // Playwright disables Chromium's sandbox by default.
     launchOptions: { chromiumSandbox: true },
   },
-  webServer: {
-    command: `./.venv/bin/python -m app.server --port ${port}`,
-    cwd: fileURLToPath(new URL("../..", import.meta.url)),
-    url: `http://127.0.0.1:${port}/api/health`,
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  projects: [
+    {name: "recorded", grep: /(?:Results|Overview):/, use: {baseURL: `http://127.0.0.1:${port + 1}`}},
+    {name: "app", grepInvert: /(?:Results|Overview):/},
+  ],
+  webServer: [false, true].map(noLive => {
+    const serverPort = noLive ? port + 1 : port;
+    return {
+      command: `./.venv/bin/python -m app.server --port ${serverPort} ${noLive ? "--no-live" : "--load ''"}`,
+      cwd: fileURLToPath(new URL("../..", import.meta.url)),
+      url: `http://127.0.0.1:${serverPort}/api/health`,
+      reuseExistingServer: true,
+      timeout: 60_000,
+    };
+  }),
 });
