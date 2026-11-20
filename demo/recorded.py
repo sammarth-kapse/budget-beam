@@ -41,9 +41,10 @@ AUTHOR_FIELDS = ("method", "target", "target_in_range", "recall_mean", "meets_ta
                  "dist_speedup_vs_plain", "time_speedup_vs_plain", "fastest_plain",
                  "plain_in_range", "bracket_ok", "bracket_knob_limit", "refused", "dist_mean",
                  "plain_dist_mean")
-NOTE = ("copied from committed records (half B: all 2,500 held-out queries; timed on a quiet "
-        "machine, five passes); NaN is written as null; verdicts apply evaluate.verdict "
-        "(tie when the interval holds 1, unknown without an interval)")
+NOTE = ("copied from committed records (all 2,500 test queries, never used to train or "
+        "tune; timed on a quiet machine, five passes); NaN is written as null; verdicts "
+        "apply evaluate.verdict (tie when the interval holds 1, unknown without an "
+        "interval)")
 
 
 def clean(value):
@@ -120,8 +121,8 @@ def _counted(repo: Path, relative: Path, what: str) -> dict:
             "ratio": ratio, "verdict": verdict(None if ratio is None else tuple(ratio))}
 
 
-COUNTED_WHAT = ("counted: Budget Beam over it in distances on half B (rival's distances / "
-                "Budget Beam's; above 1 Budget Beam needs fewer)")
+COUNTED_WHAT = ("counted: Budget Beam over it in distances on the test queries (rival's "
+                "distances / Budget Beam's; above 1 Budget Beam needs fewer)")
 
 
 def _not_timed(row: dict, status: str, counted: dict) -> dict:

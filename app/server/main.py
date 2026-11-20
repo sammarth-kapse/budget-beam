@@ -8,6 +8,10 @@ Endpoints (JSON):
   GET  /data/index.json, /data/<exp>.json   the exports in $BUDGET_BEAM_DATA/demo/
   GET  /data/groups/<exp>.json              the query groups (demo/groups.py, bb.groups/1);
                                             404 with the command when not generated
+  GET  /data/replays/<exp>/<test_index>.json one test query's saved replay (demo/replays.py:
+                                            an export queries[] entry plus meta); 400 for a
+                                            non-numeric id, 404 with the command when missing
+  GET  /data/replays/<exp>/index.json       the replay store's index (run count, commit)
   GET  /api/overview                        headline numbers copied from records
   GET  /api/experiments                     the four experiments, the loaded one, the state
   POST /api/load {"experiment": <exp>}      load one experiment (read-only, in the background)
@@ -41,6 +45,7 @@ HOST = "127.0.0.1"
 PORT = 8770
 WEB = REPO / "app" / "web" / "dist"
 NAME = re.compile(r"^[A-Za-z0-9_]+$")
+DIGITS = re.compile(r"^[0-9]{1,9}$")
 NO_STORE = {"Cache-Control": "no-store"}
 
 
@@ -68,8 +73,27 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
 
     @app.get("/data/index.json")
     def index():
+        stores = sorted(p.parent.name for p in (data / "replays").glob("*/index.json")
+                        if NAME.match(p.parent.name))
         return _json(200, {"exports": exports(data, order),
-                           "groups": exports(data / "groups", order)})
+                           "groups": exports(data / "groups", order),
+                           "replays": [n for n in order if n in stores] +
+                                      [n for n in stores if n not in order]})
+
+    @app.get("/data/replays/{name}/{test_index}.json")
+    def replay(name: str, test_index: str):
+        if not NAME.match(name):
+            return _json(404, {"error": "no such experiment", "generate": None})
+        generate = f"PYTHONPATH=python ./.venv/bin/python -m demo.replays --exp {name}"
+        if test_index != "index" and not DIGITS.match(test_index):
+            return _json(400, {"error": "the test index must be a non-negative integer"})
+        stem = "index" if test_index == "index" else str(int(test_index))
+        file = data / "replays" / name / f"{stem}.json"
+        if not file.is_file():
+            return _json(404, {"error": f"no saved replay for {name} test query {stem}" if
+                               stem != "index" else f"no replay store for {name}",
+                               "generate": generate})
+        return Response(file.read_bytes(), media_type="application/json", headers=NO_STORE)
 
     @app.get("/data/groups/{name}.json")
     def groups(name: str):

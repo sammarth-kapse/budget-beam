@@ -27,7 +27,7 @@ METHODS = ("fixed_matched", "budget_beam", "one_shot_best", "one_shot_chosen",
            "fixed", "oracle")
 TUNED = ("one_shot_cap256", "one_shot_chosen", "one_shot_best")
 LABELS = {
-    "fixed_matched": "fixed ef matched to Budget Beam's recall on all half-B queries",
+    "fixed_matched": "fixed ef matched to Budget Beam's recall on all test queries",
     "fixed": "fixed ef at its half-A knob",
     "budget_beam": "Budget Beam (default configuration)",
     "one_shot": "one-shot (LAET-style)",

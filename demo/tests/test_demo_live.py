@@ -44,7 +44,7 @@ def test_live_answers_any_half_b_query_and_refuses_others(demo_ws, live):
     stored = {q["test_index"] for q in live.export["queries"].values()}
     other = next(int(i) for i in np.sort(demo_ws.half_b) if int(i) not in stored)
     assert live.query("0.95", other)["matches_export"] is None
-    with pytest.raises(KeyError, match="not a half-B query"):
+    with pytest.raises(KeyError, match="not one of the test queries"):
         live.query("0.95", int(demo_ws.half_a[0]))
     with pytest.raises(KeyError, match="not a curve target"):
         live.query("0.5", other)

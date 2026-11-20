@@ -4,7 +4,7 @@ exactly those queries (the counted companion of the demo export).
     PYTHONPATH=python ./.venv/bin/python -m demo.groups --exp msmarco1m
 
 Reads the experiment's caches (never builds them), replays every method at its half-A
-knob on all half-B queries with the export's own code path (`export.target_runs`:
+knob on all test queries (half B) with the export's own code path (`export.target_runs`:
 `rules.run_rule` checks every stop, work count and recall against the untimed live
 search) and writes $BUDGET_BEAM_DATA/demo/groups/<exp>.json and nothing else. Nothing
 is timed. Where $BUDGET_BEAM_DATA/demo/<exp>.json exists, every shared number is checked
@@ -19,9 +19,19 @@ Typical savings is the central half by matched fixed ef's distances minus Budget
 Beam's. Both sort by (value, test index) and cut at q = floor(n / 4).
 
 Every group compares methods on the same queries. Matched fixed ef is the one matched
-on the whole half-B population (`matched.py`), never re-matched per group, so mean
-recall can differ by method inside a group; each method's mean recall is given beside
-its distances. Ratios are counted distances only: time is not measured per group.
+on the whole population of test queries (`matched.py`), never re-matched per group, so
+mean recall can differ by method inside a group; each method's mean recall is given
+beside its distances. `vs_fixed_matched` is counted distances.
+
+`at_target` (added within bb.groups/1) reads each group at exactly the target mean
+recall from the quiet-run records (`quiet_runs.py`, `at_target.py`): each method at the
+operating point its committed record uses over all test queries, the group's mean time
+and distances there, the ratio over the record's fixed ef, and the record's own draws
+restricted to the group for the interval. For all test queries every estimate and
+interval equals the committed record (checked; a difference writes nothing).
+
+`query_text` (MS MARCO only) is each test query's text from the verified text file
+(`demo/text.py`).
 """
 from __future__ import annotations
 
@@ -50,9 +60,38 @@ RATIO = {"name": "distance ratio over matched fixed ef",
          "reference": "fixed_matched", "unit": "distance computations per query (counted)",
          "interval": {**BOOT, "min_n": INTERVAL_MIN_N}}
 TIME = {"status": "unavailable",
-        "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B "
-                  "queries together, and the export's warm-cache probes cover only the "
-                  "stored example queries"}
+        "reason": "no committed quiet-run timings for this experiment's curves, so no group "
+                  "time at exactly the target"}
+TIME_AVAILABLE = {"status": "available", "field": "at_target",
+                  "what": "quiet-machine records: each method at exactly the target mean "
+                          "recall over all test queries, this group's mean time there "
+                          "(at_target[method].time)"}
+AT_TARGET = {
+    "what": "each method at the operating point its committed record uses for exactly the "
+            "target mean recall over all test queries (evaluate.at_target: the ladder's "
+            "frontier, log cost interpolated between the two points around the target), "
+            "kept as found on all queries; the group's mean time and distances there; the "
+            "ratio over the record's own fixed ef in the same timed passes",
+    "estimator": "exp((1 - w) log g_a + w log g_b): g = the group's mean cost at the two "
+                 "ladder points a, b and weight w that the record uses on all test queries; "
+                 "time is each query's fastest of the record's passes",
+    "direction": "ratio = fixed ef's group mean / the method's group mean; above 1 = the "
+                 "method costs less on these queries",
+    "interval": "the record's own bootstrap draws (evaluate.Resamples, 1000 draws, seed 0, "
+                "passes drawn too); in each draw the operating point is placed on all test "
+                "queries as the record does, and the group's mean is taken over the drawn "
+                "copies of its members; 95% percentile, unknown draws kept (evaluate.interval)",
+    "min_n": 20,
+    "membership": "unchanged (bb.groups/1): groups come from the counted replays at half-A "
+                  "knobs; at_target reads the same queries in the quiet-run timings",
+    "check": "for all test queries every estimate and interval equals the committed record "
+             "to 1e-9 (meta.checks.at_target), else no file is written",
+    "sources": "the record the export's published row copies: pareto for the default rules, "
+               "fixed ef and the oracle; tuned/caps_timed (else tuned/pareto) for "
+               "one_shot_cap256; the caps_timed row the pair records name for "
+               "one_shot_chosen and one_shot_best. Ratios are within one source (one timed "
+               "night); never compare milliseconds across sources",
+    "status": "available | out_of_range | not_timed | not_a_curve | no_record | unavailable"}
 SIGNS = {"extra_dist": "Budget Beam's distances minus matched fixed ef's (positive = Budget "
                        "Beam did more work)",
          "recall_change": "Budget Beam's tie-aware recall@k minus matched fixed ef's "
@@ -60,7 +99,7 @@ SIGNS = {"extra_dist": "Budget Beam's distances minus matched fixed ef's (positi
          "saving": "matched fixed ef's distances minus Budget Beam's (= -extra_dist)"}
 GROUPS = {
     "all": {"version": "all@1", "label": "All queries", "needs_match": False,
-            "rule": "every half-B (held-out) query of this experiment"},
+            "rule": "every test query (never used to train or tune) of this experiment"},
     "hard": {"version": "hard@1", "label": "Hard", "needs_match": True,
              "rule": "Budget Beam stops at a larger list size than matched fixed ef and "
                      "reaches higher tie-aware recall (the export's hard pick pool)"},
@@ -85,16 +124,24 @@ GROUPS = {
                 "Beam's): sorted by (saving, test index), ranks [q, n - q) with q = "
                 "floor(n/4)"},
 }
+REPLAY_STORE = {"endpoint": "/data/replays/{exp}/<test_index>.json",
+                "index": "/data/replays/{exp}/index.json",
+                "what": "every test query's path, stops, decisions and warm-cache probe "
+                        "(demo/replays.py; warm cache, this laptop, not a recorded result)",
+                "generate": "PYTHONPATH=python ./.venv/bin/python -m demo.replays --exp {exp}"}
 REPRESENTATIVE = {"hard": "hard", "later_stop": "hard_median",
                   "more_work_or_lower_recall": "loss", "easy": "easy",
                   "typical_savings": "typical"}
-NOTE = ("Counted replays at half-A knobs on all half-B queries. Group means and ratios "
+NOTE = ("Counted replays at half-A knobs on all test queries (never used to train or "
+        "tune). Group means and ratios "
         "are descriptive: Hard, later stop, more work or lower recall and Typical savings "
         "are chosen by the outcomes they compare, so a ratio inside them is not an "
         "estimate for a kind of query. Matched fixed ef is matched on the whole "
-        "population, not per group: recall can differ by method inside a group. The "
-        "published whole-benchmark comparison (export targets[t].recorded) is a separate "
-        "quiet-run record at exactly the target recall; never mix the two.")
+        "population, not per group: recall can differ by method inside a group. "
+        "at_target is read from the quiet-machine records at exactly the target mean "
+        "recall over all test queries (a group's own recall there is given beside it); "
+        "for all test queries it equals the published comparison (export "
+        "targets[t].recorded).")
 
 
 # ---------------------------------------------------------------- pure parts (no core)
@@ -246,7 +293,7 @@ def target_block(test_index: np.ndarray, runs: dict, order: list[str], matched_b
                        "list_size": matched_block.get("list_size"),
                        "budget_beam_in_range": bool(matched_block.get("budget_beam_in_range")),
                        "rule": "export targets[t].fixed_matched (matched.py): matched once on "
-                               "all half-B queries, never per group"},
+                               "all test queries, never per group"},
            "methods": order,
            "in_range": in_range or {},
            "rows": rows,
@@ -413,7 +460,8 @@ def _build(cfg, progress=print) -> dict:
     from budget_beam.records import code_state
 
     from .export import _meta, target_runs
-    from .load import open_read_only, split_check
+    from .load import REPO, open_read_only, split_check
+    from .quiet_runs import QuietRuns
     from .methods import METHODS, MethodTable
     from .picks import pick
 
@@ -432,7 +480,7 @@ def _build(cfg, progress=print) -> dict:
     replay = np.isin(rows, sorted(replay_ids))
     targets = {}
     for t in cfg.curve_targets:
-        progress(f"groups at {t}: replaying every method on {len(rows)} half-B queries")
+        progress(f"groups at {t}: replaying every method on {len(rows)} test queries")
         got = target_runs(ws, table, t, rows, traces)
         runs = got["runs"]
         order = [m for m in METHODS if m in runs]
@@ -442,6 +490,11 @@ def _build(cfg, progress=print) -> dict:
         in_range["oracle"] = bool(table.oracle[t]["reached_half_a"])
         targets[f"{t}"] = target_block(rows, runs, order, got["matched"], need_dist, replay,
                                        paired_ratio_ci, picks, in_range)
+    progress("reading every group at exactly the target from the quiet-run records")
+    quiet = QuietRuns(cfg, REPO, lambda picked: ws.test.subset(np.asarray(picked)))
+    for key, block in targets.items():
+        add_at_target(quiet, float(key), block)
+    texts, text_status = query_texts(ws, rows)
     meta = _meta(ws, cfg, len(rows), split, files, table)
     keep = ("experiment", "dataset", "graph", "n_base", "dim", "k", "grid", "targets",
             "method_labels", "git_sha", "git_dirty", "git_dirty_paths", "chip",
@@ -451,8 +504,12 @@ def _build(cfg, progress=print) -> dict:
                     "generated": {"date": date.today().isoformat(), **code_state(),
                                   "command": f"PYTHONPATH=python ./.venv/bin/python -m "
                                              f"demo.groups --exp {cfg.name}"},
-                    "groups": GROUPS, "ratio": RATIO, "time": TIME, "signs": SIGNS, "in_range": IN_RANGE,
-                    "note": NOTE,
+                    "groups": GROUPS, "ratio": RATIO,
+                    "time": {"status": "per group: targets[t].groups[g].time",
+                             "available": TIME_AVAILABLE, "unavailable": TIME},
+                    "at_target": AT_TARGET, "signs": SIGNS, "in_range": IN_RANGE,
+                    "note": NOTE, "query_text": text_status,
+                    "replay_store": {k: v.format(exp=cfg.name) for k, v in REPLAY_STORE.items()},
                     "units": {"dist": "distance computations per query (counted)",
                               "recall": f"tie-aware recall@{k} (metrics.py)",
                               "need_dist": "plain-search distances to reach its final recall"},
@@ -461,11 +518,54 @@ def _build(cfg, progress=print) -> dict:
            "need_list": [int(v) for v in need_list], "need_dist": [int(v) for v in need_dist],
            "replay": [bool(v) for v in replay],
            "targets": targets}
+    if texts is not None:
+        doc["query_text"] = texts
     doc = _clean(doc)
     import platform
     doc["meta"]["generated"]["platform"] = f"{platform.system()} {platform.machine()}"
     doc["meta"]["checks"] = check_against_export(doc, export)
+    doc["meta"]["checks"]["at_target"] = quiet.summary()
     return doc
+
+
+def add_at_target(quiet, t: float, block: dict) -> None:
+    """targets[t].groups[g].at_target per method, and the group's time status."""
+    for name, g in block["groups"].items():
+        if g["members"] is None or not g["count"]:
+            g["at_target"] = None
+            g["time"] = {**TIME, "reason": "the group is unavailable here" if
+                         g["members"] is None else "the group is empty"}
+            continue
+        members = None if name == "all" else g["members"]
+        g["at_target"] = {m: quiet.block(t, m, members) for m in block["methods"]}
+        timed = any((b.get("time") or {}).get("status") == "available"
+                    for b in g["at_target"].values())
+        g["time"] = TIME_AVAILABLE if timed else TIME
+
+
+def query_texts(ws, rows) -> tuple[dict | None, dict]:
+    """{test_index: text} from the verified text file, or None and the reason."""
+    from .text import TextStore
+    meta, bundle = ws.bundle.meta or {}, ws.bundle.name
+    if not meta.get("query_prefix"):
+        return None, {"status": "unavailable",
+                      "reason": "this corpus has no source text (GIST1M vectors are image "
+                                "descriptors)"}
+    try:
+        store = TextStore.open(bundle)
+    except Exception as err:  # an unverified file gives no text, never wrong text
+        return None, {"status": "unavailable", "reason": f"text file refused: {err}"}
+    if store is None:
+        return None, {"status": "unavailable",
+                      "reason": f"no text file; build it once with `PYTHONPATH=python "
+                                f"./.venv/bin/python -m demo.text --bundle {bundle}`"}
+    got = store.queries(rows)
+    missing = [int(i) for i in rows if int(i) not in got]
+    if missing:
+        raise RuntimeError(f"the text file has no text for test queries {missing[:10]}")
+    return ({str(int(i)): got[int(i)]["text"] for i in rows},
+            {"status": "available", "field": "query_text", "namespace": "msmarco query",
+             "keys": "test_index (as a string)", **store.verification()})
 
 
 def write(doc: dict, name: str, folder: Path | None = None) -> Path:
@@ -479,7 +579,7 @@ def write(doc: dict, name: str, folder: Path | None = None) -> Path:
 
 
 def summary(doc: dict) -> str:
-    lines = [f"{doc['meta']['experiment']}: {len(doc['test_index'])} half-B queries; "
+    lines = [f"{doc['meta']['experiment']}: {len(doc['test_index'])} test queries; "
              f"checks: {doc['meta']['checks']['status']}"]
     for key, t in doc["targets"].items():
         g = t["groups"]
@@ -490,6 +590,20 @@ def summary(doc: dict) -> str:
                  if r and r.get("status") == "available" else "")
         lines.append(f"  {key}: matched {t['matched']['status']} "
                      f"(L = {t['matched']['list_size']}); {counts}{ratio}")
+        at = (g["all"].get("at_target") or {}).get("budget_beam") or {}
+        parts = []
+        for cost in ("time", "dist"):
+            c = at.get(cost) or {}
+            if c.get("status") == "available" and c.get("ratio") is not None:
+                band = "" if c.get("low") is None else f" [{c['low']:.3f}, {c['high']:.3f}]"
+                parts.append(f"{cost} {c['ratio']:.3f}x{band}")
+        if parts:
+            lines.append(f"      at exactly {key}, all test queries (quiet-run records): "
+                         f"Budget Beam {', '.join(parts)}")
+    checks = doc["meta"]["checks"].get("at_target", {})
+    lines.append(f"  at_target check against the records: {checks.get('status')} "
+                 f"({checks.get('values_checked')} values, {checks.get('records_checked')} "
+                 "records)")
     return "\n".join(lines)
 
 

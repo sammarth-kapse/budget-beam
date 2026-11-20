@@ -66,7 +66,7 @@ def split_check(ws: Workspace, rows: np.ndarray) -> dict:
     """Refuses rows that are not half-B queries or share a vector with training or
     half-A queries (by index and by content)."""
     if np.isin(rows, ws.half_a).any() or not np.isin(rows, ws.half_b).all():
-        raise RuntimeError("a demo query is not a half-B query")
+        raise RuntimeError("a demo query is not one of the test queries (half B)")
     check = query_split_check({"train": ws.bundle.train, "half_a": ws.bundle.test[ws.half_a],
                                "demo": ws.bundle.test[rows]})
     shared = {key: v for key, v in check["shared_rows"].items() if "demo" in key}

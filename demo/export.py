@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import time
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -137,7 +138,31 @@ def _meta(ws, cfg: ExperimentConfig, n: int, split: dict, files: dict, table) ->
             "caches": caches, "date": date.today().isoformat()}
 
 
-def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
+@dataclass
+class Replayed:
+    """Every method replayed at its half-A knob on all test queries, per curve target:
+    what the export, the replay store (`replays.py`) and their checks share."""
+    ws: object
+    files: dict
+    rows: np.ndarray            # test indices, ascending
+    split: dict
+    traces: object              # the rows' cached traces
+    table: MethodTable
+    shown_ratio: np.ndarray     # per-horizon scores, NaN at the last checkpoint
+    shown_best: np.ndarray
+    runs: dict = field(default_factory=dict)      # target key -> {method: per-query run}
+    matched: dict = field(default_factory=dict)   # target key -> matched fixed ef block
+    codes: dict = field(default_factory=dict)     # target key -> decision codes per query
+
+    def __post_init__(self):
+        k = self.ws.config.k
+        self.position = {int(r): i for i, r in enumerate(self.rows)}
+        self.hits = np.rint(self.traces.list_recall[:, k:] * k).astype(np.int64)
+
+
+def replay_targets(cfg: ExperimentConfig, progress=print) -> Replayed:
+    """Counted replays of every method at every curve target (each stop checked against
+    the untimed live search by `rules.run_rule`) and Budget Beam's decision codes."""
     if cfg.budget_beam:
         raise ValueError(f"budget_beam overrides {cfg.budget_beam}: the demo shows the "
                          "default configuration only")
@@ -146,56 +171,72 @@ def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
     split = split_check(ws, rows)
     traces = ws.test.subset(rows)
     table = MethodTable(ws, progress)
-    k, grid = cfg.k, tuple(cfg.grid)
     per_horizon, best = horizon_scores(ws, traces)
     shown_ratio, shown_best = per_horizon.copy(), best.copy()
     shown_ratio[:, -1] = shown_best[:, -1] = np.nan  # the policy is not asked there
-    targets, runs_by_target, codes_by_target = {}, {}, {}
+    rp = Replayed(ws, files, rows, split, traces, table, shown_ratio, shown_best)
     for t in cfg.curve_targets:
-        progress(f"replaying every method at {t} on {len(rows)} half-B queries")
+        progress(f"replaying every method at {t} on {len(rows)} test queries")
         key = f"{t}"
         got = target_runs(ws, table, t, rows, traces)
-        runs = got["runs"]
         bb = table.entries[t]["budget_beam"]
-        codes_by_target[key] = decisions(best, bb.knob, grid, runs["budget_beam"]["stop"])
+        rp.codes[key] = decisions(best, bb.knob, tuple(cfg.grid),
+                                  got["runs"]["budget_beam"]["stop"])
+        rp.runs[key], rp.matched[key] = got["runs"], got["matched"]
+    return rp
+
+
+def query_entry(rp: Replayed, session, test_index: int, runs: int = PROBE_RUNS) -> dict:
+    """One test query as the export stores it: path, checkpoints, every method's stop
+    and Budget Beam's decisions per target, and the instrumented probe (`runs` rounds)."""
+    ws, traces, k = rp.ws, rp.traces, rp.ws.config.k
+    grid = tuple(ws.config.grid)
+    i = rp.position[test_index]
+    q = {"test_index": test_index,
+         "path": encode_path(rp.hits[i], traces.list_work[i, k:, 0],
+                             traces.list_work[i, k:, 1], k),
+         "checkpoints": {"dist": traces.work[i, :, 0].tolist(),
+                         "exp": traces.work[i, :, 1].tolist(),
+                         "hits": np.rint(traces.recall[i] * k).astype(int).tolist(),
+                         "ratio": [float32_text(r) for r in rp.shown_ratio[i]],
+                         "best": float32_text(rp.shown_best[i])},
+         "rules": {}, "decisions": {}}
+    vector = ws.bundle.test[[test_index]]
+    q["probe"] = {"path": probe(session, grid, vector, {}, {}, traces.work[i],
+                                runs=runs)["path"],
+                  "targets": {}}
+    for key, by_method in rp.runs.items():
+        q["rules"][key] = {m: (entry(by_method[m], i) if m in by_method else None)
+                           for m in METHODS}
+        q["decisions"][key] = rp.codes[key][i]
+        plans, stops = plans_at(rp.table, float(key), by_method, i)
+        q["probe"]["targets"][key] = probe(session, grid, vector, plans, stops,
+                                           traces.work[i], runs=runs, path=False)["methods"]
+    return q
+
+
+def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
+    rp = replay_targets(cfg, progress)
+    ws, rows, table = rp.ws, rp.rows, rp.table
+    targets = {}
+    for t in cfg.curve_targets:
+        key = f"{t}"
+        runs = rp.runs[key]
+        bb = table.entries[t]["budget_beam"]
         targets[key] = {
             "knobs": table.describe(t), "price": bb.knob, "oracle": table.oracle[t],
             "best_tuned": table.best_tuned(t),
             "aggregates": {m: aggregate(r, t) for m, r in runs.items()},
-            "fixed_matched": got["matched"],
+            "fixed_matched": rp.matched[key],
             "picks": pick(runs.get("fixed_matched"), runs["budget_beam"], rows),
             "recorded": recorded(repo, cfg.name, t)}
-        runs_by_target[key] = runs
     shown = random_draws(rows, RANDOM_SEED, RANDOM_DRAWS)
     for t in targets.values():
         shown += [p["test_index"] for p in t["picks"].values() if p]
-    position = {int(r): i for i, r in enumerate(rows)}
-    hits = np.rint(traces.list_recall[:, k:] * k).astype(np.int64)
-    queries = []
-    session = _core.TimedSearch(ws.graph.core, k, grid[-1])
+    session = _core.TimedSearch(ws.graph.core, cfg.k, cfg.grid[-1])
     progress(f"timing {len(set(shown))} stored queries on the instrumented pass")
-    for test_index in sorted(set(shown)):
-        i = position[test_index]
-        q = {"test_index": test_index,
-             "path": encode_path(hits[i], traces.list_work[i, k:, 0],
-                                 traces.list_work[i, k:, 1], k),
-             "checkpoints": {"dist": traces.work[i, :, 0].tolist(),
-                             "exp": traces.work[i, :, 1].tolist(),
-                             "hits": np.rint(traces.recall[i] * k).astype(int).tolist(),
-                             "ratio": [float32_text(r) for r in shown_ratio[i]],
-                             "best": float32_text(shown_best[i])},
-             "rules": {}, "decisions": {}}
-        vector = ws.bundle.test[[test_index]]
-        q["probe"] = {"path": probe(session, grid, vector, {}, {}, traces.work[i])["path"],
-                      "targets": {}}
-        for key, runs in runs_by_target.items():
-            q["rules"][key] = {m: (entry(runs[m], i) if m in runs else None) for m in METHODS}
-            q["decisions"][key] = codes_by_target[key][i]
-            plans, stops = plans_at(table, float(key), runs, i)
-            q["probe"]["targets"][key] = probe(session, grid, vector, plans, stops,
-                                               traces.work[i], path=False)["methods"]
-        queries.append(q)
-    meta = _meta(ws, cfg, len(rows), split, files, table)
+    queries = [query_entry(rp, session, test_index) for test_index in sorted(set(shown))]
+    meta = _meta(ws, cfg, len(rows), rp.split, rp.files, table)
     meta["random"]["test_indices"] = shown[:RANDOM_DRAWS]
     meta["picks"] = list(PICKS)
     meta["probe"] = {"runs": PROBE_RUNS, "note": PROBE_NOTE.format(runs=PROBE_RUNS),
@@ -221,7 +262,7 @@ def _ratio_text(ratio) -> str:
 
 def summary(doc: dict) -> str:
     meta = doc["meta"]
-    lines = [f"{meta['experiment']}: all {meta['n']} half-B queries; {STATEMENT}"]
+    lines = [f"{meta['experiment']}: all {meta['n']} test queries; {STATEMENT}"]
     if meta["rivals_error"]:
         lines.append(f"  tuned rivals not read: {meta['rivals_error']}")
     for key, t in doc["targets"].items():

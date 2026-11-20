@@ -67,7 +67,7 @@ CUSTOM_MAX_CHARS = 1000
 CUSTOM_NOTE = ("typed text, not a benchmark query: embedded on this laptop with the corpus "
                "recipe, searched live by every method at its half-A knob; the exact "
                "reference and recall are computed for this query by exact_topk over every "
-               "base row; never part of the held-out results")
+               "base row; never part of the test-query results")
 
 
 class LiveMismatch(RuntimeError):
@@ -154,7 +154,7 @@ class Live:
                 "custom_text": self.custom_status(),
                 "results": "results.<method> for every method run at the target; "
                            "default budget_beam",
-                "namespaces": {"query": "test_index (held-out) or text (custom)",
+                "namespaces": {"query": "test_index (test query) or text (custom)",
                                "result": "base_row (graph node id)"}}
 
     def _export(self) -> dict | None:
@@ -208,7 +208,7 @@ class Live:
             raise ValueError(f"at least {MIN_RUNS} timed runs per method")
         test_index = int(test_index)
         if test_index not in set(self.half_b.tolist()):
-            raise KeyError(f"test query {test_index} is not a half-B query")
+            raise KeyError(f"{test_index} is not one of the test queries (half B)")
         ws, rows = self.ws, np.array([test_index])
         cached = ws.test.subset(rows)
         live = collect(ws.graph, ws.bundle.test[rows], ws.bundle.kth_test[rows], self.cfg.search,

@@ -37,7 +37,7 @@ def static(tmp_path):
 def test_serves_the_app_the_exports_and_client_routes(static):
     client, _ = static
     assert client.get("/data/index.json").json() == {"exports": ["msmarco1m", "gist1m"],
-                                                     "groups": []}
+                                                     "groups": [], "replays": []}
     assert client.get("/data/gist1m.json").json() == {"meta": 1}
     assert client.get("/api/health").json() == {"app": "budget-beam", "live": True}
     for route in ("/", "/results", "/live", "/load-test", "/lab"):
@@ -180,3 +180,30 @@ def test_typed_search_needs_live_and_a_loaded_experiment(tmp_path):
                                         "text": "x"}).status_code == 400
     assert on.post("/api/search", json={"experiment": "msmarco1m", "target": "0.95",
                                         "text": "x"}).status_code == 409
+
+
+def test_serves_replays_read_only_and_refuses_other_ids(tmp_path):
+    web, data = tmp_path / "dist", tmp_path / "data" / "demo"
+    store = data / "replays" / "msmarco1m"
+    store.mkdir(parents=True)
+    web.mkdir()
+    (web / "index.html").write_text("<!doctype html>")
+    (store / "12.json").write_text('{"test_index": 12}')
+    (store / "index.json").write_text('{"schema": "bb.replays/1"}')
+    (data / "replays" / "secret.json").write_text("{}")
+    client = TestClient(server.create_app(data, None, web=web))  # works with --no-live
+    assert client.get("/data/index.json").json()["replays"] == ["msmarco1m"]
+    assert client.get("/data/replays/msmarco1m/12.json").json() == {"test_index": 12}
+    assert client.get("/data/replays/msmarco1m/0012.json").json() == {"test_index": 12}
+    assert client.get("/data/replays/msmarco1m/index.json").json()["schema"] == "bb.replays/1"
+    missing = client.get("/data/replays/msmarco1m/13.json")
+    assert missing.status_code == 404
+    assert "demo.replays --exp msmarco1m" in missing.json()["generate"]
+    other = client.get("/data/replays/gist1m/1.json")
+    assert other.status_code == 404 and "--exp gist1m" in other.json()["generate"]
+    for bad in ("abc", "-1", "1e3", "12.5", "..%2Fsecret"):
+        assert client.get(f"/data/replays/msmarco1m/{bad}.json").status_code in (400, 404)
+    assert client.get("/data/replays/msmarco1m/abc.json").status_code == 400
+    assert client.get("/data/replays/..%2Fdemo/12.json").status_code == 404
+    assert client.get("/data/replays/secret.json").status_code == 404
+    assert client.post("/data/replays/msmarco1m/12.json").status_code in (404, 405)

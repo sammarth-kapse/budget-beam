@@ -1,6 +1,7 @@
 """Small fixtures for the UI from the real groups files, plus the edge cases no real
 target has (an eligible empty group, both loss flags on one query) and the legacy-count
-table. Reads $BUDGET_BEAM_DATA/demo/groups/; writes demo/fixtures/ in the repository.
+table; one at_target slice and one saved replay (demo/replays.py). Reads
+$BUDGET_BEAM_DATA/demo/groups/ and demo/replays/; writes demo/fixtures/ in the repository.
 
     PYTHONPATH=python ./.venv/bin/python -m demo.fixtures
     PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --live msmarco1m 0.95 2193 1624 \
@@ -23,6 +24,8 @@ from .load import REPO
 OUT = REPO / "demo" / "fixtures"
 SLICES = (("msmarco1m", "0.95"), ("msmarco1m", "0.97"), ("msmarco1m_nsg", "0.99"),
           ("msmarco1m_vamana", "0.9"), ("gist1m", "0.98"))
+AT_TARGET_SLICE = ("msmarco1m", "0.95")
+REPLAY = ("msmarco1m", 2193)  # a Hard query at 0.95 (the Live Search sample)
 
 
 def _ratio(a, b, draws=2000, seed=0):
@@ -123,6 +126,28 @@ def main(argv: list[str] | None = None) -> None:
         out = OUT / f"groups_{exp}_{key}.json"
         out.write_text(json.dumps(doc, separators=(",", ":")))
         written.append(out.name)
+    exp, key = AT_TARGET_SLICE
+    path = data_dir() / "demo" / "groups" / f"{exp}.json"
+    if path.exists():
+        doc = json.loads(path.read_text())
+        keep = ("id", "label", "status", "count", "time", "at_target")
+        out = OUT / f"groups_at_target_{exp}_{key}.json"
+        out.write_text(json.dumps(
+            {"schema": doc["schema"], "fixture": f"groups[g].at_target of {path.name} at {key}"
+             " (members, means and vs_fixed_matched left out); every other value as is",
+             "meta": {k: doc["meta"][k] for k in ("experiment", "time", "at_target")},
+             "checks": doc["meta"]["checks"]["at_target"], "target": key,
+             "groups": {g: {k: v[k] for k in keep}
+                        for g, v in doc["targets"][key]["groups"].items()}}, indent=1))
+        written.append(out.name)
+    exp, test_index = REPLAY
+    path = data_dir() / "demo" / "replays" / exp / f"{test_index}.json"
+    if path.exists():
+        out = OUT / f"replay_{exp}_{test_index}.json"
+        out.write_text(path.read_text())
+        written.append(out.name)
+    else:
+        print(f"skip the replay fixture: {path} not generated (demo.replays --exp {exp})")
     (OUT / "groups_edge_cases.json").write_text(json.dumps(edge_cases(), indent=1))
     cases = [{"case": c, "meta": m, "target": t, "group": g,
               "expected": legacy_group_count({"meta": m, "targets": {"0.95": t}}, "0.95", g)}

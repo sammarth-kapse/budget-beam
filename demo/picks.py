@@ -11,7 +11,7 @@ import numpy as np
 
 RULE_TEXT = {
     "typical": "median distance saving (matched fixed ef's distances minus Budget Beam's) "
-               "over all half-B queries; lower median, ties by test index",
+               "over all test queries; lower median, ties by test index",
     "hard": "recall gained: of the queries where Budget Beam stops after matched fixed ef "
             "(a larger list size) and reaches higher recall, the median by extra distances "
             "(Budget Beam's minus matched fixed ef's); lower median, ties by test index; "
@@ -25,7 +25,7 @@ RULE_TEXT = {
     "easy": "smallest Budget Beam distances; ties by test index",
 }
 PICKS = tuple(RULE_TEXT)
-RANDOM_RULE = ("uniform draws without replacement over all half-B queries "
+RANDOM_RULE = ("uniform draws without replacement over all test queries "
                "(numpy default_rng(seed).choice), in draw order")
 
 

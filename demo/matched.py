@@ -19,7 +19,7 @@ from budget_beam.traces import Traces
 from .rules import run_rule
 
 LABEL = ("fixed ef matched to Budget Beam's recall on these queries (sampling only, as "
-         "pareto places ladder points by half B's recall)")
+         "pareto places ladder points by the test queries' recall)")
 RULE = ("the smallest integer list size L (k to the last grid size) whose mean tie-aware "
         "recall over the exported queries is at least Budget Beam's mean recall over the "
         "same queries, compared as total hits (recall x k)")

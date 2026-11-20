@@ -11,8 +11,8 @@ from demo.recorded import clean, source
 from .engine import EXPERIMENTS
 
 TARGETS = (0.95, 0.97)
-NOTE = ("Copied from committed pareto records (half B, all held-out queries, quiet "
-        "machine, five passes); the best other rule is the cheapest of our "
+NOTE = ("Copied from committed pareto records (all test queries, never used to train or "
+        "tune; quiet machine, five passes); the best other rule is the cheapest of our "
         "re-implemented rules at the target, paired; tuned rivals and the authors' code "
         "are on the Results page")
 

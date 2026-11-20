@@ -26,8 +26,8 @@ INK, MUTED, GRID = "#222222", "#6b6b6b", "#e4e4e4"
 STRIP_KEY = ("decision strips: one square per Budget Beam checkpoint; filled = best predicted "
              "gain per distance >= price (continue), open = below (stop), black edge = its "
              "stop, faded = not reached")
-CAPTION = ("illustration: counted replays of held-out queries; the reported numbers are the "
-           "recorded ones")
+CAPTION = ("illustration: counted replays of test queries (never used to train or tune); "
+           "the reported numbers are the recorded ones")
 PANELS = ("typical", "hard", "loss")
 
 
@@ -169,7 +169,7 @@ def recorded_plot(ax, doc: dict, key: str) -> None:
     ax.set_yticklabels([r["method"] + (" (tuned)" if r.get("tuned") else "") for r in rows],
                        fontsize=8)
     ax.set_xlabel("time speedup over the fastest plain search (recorded)", color=INK, fontsize=9)
-    ax.set_title(f"recorded at exactly {key}, all {doc['meta']['n']:,} half-B queries", loc="left",
+    ax.set_title(f"recorded at exactly {key}, all {doc['meta']['n']:,} test queries", loc="left",
                  color=INK, fontsize=11)
 
 
@@ -179,7 +179,7 @@ def sample_lines(doc: dict, key: str) -> list[str]:
     matched = (f"matched fixed ef L = {m['list_size']} (recall "
                f"{agg['fixed_matched']['recall_mean']:.4f})" if "fixed_matched" in agg
                else "no matched fixed ef (Budget Beam out of range or unreachable)")
-    return [f"all {doc['meta']['n']:,} half-B queries at the half-A knobs (counted):",
+    return [f"all {doc['meta']['n']:,} test queries at the half-A knobs (counted):",
             f"  Budget Beam mean recall {agg['budget_beam']['recall_mean']:.4f}; {matched}",
             "  picks compare Budget Beam with matched fixed ef on the same queries"]
 
@@ -196,7 +196,7 @@ def draw(doc: dict, target: str, out: Path) -> Path:
     recorded_plot(fig.add_subplot(spec[0:2, 3]), doc, target)
     text = fig.add_subplot(spec[2, :])
     text.set_axis_off()
-    lines = [f"recorded at {target} (copied from committed records; half B, timed):"]
+    lines = [f"recorded at {target} (copied from committed records; test queries, timed):"]
     lines += ["  " + line for line in recorded_lines(t["recorded"])]
     text.text(0, 1, "\n".join(lines), va="top", fontsize=9, color=INK, family="monospace")
     text.text(0.66, 1, "\n".join(sample_lines(doc, target)), va="top", fontsize=9, color=INK,

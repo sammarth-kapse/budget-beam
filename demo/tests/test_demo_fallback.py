@@ -39,4 +39,4 @@ def test_recorded_lines_copy_values_and_say_none(demo_doc):
     assert "1.33x [1.25, 1.40]" in lines[0] and "made at a, committed in b" in lines[0]
     assert "not timed (grid at32)" in lines[1] and "1.10x [1.07, 1.15]" in lines[1]
     assert lines[2] == "patience: no record  [no record]"
-    assert CAPTION.startswith("illustration: counted replays of held-out queries")
+    assert CAPTION.startswith("illustration: counted replays of test queries")

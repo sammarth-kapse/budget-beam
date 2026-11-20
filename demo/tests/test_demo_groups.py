@@ -174,3 +174,28 @@ def test_need_work_from_list_curves():
 def test_legacy_counts(meta, target, group, status, count):
     got = legacy_group_count({"meta": meta, "targets": {"0.95": target}}, "0.95", group)
     assert (got["status"], got["count"]) == (status, count)
+
+
+def test_at_target_and_text_say_why_they_are_missing(groups_doc):
+    """The synthetic space has no committed quiet-run records and no source text: every
+    group keeps every method with a status and a reason, never a number, and the group's
+    time stays unavailable; no query_text, with the reason in meta."""
+    meta = groups_doc["meta"]
+    assert "query_text" not in groups_doc
+    assert meta["query_text"]["status"] == "unavailable" and meta["query_text"]["reason"]
+    assert meta["at_target"]["min_n"] == INTERVAL_MIN_N
+    assert meta["checks"]["at_target"]["values_checked"] == 0
+    assert "demo.replays --exp" in meta["replay_store"]["generate"]
+    for t in groups_doc["targets"].values():
+        for name, g in t["groups"].items():
+            if g["members"] is None or not g["count"]:
+                assert g["at_target"] is None and g["time"]["status"] == "unavailable"
+                continue
+            assert set(g["at_target"]) == set(t["methods"])
+            for m, block in g["at_target"].items():
+                assert block["status"] != "available" and block["reason"], (name, m)
+            if "fixed_matched" in g["at_target"]:
+                assert g["at_target"]["fixed_matched"]["status"] == "not_a_curve"
+            assert g["time"]["status"] == "unavailable"
+    for spec in GROUPS.values():
+        assert "half-B" not in spec["rule"] and "held-out" not in spec["rule"]
