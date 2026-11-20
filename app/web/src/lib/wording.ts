@@ -5,6 +5,7 @@ export const MATCH_NOTE = "Fixed ef is matched to Budget Beam's recall on these 
 
 export function screenText(value: string): string {
   return value
+    .replace(/ *\(the export's hard pick pool\)/g, "")
     .replace(/half[ -]B:\s*(?=all )/gi, "")
     .replace(/(?:half[ -]B|held-out)(?: \(held-out\))? quer(y|ies)/gi, "test quer$1")
     .replace(/half[ -]B[’']s recall/gi, "recall on test queries")

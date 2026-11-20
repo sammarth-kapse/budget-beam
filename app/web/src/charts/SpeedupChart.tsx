@@ -41,7 +41,7 @@ const ivl = (r: Ratio) => (!r ? "" : r[1] === null || r[2] === null ? "no interv
 
 function rowLabel(r: RecordedRow): string {
   if (r.method === "one_shot_chosen") return r.chosen_cap === undefined || r.chosen_cap === null ? "One-shot, cap per target" : `One-shot, ${capText(r.chosen_cap)}`;
-  if (r.method === "one_shot_best") return `One-shot best${r.best_cap !== undefined && r.best_cap !== null ? `, ${capText(r.best_cap)}` : ""}`;
+  if (r.method === "one_shot_best") return `${STYLE[r.method].label}${r.best_cap !== undefined && r.best_cap !== null ? `, ${capText(r.best_cap)}` : ""}`;
   if (r.method === "fixed") return "Fixed ef (plain search)";
   return STYLE[r.method].label;
 }

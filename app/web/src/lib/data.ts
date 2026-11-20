@@ -45,7 +45,7 @@ export const STYLE: Record<Method, MethodStyle> = {
   one_shot_staged: { label: "One-shot, staged", color: COLORS.oneShot, shape: "square", hollow: false, tuned: false },
   one_shot_cap256: { label: "One-shot, cap 256", color: COLORS.oneShot, shape: "triangle", hollow: true, tuned: true },
   one_shot_chosen: { label: "One-shot, cap per target", color: COLORS.oneShot, shape: "triangle", hollow: true, tuned: true },
-  one_shot_best: { label: "One-shot, R1's best", color: COLORS.oneShot, shape: "hexagon", hollow: true, tuned: true },
+  one_shot_best: { label: "One-shot, best tuned variant", color: COLORS.oneShot, shape: "hexagon", hollow: true, tuned: true },
   recall_target: { label: "Recall target (DARTH-style)", color: COLORS.recallTarget, shape: "square", hollow: false, tuned: false },
   patience: { label: "Patience", color: COLORS.patience, shape: "circle", hollow: false, tuned: false },
   oracle: { label: "Oracle (sees true recall)", color: COLORS.ink, shape: "tick", hollow: false, tuned: false },

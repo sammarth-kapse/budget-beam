@@ -27,10 +27,28 @@ function RecordDetails({record}: {record: GroupRecord}) {
     <p>{record.denominator?.record}</p></>;
 }
 
-function RatioPlot({rows, mode, matchNote}: {rows: NumericRow[]; mode: Mode; matchNote?: string}) {
+function costAndRecall({metric, value}: NumericRow, mode: Mode) {
+  const ratio = value[0];
+  const cost = mode === "time"
+    ? ratio > 1 ? "faster" : ratio < 1 ? "slower" : "same time"
+    : ratio > 1 ? "fewer distances" : ratio < 1 ? "more distances" : "same distances";
+  const {recall_mean: recall, denominator_recall_mean: reference} = metric;
+  if (recall == null || reference == null) return `${cost} · recall unavailable`;
+  const difference = recall - reference;
+  const change = Math.abs(difference) <= 0.001 + Number.EPSILON ? "same recall"
+    : difference > 0 ? "higher recall" : "lower recall";
+  return `${cost} · ${change}`;
+}
+
+function RatioPlot({rows, mode, all, matchNote}: {rows: NumericRow[]; mode: Mode; all: boolean; matchNote?: string}) {
   const [plotRef, width] = useWidth<HTMLSpanElement>();
   const extent = rows.flatMap(({value}) => value.filter((n): n is number => n != null && n > 0));
   const domain: [number, number] = [Math.min(1, ...extent) / 1.12, Math.max(1, ...extent) * 1.12];
+  const sections = [false, true].map(tuned => {
+    const members = rows.filter(({method}) => STYLE[method].tuned === tuned);
+    // The input is in target method order, which the stable sort preserves for exact ties.
+    return {tuned, rows: all ? members.sort((a, b) => b.value[0] - a.value[0]) : members};
+  });
   return <>
     <div className="group-records" data-testid="group-plot">
       <div className="group-record bg-chrome text-sm text-muted">
@@ -38,28 +56,36 @@ function RatioPlot({rows, mode, matchNote}: {rows: NumericRow[]; mode: Mode; mat
         <span className="text-right">{mode === "time" ? "Time ratio" : "Distance ratio"}<br />95% interval</span>
         <span className="text-right">Mean recall<br />method / reference</span>
       </div>
-      {rows.map(({method, record, metric, value}) => {
-        const style = STYLE[method];
-        const label = methodLabel(method);
-        return <div key={method} data-method={method} data-testid={`group-row-${method}`} data-status="available"
-          className={`group-record ${method === "budget_beam" ? "bg-accent/5" : ""}`}>
-          <div className="min-w-0 leading-tight">
-            <span className={method === "budget_beam" ? "font-semibold text-accent" : ""}>{label}</span>
-            {method === "fixed_matched" && matchNote && <MatchInfo note={matchNote} />}
-            {record.source && <NoteInfo label={`Record for ${label}`}><RecordDetails record={record} /></NoteInfo>}
-          </div>
-          <div>{width > 0 && <Strip v={value} width={width} domain={domain} color={style.color}
-            shape={style.shape === "tick" ? "circle" : style.shape} hollow={style.hollow || method === "oracle"} dashed={method === "oracle"} />}</div>
-          <div className="num"><strong>{times(value[0], value[0] < 1 ? 3 : 2)}</strong>
-            <div className="text-sm text-muted">{value[1] != null && value[2] != null ? `${value[1].toFixed(2)}–${value[2].toFixed(2)}` : "No interval"}</div>
-          </div>
-          <div className="num text-sm" aria-label="Method and reference mean recall">
-            {metric.recall_mean?.toFixed(3) ?? "Unavailable"} / {metric.denominator_recall_mean?.toFixed(3) ?? "Unavailable"}
-            <div className="font-sans text-muted">{metric.verdict}</div>
-          </div>
-          {metric.interval_note && <p className="col-span-full text-sm text-muted">{screenText(metric.interval_note)}</p>}
-        </div>;
-      })}
+      {sections.filter(section => section.rows.length > 0).map(section => <div key={String(section.tuned)}
+        data-testid={section.tuned ? "group-plot-tuned" : "group-plot-untuned"}
+        role={section.tuned ? "group" : undefined} aria-labelledby={section.tuned ? "group-tuned-heading" : undefined}>
+        {section.tuned && <h3 id="group-tuned-heading" className="border-b border-line bg-chrome px-5 pb-2 pt-3 text-sm font-medium text-muted">
+          Tuned per target (settings chosen on calibration queries)
+        </h3>}
+        {section.rows.map(row => {
+          const {method, record, metric, value} = row;
+          const style = STYLE[method];
+          const label = methodLabel(method);
+          return <div key={method} data-method={method} data-testid={`group-row-${method}`} data-status="available"
+            className={`group-record ${method === "budget_beam" ? "bg-accent/5" : ""}`}>
+            <div className="min-w-0 leading-tight">
+              <span className={method === "budget_beam" ? "font-semibold text-accent" : ""}>{label}</span>
+              {method === "fixed_matched" && matchNote && <MatchInfo note={matchNote} />}
+              {record.source && <NoteInfo label={`Record for ${label}`}><RecordDetails record={record} /></NoteInfo>}
+            </div>
+            <div>{width > 0 && <Strip v={value} width={width} domain={domain} color={style.color}
+              shape={style.shape === "tick" ? "circle" : style.shape} hollow={style.hollow || method === "oracle"} dashed={method === "oracle"} />}</div>
+            <div className="num"><strong>{times(value[0], value[0] < 1 ? 3 : 2)}</strong>
+              <div className="text-sm text-muted">{value[1] != null && value[2] != null ? `${value[1].toFixed(2)}–${value[2].toFixed(2)}` : "No interval"}</div>
+            </div>
+            <div className="num text-sm" aria-label="Method and reference mean recall">
+              {metric.recall_mean?.toFixed(3) ?? "Unavailable"} / {metric.denominator_recall_mean?.toFixed(3) ?? "Unavailable"}
+              <div className="font-sans text-muted">{all ? metric.verdict : costAndRecall(row, mode)}</div>
+            </div>
+            {metric.interval_note && <p className="col-span-full text-sm text-muted">{screenText(metric.interval_note)}</p>}
+          </div>;
+        })}
+      </div>)}
     </div>
     <p className="px-6 pt-3 text-sm text-muted">Above 1× means {mode === "time" ? "faster search" : "fewer distances"}. Reference recall is for the record’s own fixed ef.</p>
   </>;
@@ -94,8 +120,6 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
     if (!missing.has(status)) missing.set(status, []);
     missing.get(status)!.push({method, record, reason: reason ?? "This group record has no estimate for this measure."});
   }
-  // Stable sort keeps the target's method order for equal unrounded ratios.
-  numeric.sort((a, b) => b.value[0] - a.value[0]);
   const statusGroups = [...missing].sort(([a], [b]) => Number(a === "out_of_range") - Number(b === "out_of_range"));
 
   return <Card data-testid="group-ratios" data-mode={mode} className="pb-4">
@@ -103,7 +127,7 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
       description={`at exactly ${targetLabel(target)} mean recall on all test queries, quiet-machine records`} />
     <p className="px-6 py-3 text-sm text-muted">The target is set on all test queries. Each ratio uses the plain-search ladder in that method’s record.
       {id !== "all" && " For groups selected by outcome, the ratios describe those particular queries."}</p>
-    {numeric.length > 0 && <RatioPlot rows={numeric} mode={mode} matchNote={matchNote} />}
+    {numeric.length > 0 && <RatioPlot rows={numeric} mode={mode} all={id === "all"} matchNote={matchNote} />}
     {statusGroups.length > 0 && <div data-testid="group-statuses" className="mx-6 mt-3 space-y-2 border-t border-line pt-2">
       {statusGroups.map(([status, rows]) => <div key={status}>
         {status === "out_of_range" && <h3 className="mb-1 text-sm font-medium text-muted">Out of range</h3>}
@@ -112,7 +136,8 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
           const detail = ruleText(reason.replace(/\s*\(vs_fixed_matched\)/g, ""), block.matched.note);
           return <li key={method} data-method={method} data-status={status} data-testid={`group-row-${method}`}
             className="flex items-center justify-between gap-2 text-sm">
-            <span>{label}{status !== "out_of_range" && <span className="text-muted"> · {status.replace(/_/g, " ")}</span>}</span>
+            <span>{label}{STYLE[method].tuned && <span className="text-muted"> · tuned</span>}
+              {status !== "out_of_range" && <span className="text-muted"> · {status.replace(/_/g, " ")}</span>}</span>
             <NoteInfo label={`Details for ${label}`}>
               <p>{detail}</p>
               {method === "fixed_matched" && matchNote && !detail.includes(matchNote) && <p>{matchNote}</p>}

@@ -11,7 +11,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Loading } from "@/features/bits";
 
 import { NoteInfo } from "@/features/NoteInfo";
-import { screenText } from "@/lib/wording";
+import { POPULATION, screenText } from "@/lib/wording";
 
 const RIVAL: Record<string, string> = {
   one_shot: "one-shot", one_shot_staged: "one-shot, staged", recall_target: "recall target", patience: "patience", fixed: "fixed ef",
@@ -55,7 +55,10 @@ export function OverviewPage() {
         {!doc ? <Loading text={error || "Reading the committed records…"} error={!!error} /> : (
           <Card className="pb-2" data-testid="headline">
             <CardHeader title="Headline: time speedup at exactly equal mean recall"
-              className="[&>div]:w-full [&>div]:max-w-none" description={screenText(doc.note)} />
+              className="[&>div]:w-full [&>div]:max-w-none" description={screenText(doc.note).replace(
+                ` (all ${POPULATION}; quiet machine, five passes); the`,
+                ` on all ${POPULATION}. The quiet-machine runs used five passes. The`,
+              )} />
             <div className="overflow-x-auto pt-3" data-box="table-scroll">
               <table className="data-table">
                 <thead>

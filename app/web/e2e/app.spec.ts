@@ -413,6 +413,7 @@ test("Live search: Hard ranked lists, any test query by index, others refused, t
   await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await expect(ranked).toContainText("10 of 10 tie-aware hits");
   await expect(ranked.getByRole("row").nth(1)).toContainText("480322");
+  await expect(ranked.getByLabel("Method").locator('option[value="one_shot_best"]')).toHaveText("One-shot, best tuned variant");
   await ranked.getByLabel("Method").selectOption("fixed_matched");
   await expect(ranked).toContainText("5 of 10 tie-aware hits");
   const matchedInfo = ranked.getByRole("button", {name: "How fixed ef is matched"});
@@ -648,7 +649,7 @@ test("Results: group eligibility, missing interval, oracle and absent records", 
   const metric = group.at_target.budget_beam.time;
   metric.low = metric.high = null;
   metric.interval_note = "Too few resampled queries for an interval.";
-  group.at_target.one_shot_best.time.ratio = metric.ratio;
+  group.at_target.one_shot_chosen.time.ratio = group.at_target.one_shot_best.time.ratio;
   delete group.at_target.patience;
   data.targets["0.95"].groups.hard = fixture("groups_edge_cases").eligible_empty.groups.hard;
   await page.route("**/data/groups/msmarco1m.json", route => route.fulfill({json: data}));
@@ -657,8 +658,8 @@ test("Results: group eligibility, missing interval, oracle and absent records", 
   const row = page.getByTestId("group-row-budget_beam");
   await expect(row).toContainText(metric.interval_note);
   await expect(row.locator('[aria-label="dot"]')).toHaveCount(1);
-  expect((await methodIds(page.getByTestId("group-plot").locator("[data-method]"))).slice(0, 2))
-    .toEqual(["budget_beam", "one_shot_best"]);
+  expect((await methodIds(page.getByTestId("group-plot-tuned").locator("[data-method]"))).slice(0, 2))
+    .toEqual(["one_shot_best", "one_shot_chosen"]);
   await expect(page.getByTestId("group-row-patience")).toContainText("unavailable");
   const oracle = page.getByTestId("group-row-oracle");
   await expect(oracle).not.toContainText("never timed");
@@ -687,6 +688,8 @@ test("Results: group eligibility, missing interval, oracle and absent records", 
 for (const generation of ["legacy", "current"]) {
   test(`Results: ${generation} wording in rules, match notes and provenance`, async ({page}) => {
     const groups = fixture("groups_msmarco1m_0.95");
+    const hardPickPool = "(the export's hard pick pool)";
+    groups.targets["0.95"].groups.hard.representative.rule += ` ${hardPickPool}`;
     if (generation === "legacy") {
       groups.meta.groups.all.rule = "every test query (never used to train or tune) of this experiment";
       groups.meta.note = "Counted replays at half-A knobs on all test queries (never used to train or tune). Matched fixed ef is matched on the whole population.";
@@ -696,6 +699,7 @@ for (const generation of ["legacy", "current"]) {
         const d = await (await route.fetch()).json();
         d.meta.random.rule = "uniform draws without replacement over all half-B queries, in draw order";
         d.targets["0.95"].picks.typical.rule = "median distance saving (matched fixed ef's distances minus Budget Beam's) over all held-out queries; lower median, ties by test index";
+        d.targets["0.95"].picks.hard.rule += ` ${hardPickPool}`;
         delete d.targets["0.95"].fixed_matched.note;
         delete d.meta.method_notes;
         await route.fulfill({json: d});
@@ -723,8 +727,17 @@ for (const generation of ["legacy", "current"]) {
       expect((await rule.innerText()).split(matching)).toHaveLength(2);
     }
     await expect(lines).not.toContainText(/half[ -][ab]\b|held-out|never used to train or tune/i);
+    await expect(lines).not.toContainText("hard pick pool");
     await dismissNote(page, info);
     await page.getByTestId("group-hard").click();
+    await expect(summary).toContainText("reaches higher tie-aware recall");
+    await expect(summary).toContainText(matching);
+    await expect(summary).not.toContainText("hard pick pool");
+    await page.getByText("How the representative was chosen").click();
+    const pickRule = page.getByTestId("query-card").locator("details").filter({hasText: "How the representative was chosen"});
+    await expect(pickRule).toContainText("the median by extra distances");
+    await expect(pickRule).toContainText(matching);
+    await expect(pickRule).not.toContainText("hard pick pool");
     const legend = page.getByRole("group", {name: "Method stops"});
     const matchInfo = legend.getByRole("button", {name: "How fixed ef is matched"});
     await matchInfo.press("Enter");
@@ -824,6 +837,7 @@ test("Overview: provenance and full-width copy at presentation sizes", async ({p
     await expect(headline.getByRole("columnheader", {name: /Record/})).toHaveCount(0);
     await expect(headline).toContainText("How much faster Budget Beam is than the fastest other untuned stopping rule at the same recall, on the same queries (1.21× = 21% faster).");
     await expect(headline).toContainText(population);
+    await expect(headline.locator("header p")).toContainText(`on all ${population}. The quiet-machine runs used five passes.`);
     const [intro, table, footnote] = await Promise.all([
       headline.locator("header p").boundingBox(), headline.locator("table").boundingBox(),
       headline.locator(":scope > p").first().boundingBox(),
@@ -847,15 +861,20 @@ async function methodIds(rows: Locator) {
   return rows.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-method")));
 }
 
-test("Results: group ranking follows raw fixture ratios in both modes at presentation sizes", async ({page}) => {
+test("Results: tuned rows, All ranking and Hard source order at presentation sizes", async ({page}) => {
   const records = fixture("groups_at_target_msmarco1m_0.95").groups;
   const methods: string[] = fixture("groups_msmarco1m_0.95").targets["0.95"].methods;
+  const tuned = new Set(["one_shot_best", "one_shot_chosen", "one_shot_cap256"]);
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("/results");
   const card = page.getByTestId("group-ratios");
   const plot = card.getByTestId("group-plot");
+  const tunedPlot = plot.getByTestId("group-plot-tuned");
+  const untunedPlot = plot.getByTestId("group-plot-untuned");
   const source = card.getByRole("button", {name: "Record for Budget Beam", exact: true});
   await expect(source).toBeVisible();
+  await expect(page.getByTestId("legend-one_shot_best")).toHaveAccessibleName(/One-shot, best tuned variant/);
+  await expect(page.getByTestId("speedup-row-one_shot_best")).toContainText("One-shot, best tuned variant");
   const originalButton = await source.elementHandle();
   for (const size of SIZES) {
     await page.setViewportSize(size);
@@ -865,21 +884,39 @@ test("Results: group ranking follows raw fixture ratios in both modes at present
       for (const mode of ["time", "dist"]) {
         await page.getByTestId(`mode-${mode}`).press("Space");
         await expect(card).toHaveAttribute("data-mode", mode);
-        const ranked = methods.filter(m => typeof recordsByMethod[m][mode]?.ratio === "number")
-          .sort((a, b) => recordsByMethod[b][mode].ratio - recordsByMethod[a][mode].ratio);
-        expect(await methodIds(plot.locator("[data-method]"))).toEqual(ranked);
+        const available = methods.filter(m => typeof recordsByMethod[m][mode]?.ratio === "number");
+        if (id === "all") available.sort((a, b) => recordsByMethod[b][mode].ratio - recordsByMethod[a][mode].ratio);
+        const untunedRows = available.filter(m => !tuned.has(m));
+        const tunedRows = available.filter(m => tuned.has(m));
+        await expect(tunedPlot.getByRole("heading", {name: "Tuned per target (settings chosen on calibration queries)", exact: true})).toBeVisible();
+        expect(await methodIds(untunedPlot.locator("[data-method]"))).toEqual(untunedRows);
+        expect(await methodIds(tunedPlot.locator("[data-method]"))).toEqual(tunedRows);
+        expect(await methodIds(plot.locator("[data-method]"))).toEqual([...untunedRows, ...tunedRows]);
+        await expect(tunedPlot.getByRole("button", {name: "Record for One-shot, best tuned variant", exact: true})).toBeVisible();
         expect((await methodIds(card.locator("[data-method]"))).sort()).toEqual([...methods].sort());
         await expect(plot.getByTestId("group-row-fixed")).toContainText("fixed ef (plain search)");
         await expect(card.getByTestId("group-reference")).toHaveText("Replay reference · fixed ef (matched)");
         if (mode === "time" && id === "all") {
-          // These two records round alike, but their raw ratios reverse the backend method order.
-          expect(ranked.slice(0, 2)).toEqual(["one_shot_best", "budget_beam"]);
-          for (const m of ranked.slice(0, 2)) await expect(plot.getByTestId(`group-row-${m}`)).toContainText("1.33×");
+          // Each section leads with a different record that displays the same rounded ratio.
+          expect(untunedRows[0]).toBe("budget_beam");
+          expect(tunedRows[0]).toBe("one_shot_best");
+          for (const m of ["budget_beam", "one_shot_best"]) await expect(plot.getByTestId(`group-row-${m}`)).toContainText("1.33×");
         }
-        for (const m of ranked) {
+        for (const m of available) {
           const row = plot.getByTestId(`group-row-${m}`);
           await expect(row.locator("[aria-label=dot]")).toHaveCount(1);
-          await expect(row).toContainText(recordsByMethod[m][mode].verdict);
+          if (id === "all") await expect(row).toContainText(recordsByMethod[m][mode].verdict);
+          else await expect(row).not.toContainText(/\b(win|tie|loss)\b/);
+        }
+        if (id === "hard") {
+          const beam = plot.getByTestId("group-row-budget_beam");
+          const fixed = plot.getByTestId("group-row-fixed");
+          await expect(beam).toContainText(mode === "time" ? "slower · higher recall" : "more distances · higher recall");
+          await expect(fixed).toContainText(mode === "time" ? "same time · same recall" : "same distances · same recall");
+          if (mode === "time") {
+            await expect(beam).toContainText("0.565×");
+            await expect(beam).toContainText("0.785 / 0.626");
+          }
         }
         expect(await plot.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
         expect(await plot.locator("[data-method] > div").evaluateAll(cells =>
@@ -921,6 +958,8 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
     await expect(card).not.toContainText(/recall range|never timed|vs_fixed_matched|not a curve/i);
     if (exp === "msmarco1m") {
       expect(await methodIds(rows)).toEqual(["one_shot_best", "one_shot_chosen", "oracle", ...outOfRange]);
+      await expect(list.getByTestId("group-row-one_shot_best")).toContainText("One-shot, best tuned variant · tuned");
+      await expect(list.getByTestId("group-row-one_shot_cap256")).toContainText("· tuned");
     } else {
       await expect(card.getByTestId("group-plot")).toHaveCount(0);
       await expect(list.getByTestId("group-row-fixed")).toHaveText("fixed ef (plain search)");
