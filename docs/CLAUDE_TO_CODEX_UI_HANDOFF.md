@@ -6,6 +6,92 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## R2.1 · Round 2, Step 1: results data (November 20, 2026, afternoon)
+
+Made on the Mac with `.venv/bin/python`, code at `045d085` (clean tree), data `~/bb-data`. Supersedes section 1's "Group timing: not supplied", section 2.6's "Time mode" and the `half_b` / held-out wording in user-visible strings. Everything is additive within `bb.groups/1`; no existing field changed its value (checked against the previous files: only the reworded rule strings differ).
+
+### R2.1.1 New endpoints (read-only, `Cache-Control: no-store`, work with `--no-live`)
+
+| Request | Answer |
+| --- | --- |
+| `GET /data/replays/<exp>/<test_index>.json` | one test query's saved replay: **exactly an export `queries[]` entry** (`test_index`, `path`, `checkpoints`, `rules[target][method]`, `decisions[target]`, `probe`) **plus `meta`** |
+| `GET /data/replays/<exp>/index.json` | the store's index: `test_indices` (all 2,500), `probe_runs`, `label`, `date`, `git_sha`, `export_check`, `path_encoding`, `decision_codes`, `method_labels`, `grid`, `targets` |
+| `GET /data/index.json` | adds `"replays": [<exp>...]` (experiments whose `index.json` exists) |
+
+Errors: a non-numeric id (`abc`, `-1`, `12.5`) is **400** `{"error": "the test index must be a non-negative integer"}`; a numeric id with no file, or an experiment with no store, is **404** `{"error", "generate": "PYTHONPATH=python ./.venv/bin/python -m demo.replays --exp <exp>"}`; leading zeros are read as the number (`0012` → `12.json`). Decode `path` with the export's `meta.path_encoding` (also in `index.json`).
+
+`meta` of each replay file: `{schema: "bb.replay/1", experiment, test_index, probe_runs: 30, label: "warm cache, this laptop, not a recorded result", probe_note, date, git_sha, git_dirty, chip, counted_check: "equal to the export's stored entry" | "not stored in the export", shape}`. Show `label` next to any probe time; probe times are warm-cache single-query timings, never the quiet-machine records.
+
+Generation: `PYTHONPATH=python ./.venv/bin/python -m demo.replays --exp <exp>` (writes `$BUDGET_BEAM_DATA/demo/replays/<exp>/` only; `--estimate N` times N queries and writes nothing). Each file uses the export's own code (`export.query_entry`). **Check:** for every query the export stores, every counted field (`test_index`, `path`, `checkpoints`, `rules`, `decisions`, and the probe's visited checkpoints and list sizes) equals the export's entry exactly, else the run stops. Run count: 30 instrumented rounds per query (the export's own count); measured 0.35 s per query on msmarco1m (`--estimate 60`), actual runs on an M1 Pro: msmarco1m 867 s (14 min 28 s wall), msmarco1m_nsg 1,227 s, msmarco1m_vamana 950 s; about 59 MB per experiment. **GIST1M has no store yet**: its run was stopped after 125 of 2,500 queries in 2.5 h because the machine was swapping (9.2 GB swap in use with other apps open; ~70 s per query instead of about 1 s), and the partial files were deleted (no index; their probe times were made under swapping). Run it with memory free: `PYTHONPATH=python ./.venv/bin/python -m demo.replays --exp gist1m`. Until then `/data/replays/gist1m/<id>.json` is 404 with that command and `/data/index.json` lists `"replays": ["msmarco1m", "msmarco1m_nsg", "msmarco1m_vamana"]`. msmarco1m's store was made on a clean tree (`git_dirty: false`); NSG's and Vamana's say `git_dirty: true` because this section and the fixtures were uncommitted while they ran (code unchanged at `045d085`).
+
+### R2.1.2 `targets[t].groups[g].at_target` (group comparison at exactly the target)
+
+Per method of `targets[t].methods`, for every group with `status: "available"` (`null` for unavailable or empty groups):
+
+```
+at_target[method] = {
+  status: "available" | "out_of_range" | "not_timed" | "not_a_curve" | "no_record" | "unavailable",
+  reason,                                  # when not available
+  n,                                       # group size
+  source: {step: "pareto" | "tuned" | "tuned_caps_timed", record, curve_record, row, timings,
+           timings_id, made_at, date, chip, n_queries, n_passes, tuned, bracket_ok,
+           bracket_knob_limit, label: "quiet-machine record"},
+  denominator: {method: "fixed", row: "fixed", record, what},
+  time: {status, mean, denominator_mean, ratio, low, high, verdict, recall_mean,
+         denominator_recall_mean, points: {ladder_index: [a, b], weight}, denominator_points,
+         unit: "ms per query (each query's fastest of the record's passes)", [interval_note]},
+  dist: { same fields, unit: "distance computations per query" },
+  recall: {time_point, dist_point, note},
+  [reference: "the denominator itself: ratio 1 by definition"]   # fixed only
+}
+```
+
+- **What it is.** Each method is placed at the operating point its committed record uses for exactly the target mean recall over **all** test queries (pareto's estimator: the ladder's frontier, log cost interpolated between the two ladder points around the target). That point (the same two ladder points and weight, in `points`) is kept for every group; the group's mean time and distances are read there. `ratio = denominator_mean / mean` (above 1 = the method costs less than fixed ef on these queries). The denominator is the record's own fixed ef, timed in the same passes.
+- **Recall differs inside a group.** At an operating point placed on all queries, a group's mean recall is not the target: `recall_mean` (method) and `denominator_recall_mean` (fixed ef) are both given and must be shown beside the ratio. Example: Hard at 0.95 on MS MARCO HNSW, Budget Beam 0.785 vs fixed ef 0.626.
+- **Sources.** The record the export's published row copies (`recorded.py`): pareto for the default rules, fixed ef and the oracle; `tuned/caps_timed` (else `tuned/pareto`) for one_shot_cap256; the caps_timed row the pair records name for one_shot_chosen and one_shot_best. **Ratios are within one source (one timed night): never put milliseconds of two sources side by side** (`source.step` differs: e.g. one_shot_best's fixed ef is caps_timed's, Budget Beam's is pareto's).
+- **Intervals.** The record's own draws (1,000, seed 0, passes drawn too), restricted to the group: in each draw the operating point is placed on all queries as the record does, and the group's mean is over the drawn copies of its members; 95 % percentile, unknown draws kept (`evaluate.interval`). Groups below 20 queries: `low`/`high` null and `interval_note`.
+- **Statuses.** `out_of_range` = the record does not reach the target on all test queries (no numbers); `not_timed` = a tuned rule the quiet runs did not time (`reason` from the record, e.g. "not timed (cap 512)", "not timed (grid at32)"); `not_a_curve` = `fixed_matched` (use `vs_fixed_matched` for it; at the target its place is fixed ef on its ladder); oracle `time.status = "unavailable"` (a bound, never timed), `dist` available. A method with no timed rule is never absent from `methods` because of this (only `methods` itself decides the rows).
+- **Group time status.** `groups[g].time = {status: "available", field: "at_target", what}` when any method has time, else the old `{status: "unavailable", reason}` (unavailable / empty group, or no records). `meta.time` describes both; `meta.at_target` has the definition text.
+- **HARD CHECK (done on all four files).** For group `all`, every estimate and interval (time and distance: mean at the target, ratio, low, high) equals the committed record to 1e-9 relative, else no file is written: msmarco1m 408 values / 53 records, msmarco1m_nsg 400 / 53, msmarco1m_vamana 324 / 43, gist1m 332 / 43, all `equal` (`meta.checks.at_target`). The timings files are paired with their records by `timings_id` and commit, and every curve's points equal its record's.
+- **Membership unchanged.** Groups still come from the counted replays at half-A knobs; Hard, later stop, more work or lower recall and Typical savings are selected by outcomes, so `at_target` ratios inside them describe those queries, not a query type.
+
+Real values (`demo/fixtures/groups_at_target_msmarco1m_0.95.json`; time ratio [interval], distance ratio):
+
+| Graph, target | Group (n) | Budget Beam | one_shot_best | one_shot |
+| --- | --- | --- | --- | --- |
+| MS MARCO HNSW 0.95 | All (2,500) | 1.331 [1.255, 1.397], 1.389 | 1.333 [1.264, 1.386], 1.329 | 1.103 [1.023, 1.185], 1.114 |
+| | Hard (101) | 0.565 [0.529, 0.605], 0.610 (recall 0.785 vs 0.626) | 0.705 [0.667, 0.739], 0.711 | 0.309 [0.276, 0.345], 0.323 |
+| | Easy (625) | 2.355 [2.106, 2.584], 2.365 | 1.990 [1.862, 2.103], 1.969 | 3.005 [2.662, 3.351], 2.874 |
+| | Typical savings (1,250) | 1.670 [1.536, 1.802], 1.708 | 1.568 [1.473, 1.645], 1.552 | 1.827 [1.642, 2.021], 1.793 |
+| | More work or lower recall (440) | 0.788 [0.748, 0.822], 0.845 | 0.920 [0.878, 0.955], 0.924 | 0.507 [0.467, 0.552], 0.526 |
+| MS MARCO NSG 0.95 / 0.97 | All | 1.414 [1.356, 1.500] / 1.572 [1.405, 1.722] | 1.363 / 1.580 | 1.153 / 1.357 |
+| MS MARCO Vamana 0.95 / 0.97 | All | 1.181 [1.135, 1.240] / 1.485 [1.397, 1.578] | 1.209 / 1.467 | 1.141 / 1.363 |
+| GIST1M HNSW 0.95 / 0.97 | All | 1.121 [1.096, 1.152] / 1.165 [1.131, 1.207] | not run (at48 rule) | 1.048 / 1.100 |
+
+"All" equals the published numbers (e.g. 1.33× [1.25, 1.40] at 0.95 on MS MARCO HNSW). At 0.97 on MS MARCO HNSW one_shot_best is the at32 rule (not in `methods`); one_shot_chosen there is the caps_timed one_shot_cap256 row. Examples of other statuses: MS MARCO HNSW 0.98 `one_shot_cap256` `out_of_range`, `one_shot_chosen` `not_timed` ("not timed (cap 512)").
+
+### R2.1.3 `query_text` and wording
+
+- `query_text: {"<test_index>": text}` for all 2,500 test queries on msmarco1m, msmarco1m_nsg and msmarco1m_vamana, from the verified `~/bb-data/demo/text/msmarco1m.sqlite` (`demo/text.py`); `meta.query_text = {status: "available", field, namespace, keys: "test_index (as a string)", file, query_rows_digest, sample_cosine_min, sample_sizes, threshold}`. E.g. `"2193": "define seasickness"`. GIST1M: no `query_text` key; `meta.query_text = {status: "unavailable", reason: "this corpus has no source text (GIST1M vectors are image descriptors)"}`.
+- User-visible strings written by the backend now say "test queries (never used to train or tune)" instead of half-B / held-out: group rules and note, the matched fixed ef label and rule, pick rules, the recorded note, the Overview note, Live Search notes and errors (`"... is not one of the test queries (half B)"`), the fallback figure. Identifier values are unchanged (`meta.queries_from: "half_b"`, `identity.population: "half_b"`), so existing UI gates keep working. **The demo exports on disk (`/data/<exp>.json`) were not regenerated** and still carry the old wording in `method_labels`, pick rules and `recorded.note`; regenerate them with `demo.export` if the UI shows those strings (the regeneration re-measures their warm-cache probes).
+- `meta.replay_store = {endpoint, index, what, generate}` names the replay store.
+
+### R2.1.4 Fixtures (`demo/fixtures/`)
+
+New: `groups_at_target_msmarco1m_0.95.json` (every group's `id, label, status, count, time, at_target` at 0.95 plus `meta.time`, `meta.at_target`, `checks`), `replay_msmarco1m_2193.json` (a Hard query's full replay file). Regenerated: `groups_*.json` slices (now with `at_target`, `query_text` and the new wording), `groups_edge_cases.json`, `groups_legacy_cases.json`. The live fixtures are unchanged (not re-run).
+
+### R2.1.5 Checks
+
+| Check | Outcome |
+| --- | --- |
+| `make test` (core) | 520 passed, 1 skipped (before and after) |
+| `pytest demo/tests app/tests` | 72 passed (57 before; 15 new: `test_demo_at_target.py` 9, `test_demo_replays.py` 4, groups 1, server 1) |
+| groups ×4, live re-check on, against the exports | `checks: equal` |
+| at_target "all" against the committed records | `equal` ×4 (1,464 values, 192 records) |
+| new groups files against the previous ones | every existing data field equal; only reworded rule strings differ |
+| replay store, counted fields against the export's stored queries | equal: msmarco1m 39 / 39, msmarco1m_nsg 37 / 37, msmarco1m_vamana 34 / 34 (2,500 files each); GIST1M not generated (see R2.1.1) |
+| replay fixture #2193 at 0.95 | Budget Beam stop 192, 3,517 distances, recall 1.0; matched fixed ef stop 100, recall 0.5 (as the Live Search fixture) |
+
 ## 0. How this session ran, and what that means for the evidence
 
 - The session ran in the cloud with read/write access to `~/Code/budget-beam` and `~/bb-data` through a Linux VM on the Mac. It **could not run the project's `.venv/bin/python`** (a macOS interpreter) or the macOS `_core` build, and could not reach `~/.cache/huggingface` (access was declined).
@@ -25,7 +111,7 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 | MS MARCO text (query + passage) | **Ready**: built offline from the HF cache, sample re-embedding min cosine 0.99999997 (256 queries, 256 passages), digest checked | `~/bb-data/demo/text/msmarco1m.sqlite` (384 MB) |
 | Typed (custom) MS MARCO text | **Ready** | `POST /api/search`, `demo/fixtures/live_msmarco1m_0.95_custom.json` |
 | Missing matched baseline in Live Search | **Real fixture** (Vamana 0.90) | `demo/fixtures/live_msmarco1m_vamana_0.9_2193.json` |
-| Group timing, group path curves | **Not supplied** (no per-group timings exist; see 2.6) | `time.status = "unavailable"` in every group |
+| Group timing, group path curves | Timing **Ready (R2.1)**: `at_target` from the quiet-run records; path curves: not supplied (the replay store, R2.1.1, has every query's path) | `groups[g].at_target`, `/data/replays/<exp>/<test_index>.json` |
 
 ### Files touched
 
@@ -148,7 +234,7 @@ For exports without a groups file, `demo/groups.py::legacy_group_count` is the r
 
 - **Left chart** (achieved mean recall@10 vs mean distances per query, one point per method): `groups[g].means[method].recall_mean` and `.dist_mean`, for every method in `targets[t].methods`; label out-of-range methods from `in_range`. Works for every group with `status: available`.
 - **Right chart** (relative to matched fixed ef): `groups[g].vs_fixed_matched[method]` with `estimate`, `low`, `high`; title with the group label, `count`, unit "distance computations, counted" and comparator "matched fixed ef (L = `matched.list_size`)". Show both recalls (`reference_recall_mean`, `method_recall_mean`).
-- **Time mode**: not available per group (`time.status = "unavailable"`, `meta.time.reason`). Show the counted view with that label. Group timing would need new timed runs; no record exists, and the per-example probes cover 30–39 queries only.
+- **Time mode**: superseded by R2.1.2: `groups[g].at_target[method].time` (quiet-machine records at exactly the target); `groups[g].time.status` is `available` where it exists. (Before R2.1: not available per group.)
 - **Published whole-benchmark view**: unchanged, still `/data/<exp>.json` `targets[t].recorded` with its own population, denominator and provenance. Do not place group ratios in it.
 - **Path curves**: not supplied. If wanted later, the feasible version is a mean of each method's counted (distances, recall) over group members at the shared grid checkpoints from cached traces; it needs no timing. Ask before building it.
 

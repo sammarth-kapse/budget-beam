@@ -1,0 +1,5075 @@
+{
+ "schema": "bb.groups/1",
+ "fixture": "groups[g].at_target of msmarco1m.json at 0.95 (members, means and vs_fixed_matched left out); every other value as is",
+ "meta": {
+  "experiment": "msmarco1m",
+  "time": {
+   "status": "per group: targets[t].groups[g].time",
+   "available": {
+    "status": "available",
+    "field": "at_target",
+    "what": "quiet-machine records: each method at exactly the target mean recall over all test queries, this group's mean time there (at_target[method].time)"
+   },
+   "unavailable": {
+    "status": "unavailable",
+    "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
+   }
+  },
+  "at_target": {
+   "what": "each method at the operating point its committed record uses for exactly the target mean recall over all test queries (evaluate.at_target: the ladder's frontier, log cost interpolated between the two points around the target), kept as found on all queries; the group's mean time and distances there; the ratio over the record's own fixed ef in the same timed passes",
+   "estimator": "exp((1 - w) log g_a + w log g_b): g = the group's mean cost at the two ladder points a, b and weight w that the record uses on all test queries; time is each query's fastest of the record's passes",
+   "direction": "ratio = fixed ef's group mean / the method's group mean; above 1 = the method costs less on these queries",
+   "interval": "the record's own bootstrap draws (evaluate.Resamples, 1000 draws, seed 0, passes drawn too); in each draw the operating point is placed on all test queries as the record does, and the group's mean is taken over the drawn copies of its members; 95% percentile, unknown draws kept (evaluate.interval)",
+   "min_n": 20,
+   "membership": "unchanged (bb.groups/1): groups come from the counted replays at half-A knobs; at_target reads the same queries in the quiet-run timings",
+   "check": "for all test queries every estimate and interval equals the committed record to 1e-9 (meta.checks.at_target), else no file is written",
+   "sources": "the record the export's published row copies: pareto for the default rules, fixed ef and the oracle; tuned/caps_timed (else tuned/pareto) for one_shot_cap256; the caps_timed row the pair records name for one_shot_chosen and one_shot_best. Ratios are within one source (one timed night); never compare milliseconds across sources",
+   "status": "available | out_of_range | not_timed | not_a_curve | no_record | unavailable"
+  }
+ },
+ "checks": {
+  "status": "equal",
+  "values_checked": 408,
+  "records_checked": 53,
+  "sources": {
+   "pareto": {
+    "timings": "pareto_timings.npz",
+    "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+    "made_at": "282d174",
+    "records": "results/msmarco1m/pareto"
+   },
+   "tuned_caps_timed": {
+    "timings": "tuned_caps_timed_timings.npz",
+    "timings_id": "c85da721aa9944918ef027931d00648c",
+    "made_at": "2f99a00",
+    "records": "results/msmarco1m/tuned/caps_timed"
+   }
+  },
+  "tolerance": "relative 1e-09"
+ },
+ "target": "0.95",
+ "groups": {
+  "all": {
+   "id": "all",
+   "label": "All queries",
+   "status": "available",
+   "count": 2500,
+   "time": {
+    "status": "available",
+    "field": "at_target",
+    "what": "quiet-machine records: each method at exactly the target mean recall over all test queries, this group's mean time there (at_target[method].time)"
+   },
+   "at_target": {
+    "fixed_matched": {
+     "status": "not_a_curve",
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+    },
+    "budget_beam": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_budget_beam.json",
+      "curve_record": "results/msmarco1m/pareto/curve_budget_beam.json",
+      "row": "budget_beam",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "dist": {
+      "status": "available",
+      "mean": 1094.7668399743075,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.3893044208922853,
+      "low": 1.3148405294679546,
+      "high": 1.4599770990051995,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.11402753840406579,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 0.15177547470471758,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.3310422800401858,
+      "low": 1.2546148165689985,
+      "high": 1.396809719866918,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.95,
+      "dist_point": 0.95,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_best": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_best_label_oracle97_cap192.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_best_label_oracle97_cap192.json",
+      "row": "one_shot_best_label_oracle97_cap192",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "dist": {
+      "status": "available",
+      "mean": 1144.1827999999998,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.3293019355146596,
+      "low": 1.2661469065733297,
+      "high": 1.3812572234738387,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.11497042119999998,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 0.15330189693229446,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.3334029338347289,
+      "low": 1.2641283331744786,
+      "high": 1.3855368464699236,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.95,
+      "dist_point": 0.95,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_chosen": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap128.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap128.json",
+      "row": "one_shot_cap128",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "dist": {
+      "status": "available",
+      "mean": 1156.2881261232944,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.3153853060153302,
+      "low": 1.2347081051469178,
+      "high": 1.3707984186987288,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.11603016309346764,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 0.15330189693229446,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.3212245233922728,
+      "low": 1.232642772303352,
+      "high": 1.378937293896372,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.95,
+      "dist_point": 0.95,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_cap256": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap256.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap256.json",
+      "row": "one_shot_cap256",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "dist": {
+      "status": "available",
+      "mean": 1246.2938210008185,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.2203899152779185,
+      "low": 1.1348164300176538,
+      "high": 1.3019575211537953,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.1256408494362944,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 0.15330189693229446,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.220159666383229,
+      "low": 1.1267324252044706,
+      "high": 1.3064449296437153,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.95,
+      "dist_point": 0.95,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot.json",
+      "row": "one_shot",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "dist": {
+      "status": "available",
+      "mean": 1365.6971446188363,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.113690847649155,
+      "low": 1.039827838584395,
+      "high": 1.1955851989198594,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.1375902442781422,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.15177547470471758,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.1030976469370866,
+      "low": 1.0229838046985464,
+      "high": 1.1852449744920868,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.95,
+      "dist_point": 0.95,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_staged": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot_staged.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot_staged.json",
+      "row": "one_shot_staged",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "dist": {
+      "status": "available",
+      "mean": 1383.870495962557,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.099065566510737,
+      "low": 1.0253293792862612,
+      "high": 1.1740668526180866,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.1431397975576263,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.15177547470471758,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0603303713882555,
+      "low": 0.9859326741336547,
+      "high": 1.133016730316577,
+      "verdict": "tie",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.95,
+      "dist_point": 0.95,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "recall_target": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_recall_target.json",
+      "curve_record": "results/msmarco1m/pareto/curve_recall_target.json",
+      "row": "recall_target",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "dist": {
+      "status": "available",
+      "mean": 1570.4742438106948,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.9684745971586399,
+      "low": 0.8909394162887262,
+      "high": 1.0416386548375587,
+      "verdict": "tie",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.1665870198078348,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 0.15177547470471758,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.911088240126974,
+      "low": 0.8330978434460514,
+      "high": 0.983192945365048,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.95,
+      "dist_point": 0.95,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "patience": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_patience.json",
+      "curve_record": "results/msmarco1m/pareto/curve_patience.json",
+      "row": "patience",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "dist": {
+      "status": "available",
+      "mean": 1422.1093609835689,
+      "recall_mean": 0.9500000000000001,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0695129730182231,
+      "low": 0.9936641643255326,
+      "high": 1.1191930329420536,
+      "verdict": "tie",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.14825702043267683,
+      "recall_mean": 0.9500000000000001,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 0.15177547470471758,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0237321258836338,
+      "low": 0.9465781967875264,
+      "high": 1.0727669593118891,
+      "verdict": "tie",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9500000000000001,
+      "dist_point": 0.9500000000000001,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "fixed": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "curve_record": "results/msmarco1m/pareto/curve_fixed.json",
+      "row": "fixed",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "reference": "the denominator itself: ratio 1 by definition",
+     "dist": {
+      "status": "available",
+      "mean": 1520.9644106225824,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.15177547470471758,
+      "recall_mean": 0.95,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 0.15177547470471758,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.95,
+      "dist_point": 0.95,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "oracle": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_oracle.json",
+      "curve_record": "results/msmarco1m/pareto/curve_oracle.json",
+      "row": "oracle",
+      "timings": null,
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 2500,
+     "dist": {
+      "status": "available",
+      "mean": 713.5984623741485,
+      "recall_mean": 0.9500000091754903,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 3.725088456974147e-05
+      },
+      "denominator_mean": 1520.9644106225824,
+      "denominator_recall_mean": 0.95,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.1314009079592466,
+      "low": 1.9713361787513617,
+      "high": 2.2816723346737815,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "unavailable",
+      "reason": "the oracle sees the true recall: a bound, counted only, never timed",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": null,
+      "dist_point": 0.9500000091754903,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    }
+   }
+  },
+  "hard": {
+   "id": "hard",
+   "label": "Hard",
+   "status": "available",
+   "count": 101,
+   "time": {
+    "status": "available",
+    "field": "at_target",
+    "what": "quiet-machine records: each method at exactly the target mean recall over all test queries, this group's mean time there (at_target[method].time)"
+   },
+   "at_target": {
+    "fixed_matched": {
+     "status": "not_a_curve",
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+    },
+    "budget_beam": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_budget_beam.json",
+      "curve_record": "results/msmarco1m/pareto/curve_budget_beam.json",
+      "row": "budget_beam",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "dist": {
+      "status": "available",
+      "mean": 3069.5679675386114,
+      "recall_mean": 0.7851485148514851,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.6097438853284741,
+      "low": 0.5725181623334247,
+      "high": 0.6531701776129148,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.3264837009418788,
+      "recall_mean": 0.7851485148514851,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 0.18440865727997147,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.5648326600928855,
+      "low": 0.5285029838422503,
+      "high": 0.6046680185614653,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.7851485148514851,
+      "dist_point": 0.7851485148514851,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_best": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_best_label_oracle97_cap192.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_best_label_oracle97_cap192.json",
+      "row": "one_shot_best_label_oracle97_cap192",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "dist": {
+      "status": "available",
+      "mean": 2631.960396039603,
+      "recall_mean": 0.7099009900990101,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.7111240357655663,
+      "low": 0.6739927467282337,
+      "high": 0.7455761639224779,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.26403300990099016,
+      "recall_mean": 0.7099009900990101,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 0.18623113710297043,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.7053327808246601,
+      "low": 0.6666022437682421,
+      "high": 0.738514776309718,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.7099009900990101,
+      "dist_point": 0.7099009900990101,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_chosen": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap128.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap128.json",
+      "row": "one_shot_cap128",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "dist": {
+      "status": "available",
+      "mean": 2642.6905938890022,
+      "recall_mean": 0.7346534653465346,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.7082366369846145,
+      "low": 0.6329893621969219,
+      "high": 0.7905868712466533,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.26507907714585177,
+      "recall_mean": 0.7346534653465346,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 0.18623113710297043,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.7025493641676682,
+      "low": 0.6241360284636666,
+      "high": 0.7860988319682607,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.7346534653465346,
+      "dist_point": 0.7346534653465346,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_cap256": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap256.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap256.json",
+      "row": "one_shot_cap256",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "dist": {
+      "status": "available",
+      "mean": 4273.632327729503,
+      "recall_mean": 0.8554455445544555,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.4379530467940819,
+      "low": 0.3959905200315353,
+      "high": 0.48130792585265114,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.4360783402110724,
+      "recall_mean": 0.8554455445544555,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 0.18623113710297043,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.427058901877195,
+      "low": 0.38278857047484693,
+      "high": 0.4704802205334524,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8554455445544555,
+      "dist_point": 0.8554455445544555,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot.json",
+      "row": "one_shot",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "dist": {
+      "status": "available",
+      "mean": 5798.085991250197,
+      "recall_mean": 0.8732673267326734,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.3228048534691102,
+      "low": 0.2903115740974441,
+      "high": 0.36092976549092737,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.5975691339502486,
+      "recall_mean": 0.8732673267326734,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.18440865727997147,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.30859802958853066,
+      "low": 0.27586287420493955,
+      "high": 0.34491753615759696,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8732673267326734,
+      "dist_point": 0.8732673267326734,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_staged": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot_staged.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot_staged.json",
+      "row": "one_shot_staged",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "dist": {
+      "status": "available",
+      "mean": 5980.579775808729,
+      "recall_mean": 0.8709570957095705,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.3129546580713782,
+      "low": 0.2818547685138537,
+      "high": 0.3485507335591692,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.6370958460965144,
+      "recall_mean": 0.8709570957095705,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.18440865727997147,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.28945198498756997,
+      "low": 0.25929195692237267,
+      "high": 0.32255520761122974,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8709570957095705,
+      "dist_point": 0.8709570957095705,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "recall_target": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_recall_target.json",
+      "curve_record": "results/msmarco1m/pareto/curve_recall_target.json",
+      "row": "recall_target",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "dist": {
+      "status": "available",
+      "mean": 9384.11293981966,
+      "recall_mean": 0.9227722772277229,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.19944882492460592,
+      "low": 0.17496545639701214,
+      "high": 0.2268412257426301,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 1.031548885991283,
+      "recall_mean": 0.9227722772277229,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 0.18440865727997147,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.17876870382421198,
+      "low": 0.15590518258678407,
+      "high": 0.20372368077575742,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9227722772277229,
+      "dist_point": 0.9227722772277229,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "patience": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_patience.json",
+      "curve_record": "results/msmarco1m/pareto/curve_patience.json",
+      "row": "patience",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "dist": {
+      "status": "available",
+      "mean": 5704.7606061062725,
+      "recall_mean": 0.7861386138613861,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.3280856863307182,
+      "low": 0.28188810454620744,
+      "high": 0.3807414302353281,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.61325271077812,
+      "recall_mean": 0.7861386138613861,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 0.18440865727997147,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.30070581676840247,
+      "low": 0.2574143049348751,
+      "high": 0.3490656028548702,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.7861386138613861,
+      "dist_point": 0.7861386138613861,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "fixed": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "curve_record": "results/msmarco1m/pareto/curve_fixed.json",
+      "row": "fixed",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "reference": "the denominator itself: ratio 1 by definition",
+     "dist": {
+      "status": "available",
+      "mean": 1871.6502988068205,
+      "recall_mean": 0.6262826282628264,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.18440865727997147,
+      "recall_mean": 0.6262826282628264,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 0.18440865727997147,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.6262826282628264,
+      "dist_point": 0.6262826282628264,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "oracle": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_oracle.json",
+      "curve_record": "results/msmarco1m/pareto/curve_oracle.json",
+      "row": "oracle",
+      "timings": null,
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 101,
+     "dist": {
+      "status": "available",
+      "mean": 1515.9900990099013,
+      "recall_mean": 0.6950495049062342,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 3.725088456974147e-05
+      },
+      "denominator_mean": 1871.6502988068205,
+      "denominator_recall_mean": 0.6262826282628264,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.2346058856381728,
+      "low": 1.1121512050381661,
+      "high": 1.3644428101608592,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "unavailable",
+      "reason": "the oracle sees the true recall: a bound, counted only, never timed",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": null,
+      "dist_point": 0.6950495049062342,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    }
+   }
+  },
+  "later_stop": {
+   "id": "later_stop",
+   "label": "Later stop",
+   "status": "available",
+   "count": 264,
+   "time": {
+    "status": "available",
+    "field": "at_target",
+    "what": "quiet-machine records: each method at exactly the target mean recall over all test queries, this group's mean time there (at_target[method].time)"
+   },
+   "at_target": {
+    "fixed_matched": {
+     "status": "not_a_curve",
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+    },
+    "budget_beam": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_budget_beam.json",
+      "curve_record": "results/msmarco1m/pareto/curve_budget_beam.json",
+      "row": "budget_beam",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "dist": {
+      "status": "available",
+      "mean": 2737.965617205876,
+      "recall_mean": 0.8265151515151522,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.654464528679951,
+      "low": 0.6171721384776612,
+      "high": 0.6906294328417121,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.2928888624133103,
+      "recall_mean": 0.8265151515151522,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 0.17704235761506124,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.6044694091686825,
+      "low": 0.5686096976920353,
+      "high": 0.6378512578586641,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8265151515151522,
+      "dist_point": 0.8265151515151522,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_best": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_best_label_oracle97_cap192.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_best_label_oracle97_cap192.json",
+      "row": "one_shot_best_label_oracle97_cap192",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "dist": {
+      "status": "available",
+      "mean": 2366.2499999999995,
+      "recall_mean": 0.7969696969696978,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.7572747500080528,
+      "low": 0.7219344905477335,
+      "high": 0.7913093574767095,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.23841604545454526,
+      "recall_mean": 0.7969696969696978,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 0.17897693645272342,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.7506916579859383,
+      "low": 0.7127318145493725,
+      "high": 0.7843064406329607,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.7969696969696978,
+      "dist_point": 0.7969696969696978,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_chosen": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap128.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap128.json",
+      "row": "one_shot_cap128",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "dist": {
+      "status": "available",
+      "mean": 2494.55396884786,
+      "recall_mean": 0.8071969696969706,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.7183253597973533,
+      "low": 0.6454917143469188,
+      "high": 0.7986202533071025,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.25179323198227416,
+      "recall_mean": 0.8071969696969706,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 0.17897693645272342,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.7108091629139702,
+      "low": 0.6345557302879364,
+      "high": 0.7911812954794711,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8071969696969706,
+      "dist_point": 0.8071969696969706,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_cap256": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap256.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap256.json",
+      "row": "one_shot_cap256",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "dist": {
+      "status": "available",
+      "mean": 3746.9640368739038,
+      "recall_mean": 0.8693181818181828,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.47822753556544406,
+      "low": 0.4358039050089634,
+      "high": 0.5210125151770554,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.3840364843996781,
+      "recall_mean": 0.8693181818181828,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 0.17897693645272342,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.46604149273082307,
+      "low": 0.42159967592117265,
+      "high": 0.5089967419684369,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8693181818181828,
+      "dist_point": 0.8693181818181828,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot.json",
+      "row": "one_shot",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "dist": {
+      "status": "available",
+      "mean": 4708.563122298945,
+      "recall_mean": 0.8848484848484859,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.38056225023732143,
+      "low": 0.348933994556448,
+      "high": 0.41853579859720685,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.4853672690652905,
+      "recall_mean": 0.8848484848484859,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.17704235761506124,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.364759572593359,
+      "low": 0.3321934589000256,
+      "high": 0.4023128387549206,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8848484848484859,
+      "dist_point": 0.8848484848484859,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_staged": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot_staged.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot_staged.json",
+      "row": "one_shot_staged",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "dist": {
+      "status": "available",
+      "mean": 4831.550165201737,
+      "recall_mean": 0.8858585858585869,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.37087504339960325,
+      "low": 0.3397562394298604,
+      "high": 0.40620685139055857,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.5154628442262261,
+      "recall_mean": 0.8858585858585869,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.17704235761506124,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.3434628889320313,
+      "low": 0.31224238883425637,
+      "high": 0.3763159782247609,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8858585858585869,
+      "dist_point": 0.8858585858585869,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "recall_target": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_recall_target.json",
+      "curve_record": "results/msmarco1m/pareto/curve_recall_target.json",
+      "row": "recall_target",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "dist": {
+      "status": "available",
+      "mean": 7536.918421594695,
+      "recall_mean": 0.9260489510489522,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.23774987030142433,
+      "low": 0.21214760600604418,
+      "high": 0.2657907934599022,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.82947351502486,
+      "recall_mean": 0.9260489510489522,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 0.17704235761506124,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.2134394340604777,
+      "low": 0.18951387541834902,
+      "high": 0.23911566713212085,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9260489510489522,
+      "dist_point": 0.9260489510489522,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "patience": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_patience.json",
+      "curve_record": "results/msmarco1m/pareto/curve_patience.json",
+      "row": "patience",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "dist": {
+      "status": "available",
+      "mean": 4006.5511057604867,
+      "recall_mean": 0.826973684210527,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.44724286048172907,
+      "low": 0.3959228187689121,
+      "high": 0.49609492264579225,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.4295017474940553,
+      "recall_mean": 0.826973684210527,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 0.17704235761506124,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.41220404491488516,
+      "low": 0.36260151443769956,
+      "high": 0.4585036428108361,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.826973684210527,
+      "dist_point": 0.826973684210527,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "fixed": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "curve_record": "results/msmarco1m/pareto/curve_fixed.json",
+      "row": "fixed",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "reference": "the denominator itself: ratio 1 by definition",
+     "dist": {
+      "status": "available",
+      "mean": 1791.9013772065546,
+      "recall_mean": 0.754373278236915,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.17704235761506124,
+      "recall_mean": 0.754373278236915,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 0.17704235761506124,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.754373278236915,
+      "dist_point": 0.754373278236915,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "oracle": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_oracle.json",
+      "curve_record": "results/msmarco1m/pareto/curve_oracle.json",
+      "row": "oracle",
+      "timings": null,
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 264,
+     "dist": {
+      "status": "available",
+      "mean": 1267.7312088123927,
+      "recall_mean": 0.7791666914270275,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 3.725088456974147e-05
+      },
+      "denominator_mean": 1791.9013772065546,
+      "denominator_recall_mean": 0.754373278236915,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.4134710613342107,
+      "low": 1.327338206369239,
+      "high": 1.4983393053454992,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "unavailable",
+      "reason": "the oracle sees the true recall: a bound, counted only, never timed",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": null,
+      "dist_point": 0.7791666914270275,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    }
+   }
+  },
+  "more_work_or_lower_recall": {
+   "id": "more_work_or_lower_recall",
+   "label": "More work or lower recall",
+   "status": "available",
+   "count": 440,
+   "time": {
+    "status": "available",
+    "field": "at_target",
+    "what": "quiet-machine records: each method at exactly the target mean recall over all test queries, this group's mean time there (at_target[method].time)"
+   },
+   "at_target": {
+    "fixed_matched": {
+     "status": "not_a_curve",
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+    },
+    "budget_beam": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_budget_beam.json",
+      "curve_record": "results/msmarco1m/pareto/curve_budget_beam.json",
+      "row": "budget_beam",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "dist": {
+      "status": "available",
+      "mean": 2013.5854371430307,
+      "recall_mean": 0.841856060606059,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.8452552675605561,
+      "low": 0.8041729177914714,
+      "high": 0.8837616426318107,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.2138616310562122,
+      "recall_mean": 0.841856060606059,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 0.16848063669660207,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.787802074942176,
+      "low": 0.747710500844493,
+      "high": 0.8215810670812008,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.841856060606059,
+      "dist_point": 0.841856060606059,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_best": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_best_label_oracle97_cap192.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_best_label_oracle97_cap192.json",
+      "row": "one_shot_best_label_oracle97_cap192",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "dist": {
+      "status": "available",
+      "mean": 1841.188636363637,
+      "recall_mean": 0.8372727272727258,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.9243994144944452,
+      "low": 0.8858344055960629,
+      "high": 0.9603339056392168,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.18521845909090923,
+      "recall_mean": 0.8372727272727258,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 0.1703200256795937,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.9195629124416641,
+      "low": 0.8783217744259302,
+      "high": 0.9551692766232216,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8372727272727258,
+      "dist_point": 0.8372727272727258,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_chosen": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap128.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap128.json",
+      "row": "one_shot_cap128",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "dist": {
+      "status": "available",
+      "mean": 1900.6413389246406,
+      "recall_mean": 0.8379545454545437,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.8954838888179392,
+      "low": 0.8279321792447428,
+      "high": 0.966048964484476,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.19142700647589392,
+      "recall_mean": 0.8379545454545437,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 0.1703200256795937,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.8897387511570466,
+      "low": 0.816290968550152,
+      "high": 0.9619103713971618,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8379545454545437,
+      "dist_point": 0.8379545454545437,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_cap256": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap256.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap256.json",
+      "row": "one_shot_cap256",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "dist": {
+      "status": "available",
+      "mean": 2626.136185300634,
+      "recall_mean": 0.8697869318181802,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.648098033512124,
+      "low": 0.5981232129295683,
+      "high": 0.7011225156787149,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.2682419497342923,
+      "recall_mean": 0.8697869318181802,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 0.1703200256795937,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.6349492532704324,
+      "low": 0.5820597149257745,
+      "high": 0.688227095038303,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8697869318181802,
+      "dist_point": 0.8697869318181802,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot.json",
+      "row": "one_shot",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "dist": {
+      "status": "available",
+      "mean": 3238.345911123122,
+      "recall_mean": 0.8780303030303017,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.5255750139546047,
+      "low": 0.48733415551994225,
+      "high": 0.5721448411242026,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.33250847805060607,
+      "recall_mean": 0.8780303030303017,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.16848063669660207,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.5066957621181623,
+      "low": 0.4674428263686168,
+      "high": 0.5517802894480278,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8780303030303017,
+      "dist_point": 0.8780303030303017,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_staged": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot_staged.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot_staged.json",
+      "row": "one_shot_staged",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "dist": {
+      "status": "available",
+      "mean": 3313.4718712582526,
+      "recall_mean": 0.877045454545453,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.5136587131437031,
+      "low": 0.4756507790312655,
+      "high": 0.5560761102550493,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.35149382325557793,
+      "recall_mean": 0.877045454545453,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.16848063669660207,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.4793274463150283,
+      "low": 0.44281743289652825,
+      "high": 0.5193676911246098,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.877045454545453,
+      "dist_point": 0.877045454545453,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "recall_target": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_recall_target.json",
+      "curve_record": "results/msmarco1m/pareto/curve_recall_target.json",
+      "row": "recall_target",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "dist": {
+      "status": "available",
+      "mean": 4813.099870064251,
+      "recall_mean": 0.8947202797202787,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.35361695027650686,
+      "low": 0.32230328787246004,
+      "high": 0.38846895650573426,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.5267807000061607,
+      "recall_mean": 0.8947202797202787,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 0.16848063669660207,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.3198306936731579,
+      "low": 0.29001355229557846,
+      "high": 0.35153153902981576,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8947202797202787,
+      "dist_point": 0.8947202797202787,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "patience": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_patience.json",
+      "curve_record": "results/msmarco1m/pareto/curve_patience.json",
+      "row": "patience",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "dist": {
+      "status": "available",
+      "mean": 2963.0411897799004,
+      "recall_mean": 0.8541626794258362,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.5744077076278506,
+      "low": 0.5145433000331471,
+      "high": 0.6223885061689349,
+      "verdict": "loss",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.3158111404899964,
+      "recall_mean": 0.8541626794258362,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 0.16848063669660207,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 0.533485412943939,
+      "low": 0.47539896923861463,
+      "high": 0.5792812492426682,
+      "verdict": "loss",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8541626794258362,
+      "dist_point": 0.8541626794258362,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "fixed": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "curve_record": "results/msmarco1m/pareto/curve_fixed.json",
+      "row": "fixed",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "reference": "the denominator itself: ratio 1 by definition",
+     "dist": {
+      "status": "available",
+      "mean": 1701.993697428372,
+      "recall_mean": 0.8379132231404953,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.16848063669660207,
+      "recall_mean": 0.8379132231404953,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 0.16848063669660207,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.8379132231404953,
+      "dist_point": 0.8379132231404953,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "oracle": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_oracle.json",
+      "curve_record": "results/msmarco1m/pareto/curve_oracle.json",
+      "row": "oracle",
+      "timings": null,
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 440,
+     "dist": {
+      "status": "available",
+      "mean": 1098.690998057624,
+      "recall_mean": 0.8386363744557203,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 3.725088456974147e-05
+      },
+      "denominator_mean": 1701.993697428372,
+      "denominator_recall_mean": 0.8379132231404953,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.5491104418233397,
+      "low": 1.4692821567754644,
+      "high": 1.6287232920141779,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "unavailable",
+      "reason": "the oracle sees the true recall: a bound, counted only, never timed",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": null,
+      "dist_point": 0.8386363744557203,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    }
+   }
+  },
+  "easy": {
+   "id": "easy",
+   "label": "Easy",
+   "status": "available",
+   "count": 625,
+   "time": {
+    "status": "available",
+    "field": "at_target",
+    "what": "quiet-machine records: each method at exactly the target mean recall over all test queries, this group's mean time there (at_target[method].time)"
+   },
+   "at_target": {
+    "fixed_matched": {
+     "status": "not_a_curve",
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+    },
+    "budget_beam": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_budget_beam.json",
+      "curve_record": "results/msmarco1m/pareto/curve_budget_beam.json",
+      "row": "budget_beam",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "dist": {
+      "status": "available",
+      "mean": 541.2693141043316,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.3650516983543293,
+      "low": 2.129154731220645,
+      "high": 2.596750960424581,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.05487010514233979,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 0.12919770186466292,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.354610065526724,
+      "low": 2.106082433854871,
+      "high": 2.5835571063402423,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9996799999999999,
+      "dist_point": 0.9996799999999999,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_best": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_best_label_oracle97_cap192.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_best_label_oracle97_cap192.json",
+      "row": "one_shot_best_label_oracle97_cap192",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "dist": {
+      "status": "available",
+      "mean": 650.1216000000002,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.969062265566214,
+      "low": 1.8511389081991765,
+      "high": 2.081596872912222,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.06551167359999993,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 0.13033949078202883,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.9895613044150495,
+      "low": 1.861638943019683,
+      "high": 2.1034392236407995,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9996799999999999,
+      "dist_point": 0.9996799999999999,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_chosen": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap128.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap128.json",
+      "row": "one_shot_cap128",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "dist": {
+      "status": "available",
+      "mean": 522.9902191331942,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.4477129088785334,
+      "low": 2.2587285748902093,
+      "high": 2.569663718936402,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.052057348749462204,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 0.13033949078202883,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.5037673625930736,
+      "low": 2.2983419339262654,
+      "high": 2.6417812538369643,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9996799999999999,
+      "dist_point": 0.9996799999999999,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_cap256": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap256.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap256.json",
+      "row": "one_shot_cap256",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "dist": {
+      "status": "available",
+      "mean": 450.1964918671125,
+      "recall_mean": 0.9990399999999998,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.8434915280668087,
+      "low": 2.5447368424865475,
+      "high": 3.100300008925803,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.043895897103764334,
+      "recall_mean": 0.9990399999999998,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 0.13033949078202883,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.969286411299963,
+      "low": 2.6278200700482373,
+      "high": 3.225571751571548,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9990399999999998,
+      "dist_point": 0.9990399999999998,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot.json",
+      "row": "one_shot",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "dist": {
+      "status": "available",
+      "mean": 445.4570084428265,
+      "recall_mean": 0.9990399999999998,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.8737451343833427,
+      "low": 2.5689347901236186,
+      "high": 3.194693486495324,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.042993493813951955,
+      "recall_mean": 0.9990399999999998,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.12919770186466292,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 3.0050524022017626,
+      "low": 2.662354724105015,
+      "high": 3.3508638505972623,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9990399999999998,
+      "dist_point": 0.9990399999999998,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_staged": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot_staged.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot_staged.json",
+      "row": "one_shot_staged",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "dist": {
+      "status": "available",
+      "mean": 442.42399999999986,
+      "recall_mean": 0.9990399999999998,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.8934459039056035,
+      "low": 2.5828732083911383,
+      "high": 3.189865460115657,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.04257175209945171,
+      "recall_mean": 0.9990399999999998,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.12919770186466292,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 3.0348222822223683,
+      "low": 2.688403183856383,
+      "high": 3.346310013417676,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9990399999999998,
+      "dist_point": 0.9990399999999998,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "recall_target": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_recall_target.json",
+      "curve_record": "results/msmarco1m/pareto/curve_recall_target.json",
+      "row": "recall_target",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "dist": {
+      "status": "available",
+      "mean": 423.88086021696654,
+      "recall_mean": 0.9990399999999999,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 3.02002291383076,
+      "low": 2.6802242962118705,
+      "high": 3.347164856963875,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.040768763516457474,
+      "recall_mean": 0.9990399999999999,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 0.12919770186466292,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 3.1690365544814374,
+      "low": 2.7826756415734324,
+      "high": 3.5204408854590876,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9990399999999999,
+      "dist_point": 0.9990399999999999,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "patience": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_patience.json",
+      "curve_record": "results/msmarco1m/pareto/curve_patience.json",
+      "row": "patience",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "dist": {
+      "status": "available",
+      "mean": 643.1312304843029,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.990464542711671,
+      "low": 1.7795006816504335,
+      "high": 2.117735730707234,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.06530942204192927,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 0.12919770186466292,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.978239859200052,
+      "low": 1.7530841949211284,
+      "high": 2.103056821023383,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9996799999999999,
+      "dist_point": 0.9996799999999999,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "fixed": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "curve_record": "results/msmarco1m/pareto/curve_fixed.json",
+      "row": "fixed",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "reference": "the denominator itself: ratio 1 by definition",
+     "dist": {
+      "status": "available",
+      "mean": 1280.1299105895323,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.12919770186466292,
+      "recall_mean": 0.9996799999999999,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 0.12919770186466292,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9996799999999999,
+      "dist_point": 0.9996799999999999,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "oracle": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_oracle.json",
+      "curve_record": "results/msmarco1m/pareto/curve_oracle.json",
+      "row": "oracle",
+      "timings": null,
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 625,
+     "dist": {
+      "status": "available",
+      "mean": 411.0656,
+      "recall_mean": 0.999679999923706,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 3.725088456974147e-05
+      },
+      "denominator_mean": 1280.1299105895323,
+      "denominator_recall_mean": 0.9996799999999999,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 3.11417425975205,
+      "low": 2.7707456532673738,
+      "high": 3.464008734014288,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "unavailable",
+      "reason": "the oracle sees the true recall: a bound, counted only, never timed",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": null,
+      "dist_point": 0.999679999923706,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    }
+   }
+  },
+  "typical_savings": {
+   "id": "typical_savings",
+   "label": "Typical savings",
+   "status": "available",
+   "count": 1250,
+   "time": {
+    "status": "available",
+    "field": "at_target",
+    "what": "quiet-machine records: each method at exactly the target mean recall over all test queries, this group's mean time there (at_target[method].time)"
+   },
+   "at_target": {
+    "fixed_matched": {
+     "status": "not_a_curve",
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+    },
+    "budget_beam": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_budget_beam.json",
+      "curve_record": "results/msmarco1m/pareto/curve_budget_beam.json",
+      "row": "budget_beam",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "dist": {
+      "status": "available",
+      "mean": 818.595112644781,
+      "recall_mean": 0.974119999999999,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.7077393235702116,
+      "low": 1.5779975152476893,
+      "high": 1.8436354800029426,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.08435883807893871,
+      "recall_mean": 0.974119999999999,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.16666666666639682
+      },
+      "denominator_mean": 0.14091510866553655,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.6704249593110252,
+      "low": 1.5356573122673998,
+      "high": 1.80210714813273,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.974119999999999,
+      "dist_point": 0.974119999999999,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_best": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_best_label_oracle97_cap192.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_best_label_oracle97_cap192.json",
+      "row": "one_shot_best_label_oracle97_cap192",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "dist": {
+      "status": "available",
+      "mean": 900.9776000000002,
+      "recall_mean": 0.9776799999999992,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.551589144886487,
+      "low": 1.465164713504912,
+      "high": 1.6280304907106613,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.09073696720000002,
+      "recall_mean": 0.9776799999999992,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.0
+      },
+      "denominator_mean": 0.14230643097479115,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.568340174530223,
+      "low": 1.4731508402139506,
+      "high": 1.6452543515143603,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9776799999999992,
+      "dist_point": 0.9776799999999992,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_chosen": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap128.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap128.json",
+      "row": "one_shot_cap128",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "dist": {
+      "status": "available",
+      "mean": 868.3409491277729,
+      "recall_mean": 0.9743399999999988,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.609905723494997,
+      "low": 1.5023836118687088,
+      "high": 1.6848370511080193,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.08693496112441558,
+      "recall_mean": 0.9743399999999988,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.24999999999965306
+      },
+      "denominator_mean": 0.14230643097479115,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.6369298281635116,
+      "low": 1.5194802935929643,
+      "high": 1.7166029980710749,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9743399999999988,
+      "dist_point": 0.9743399999999988,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_cap256": {
+     "source": {
+      "step": "tuned_caps_timed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_one_shot_cap256.json",
+      "curve_record": "results/msmarco1m/tuned/caps_timed/curve_one_shot_cap256.json",
+      "row": "one_shot_cap256",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/tuned_caps_timed_timings.npz",
+      "timings_id": "c85da721aa9944918ef027931d00648c",
+      "made_at": "2f99a00",
+      "date": "2026-11-18",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": true,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/tuned/caps_timed/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "dist": {
+      "status": "available",
+      "mean": 773.9099672628128,
+      "recall_mean": 0.9649299999999996,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.8063432738696716,
+      "low": 1.645851194913003,
+      "high": 1.9657186289939128,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.07706818179450756,
+      "recall_mean": 0.9649299999999996,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.06250000000021684
+      },
+      "denominator_mean": 0.14230643097479115,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.8465004319711735,
+      "low": 1.6708243463216907,
+      "high": 2.0175465366452503,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9649299999999996,
+      "dist_point": 0.9649299999999996,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot.json",
+      "row": "one_shot",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "dist": {
+      "status": "available",
+      "mean": 779.8548426794433,
+      "recall_mean": 0.962586666666666,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.7925734219239835,
+      "low": 1.6225967589958972,
+      "high": 1.9809832781818646,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.07711624555333353,
+      "recall_mean": 0.962586666666666,
+      "points": {
+       "ladder_index": [
+        17,
+        18
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.14091510866553655,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.8273076918414004,
+      "low": 1.6424802783466401,
+      "high": 2.021058023344566,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.962586666666666,
+      "dist_point": 0.962586666666666,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "one_shot_staged": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_one_shot_staged.json",
+      "curve_record": "results/msmarco1m/pareto/curve_one_shot_staged.json",
+      "row": "one_shot_staged",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "dist": {
+      "status": "available",
+      "mean": 781.5452866954726,
+      "recall_mean": 0.9623999999999988,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.7886961737773062,
+      "low": 1.6180185767219428,
+      "high": 1.967515290077613,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.07851741865856668,
+      "recall_mean": 0.9623999999999988,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.33333333333302495
+      },
+      "denominator_mean": 0.14091510866553655,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.794698693270935,
+      "low": 1.6082423865501756,
+      "high": 1.9745348284010917,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9623999999999988,
+      "dist_point": 0.9623999999999988,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "recall_target": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_recall_target.json",
+      "curve_record": "results/msmarco1m/pareto/curve_recall_target.json",
+      "row": "recall_target",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "dist": {
+      "status": "available",
+      "mean": 633.930305597111,
+      "recall_mean": 0.9546215384615369,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.2052062373467485,
+      "low": 1.999972930590727,
+      "high": 2.4059489467437976,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.06308444560196456,
+      "recall_mean": 0.9546215384615369,
+      "points": {
+       "ladder_index": [
+        12,
+        13
+       ],
+       "weight": 0.38461538461528605
+      },
+      "denominator_mean": 0.14091510866553655,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.233753618992701,
+      "low": 2.0072115229815473,
+      "high": 2.445378956334338,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9546215384615369,
+      "dist_point": 0.9546215384615369,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "patience": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_patience.json",
+      "curve_record": "results/msmarco1m/pareto/curve_patience.json",
+      "row": "patience",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "dist": {
+      "status": "available",
+      "mean": 1022.7776260150227,
+      "recall_mean": 0.9751536842105256,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.3668142794564282,
+      "low": 1.2478064175930796,
+      "high": 1.4571388381189283,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.10563482846623333,
+      "recall_mean": 0.9751536842105256,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 0.05263157894726847
+      },
+      "denominator_mean": 0.14091510866553655,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.3339834097480523,
+      "low": 1.2100342147817418,
+      "high": 1.4231049735948689,
+      "verdict": "win",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9751536842105256,
+      "dist_point": 0.9751536842105256,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "fixed": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "curve_record": "results/msmarco1m/pareto/curve_fixed.json",
+      "row": "fixed",
+      "timings": "$BUDGET_BEAM_DATA/msmarco1m/pareto_timings.npz",
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "reference": "the denominator itself: ratio 1 by definition",
+     "dist": {
+      "status": "available",
+      "mean": 1397.9470639458796,
+      "recall_mean": 0.9855418181818174,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "available",
+      "mean": 0.14091510866553655,
+      "recall_mean": 0.9855418181818174,
+      "points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "denominator_mean": 0.14091510866553655,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 1.0,
+      "low": 1.0,
+      "high": 1.0,
+      "verdict": "tie",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": 0.9855418181818174,
+      "dist_point": 0.9855418181818174,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    },
+    "oracle": {
+     "source": {
+      "step": "pareto",
+      "record": "results/msmarco1m/pareto/0.95_oracle.json",
+      "curve_record": "results/msmarco1m/pareto/curve_oracle.json",
+      "row": "oracle",
+      "timings": null,
+      "timings_id": "595016a92bd546d88f11b19651c9aa3b",
+      "made_at": "282d174",
+      "date": "2026-11-15",
+      "chip": "Apple M1 Pro",
+      "n_queries": 2500,
+      "n_passes": 5,
+      "tuned": false,
+      "bracket_ok": true,
+      "bracket_knob_limit": false,
+      "label": "quiet-machine record"
+     },
+     "denominator": {
+      "method": "fixed",
+      "row": "fixed",
+      "record": "results/msmarco1m/pareto/0.95_fixed.json",
+      "what": "fixed ef on its ladder in the same timed passes, at exactly the target mean recall over all test queries"
+     },
+     "status": "available",
+     "n": 1250,
+     "dist": {
+      "status": "available",
+      "mean": 607.2800622276167,
+      "recall_mean": 0.9804000093692055,
+      "points": {
+       "ladder_index": [
+        11,
+        12
+       ],
+       "weight": 3.725088456974147e-05
+      },
+      "denominator_mean": 1397.9470639458796,
+      "denominator_recall_mean": 0.9855418181818174,
+      "denominator_points": {
+       "ladder_index": [
+        16,
+        17
+       ],
+       "weight": 0.13636363636366503
+      },
+      "ratio": 2.301980833716076,
+      "low": 2.096521410779918,
+      "high": 2.5104195957979707,
+      "verdict": "win",
+      "unit": "distance computations per query"
+     },
+     "time": {
+      "status": "unavailable",
+      "reason": "the oracle sees the true recall: a bound, counted only, never timed",
+      "unit": "ms per query (each query's fastest of the record's passes)"
+     },
+     "recall": {
+      "time_point": null,
+      "dist_point": 0.9804000093692055,
+      "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     }
+    }
+   }
+  }
+ }
+}

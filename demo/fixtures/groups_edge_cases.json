@@ -8,7 +8,7 @@
    "reason": null,
    "list_size": 40,
    "budget_beam_in_range": true,
-   "rule": "export targets[t].fixed_matched (matched.py): matched once on all half-B queries, never per group"
+   "rule": "export targets[t].fixed_matched (matched.py): matched once on all test queries, never per group"
   },
   "methods": [
    "fixed_matched",
@@ -82,7 +82,7 @@
     "id": "all",
     "label": "All queries",
     "version": "all@1",
-    "rule": "every half-B (held-out) query of this experiment",
+    "rule": "every test query (never used to train or tune) of this experiment",
     "needs_match": false,
     "eligible": 4,
     "status": "available",
@@ -115,7 +115,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -171,7 +171,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -228,7 +228,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -285,7 +285,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -341,7 +341,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -396,7 +396,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -436,7 +436,7 @@
    "reason": null,
    "list_size": 40,
    "budget_beam_in_range": true,
-   "rule": "export targets[t].fixed_matched (matched.py): matched once on all half-B queries, never per group"
+   "rule": "export targets[t].fixed_matched (matched.py): matched once on all test queries, never per group"
   },
   "methods": [
    "fixed_matched",
@@ -550,7 +550,7 @@
     "id": "all",
     "label": "All queries",
     "version": "all@1",
-    "rule": "every half-B (held-out) query of this experiment",
+    "rule": "every test query (never used to train or tune) of this experiment",
     "needs_match": false,
     "eligible": 8,
     "status": "available",
@@ -585,7 +585,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -637,7 +637,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -684,7 +684,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -731,7 +731,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -781,7 +781,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {
@@ -838,7 +838,7 @@
     },
     "time": {
      "status": "unavailable",
-     "reason": "no per-group timing: the recorded quiet runs time all 2,500 half-B queries together, and the export's warm-cache probes cover only the stored example queries"
+     "reason": "no committed quiet-run timings for this experiment's curves, so no group time at exactly the target"
     },
     "vs_fixed_matched": {
      "fixed_matched": {

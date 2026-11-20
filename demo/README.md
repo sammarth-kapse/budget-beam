@@ -205,3 +205,16 @@ PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --live msmarco1m 0.95 2193
 ```
 
 `demo.groups` replays every method on all half-B queries through `export.target_runs` (live re-check on) and refuses to write if a shared number differs from the demo export. Nothing is timed; group ratios are counted distances over matched fixed ef and are descriptive, never the published equal-recall speedups. `/api/query` now also returns each method's ranked top-k from the same checked searches, the exact list and, where the verified text file exists, query and passage text; `POST /api/search` runs typed MS MARCO text (not a held-out result).
+
+## Replay store and group time at the target (round 2, Step 1, November 20)
+
+```
+PYTHONPATH=python ./.venv/bin/python -m demo.groups --exp msmarco1m     # adds at_target and query_text
+PYTHONPATH=python ./.venv/bin/python -m demo.replays --exp msmarco1m    # every test query, ~15 min on an M1 Pro
+PYTHONPATH=python ./.venv/bin/python -m demo.replays --exp msmarco1m --estimate 60   # times 60, writes nothing
+PYTHONPATH=python ./.venv/bin/python -m demo.fixtures
+```
+
+- `demo/replays.py` writes `$BUDGET_BEAM_DATA/demo/replays/<exp>/<test_index>.json` for every test query (the export's `queries[]` entry, made by the export's own `query_entry`, plus `meta`) and `index.json`. Probe times are 30 instrumented rounds per query: warm cache, this laptop, not a recorded result. Counted fields must equal the export's stored queries. Served at `/data/replays/<exp>/<test_index>.json`.
+- `demo/at_target.py` and `demo/quiet_runs.py` give every group `at_target`: each method at the operating point its committed record uses for exactly the target mean recall over all test queries, the group's mean time and distances there, and the ratio over that record's fixed ef. Inputs are the saved quiet-run timings (`pareto_timings.npz`, `tuned_timings.npz`, `tuned_caps_timed_timings.npz`) and their records. The intervals are the record's draws restricted to the group. For all test queries every estimate and interval must equal the committed record (else no file).
+- Contract and real values: `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md` section R2.1.
