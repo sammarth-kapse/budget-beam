@@ -10,6 +10,12 @@ $BUDGET_BEAM_DATA/demo/groups/ and demo/replays/; writes demo/fixtures/ in the r
 --live loads the experiment (as the server does), runs each held-out test index and the
 optional typed text through demo.live, and writes each full response as
 live_<exp>_<target>_<id>.json (custom: live_<exp>_<target>_custom.json).
+
+    PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --walk msmarco1m 0.95 2193
+
+--walk loads the experiment the same way and writes only the search walk of each test
+index (demo.walk, budget_beam and fixed_matched unless --methods says otherwise) as
+walk_<exp>_<target>_<id>.json; nothing is timed.
 """
 from __future__ import annotations
 
@@ -100,13 +106,38 @@ def live_fixtures(exp: str, target: str, ids: list[int], custom: str | None) -> 
         print(f"{out.name}: budget_beam recall {got['results']['budget_beam']['recall']}")
 
 
+def walk_fixtures(exp: str, target: str, ids: list[int], methods: str | None) -> None:
+    from .live import Live
+    from .walk import Walker
+    walker = Walker(Live(exp, progress=print))
+    OUT.mkdir(parents=True, exist_ok=True)
+    for i in ids:
+        got = walker.walk(target, methods, test_index=i)
+        out = OUT / f"walk_{exp}_{target}_{i}.json"
+        out.write_text(json.dumps(got, separators=(",", ":")))
+        runs = {m: (w["stop"]["final_list"], w["n_expanded"], w["stop"]["dist"],
+                    w["topk"]["hits"]) if w["status"] == "run" else w["status"]
+                for m, w in got["methods"].items()}
+        print(f"{out.name}: {out.stat().st_size:,} bytes; {len(got['nodes'])} nodes, "
+              f"{len(got['edges'])} edges; (stop, expanded, distances, hits) {runs}")
+
+
 def main(argv: list[str] | None = None) -> None:
     import argparse
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--live", nargs="+", metavar="EXP TARGET ID",
                         help="experiment, target, then held-out test indices")
     parser.add_argument("--custom", help="typed text to run after the held-out queries")
+    parser.add_argument("--walk", nargs="+", metavar="EXP TARGET ID",
+                        help="experiment, target, then test indices: search walks only")
+    parser.add_argument("--methods", help="methods for --walk, comma-separated")
     args = parser.parse_args(argv)
+    if args.walk:
+        if len(args.walk) < 3:
+            raise SystemExit("--walk needs an experiment, a target and a test index")
+        walk_fixtures(args.walk[0], args.walk[1], [int(i) for i in args.walk[2:]],
+                      args.methods)
+        return
     if args.live:
         if len(args.live) < 2:
             raise SystemExit("--live needs an experiment and a target")

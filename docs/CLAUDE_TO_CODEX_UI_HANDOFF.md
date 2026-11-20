@@ -6,6 +6,110 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## R2.2 · Round 2, Step 2: search walk and wording (November 20, 2026, 14:00–15:00)
+
+Made on the Mac with `.venv/bin/python`, wording commit `85f308f`, walk code in the commit after it, data `~/bb-data` (read only; nothing written there). Additive: no existing field of `/api/query`, `/api/search`, the groups files or the replays changed meaning.
+
+### R2.2.1 Wording change
+
+- The phrase is now **"test queries (not used to train the model or choose its settings)"** (was "test queries (never used to train or tune)"). Backend code changed: group rule `all` and `meta.note` (`demo/groups.py`), `recorded.note` (`demo/recorded.py`), Overview `note` (`app/server/overview.py`), fallback figure caption (`demo/fallback.py`). Both phrases live in `demo/wording.py`.
+- Matched fixed ef now carries the note **"Fixed ef is matched to Budget Beam's recall on these same test queries."** wherever it is described: groups `targets[t].matched.note`, `meta.ratio.note`, appended to `meta.note`, and `meta.method_notes = {"fixed_matched": <note>}`; export `targets[t].fixed_matched.note` and `meta.method_notes`; replay index `method_notes`; `/api/query` and `/api/search` `methods.fixed_matched.note`; `/api/experiments` `info.targets[t].matched_note`; the walk's `methods.fixed_matched.note`; the at_target `fixed_matched` reason. Show the note next to any "fixed ef (matched)" label.
+- Identifier values are unchanged (`half_b`, `population: "half_b"`, `queries_from: "half_b"`).
+- **Files on disk were not regenerated** (exports, groups, replays, live fixtures): they still carry the old phrase and no `note` until regenerated (commands in R2.2.6). New responses from the running server (`/api/query`, `/api/search`, `/api/walk`, `/api/overview`) have the new wording at once.
+
+**Strings the UI shows from `/data/<exp>.json` that carry old wording.** The UI reads these from the export and displays them; replace them in the UI, or regenerate the exports (re-measures their warm-cache probes):
+
+| Field (where the UI shows it) | Value on disk (all four exports unless noted) | Problem |
+| --- | --- | --- |
+| `meta.random.rule` (Results, rule line under a random draw, `pages/Results.tsx`) | "uniform draws without replacement over all half-B queries (numpy default_rng(seed).choice), in draw order" | "half-B" |
+| `targets[t].picks.typical.rule` (Results, example rule) | "median distance saving (matched fixed ef's distances minus Budget Beam's) over all half-B queries; lower median, ties by test index" | "half-B"; describes matched fixed ef without the note |
+| `targets[t].picks.hard.rule` | "recall gained: of the queries where Budget Beam stops after matched fixed ef (a larger list size) and reaches higher recall, the median by extra distances (Budget Beam's minus matched fixed ef's); lower median, ties by test index; null if there is none" | no note |
+| `targets[t].picks.hard_median.rule` | "median, by extra distances, of the queries where Budget Beam stops at a larger list size than matched fixed ef (whatever its recall); lower median, ties by test index; null if there is none" | no note |
+| `targets[t].picks.loss.rule` | "median, by extra distances (Budget Beam's minus matched fixed ef's), of the queries where Budget Beam needs more distances than matched fixed ef or reaches lower recall; lower median, ties by test index; null if there is none" | no note |
+| `targets[t].knobs.<m>.status` (shown as the "why" of a method that did not run, `lib/data.ts`) and `targets[t].recorded.rows[].status` (SpeedupChart) | e.g. "no cap reaches the target on half A", "no rule (rival_choice reached nothing on half A)" | "half A" (not forbidden by the wording rules; listed for completeness) |
+
+Not shown by the UI today, but they carry old wording if a later step shows them: `meta.method_labels.fixed_matched` "fixed ef matched to Budget Beam's recall on all half-B queries", `targets[t].fixed_matched.label` "... by half B's recall)", `targets[t].recorded.note` "(half B: all 2,500 held-out queries; ...)". The UI's own hard-coded strings with "half A" / "half-B" / "held-out" (for example `features/Info.tsx`, `features/QueryGroups.tsx` " held-out queries", `pages/LiveSearch.tsx` "Enter a held-out query ID", `charts/SpeedupChart.tsx` "counted on held-out queries") are Codex's to change.
+
+The groups files on disk (`/data/groups/<exp>.json`) are served as is: their `meta.groups.all.rule` and `meta.note` still say "(never used to train or tune)" and they have no `note` fields until regenerated with `demo.groups` (R2.2.6). The UI shows `meta.groups[g].rule` (`features/QueryGroups.tsx`).
+
+### R2.2.2 Endpoint
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/walk?exp=<exp>&target=<t>&query=<test_index>[&methods=budget_beam,fixed_matched]` | the search walk of one test query, computed on demand (`demo/walk.py`) |
+| `POST /api/walk {"experiment", "target", "text"[, "methods"]}` | the same for typed MS MARCO text (`methods` a list or a comma-separated string) |
+
+- `methods` defaults to `budget_beam,fixed_matched`; any of the 11 method ids (`fixed_matched, budget_beam, one_shot_best, one_shot_chosen, one_shot_cap256, one_shot, one_shot_staged, recall_target, patience, fixed, oracle`); order kept, repeats dropped; an unknown id is **400**.
+- Errors as `/api/query` and `/api/search`: **503** with `--no-live`; **409** `{error, state}` while the experiment is loading or not loaded; **400** for a missing or non-numeric query, an unknown experiment or target, or a test index that is not a test query; **501** for typed text where it cannot run (GIST1M, model or package missing); **422** `{"error": "walk refused: <method>: the walk's stop or top-k differs from the checked search"}` if any walk disagrees with the checked search.
+- `/api/experiments` `info.capabilities.walk = true`.
+- Nothing is timed, stored or precomputed: one request runs each method's checked search (`_core.search`, equal to the replay of the query's traces) and then `_core.walk`. Not timed per request here; the fixture run (experiment load plus one two-method walk) took 23 s on the M1 Pro. Requests are serialised with the live search (one at a time).
+
+### R2.2.3 Response (`schema: "bb.walk/1"`)
+
+```
+{ schema, experiment, target, k,
+  identity, query_text,                 # as /api/query (typed: as /api/search)
+  graph: {kind, layer: "bottom"},
+  methods_requested: [...],
+  methods: {<m>: {
+      method, label, status: "run" | <reason>, [note],          # note on fixed_matched
+      rule: {curve, knob, schedule},
+      start: {dist, hits, entry},        # before the first expansion: dist = HNSW descent + entry
+      stop: {final_list, stop_stage, dist, exp, recall, calls, n_checks},
+      stages: [{stage, list_size, steps_end, dist_end, hits_end}],   # stages 0..stop_stage
+      finish: null | {list_size, from_step},                         # one-shot finish
+      n_expanded, over_draw_limit,
+      expansions: [{step, node, distance, dist_so_far, hits_so_far, stage, phase,
+                    discovered_by}],
+      topk: {k, returned, hits, recall, list: [{rank, id, distance, within_kth, in_exact_list}]}}},
+      # a method not run: {method, label, status: <reason>, expansions: null[, note]}
+  exact: {source, k, kth_distance, order, list: [{rank, id, distance}]},
+  nodes: [{id, x, y, exact_rank}],       # every shown node, ascending id
+  query: {x, y},
+  edges: [[u, v], ...],                  # directed bottom-layer edges, both ends shown
+  projection: {label: "a 2D projection, distances are not to scale", method, fitted_on,
+               variance_share: [axis 1, axis 2]},
+  draw_limit: {limit: 3000, over: [<m>...], note},
+  fields: {steps, shown, edges}, ranking, checks }
+```
+
+- **Expansions.** `step` 1-based in expansion order; `node` the graph node (= base row); `distance` its squared L2 to the query (float32, as the core); `dist_so_far` / `hits_so_far` the distance count and top-k hits (tie-aware, `metrics.recall_limit`) right after this expansion; `stage` the grid index of the stage that expanded it (`null` in a one-shot finish, `phase: "finish"`); `discovered_by` the first earlier-expanded node whose bottom-layer neighbour list holds this node, i.e. the expansion that first scored it (`null` for step 1, the entry).
+- **Stop.** The last expansion is the stop: `expansions[-1].dist_so_far == stop.dist`, `.hits_so_far == topk.hits`. `stages[s].steps_end` is the number of expansions done when stage `s` converged (Budget Beam's checkpoint `s`); a stage a policy skips still has its own end.
+- **Shown nodes** = every node any requested method expanded, plus each method's top-k and the exact top-k. All methods share one set of coordinates: one PCA fitted on the shown nodes' vectors (float64 SVD, centred; each axis's sign makes its largest loading positive), the query projected with the same axes. `variance_share` says how much of the shown nodes' spread each axis holds (about 9% and 6% in the fixture): label it as a projection.
+- **Limit.** A method that expands more than 3,000 nodes keeps every node; `over_draw_limit: true` and `draw_limit.over` name it (the UI must still handle it; nothing is dropped).
+- **Default comparison.** Where `fixed_matched` has no match (for example Vamana 0.90) its entry has `status` "Budget Beam is out of range: nothing to match" and no expansions; ask for `methods=budget_beam,fixed` to show fixed ef at its calibrated setting, labelled.
+
+### R2.2.4 Example (`demo/fixtures/walk_msmarco1m_0.95_2193.json`, 74 KB)
+
+"define seasickness" (test query 2193), MS MARCO HNSW, target 0.95:
+
+| Method | Stop L | Expanded | Distances | Hits | Stages |
+| --- | --- | --- | --- | --- | --- |
+| budget_beam | 192 (stage 11) | 194 | 3,517 | 10 of 10 | 12 (hits at stage ends 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 6, 10) |
+| fixed_matched (L = 100) | 100 | 107 | 2,183 | 5 of 10 | 1 |
+
+194 shown nodes (fixed ef's 107 expansions are the first 107 of Budget Beam's: same entry 949608, same order), all 10 exact neighbours among them, 599 edges, `start.dist` 106. First expansions: step 1 node 949608 (distance 0.8841, 123 distances so far, discovered_by null), step 2 node 688241 (0.8004, 141, discovered_by 949608). These equal the Live Search fixture `live_msmarco1m_0.95_2193.json` (stop 192, 3,517 distances, recall 1.0; matched stop 100, recall 0.5).
+
+### R2.2.5 Checks
+
+| Check | Outcome |
+| --- | --- |
+| `tests/test_walk.py` (new, synthetic, HNSW / NSG / Vamana): `_core.walk` equals `_core.search` (final list, stop stage, work, top-k ids and distances) for every configured policy at 5 knobs each, plus a jumping Budget Beam (skips checkpoints) and a growing price, on 40 queries; one-shot finishes and multi-stage walks both exercised; a plain walk equals `expansion_order`; a full staged walk ends every stage at the cached trace's work and hits | pass |
+| `demo/tests/test_demo_walk.py` (new): every method at 0.95 and 0.99 stops where `Live.query` does, same top-k; steps, stage ends, finish phase, `discovered_by` recomputed independently, edges and shown nodes; deterministic output; projection independent of row order; refusals; a tampered walk raises | pass |
+| `app/tests/test_server.py` (+2): 503 / 400 / 409 / 501 / 422, capability flag, walk stops equal `/api/query`, nothing written | pass |
+| `make test` (core) | 525 passed, 1 skipped (520 before) |
+| `pytest demo/tests app/tests` | 80 passed (72 before) |
+
+### R2.2.6 Regeneration commands (not run in this step)
+
+The wording reaches the files on disk only when they are regenerated. The groups files (fast; `demo.groups` re-checks against the exports and records) and their fixture slices:
+```
+for e in msmarco1m msmarco1m_nsg msmarco1m_vamana gist1m; do
+  BUDGET_BEAM_DATA=~/bb-data PYTHONPATH=python ./.venv/bin/python -m demo.groups --exp $e; done
+BUDGET_BEAM_DATA=~/bb-data PYTHONPATH=python ./.venv/bin/python -m demo.fixtures
+```
+The walk fixture: `BUDGET_BEAM_DATA=~/bb-data PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --walk msmarco1m 0.95 2193`.
+
 ## R2.1 · Round 2, Step 1: results data (November 20, 2026, afternoon)
 
 Made on the Mac with `.venv/bin/python`, code at `045d085` (clean tree), data `~/bb-data`. Supersedes section 1's "Group timing: not supplied", section 2.6's "Time mode" and the `half_b` / held-out wording in user-visible strings. Everything is additive within `bb.groups/1`; no existing field changed its value (checked against the previous files: only the reworded rule strings differ).

@@ -22,6 +22,15 @@ Endpoints (JSON):
   POST /api/search {"experiment", "target", "text"[, "runs"]}
                                             typed MS MARCO text, every method live (not a
                                             held-out result); 501 when it cannot run here
+  GET  /api/walk?exp=&target=&query=[&methods=budget_beam,fixed_matched]
+                                            the search walk of one test query, made on demand
+                                            (`demo.walk`): each method's expansions in order,
+                                            bottom-layer edges, one 2D projection; 409 while
+                                            loading, 422 if a walk differs from the checked
+                                            search
+  POST /api/walk {"experiment", "target", "text"[, "methods"]}
+                                            the same for typed MS MARCO text; 501 when typed
+                                            search cannot run here
 Any other path serves the web app (its pages are client-side routes).
 
 Binds the loopback address only, needs no network (no docs pages, which would load
@@ -159,6 +168,31 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
         except (ValueError, TypeError, AttributeError):
             return _json(400, {"error": "the body must be JSON with experiment, target, text"})
         return _json(*engine.custom(exp, target, text, runs))
+
+    @app.get("/api/walk")
+    def walk(exp: str | None = None, target: str | None = None, query: str | None = None,
+             methods: str | None = None):
+        if engine is None:
+            return _json(503, {"error": "the live search is off (--no-live)"})
+        if exp is None or target is None or query is None or not DIGITS.match(query):
+            return _json(400, {"error": "exp, target and query (a test index) are required"})
+        return _json(*engine.walk(exp, target, methods, test_index=int(query)))
+
+    @app.post("/api/walk")
+    async def walk_typed(request: Request):
+        if engine is None:
+            return _json(503, {"error": "the live search is off (--no-live)"})
+        try:
+            body = await request.json()
+            exp, target, text = str(body["experiment"]), str(body["target"]), body["text"]
+            methods = body.get("methods")
+            if methods is not None and not isinstance(methods, (str, list)):
+                raise TypeError
+        except KeyError as err:
+            return _json(400, {"error": f"missing {str(err).strip(chr(39))}"})
+        except (ValueError, TypeError, AttributeError):
+            return _json(400, {"error": "the body must be JSON with experiment, target, text"})
+        return _json(*engine.walk(exp, target, methods, text=text))
 
     @app.api_route("/api/{rest:path}", methods=["GET", "POST"])
     def unknown(rest: str):

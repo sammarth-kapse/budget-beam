@@ -98,3 +98,26 @@ class Engine:
                 return 422, {"error": f"live search refused: {err}"}
             except (KeyError, ValueError) as err:
                 return 400, {"error": str(err).strip("'\"")}
+
+    def walk(self, experiment: str, target: str, methods, test_index: int | None = None,
+             text: str | None = None) -> tuple[int, dict]:
+        """The search walk of one query (a test index or typed text), made on demand
+        (`demo.walk`); 422 if a walk's stop or top-k differs from the checked search."""
+        if experiment not in self.experiments:
+            return 400, {"error": f"unknown experiment {experiment!r}"}
+        with self.lock:
+            live, state = self.live, dict(self.state)
+        if state["loaded"] != experiment or live is None:
+            why = "loading" if state["loading"] == experiment else "not loaded"
+            return 409, {"error": f"{experiment} is {why}", "state": state}
+        from demo.live import CustomUnavailable, LiveMismatch
+        from demo.walk import Walker
+        with self.search_lock:
+            try:
+                return 200, Walker(live).walk(target, methods, test_index, text)
+            except CustomUnavailable as err:
+                return 501, {"error": f"typed search unavailable: {err}"}
+            except LiveMismatch as err:
+                return 422, {"error": f"walk refused: {err}"}
+            except (KeyError, ValueError) as err:
+                return 400, {"error": str(err).strip("'\"")}

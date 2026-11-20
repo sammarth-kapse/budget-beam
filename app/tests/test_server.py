@@ -207,3 +207,65 @@ def test_serves_replays_read_only_and_refuses_other_ids(tmp_path):
     assert client.get("/data/replays/..%2Fdemo/12.json").status_code == 404
     assert client.get("/data/replays/secret.json").status_code == 404
     assert client.post("/data/replays/msmarco1m/12.json").status_code in (404, 405)
+
+
+def test_walk_needs_live_search_and_a_loaded_experiment(static):
+    client, off = static
+    assert off.get("/api/walk?exp=gist1m&target=0.95&query=1").status_code == 503
+    assert off.post("/api/walk", json={"experiment": "msmarco1m", "target": "0.95",
+                                       "text": "x"}).status_code == 503
+    assert client.get("/api/walk?exp=gist1m&target=0.95").status_code == 400
+    assert client.get("/api/walk?exp=gist1m&target=0.95&query=abc").status_code == 400
+    assert client.get("/api/walk?exp=nope&target=0.95&query=1").status_code == 400
+    res = client.get("/api/walk?exp=gist1m&target=0.95&query=1")
+    assert res.status_code == 409 and "not loaded" in res.json()["error"]
+    assert client.post("/api/walk", json={"experiment": "msmarco1m"}).status_code == 400
+    assert client.post("/api/walk", json={"experiment": "msmarco1m", "target": "0.95",
+                                          "text": "x", "methods": 3}).status_code == 400
+    assert client.post("/api/walk", json={"experiment": "msmarco1m", "target": "0.95",
+                                          "text": "x"}).status_code == 409
+
+
+def test_walk_over_http_stops_where_the_live_search_does(demo_doc, config_file, demo_data,
+                                                         monkeypatch):
+    write(demo_doc, CONFIG["name"])
+    engine = Engine({CONFIG["name"]: ("synthetic", config_file)})
+    client = TestClient(server.create_app(demo_data / "demo", engine))
+    before, results = _snapshot(demo_data), _snapshot(REPO / "results")
+    client.post("/api/load", json={"experiment": CONFIG["name"]})
+    for _ in range(600):
+        state = client.get("/api/experiments").json()
+        if state["loaded"] or state["error"]:
+            break
+        time.sleep(0.1)
+    assert state["info"]["capabilities"]["walk"] is True
+    q = demo_doc["queries"][0]["test_index"]
+    base = f"/api/walk?exp={CONFIG['name']}&target=0.95&query={q}"
+    res = client.get(base)
+    body = res.json()
+    assert res.status_code == 200 and body["schema"] == "bb.walk/1"
+    assert body["methods_requested"] == ["budget_beam", "fixed_matched"]
+    answer = client.get(f"/api/query?exp={CONFIG['name']}&target=0.95&query={q}").json()
+    for m in body["methods_requested"]:
+        assert body["methods"][m]["stop"]["final_list"] == answer["methods"][m]["stop"]["stop"]
+    assert client.get(base + "&methods=oracle,fixed").json()["methods_requested"] == \
+        ["oracle", "fixed"]
+    assert client.get(base + "&methods=nope").status_code == 400
+    assert client.post("/api/walk", json={"experiment": CONFIG["name"], "target": "0.95",
+                                          "text": "seasickness"}).status_code == 501
+    import demo.walk as W
+
+    class Shifted:
+        def __getattr__(self, name):
+            return getattr(W._core, name)
+
+        @staticmethod
+        def walk(*args, **kwargs):
+            from budget_beam import _core
+            out = _core.walk(*args, **kwargs)
+            return {**out, "ids": out["ids"][::-1].copy()}
+
+    monkeypatch.setattr(W, "_core", Shifted())
+    res = client.get(base)
+    assert res.status_code == 422 and "differs from the checked search" in res.json()["error"]
+    assert _snapshot(demo_data) == before and _snapshot(REPO / "results") == results

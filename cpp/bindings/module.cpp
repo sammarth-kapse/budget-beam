@@ -20,6 +20,7 @@ void bind_disk(py::module_& m);    // bindings/disk.cpp
 void bind_timing(py::module_& m);  // bindings/timing.cpp
 void bind_hnsw(py::module_& m);    // bindings/hnsw.cpp
 void bind_kernel(py::module_& m);  // bindings/kernel.cpp
+void bind_walk(py::module_& m);    // bindings/walk.cpp
 
 namespace {
 
@@ -334,4 +335,5 @@ PYBIND11_MODULE(_core, m) {
   bind_timing(m);
   bind_hnsw(m);
   bind_kernel(m);
+  bind_walk(m);
 }

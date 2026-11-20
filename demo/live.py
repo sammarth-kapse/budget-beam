@@ -150,7 +150,7 @@ class Live:
                 "note": "the model loads on the first typed query (offline, CPU)"}
 
     def capabilities(self) -> dict:
-        return {"held_out_ranked": True, "exact_reference": True,
+        return {"held_out_ranked": True, "exact_reference": True, "walk": True,
                 "text": ({"status": "available", **self.text.verification()} if self.text
                          else {"status": "unavailable", "reason": self.text_status}),
                 "custom_text": self.custom_status(),
@@ -286,12 +286,9 @@ class Live:
                                    convert_to_numpy=True)
         return np.ascontiguousarray(vec, np.float32)
 
-    def custom(self, target, text, runs: int = MIN_RUNS) -> dict:
-        """Every method on typed text: same checked searches, timings and checkpoints as a
-        held-out query, with the exact reference computed for this query."""
-        t = self._target(target)
-        if runs < MIN_RUNS:
-            raise ValueError(f"at least {MIN_RUNS} timed runs per method")
+    def typed(self, text) -> tuple[str, np.ndarray, np.ndarray, np.ndarray, Traces]:
+        """Typed text as a query: (normalised text, embedding (1, dim), exact k-th
+        distance (1,), exact ids (1, k), live traces). Shared by `custom` and the walk."""
         if not isinstance(text, str) or not text.strip():
             raise ValueError("text must be a non-empty string")
         text = " ".join(text.split())
@@ -301,10 +298,24 @@ class Live:
         if status["status"] != "available":
             raise CustomUnavailable(status["reason"])
         from budget_beam.data.ground_truth import exact_topk
-        ws = self.ws
         vec = self._embed(text)
-        gt, kth = exact_topk(ws.bundle.base, vec, self.k)
-        live = collect(ws.graph, vec, kth, self.cfg.search, threads=1, with_lists=True)
+        gt, kth = exact_topk(self.ws.bundle.base, vec, self.k)
+        live = collect(self.ws.graph, vec, kth, self.cfg.search, threads=1, with_lists=True)
+        return text, vec, kth, gt, live
+
+    def typed_identity(self, t: float, text: str) -> dict:
+        return {"kind": "custom", "experiment": self.cfg.name, "target": t, "text": text,
+                "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                "benchmark": False, "population": None}
+
+    def custom(self, target, text, runs: int = MIN_RUNS) -> dict:
+        """Every method on typed text: same checked searches, timings and checkpoints as a
+        held-out query, with the exact reference computed for this query."""
+        t = self._target(target)
+        if runs < MIN_RUNS:
+            raise ValueError(f"at least {MIN_RUNS} timed runs per method")
+        ws = self.ws
+        text, vec, kth, gt, live = self.typed(text)
         stops, plans, lists = self._stops(t, np.array([0]), live, vec, kth)
         per_horizon, best = horizon_scores(ws, live)
         bb = self.table.entries[t]["budget_beam"]
@@ -335,10 +346,7 @@ class Live:
         text_status = attach_text({**results, "exact": exact}, self.text, "base_row")
         meta = ws.bundle.meta
         return {"experiment": self.cfg.name, "target": t, "test_index": None,
-                "identity": {"kind": "custom", "experiment": self.cfg.name, "target": t,
-                             "text": text,
-                             "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
-                             "benchmark": False, "population": None},
+                "identity": self.typed_identity(t, text),
                 "query_text": {"namespace": "typed", "text": text},
                 "embedding": {"model": meta["model"], "query_prefix": meta["query_prefix"],
                               "normalized": True, "dtype": "float32", "device": "cpu",
