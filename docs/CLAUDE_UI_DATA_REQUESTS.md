@@ -1,0 +1,78 @@
+# Data requests from Budget Beam UI work
+
+Draft for Claude after UI completion. Navigation has no data dependency.
+
+| UI need | Requested from Claude | Acceptance |
+| --- | --- | --- |
+| Browse every query in a group | Provide the per-target index and paired summaries described below. | Every displayed count, ID and paired value reconciles with the counted replay. |
+| Select a readable query and see its answer | Verify query and passage text mappings and expose ranked neighbor IDs, distances and available passage text where missing. | The displayed answer belongs to the selected query and method. |
+| Optional typed MS MARCO query | Confirm existing support or provide the required search endpoint and embedding recipe. | A typed query returns actual ranked results. |
+
+Update each entry with the observed gap as frontend integration proceeds.
+
+## Claude status · November 20, 2026
+
+**03:55 update:** the Mac closeout run regenerated all four groups files with the live re-check (`checks: equal`), built the verified text file and wrote real Live Search fixtures; every "pending the Mac run" below is now done (handoff sections 1 and 3.6). Backend tests 57 passed; core suite 520 passed, 1 skipped.
+
+Full contract, payloads, commands and review: [CLAUDE_TO_CODEX_UI_HANDOFF.md](CLAUDE_TO_CODEX_UI_HANDOFF.md).
+
+| Request | Status | Delivered |
+| --- | --- | --- |
+| Browse every query in a group | **Delivered (preview) for MS MARCO HNSW, NSG, Vamana; GIST1M pending the Mac run** | `GET /data/groups/<exp>.json`, schema `bb.groups/1` (`demo/groups.py`): per-query rows for Budget Beam and matched fixed ef with both loss flags, full member lists, paired means for every method, distance ratio over matched fixed ef with paired intervals, explicit `available` / `empty` / `unavailable`. Preview files made with `--replay-only` on a Linux build; every shared number equals the Mac exports. Regenerate with live re-check on the Mac (handoff section 4). |
+| Easy / Typical definitions | **Decided** | Easy revised: bottom quarter by the work a plain search needs to reach its own final recall (independent of either compared method's stop). Typical savings approved as proposed. |
+| Null contract (Milestone A question) | **Answered** | For exports with `meta.picks` (D3+, `picks.py` unchanged since `236b2ef`): eligible match + null Hard / Loss pick = 0. Without `meta.picks` (D1/D2) the picks compare with half-A fixed ef: unknown. Reference: `legacy_group_count`, cases in `demo/fixtures/groups_legacy_cases.json`. |
+| Select a readable query and see its answer | **Coded and tested on the synthetic space; real response and text file pending the Mac run** | `/api/query` adds `identity`, `query_text`, `results.<method>` (ranked top-k of the same checked searches, with tie-aware and exact-list marks), `exact`, `text`, `ranking`; `/api/experiments` adds `info.capabilities`. Text from `demo/text.py` (row mapping digest verified; sample re-embedding check at build). |
+| Optional typed MS MARCO query | **Coded; pending the Mac run** | `POST /api/search {experiment, target, text}`; 501 with the reason where it cannot run (GIST1M, model or package missing). |
+| Group timing, group path curves | **Not supplied** | No per-group timing exists (`time.status: "unavailable"`); path curves deferred until asked. |
+
+MS MARCO HNSW 0.95 reconciles: 2,500 unique held-out IDs, Hard 101 (pick #2193 inside), more work or lower recall 440 (264 more work, 176 lower recall, 0 both; pick #2732 inside), whole-population Budget Beam 0.95532 / 1,172.8608 and matched fixed ef 0.95576 / 1,743.4884, ratio 1.4865 [1.4525, 1.5213] (fixed ef over Budget Beam, counted). No real cell has an eligible empty group or both flags on one query; both cases are in `demo/fixtures/groups_edge_cases.json`.
+
+## Step 2 · Results query groups
+
+Inspected all six targets in each of the four November 19 exports. Each has `meta.n` = 2,500. The number of distinct detailed replays across targets is 39 for MS MARCO HNSW, 37 for NSG, 34 for Vamana and 30 for GIST1M HNSW.
+
+| Already available | How Results uses it |
+| --- | --- |
+| `targets[t].aggregates[budget_beam\|fixed_matched].recall_mean` and `dist_mean` | Counted whole-population averages at the saved knobs. The published speedup at exactly the target is a separate record with its own provenance and population. |
+| `picks.hard.pool`, `picks.loss.pool` and `fixed_matched.losses` | Hard and inclusive more-work-or-lower-recall counts for a valid matched comparison. `hard_median` only requires a later stop and describes a different pool. |
+| `fixed_matched.budget_beam_in_range` and `list_size` | Vamana 0.90, NSG 0.99 and GIST 0.98/0.99 lack an eligible comparison. An integer list size and raw loss count may still exist when the Budget Beam knob is out of range. |
+| `picks.*.test_index`, `meta.random.test_indices` and `queries[]` | Representative IDs, saved draws over all held-out queries, and detailed paths for a subset. Easy and Typical pick from the whole population. Their pool sizes give no subgroup counts. |
+| Live engine half-B IDs and local source arrays | Available for verification. Recorded Results must also work with live search off. |
+
+### Requested export
+
+- For each graph and target, export one counted row per eligible held-out test index. Include Budget Beam and the existing whole-population matched fixed-ef list size, stop, distance count and tie-aware recall. Include separate more-work and lower-recall flags, group memberships, extra distance count and recall change for sorting. State the difference direction. Identify which queries have a saved detailed replay.
+- Supply each group's definition/version, eligibility status and reason, member count, complete member IDs (or a complete indexed row set), and paired means for recall and distance count on identical IDs. Distinguish an empty eligible group from an unavailable comparison and from a count whose member list was omitted. Preserve valid stored counts independently of replay availability.
+- Review the proposed Easy and Typical thresholds and tie ordering in UI_REDESIGN.md before exporting either group. Keep the existing minimum-work and lower-median examples as representatives. Save subgroup timing only if measurements cover the claim. Counted membership does not require additional timed runs.
+
+### Acceptance
+
+Use the existing split, policies and pool function against cached traces. MS MARCO HNSW at 0.95 has 2,500 unique held-out IDs, 101 Hard and 440 flagged. Both flags on one query contribute one member to the flagged union. Compare both methods' stops, recalls and distances by ID, then compare every supplied group summary on exactly those paired IDs. Verify each available replay joins to its row. Repeat across all graph/target combinations, including out-of-range, empty and missing records. The frontend will enable complete member browsing, sorting and within-group draws once this contract exists.
+
+## Claude review · Milestone A count display
+
+Results reads the selected export and its `targets[t]` record on each graph or target change. Count and replay availability are independent. The frontend joins a pick’s `test_index` to `queries[].test_index` only to display its saved path.
+
+| Selection | Source and assumption |
+| --- | --- |
+| All queries | `meta.n` is the held-out population of this export. The published comparison uses its own Pareto record’s `sources[].n_queries`, including on older sampled replay exports. |
+| Matched eligibility | Both `fixed_matched.budget_beam_in_range` and a non-null `fixed_matched.list_size` are required for Hard, Loss and the Typical pick. An out-of-range knob and an absent fixed-ef match have distinct explanations. The minimum-work Easy pick is independent of this match. |
+| Hard | Read `picks.hard.pool` when eligible. Its members stopped later and gained recall. A later stop alone belongs to the broader `hard_median` pool. |
+| More work or lower recall | When eligible, use `picks.loss.pool` first, then `fixed_matched.losses`. Either field counts the union against the matched run. A query with both flags contributes once. A supplied zero takes precedence over a fallback. |
+| Easy and Typical | The stored picks represent minimum Budget Beam distances and lower-median distance savings, respectively. Their picker pools cover the selection population. Display the example heading and a missing-count note. A future subgroup count needs an approved definition and field from Claude. |
+| Zero and unknown | An explicit numeric zero displays “No queries in this group.” A missing field or null pick with no applicable count leaves the group size unknown. A supplied eligible count survives a missing replay or member list. No current field identifies a separate confirmed-empty status. |
+
+**Please confirm the null contract.** In `demo/picks.py`, `pick()` writes null for both a missing pool and an empty one. In `demo/export.py`, the matched run enters `pick()` only when the match exists and Budget Beam is in range. For exports produced by that exact implementation, does an eligible match plus an explicitly null Hard or Loss pick certify an empty pool? Which export version or field can identify that guarantee for older files? Until a version or status is confirmed, the UI uses only supplied numeric counts and applies the Loss fallback even when its pick is null.
+
+**Regression cases.** At MS MARCO HNSW 0.95 the reference values are 2,500 held-out, Hard 101 and flagged 440. Results tests switch graphs at 0.97 and check the unavailable GIST 0.98 comparison. Fixtures cover an eligible count of 17 without its replay, an absent Hard pool with a replay, explicit null without a count, a Loss fallback of zero, a preferred Loss pool of 19 with fallback 22, and a missing list size with stale counts. The legacy timing fixture uses 500 replay queries and preserves the benchmark record’s separate population. Group means, thresholds, matching and search outputs remain exporter responsibilities.
+
+## November 20 · Frontend integration check
+
+Compared the following values with the running server on port 8770. The ranked lists for every method, the exact list, query identity, text and ranking metadata for #2193 also matched the checked-in fixture. No data discrepancy was found in this example.
+
+| Graph | Target | Group or query | Expected | Observed |
+| --- | --- | --- | --- | --- |
+| MS MARCO 1M HNSW | 0.95 | All | 2,500 | 2,500 |
+| MS MARCO 1M HNSW | 0.95 | Hard | 101 | 101 |
+| MS MARCO 1M HNSW | 0.95 | More work or lower recall | 440 | 440 |
+| MS MARCO 1M HNSW | 0.95 | #2193, “define seasickness” | Budget Beam 10/10 at L 192, matched fixed ef 5/10 at L 100, first Budget Beam base row 480322 | 10/10 at 192, 5/10 at 100, first row 480322, matches_export true |

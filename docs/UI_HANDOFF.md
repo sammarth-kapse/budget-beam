@@ -1,0 +1,139 @@
+# Budget Beam UI handoff
+
+## November 20 · Results group charts
+
+Both charts use the selected group at the selected target. The left plots achieved recall and mean distances. The right plots counted distance ratios and paired intervals against the population-matched fixed ef. The published record follows below. A missing groups file retains the legacy replay view. The production build passed. The running MS MARCO HNSW server at 0.95 returned All 2,500, Hard 101 and more work or lower recall 440. DOM verification and the browser limitation are recorded below.
+
+## November 20 · Live Search and review closeout
+
+Live Search accepts a held-out ID or capability-gated custom text. The optional difficulty filter uses exported member IDs, and the sample list identifies saved paths and displays query text as it becomes available. The ranked list opens on Budget Beam, with a method switcher, independent tie-aware and exact-list flags, passage previews and an exact vector reference. The path, decisions and method table follow. Each response must match the requested graph, target and held-out ID or normalized text digest.
+
+The band reports counted work and recall independently. The Overview footer carries the tuned-per-target time claim. The published method labels wrap. The demo sequence and U2 backlog are updated in UI_CONTEXT.md and UI_REDESIGN.md. Historical Milestone A verification is recorded below.
+
+The production bundle ran in a DOM harness against the server for all four graphs, six targets and five groups (120 views). Additional checks covered the six legacy count cases, synthetic empty and overlapping groups, the unavailable Vamana match and a wrong query identity. Live Hard samples #2193 and #1624, method switching and the Wisconsin text query passed. DOM checks used supplied element widths.
+
+The production build passed, the Python suite finished with 577 passed and one skipped, and Playwright discovered 18 tests. **Browser layout and new screenshots remain unverified.** The sandbox disallows a native GUI launch, Computer Use denied regular Terminal and Chrome access, and the in-app browser host was unavailable. For the next regular Terminal run, use the app guide with a separate screenshot directory, for example `APP_SHOTS_DIR=/tmp/bb-group-ui-shots`. Keep the replay baselines in `~/bb-data/app/shots/results-a/`.
+
+Updated November 19, 2026. This is the shared working note for Codex and Claude. At each UI milestone, record what changed, how it was checked, what remains, and the corresponding branch or commit.
+
+## Milestone A · Results replay and published comparison
+
+November 19, 2026, uncommitted on `main` at `b2a88b9`, on top of the applied Step 2 work. The later macOS Terminal run **passed all 16 Step 2 browser tests in 1.2 minutes**, including Live Search, with installed Chrome and port 18772. That run predates milestone A.
+
+Results defaults to All queries with the typical saved pick, followed by the existing fallback through available curated picks and then the first saved query. Changing graph, target or group opens the resolved example and its decision strip. Missing replays have an explicit empty state. The All controls still expose individual saved paths, seeded draws and the curated overlay. The two-method counted means are available under **Whole-population averages**.
+
+The selector and group summary now form a compact Results header aligned with the replay title. A single divider separates the header from the two charts. **Whole-population averages** stays in the header. **How this example was chosen** sits below the plots, freeing space above the full-size path chart and 92 px decision strip. At 1,260 px of available content width, the example is on the left and the benchmark has at least 722 px on the right for its five columns. At narrower widths the benchmark follows the replay. The benchmark identifies its own population, recall target, mode and reference. Count precedence, null handling, representative selection and the request for an identifiable empty-group contract are in [Claude review](CLAUDE_UI_DATA_REQUESTS.md#claude-review--milestone-a-count-display).
+
+**Verified here**
+
+- TypeScript and the Vite production build passed. Impeccable returned no detector findings. `git diff --check` passed.
+- A DOM harness ran the production bundle for four real exports × six targets × five groups, plus 30 legacy and missing-data fixture views. All 150 checks of headline counts, selected IDs, path and decision-strip SVG presence, replay axis and benchmark mode passed. The harness supplied element widths for Plot and did not measure layout.
+- MS MARCO HNSW at 0.95 resolves All to 2,500 and example #711, Hard to 101 and #2193, and more work or lower recall to 440 and #2732. The published Budget Beam time ratio is 1.33× (95% CI 1.25–1.40).
+
+**Corrected Milestone A layout verified.** The subsequent regular macOS Terminal pass and the All and Hard captures in `~/bb-data/app/shots/results-a/` supersede the initial visibility failure. These are historical replay-layout baselines.
+
+```sh
+cd "$HOME/Code/budget-beam"
+set -o pipefail
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
+  APP_SHOTS_DIR="$PWD/docs/screenshots/results-a" \
+  npm --prefix app/web run e2e -- -g 'Results:' 2>&1 | tee /tmp/bb-results-a-final.log
+```
+
+## Step 2 · Results query groups
+
+Built November 19 against a copy of the uncommitted `main` working tree at `b2a88b9`. The source checkout was read-only in this Work session. The Step 2 patch applies to that exact working tree. It includes the frontend, UI tests and the two handoff documents.
+
+Results starts on **All queries**. The group controls show a definition, the saved count where known, and the available whole-population means. Hard and More work or lower recall follow the selected graph and target. Easy and Typical retain their saved representatives. Group averages, exhaustive member IDs and proposed Easy/Typical group counts are unavailable in these exports. No membership rule or new metric is implemented in the frontend.
+
+The next card labels the **Example query** by held-out ID. Open replay to see the existing path, method stops, decision strip and table. All queries also exposes every saved replay, the original curated overlay and the seeded random sequence. Changing graph, target or group closes the detail and resolves the new example. The published whole-benchmark comparison has a separate heading, link, target and provenance-backed population. Time and Distances continue to select the appropriate replay and benchmark sources. Group summary columns always label their counted measures.
+
+| Files | Change |
+| --- | --- |
+| `app/web/src/features/QueryGroups.tsx`, `app/web/src/pages/Results.tsx` | Group selection and summaries, scoped example drill-down, benchmark heading and explicit unavailable states |
+| `app/web/src/lib/data.ts`, `app/web/src/features/Info.tsx` | Read the published population from the benchmark source, including the provenance popover |
+| `app/web/e2e/app.spec.ts` | Group, target, graph, replay, zero, missing-data and legacy regressions. Screenshot run adds `results_hard.png`. |
+| `docs/CLAUDE_UI_DATA_REQUESTS.md` | Current export coverage, exact missing fields and verification criteria |
+
+**Checks passed.** TypeScript and the Vite production build. A DOM harness executed the built bundle with the real exports for four graphs × six targets × five groups. It checked the default, counts, means, individual IDs, calibrated-range gating, saved replay in both modes, overlay, draws, method markers and diamond toggle. Additional fixtures checked missing timing probes, missing pool counts, count without replay and explicit zero. A read-only source trace check verified 2,500 unique half-B IDs, 101 Hard, 440 flagged and the two methods’ recall and distance values for all 39 saved MS MARCO HNSW queries at 0.95. No export or cache was regenerated.
+
+**Browser status.** Playwright 1.48.2 defaults to installed Google Chrome. `PW_CHANNEL=chromium` selects the separate cached Chromium revision 1140. In the Step 1 log Chrome PID 93422 launched, then the corresponding macOS crash report recorded SIGABRT in application registration with VS Code responsible. The reported earlier macOS Terminal pass used installed Chrome on port 18772. This session discovered 16 Playwright tests. The Results run stopped before Chrome launch because macOS denied binding 127.0.0.1:18772 in the managed shell. The DOM checks do not validate browser layout. No fresh Step 2 screenshot was inspected.
+
+After applying the patch, run this in macOS Terminal from the project checkout. Port 18772 must be free or serving this build with live search enabled. The Step 1 server on 18774 has live search disabled.
+
+```sh
+cd "$HOME/Code/budget-beam" && source .venv/bin/activate && export BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR="$HOME/bb-data/app/shots/step-2" && (cd app/web && npm run build && npx --no-install playwright test --max-failures=1) && open "$APP_SHOTS_DIR/results_hard.png"
+```
+
+**Next milestone.** Close the Terminal browser check and review All and Hard screenshots. Claude owns the counted membership index, paired subgroup means and approval of the proposed Easy/Typical definitions. Integrate the verified index before enabling complete member browsing and subgroup random draws. Step 3 is Live Search group → query → ranked results. The next visual pass should keep graphite and orange, refine corners and spacing consistently, and use restrained motion with reduced-motion support.
+
+## Step 1 · Shell and navigation
+
+Implemented November 19 on `main` in `~/Code/budget-beam` as uncommitted work. Every fresh load starts on the 64 px icon rail, including browsers with the legacy open preference. The orange diamond is the expand/collapse button, with a tooltip, visible focus and an accessible name and expanded state. Desktop route changes retain the current drawer state. Below 1100 px the drawer overlays the page. Escape, the scrim and route selection dismiss it and return focus to the diamond. The page behind the open overlay is inert.
+
+| Files | Change |
+| --- | --- |
+| `app/web/src/components/AppShell.tsx` | In-memory drawer state, diamond button, named route links, narrow overlay focus and dismissal |
+| `app/web/e2e/app.spec.ts` | Fresh-load and legacy-preference regressions, desktop routing and Back, keyboard and overlay interactions, both layouts at each desktop size, configurable screenshot directory |
+| `app/README.md`, `docs/UI_CONTEXT.md`, `docs/UI_HANDOFF.md` | Navigation behavior, screenshot output and verification |
+| `docs/UI_REDESIGN.md`, `docs/CLAUDE_UI_DATA_REQUESTS.md` | Synced both planning documents from the separate checkout. Navigation added no data request. |
+
+The production build and 40 app/demo Python tests passed. Impeccable reported no findings and `git diff --check` passed. A DOM harness against the served production bundle checked all five direct routes with the saved open preference, both desktop drawer states through client navigation and Back, narrow Escape, scrim and route dismissal, and focus return. It also matched a displayed Results ratio to its export.
+
+The Playwright runner discovered 14 tests and stopped at the first Chrome launch with `Error: browserType.launch: Target page, context or browser has been closed`. The full log is at `/private/tmp/budget-beam-step-1-playwright.log`. No browser assertions ran. Native keyboard activation, layout and paint, and the fresh screenshot remain pending. The existing `~/bb-data/app/shots/results.png` is the November 19 Terminal baseline. The command below saves the new screenshots under `~/bb-data/app/shots/step-1/` and opens the 1440 × 900 `results.png`.
+
+```sh
+cd "$HOME/Code/budget-beam" && source .venv/bin/activate && export BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR="$HOME/bb-data/app/shots/step-1" && (cd app/web && npx playwright test) && open "$APP_SHOTS_DIR/results.png"
+```
+
+Next, close out the Step 1 browser check, then start Step 2 in [UI_REDESIGN.md](UI_REDESIGN.md). Inspect the saved data for a complete Results membership index, record gaps in [CLAUDE_UI_DATA_REQUESTS.md](CLAUDE_UI_DATA_REQUESTS.md), and proceed with the independent Results controls and legacy replay flow using verified values.
+
+## State at the Step 1 handoff
+
+The U1 follow-up and Step 1 navigation are implemented in `~/Code/budget-beam`. The Results replay switches between Time and Distances, the recorded comparison uses shorter labels and aligned columns, and the authors’ section appears only on the applicable HNSW graphs. Overview shows headline records, Live Search runs held-out queries, and Load Test and Lab show placeholders. All five pages default to dark mode.
+
+[UI_CONTEXT.md](UI_CONTEXT.md) records the Claude project’s UI decisions, the roadmap, the data and display rules, and a first-session prompt for either agent.
+
+## Implementation history
+
+| Owner | Change |
+| --- | --- |
+| Claude Code, U1, `b2a88b9` | Built the five-page shell, FastAPI server, recorded Results replay and Live Search. Load Test and Lab are placeholders. |
+| Claude Code, interrupted follow-up | Shared the instrumented timing code in `demo/probe.py`, exported timings per example and method, wired Results and its method table to the data, and began the recorded chart cleanup. All four local exports finished. The original checkout held these changes as uncommitted edits. |
+| Codex, `ui/results-replay` | Preserved Claude’s working state as local checkpoint `634645d`. Finished chart labels, aligned status rows, corrected distance-mode captions and kept counted ratios in the row details. Empty authors’ sections are omitted. |
+| Codex, verification | Corrected the time-axis lower bound for recorded and live paths. Some methods finished before the first checkpoint on the reference path. Updated the browser regressions and app documentation. |
+| Codex, dark theme, local changes on `main` | Made dark the default for all routes and native controls. Shared the CSS palette with Plot and SVG swatches. Updated axes, grids, hatching, decision bars, badges, control borders, tooltips, scrollbars and the drawer scrim. Preserved the layout, interactions, and method shapes, including hollow tuned markers and the dashed oracle. |
+| Codex, graphite dashboard, local changes on `main` | Refined the five pages with neutral graphite surfaces, dark selected states, inset search charts, raised menus, and quieter table headers. Warm orange highlights primary actions and the Budget Beam benchmark row. Method colors and shapes, benchmark data, and page structure follow U1. |
+
+## What the screens mean
+
+- Overview reads `/api/overview`. The server copies the 0.95 and 0.97 Budget Beam Pareto rows and paired `vs_rule` records. The table shows time over the fastest plain reference in the record, distances over fixed ef, and a paired ratio over the cheapest other default rule. It has no mode switch. The 0.95 MS MARCO HNSW headline is 1.33× (95% CI 1.25–1.40). The separately timed pair against the tuned cap-128 one-shot is a tie (1.01×, 0.98–1.05).
+- Results reads `/data/<exp>.json`, built by `demo/export.py`. In Distances mode the reference line decodes the plain search’s per-list-size work and recall. In Time mode the reference line uses the plain staged path’s saved checkpoint times. Each marker uses its own method’s stopping cost and recall. The table uses saved instrumented totals and percentiles in Time mode, from 30 warm-cache runs. The decision strip places the same predicted gain per distance and price on the chosen horizontal axis. Losses use more distances or lower recall against matched fixed ef as the criterion in either mode. All overlays only the available curated picks.
+- The adjacent benchmark chart uses committed quiet-run records for 2,500 held-out queries at exact mean recall. `demo/recorded.py` copies `pareto`, the `tuned` rows and their provenance, and the `baselines` block. Check the time denominator in each record. Some tuned timing runs used fixed ef as their only plain reference. Counted-only tuned ratios in row details use Budget Beam as the denominator and answer a different question from speedup over plain search. The aggregate oracle is a counted bound.
+- Distances come from counted work. A legacy export without a timing probe displays the counted path and labels the fallback. Its aggregate timing results remain available.
+- The authors’ comparisons apply to MS MARCO HNSW and GIST1M HNSW. Their ratios use their own plain HNSW baseline. NSG and Vamana omit this section. Refused and out-of-range measurements stay labeled on applicable graphs.
+- Live Search gets choices from the export and measurements from `/api/query`. `demo/live.py` checks the live trace and stops against replay and, for stored examples, against the export. In Time mode `demo/probe.py` supplies the path and marker timings from 30 warm-cache instrumented runs. The table uses the separate timed loop, 100 runs by default. Distances mode shows live counts checked against replay. A mismatch returns an error.
+- The local data and exports are in `~/bb-data`. The dark palette lives in `app/web/src/index.css`. Tailwind, `COLORS` in `app/web/src/lib/data.ts`, and Plot’s shared style read those tokens.
+
+## Run on Sammarth’s Mac
+
+From the checkout containing this file, with the installed dependencies and core:
+
+```sh
+export BUDGET_BEAM_DATA="$HOME/bb-data"
+(cd app/web && npm run build)
+PYTHONPATH=python .venv/bin/python -m app.server
+```
+
+Open [Results](http://127.0.0.1:8770/results). Stop the server with Ctrl+C. For recorded Results alone, add `--no-live` to the server command. Subshells keep the terminal in the repository root.
+
+## Earlier verification and transfer
+
+The Claude project has the app plan, handoff, resolved blueprint, and test plan. The resolved blueprint governs research claims. [CS 839 project](https://claude.ai/cowork/project/01a10ef5-3564-74aa-9dbb-9a509cdb79d0)
+
+- The previous session reported **560 passed, 1 skipped** across the core, demo and app. It rendered Results for all four exports, six targets and both modes, and checked all 8,778 saved method timings against the chart bounds.
+- Onboarding and dark theme on `main`: checked the worktree and diff, traced the three implemented data paths and checked committed Pareto, paired, tuned, oracle and authors’ records. All four local exports have timing probes. `make build`, the TypeScript and Vite production build, and 40 app/demo Python tests passed. Local FastAPI served the build, Overview and exports. A real MS MARCO HNSW query returned `matches_export: true` with both live timing sources.
+- Against the running server, a DOM harness rendered all five routes and exercised Results in both modes with synthetic chart widths for 1280×720, 1440×900 and 1920×1080. It checked the SVG theme token references, plotted data, the table, Loss and All, both HNSW authors’ blocks, NSG/Vamana omission, the legacy fallback and both Live Search modes. Palette checks gave 8.24:1 for muted text on cards, 6.63:1 on hover surfaces, and 6.65:1 or higher for the method colors on cards. The Impeccable detector reported no findings on changed files.
+- The Playwright suite found 12 tests. All stopped at Chrome launch, before page assertions. Headless Shell reported a macOS Mach rendezvous permission denial. Bundled Chromium, Firefox and WebKit also exited before navigation, and computer use was not approved for Chrome. Localhost itself worked. Browser layout, paint and screenshots at the requested sizes remain pending. Existing screenshots predate the theme.
+- Graphite dashboard refinement: the production build passed. The DOM harness checked all five routes and both Results modes at synthetic widths for 1280×720, 1440×900, and 1920×1080, including selected control states and the inset plot. Live Search answered in both modes. Secondary text measured at least 6.08:1 across the surfaces checked, and the selected-control outline measured 3.11:1. A targeted Playwright rerun stopped at browser launch again, so browser layout and paint remain pending.
+- Development checkout for the U1 follow-up: `~/Documents/Codex/2026-11-19/new-chat/budget-beam`, branch `ui/results-replay`. The original `~/Code/budget-beam` checkout contains Claude’s portion and the completed follow-up patch. Verified the applied patch with a reverse check. The separate UI-context update includes this handoff refresh and the repository entry points.
