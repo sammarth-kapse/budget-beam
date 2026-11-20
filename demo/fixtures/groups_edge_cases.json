@@ -8,6 +8,7 @@
    "reason": null,
    "list_size": 40,
    "budget_beam_in_range": true,
+   "note": "Fixed ef is matched to Budget Beam's recall on these same test queries.",
    "rule": "export targets[t].fixed_matched (matched.py): matched once on all test queries, never per group"
   },
   "methods": [
@@ -82,7 +83,7 @@
     "id": "all",
     "label": "All queries",
     "version": "all@1",
-    "rule": "every test query (never used to train or tune) of this experiment",
+    "rule": "every test query (not used to train the model or choose its settings) of this experiment",
     "needs_match": false,
     "eligible": 4,
     "status": "available",
@@ -436,6 +437,7 @@
    "reason": null,
    "list_size": 40,
    "budget_beam_in_range": true,
+   "note": "Fixed ef is matched to Budget Beam's recall on these same test queries.",
    "rule": "export targets[t].fixed_matched (matched.py): matched once on all test queries, never per group"
   },
   "methods": [
@@ -550,7 +552,7 @@
     "id": "all",
     "label": "All queries",
     "version": "all@1",
-    "rule": "every test query (never used to train or tune) of this experiment",
+    "rule": "every test query (not used to train the model or choose its settings) of this experiment",
     "needs_match": false,
     "eligible": 8,
     "status": "available",

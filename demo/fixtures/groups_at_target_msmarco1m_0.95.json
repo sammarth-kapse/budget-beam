@@ -62,7 +62,7 @@
    "at_target": {
     "fixed_matched": {
      "status": "not_a_curve",
-     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator. Fixed ef is matched to Budget Beam's recall on these same test queries."
     },
     "budget_beam": {
      "source": {
@@ -899,7 +899,7 @@
    "at_target": {
     "fixed_matched": {
      "status": "not_a_curve",
-     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator. Fixed ef is matched to Budget Beam's recall on these same test queries."
     },
     "budget_beam": {
      "source": {
@@ -1736,7 +1736,7 @@
    "at_target": {
     "fixed_matched": {
      "status": "not_a_curve",
-     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator. Fixed ef is matched to Budget Beam's recall on these same test queries."
     },
     "budget_beam": {
      "source": {
@@ -2573,7 +2573,7 @@
    "at_target": {
     "fixed_matched": {
      "status": "not_a_curve",
-     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator. Fixed ef is matched to Budget Beam's recall on these same test queries."
     },
     "budget_beam": {
      "source": {
@@ -3410,7 +3410,7 @@
    "at_target": {
     "fixed_matched": {
      "status": "not_a_curve",
-     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator. Fixed ef is matched to Budget Beam's recall on these same test queries."
     },
     "budget_beam": {
      "source": {
@@ -4247,7 +4247,7 @@
    "at_target": {
     "fixed_matched": {
      "status": "not_a_curve",
-     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator"
+     "reason": "matched fixed ef is the counted comparison at one list size (vs_fixed_matched); at exactly the target its place is taken by fixed ef on its ladder, the denominator. Fixed ef is matched to Budget Beam's recall on these same test queries."
     },
     "budget_beam": {
      "source": {
