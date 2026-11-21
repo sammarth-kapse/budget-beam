@@ -16,6 +16,7 @@
    "budget_beam"
   ],
   "in_range": {},
+  "not_run": {},
   "rows": {
    "bb_stop": [
     64,
@@ -445,6 +446,7 @@
    "budget_beam"
   ],
   "in_range": {},
+  "not_run": {},
   "rows": {
    "bb_stop": [
     16,

@@ -24,7 +24,9 @@
    "membership": "unchanged (bb.groups/1): groups come from the counted replays at half-A knobs; at_target reads the same queries in the quiet-run timings",
    "check": "for all test queries every estimate and interval equals the committed record to 1e-9 (meta.checks.at_target), else no file is written",
    "sources": "the record the export's published row copies: pareto for the default rules, fixed ef and the oracle; tuned/caps_timed (else tuned/pareto) for one_shot_cap256; the caps_timed row the pair records name for one_shot_chosen and one_shot_best. Ratios are within one source (one timed night); never compare milliseconds across sources",
-   "status": "available | out_of_range | not_timed | not_a_curve | no_record | unavailable"
+   "status": "available | out_of_range | not_timed | not_a_curve | no_record | unavailable",
+   "methods": "targets[t].methods lists every method at every target, never dropping one: a tuned rule the quiet runs did not time is not_timed, one with no rule or no record unavailable, each with a plain reason (record_status keeps the record's own words); fixed ef (matched) without a match is unavailable with the match's reason",
+   "pair_vs_budget_beam": "group all only, one_shot_best and one_shot_chosen: the committed same-night pair with Budget Beam (tuned/caps_timed/v1_vs_<method>_<t>_seconds.json and _ndist.json), copied: {direction, rival_row, time: {ratio, low, high, verdict, record, made_at, committed_in, date}, dist: {...}, record, made_at, committed_in, date}; ratio = the rival's cost / Budget Beam's (above 1 = Budget Beam cheaper); null with pair_vs_budget_beam_reason where there is no pair"
   }
  },
  "checks": {
@@ -230,6 +232,38 @@
       "time_point": 0.95,
       "dist_point": 0.95,
       "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     },
+     "pair_vs_budget_beam": {
+      "direction": "ratio = the rival's cost / Budget Beam's, both from the same quiet-machine passes (the v1_vs_<method> pair record of tuned/caps_timed); above 1 = Budget Beam is cheaper (faster in time, fewer distances), below 1 = the rival is cheaper; the verdict is the record's, from Budget Beam's side (win, tie when the interval holds 1, loss, unknown without an interval)",
+      "rival_row": "one_shot_best_label_oracle97_cap192",
+      "n_queries": 2500,
+      "label": "quiet-machine record, same night",
+      "time": {
+       "ratio": 0.9996810689651038,
+       "low": 0.9674970914578441,
+       "high": 1.0308724541213254,
+       "verdict": "tie",
+       "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+       "made_at": "2f99a00",
+       "committed_in": "192c66f",
+       "date": "2026-11-18",
+       "uncommitted": false
+      },
+      "dist": {
+       "ratio": 1.0451383419933071,
+       "low": 1.0124511500516318,
+       "high": 1.0759167732994648,
+       "verdict": "win",
+       "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_ndist.json",
+       "made_at": "2f99a00",
+       "committed_in": "192c66f",
+       "date": "2026-11-18",
+       "uncommitted": false
+      },
+      "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+      "made_at": "2f99a00",
+      "committed_in": "192c66f",
+      "date": "2026-11-18"
      }
     },
     "one_shot_chosen": {
@@ -314,6 +348,38 @@
       "time_point": 0.95,
       "dist_point": 0.95,
       "note": "the group's mean tie-aware recall at the operating point placed on all test queries (the same weight); not the target unless the group is all test queries"
+     },
+     "pair_vs_budget_beam": {
+      "direction": "ratio = the rival's cost / Budget Beam's, both from the same quiet-machine passes (the v1_vs_<method> pair record of tuned/caps_timed); above 1 = Budget Beam is cheaper (faster in time, fewer distances), below 1 = the rival is cheaper; the verdict is the record's, from Budget Beam's side (win, tie when the interval holds 1, loss, unknown without an interval)",
+      "rival_row": "one_shot_cap128",
+      "n_queries": 2500,
+      "label": "quiet-machine record, same night",
+      "time": {
+       "ratio": 1.0088956469220371,
+       "low": 0.9792818774431771,
+       "high": 1.0509678807226956,
+       "verdict": "tie",
+       "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+       "made_at": "2f99a00",
+       "committed_in": "192c66f",
+       "date": "2026-11-18",
+       "uncommitted": false
+      },
+      "dist": {
+       "ratio": 1.0561957888224225,
+       "low": 1.0268333930162263,
+       "high": 1.0990276640563177,
+       "verdict": "win",
+       "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_ndist.json",
+       "made_at": "2f99a00",
+       "committed_in": "192c66f",
+       "date": "2026-11-18",
+       "uncommitted": false
+      },
+      "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+      "made_at": "2f99a00",
+      "committed_in": "192c66f",
+      "date": "2026-11-18"
      }
     },
     "one_shot_cap256": {

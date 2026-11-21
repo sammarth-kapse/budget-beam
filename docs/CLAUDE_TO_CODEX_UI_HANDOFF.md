@@ -6,6 +6,76 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## R2.4 · Every method kept, same-night tuned pairs, representatives inside their groups (November 21, 2026)
+
+Made on the Mac with `.venv/bin/python`. Code in `6737596` (`demo/groups.py`, `demo/quiet_runs.py`, `demo/recorded.py`, tests). The four groups files and the four curated files were regenerated at `6737596` on a clean tree (`meta.git_dirty: false`), with the live re-check on (`checks: equal`) and the at_target check against the committed records (`equal`: 408 / 400 / 324 / 332 values). Only `$BUDGET_BEAM_DATA/demo/groups/` and `demo/curated/` were written. All changes are additive within `bb.groups/1`: compared with the previous files (made at `e8325a7`), **no existing number changed**. The differences are the new fields below, the reworded reason "not timed (T2b times 0.90 to 0.97 only)" → "not timed (the tuned rules were timed at 0.90 to 0.97 only)", one replaced representative (MS MARCO HNSW, Easy, 0.99: #3474 → #3853), and provenance. The curated lists are identical apart from `meta.generated`, `groups_generated` and `groups_sha256`.
+
+### R2.4.1 `targets[t].methods` lists every method
+
+`methods` is now always the full display order (`demo/methods.py::METHODS`): `fixed_matched, budget_beam, one_shot_best, one_shot_chosen, one_shot_cap256, one_shot, one_shot_staged, recall_target, patience, fixed, oracle`. Before, a method with no counted run was absent (e.g. `one_shot_best` at 0.97 on MS MARCO HNSW, the at32 rule). Each group's `at_target[method]` exists for every listed method. A method with no number has a `status` and a plain `reason`, and `record_status` keeps the record's own words:
+
+| Status | Reason (screen text) | Where |
+| --- | --- | --- |
+| `not_timed` | not timed (rule on the at32 grid) | MS MARCO HNSW `one_shot_best` 0.97 |
+| `not_timed` | not timed (rule on the at48 grid) | GIST1M `one_shot_best` 0.95, 0.97 |
+| `not_timed` | not timed (the tuned rules were timed at 0.90 to 0.97 only) | `one_shot_best` at 0.98 and 0.99 (HNSW, Vamana), 0.98 (NSG, GIST1M) |
+| `not_timed` | not timed (cap 512 / 384 / 768) | `one_shot_chosen` HNSW 0.98, NSG 0.97, NSG 0.98 |
+| `unavailable` | no rule chosen at this target | `one_shot_best` NSG 0.99, Vamana 0.90, GIST1M 0.99 |
+| `unavailable` | no cap chosen at this target (none reaches it on the calibration queries) | `one_shot_chosen` NSG 0.99, Vamana 0.90, GIST1M 0.99 |
+| `unavailable` | the match's own reason (`targets[t].matched.reason`) | `fixed_matched` where there is no match: NSG 0.99, Vamana 0.90, GIST1M 0.98, 0.99 (before: absent) |
+
+- `targets[t].not_run = {method: reason}`: methods with no counted replay at this target. They have **no** `means[method]` and no `vs_fixed_matched[method]` (those stay counted-only, never invented) and no `in_range[method]`.
+- `fixed_matched` with a match is still `not_a_curve` (the replay reference), as before.
+
+### R2.4.2 `at_target[method].pair_vs_budget_beam` (group `all` only; `one_shot_best`, `one_shot_chosen`)
+
+Copied, never recomputed, from `results/<exp>/tuned/caps_timed/v1_vs_<method>_<t>_seconds.json` and `_ndist.json` (quiet run 7, Nov 18):
+
+```
+pair_vs_budget_beam = {
+  direction: "ratio = the rival's cost / Budget Beam's, both from the same quiet-machine passes (...);
+              above 1 = Budget Beam is cheaper (faster in time, fewer distances), below 1 = the rival
+              is cheaper; the verdict is the record's, from Budget Beam's side (...)",
+  rival_row,                         # the caps_timed row, equal to at_target[method].source.row (checked)
+  n_queries, label: "quiet-machine record, same night",
+  time: {ratio, low, high, verdict, record, made_at, committed_in, date, uncommitted},
+  dist: {same fields, from the _ndist record},
+  record, made_at, committed_in, date            # = time's
+}
+```
+
+Where there is no pair: `pair_vs_budget_beam: null` and `pair_vs_budget_beam_reason`, e.g. "no same-night pair with Budget Beam at this target: not timed (rule on the at32 grid)" or "no same-night ratio at this target: the rival does not reach the target on the test queries (out of range)" (Vamana 0.92 `one_shot_chosen`, one-shot at cap 24). A pair with a point but no interval keeps `low`/`high` null and the record's verdict `unknown` (Vamana 0.92 `one_shot_best`, GIST1M 0.98 `one_shot_chosen`). Values (time ratio [interval] verdict; distance verdict):
+
+| Graph | Target | one_shot_best | one_shot_chosen |
+| --- | --- | --- | --- |
+| MS MARCO HNSW | 0.90 | 0.980 [0.958, 0.992] loss; dist tie | 1.005 [0.984, 1.019] tie; dist win |
+| | 0.92 | 0.974 [0.954, 0.995] loss; dist tie | 1.004 [0.977, 1.028] tie; dist win |
+| | 0.95 | 1.000 [0.967, 1.031] tie; dist win | 1.009 [0.979, 1.051] tie; dist win |
+| | 0.97 | null (at32 rule) | 1.030 [0.990, 1.113] tie; dist win |
+| | 0.98 | null | null (cap 512) |
+| | 0.99 | null | 0.925 [0.817, 1.107] tie; dist tie |
+| NSG | 0.90 / 0.92 / 0.95 / 0.97 | 0.973 loss / 0.985 tie / 1.037 tie / 0.999 tie | 1.004 tie / 1.010 tie / 1.054 [1.014, 1.128] win / null (cap 384) |
+| Vamana | 0.92 / 0.95 / 0.97 / 0.98 / 0.99 | 0.987 unknown / 0.983 tie / 1.013 tie / null / null | null (out of range) / 0.990 tie / 1.040 tie / 1.064 [1.014, 1.137] win / 0.964 tie |
+| GIST1M | 0.90 / 0.92 / 0.95 / 0.97 / 0.98 | 0.990 tie / 0.992 tie / null (at48) / null / null | 1.022 win / 1.048 win / 1.045 win / 1.062 win / 0.983 unknown |
+
+Test: `test_real_groups_keep_methods_pairs_and_representatives` compares every pair value, verdict, record path and `made_at` with the record files exactly, for the four generated files and the committed fixtures.
+
+### R2.4.3 Representatives are members
+
+`groups[g].representative` is always a member of `g`: the export's pick where it is one (`in_group: true`), otherwise the pick's own rule applied to the group's members (`picks.py`: Easy = smallest Budget Beam distances, ties by test index; Hard / later stop / loss = lower median of extra distances; Typical = lower median of the saving), with `applied_to: "members"`, `replaces: {test_index, why}` and the rule text ending "; applied to this group's members". Where there is none, `representative: null` and `representative_reason` (unavailable or empty group). Swept on every graph, target and group: the only replacement is **MS MARCO HNSW, Easy, 0.99: #3853** (was #3474, which is not in Easy). `in_group: false` no longer occurs; the build refuses to write a file with a representative outside its group (`check_representatives`). Group `all` still has no `representative` key (the UI uses the export's typical pick).
+
+### R2.4.4 Checks
+
+| Check | Outcome |
+| --- | --- |
+| `make test` (core) | 525 passed, 1 skipped |
+| `pytest tests app/tests demo/tests` | 630 passed, 1 skipped (new: no method dropped, every representative a member, the members-only rule, plain reasons, pair values equal the records for 4 files + 5 fixtures) |
+| groups ×4, live re-check, against the exports | `checks: equal` |
+| at_target all against the committed records | `equal` ×4 |
+| new files against the previous ones | no existing value changed (section intro) |
+
+Regenerate: `PYTHONPATH=python ./.venv/bin/python -m demo.groups --exp <exp>` (×4), then `-m demo.curated --exp msmarco1m msmarco1m_nsg msmarco1m_vamana gist1m`, then `-m demo.fixtures` and `-m demo.fixtures --curated msmarco1m 0.95`.
+
 ## R2.3 · Walk snapshots, curated Live Search lists, λ-chart states (November 20, 2026, 23:00–24:00)
 
 Made on the Mac with `.venv/bin/python`. Code in `5fce237` (walk snapshots, `demo/curated.py`, `/data/curated/<exp>.json`, tests, regenerated walk fixture), on top of Codex's `45109be`. The curated files and their fixture were generated at `5fce237` on a clean tree. Data `~/bb-data`: only `demo/curated/` was written. All changes are additive. No existing field of the walk, `/api/query`, the groups files or the replays changed its value. The walk fixture's old fields are all byte-identical, including every coordinate. Only `projection.method`, `fields.shown` and `checks` (text) changed, and `fields.snapshots` was added.

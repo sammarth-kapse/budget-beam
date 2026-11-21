@@ -4,19 +4,19 @@
  "version": "curated@1",
  "meta": {
   "generated": {
-   "date": "2026-11-20",
-   "git_sha": "5fce237",
+   "date": "2026-11-21",
+   "git_sha": "6737596",
    "git_dirty": false,
    "command": "PYTHONPATH=python ./.venv/bin/python -m demo.curated --exp msmarco1m"
   },
   "source": {
    "groups": "demo/groups/msmarco1m.json",
-   "groups_sha256": "b881cd8fe26abb2236798e3560e13dd92755e7cd035cc45b82394206f995c069",
+   "groups_sha256": "5b283721764abbe5157be7a03d74762532bd72e17e892fe4c4bf228ebc990c03",
    "bundle": "msmarco1m",
    "vectors": "msmarco1m.npz: test",
    "vectors_sha256": "55d1971fc845645280c944e460e9d2b1f030f0e11db2127262fd3faf29cefc6f"
   },
-  "groups_generated": "e8325a7",
+  "groups_generated": "6737596",
   "n_test_queries": 2500,
   "params": {
    "list_max": 25,
