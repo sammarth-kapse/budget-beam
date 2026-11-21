@@ -9,7 +9,7 @@ stay in `demo/` (`export.py`, `live.py`, ...), imported by the server.
 | Overview | What Budget Beam is; headline time speedups at 0.95 and 0.97 on every graph with the paired ratio over the best other rule | copied from `results/<exp>/pareto/` by the server (`app/server/overview.py`) |
 | Results | A selected test query’s replay and a group comparison at exactly the target. The published benchmark follows below | replay files, group records and the export’s published comparison |
 | Live search | A test query or supported typed text, with ranked results, a paired search walk, path chart, decision strip and method table | the server's live answer only (`demo/live.py`), labelled "live, this laptop" |
-| Load test | MS MARCO and GIST1M capacity, timetable latency and N-user latency. Quiet run 2 and an optional small live timetable have separate sections. | B1/B2 endpoints under `/api/loadtest`. Stored runs and quiet records work with `--no-live`. A live run requires the selected engine to be loaded in Live Search. |
+| Load test | MS MARCO and GIST1M capacity, timetable latency and N-user latency from the default stored run. The recorded timetable has its own section and load control. | B1/B2 read-only endpoints under `/api/loadtest`. Both sections work with `--no-live`. |
 
 ## Commands
 
@@ -138,7 +138,7 @@ drawer with labels. Below 1100 px the drawer opens over the page. Results opens 
 
 On Results, A, T, H, S (Later stop), L and E select groups and I opens the group and sampling guide. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph.
 
-Live Search opens empty. Choose a sample, enter a test query ID, or type supported custom text, then press Search or Enter. The optional difficulty filter selects the curated sample list. When the curated file is missing, the list shows the current category's members. Random sample draws from all test queries for the active graph and target. A draw outside the list appears as a temporary option.
+Live Search opens empty. Choose a sample, enter a test query ID, or type supported custom text, then press Search or Enter. The optional difficulty filter selects the curated sample list. When the curated file is missing, the list shows the current category's members. Random sample draws from the full membership of the selected category for the active graph and target. No filter uses the All group. A draw outside the curated list appears as a temporary option. Random sample fills the draft for Search to submit.
 
 After a search, changing the target reruns the same submitted query. The result cards stay open, keep their method choices and scroll position, and show "Updating · showing <old target>" until the new answer arrives. Answers for a target that is no longer active are never shown. An edited or unsent draft is not searched until Search is pressed. A successful test-query search sets Difficulty from the query's membership at that graph and target: the current category if the query belongs to it, otherwise the first one in display order that holds it, otherwise No filter. Typed text uses No filter.
 

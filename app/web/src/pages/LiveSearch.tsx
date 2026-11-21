@@ -79,6 +79,11 @@ function LiveExperiment() {
   const group = groupId[difficulty];
   const targetGroups = groups?.targets[target]?.groups;
   const stats = targetGroups?.[group];
+  const randomMembers = stats?.status === "available" ? stats.members ?? NO_MEMBERS : NO_MEMBERS;
+  const randomReason = randomMembers.length ? null : screenText(stats?.reason || (
+    stats?.status === "empty" || stats?.members?.length === 0 ? "This category has no test queries."
+      : groups === undefined && !groupsError ? "Loading test query groups…" : "Test query membership is unavailable for this category."
+  ));
   const legacyMembers = groups === null || groupsError ? info?.half_b_indices : null;
   const allMembers = targetGroups?.all.members ?? legacyMembers ?? NO_MEMBERS;
   const curatedTarget = typeof curated === "object" ? curated.targets[target] : undefined;
@@ -266,11 +271,12 @@ function LiveExperiment() {
                   {temporary !== null && <option value={temporary}>{optionText(temporary)}</option>}
                 </select>
               </div>
-              <Button variant="ghost" size="sm" disabled={!allMembers.length} onClick={() => {
-                selectSample(allMembers[Math.floor(Math.random() * allMembers.length)]);
+              <Button variant="ghost" size="sm" disabled={!randomMembers.length} onClick={() => {
+                selectSample(randomMembers[Math.floor(Math.random() * randomMembers.length)]);
               }}>Random sample</Button>
+              {randomReason && <span className="text-muted" role="status">Random unavailable · {randomReason}</span>}
               {(curated === "missing" || curated === "error") && <span className="text-muted">Curated samples unavailable</span>}
-              {curated && !ids.length && <span className="text-muted">
+              {curated && !ids.length && !randomReason && <span className="text-muted">
                 {screenText(list?.reason ?? stats?.reason ?? "No sample queries available in this category.")}
               </span>}
             </div>

@@ -1,5 +1,4 @@
 import { memo } from "react";
-import { FileText } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { MatchInfo, NoteInfo, TuningInfo } from "@/features/NoteInfo";
 import { int, STYLE, targetLabel, times, type Mode } from "@/lib/data";
@@ -18,23 +17,9 @@ interface NumericRow {
 interface MissingRow {
   method: Method;
   reason: string;
-  record?: GroupRecord;
-  /** The whole record has this status (not one measure of an available record). */
-  whole: boolean;
 }
 
 const methodLabel = (method: Method) => method === "fixed" ? "fixed ef (plain search)" : STYLE[method].label;
-
-function RecordDetails({record, pair, mode}: {record: GroupRecord; pair?: GroupRecord; mode: Mode}) {
-  const source = record.source;
-  const extra = pair?.pair_vs_budget_beam?.[mode];
-  return <div className="space-y-2">
-    {source?.record && <p>Record · {source.record}{source.made_at && <><br />Made at {source.made_at}{source.date ? ` · ${source.date}` : ""}</>}</p>}
-    {record.denominator && <p>Reference · {record.denominator.what}{record.denominator.record && <><br />{record.denominator.record}</>}</p>}
-    {extra && <p>Same-night pair with Budget Beam · {extra.record}<br />Made at {extra.made_at ?? "unknown"}
-      {extra.committed_in ? `, committed in ${extra.committed_in}` : ""}{extra.date ? ` · ${extra.date}` : ""}</p>}
-  </div>;
-}
 
 function costAndRecall({metric, value}: NumericRow, mode: Mode) {
   const ratio = value[0];
@@ -77,7 +62,6 @@ function RatioPlot({rows, mode, all, matchNote, pairs, target}: {
               <span className={method === "budget_beam" ? "font-semibold text-accent" : ""}>{label}</span>
               {style.tuned && <span className="whitespace-nowrap text-sm text-muted"> · tuned<TuningInfo method={method} pair={pairs?.[method]} target={target} mode={mode} /></span>}
               {method === "fixed_matched" && matchNote && <MatchInfo note={matchNote} />}
-              {entry.source && <NoteInfo icon={FileText} label={`Details for ${label}`}><RecordDetails record={entry} pair={pairs?.[method]} mode={mode} /></NoteInfo>}
               {all && !sharedReference && entry.denominator?.what && <small className="block text-muted">{entry.denominator.what}</small>}
             </div>
             <div>{width > 0 && <Strip v={value} width={width} domain={domain} color={style.color}
@@ -102,7 +86,7 @@ function RatioPlot({rows, mode, all, matchNote, pairs, target}: {
 function reasonLine(status: string, detail: string) {
   const text = detail.replace(/\.$/, "");
   if (status === "not_timed") return /^not timed/i.test(text) ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : `Not timed · ${text}`;
-  return `Unavailable · ${text}`;
+  return status === "unavailable" ? `Unavailable · ${text}` : text;
 }
 
 export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
@@ -134,8 +118,7 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
     }
     if (status === "available") status = "unavailable";
     if (!missing.has(status)) missing.set(status, []);
-    missing.get(status)!.push({method, record: entry, reason: reason ?? "This group record has no estimate for this measure.",
-      whole: entry?.status !== "available"});
+    missing.get(status)!.push({method, reason: reason ?? "This group record has no estimate for this measure."});
   }
   const statusGroups = [...missing].sort(([a], [b]) => Number(a === "out_of_range") - Number(b === "out_of_range"));
 
@@ -148,21 +131,13 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
     {statusGroups.length > 0 && <div data-testid="group-statuses" className="mx-6 mt-3 space-y-2 border-t border-line pt-2">
       {statusGroups.map(([status, rows]) => <div key={status}>
         {status === "out_of_range" && <h3 className="mb-1 text-sm font-medium text-muted">Out of range</h3>}
-        <ul className="grid gap-x-5 sm:grid-cols-2">{rows.map(({method, record: entry, reason, whole}) => {
+        <ul className="grid gap-x-5 gap-y-2 sm:grid-cols-2">{rows.map(({method, reason}) => {
           const label = methodLabel(method);
           const detail = ruleText(reason.replace(/\s*\(vs_fixed_matched\)/g, ""), block.matched.note);
-          // Untimed and unavailable rows show their plain reason on the row; out of range is its heading.
-          const inline = whole && (status === "not_timed" || status === "unavailable") ? reasonLine(status, detail) : undefined;
           return <li key={method} data-method={method} data-status={status} data-testid={`group-row-${method}`}
-            className="flex items-center justify-between gap-2 text-sm">
+            className="text-sm">
             <span className="min-w-0 leading-tight">{label}{STYLE[method].tuned && <span className="whitespace-nowrap text-muted"> · tuned<TuningInfo method={method} pair={pairs?.[method]} target={target} mode={mode} /></span>}
-              {status !== "out_of_range" && !inline && <span className="text-muted"> · {status.replace(/_/g, " ")}</span>}
-              {inline && <span data-testid="status-reason" className="block text-muted">{inline}</span>}</span>
-            <NoteInfo icon={FileText} label={`Details for ${label}`}>
-              <p>{detail}</p>
-              {method === "fixed_matched" && matchNote && !detail.includes(matchNote) && <p>{matchNote}</p>}
-              {entry?.source && <RecordDetails record={entry} pair={pairs?.[method]} mode={mode} />}
-            </NoteInfo>
+              <span data-testid="status-reason" className="block text-muted">{reasonLine(status, detail)}</span></span>
           </li>;
         })}</ul>
       </div>)}

@@ -25,9 +25,9 @@ The resolved talk blueprint cites 1.33× the search speed of the fastest plain s
 | --- | --- | --- |
 | Overview, `/` | Method summary, headline 0.95 and 0.97 comparisons, links | Explain the idea in one picture and make the basis of the headline easy to see |
 | Results, `/results` | Any group member’s replay, the group’s at-target ratios with paired recalls, and the published whole-benchmark comparison. Legacy exports retain saved replays. | The larger U2 record explorer remains in the backlog. |
-| Live Search, `/live` | Direct ID or supported MS MARCO text search, curated samples by difficulty, Random from all test queries, ranked neighbors by method, exact vector reference, path and timings. GIST uses descriptor IDs. | Presentation review. |
+| Live Search, `/live` | Direct ID or supported MS MARCO text search, curated samples and Random by difficulty, ranked neighbors by method, exact vector reference, path and timings. GIST uses descriptor IDs. | Presentation review. |
 | Search walk | Paired Canvas plots share one on-demand projection and expansion slider. Both methods open at their final state and show their own checkpoint rankings as the slider moves. | Presentation review. |
-| Load Test, `/load-test` | Stored HNSW load runs by dataset, capacity and measured recall, timetable and N-user latency, quiet run 2 records, and an explicit small live timetable. See B2 for source and comparability rules. | Presentation review. |
+| Load Test, `/load-test` | Default stored HNSW run by dataset, capacity and measured recall, timetable and N-user latency, and a separate recorded timetable. See B2 for source and comparability rules. | Presentation review. |
 
 U7 covers presentation polish, a video of the demo path, and documentation. Claude’s November 19 plan put U2 and U3 ahead of the November 25 talk freeze. The report’s publication figures are a separate deliverable. **U1 is implemented.** Follow-up fixes and browser verification are tracked in the handoff.
 
@@ -47,7 +47,7 @@ U7 covers presentation polish, a video of the demo path, and documentation. Clau
 - React, TypeScript, Vite, Tailwind, Radix components styled in the shadcn style, Lucide, and Observable Plot are already in place. Reuse the UI components for controls and Plot for standard charts. Paths and stop markers visualize values from the export or engine, with stops computed only in the existing C++ policy code.
 - `app/web/src/pages/` owns the pages. Start at `App.tsx`, `components/AppShell.tsx`, and `lib/store.tsx` for routes and shared state. `lib/data.ts` and `lib/types.ts` describe data and labels. `features/` and `charts/` hold tables, controls, and plots.
 - FastAPI under `app/server/` serves the build on loopback, exposes saved exports and overview data, and loads one live engine at a time. `demo/export.py`, `demo/recorded.py`, `demo/probe.py`, and `demo/live.py` bridge the experiment records, local caches, and C++ core. The default data directory on Sammarth’s Mac is `~/bb-data` when set via `BUDGET_BEAM_DATA`.
-- Group comparisons rank available `groups[g].at_target[method][mode].ratio` values from highest to lowest before rounding. Exact ties keep target method order. Methods without an estimate have individual details below the plot, with out-of-range methods last. An eligible matched replay reference appears in the footer. Each record names its own fixed-ef reference and source. The published benchmark always reads `targets[t].recorded`.
+- Group comparisons rank available `groups[g].at_target[method][mode].ratio` values from highest to lowest before rounding. Exact ties keep target method order. Methods without an estimate have inline reasons below the plot, with out-of-range methods last. An eligible matched replay reference appears in the footer. Each record names its own fixed-ef reference and source. The published benchmark always reads `targets[t].recorded`.
 
 ## First session prompt
 

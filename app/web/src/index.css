@@ -109,6 +109,7 @@
 .load-table tbody th { @apply bg-transparent text-ink; width: 23%; }
 .load-table td { @apply font-mono text-sm; overflow-wrap: anywhere; }
 .load-table .reason { @apply text-left font-sans text-muted; }
+.load-table .capacity-reason { @apply text-center; }
 @media (prefers-reduced-motion: reduce) {
   .load-page * { transition-duration: 0s !important; animation-duration: 0s !important; }
 }

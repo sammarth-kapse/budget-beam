@@ -1,5 +1,31 @@
 # Budget Beam UI handoff
 
+## November 21, 2026 · U5 review fixes
+
+- **Results.** The right-hand group comparison drops the document icon and record popovers. Status reasons and any supplied recall ranges appear once on their rows. The ranking, values, tuned info controls and matched replay reference stay in place.
+- **Live Search.** Random sample draws uniformly by position from the full membership of the selected difficulty at the active graph and target. No filter uses `groups.all.members`. Sparse IDs outside the curated list appear as temporary options. Random fills the draft and keeps the filter. Search submits. Empty or unavailable memberships disable Random with a visible reason.
+- **Load Test.** Each dataset opens its `default: true` stored run. A missing default or an unavailable run leaves the recorded timetable usable. The header Load control drives Capacity recall and timetable measurements. N users has its own user-count control. The stored source reads “this laptop, real load” and retains the busy-machine qualification when applicable. Settings and timetable copy are shorter. Load control's recall stays in its own column beside the centered equal-recall capacity explanation. GIST1M's skipped tuned one-shot is omitted only from Capacity. Overload marks and the MS MARCO light-load p99 comparison remain visible.
+- **Recorded timetable.** The table uses the saved p99 range and three short methods lines. In `demo/fixtures/loadtest_recorded.json`, all 72 points across four graphs have null p95 and overload with the reason “not recorded”. Both one-shot series are empty for each graph. A single note explains these omissions. The small live run and its frontend job handling are gone. A page test guards against live-job requests on entry and dataset switches.
+
+**Verification.** The production build and `git diff --check` passed. Playwright's role engine on the rendered DOM found Dataset as a group with the radios “MS MARCO” and “GIST1M”. Fixture-backed DOM checks exercised the updated Results, Live Search and Load Test flows. The prior symlog spacing code is intact. A separate render of the built chart SVGs found no tick-label overlaps across both datasets and tabs at widths for 1280×720, 1440×900 and 1920×1080. Inspected the fresh MS MARCO Timetable chart image at `/tmp/bb-u5-review-dom/load-test-timetable-axis.png`. This render measures chart labels. Chrome still needs to verify the full page, table fit, actual tick rectangles, visible keyboard focus and reduced motion at all three viewports.
+
+The macOS seatbelt guard stopped the targeted and full Chrome runs before launch. Playwright discovered 46 tests, with zero executed in this session. Run both commands in regular macOS Terminal. The targeted test saves the browser timetable screenshot to `/tmp/bb-u5-review-chrome/load-test-timetable-axis.png`.
+
+```sh
+cd /Users/sammarth/Code/budget-beam
+export BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR=/tmp/bb-u5-review-chrome
+npm --prefix app/web run e2e -- -g 'Load test: controls, legends and tables at presentation sizes'
+npm --prefix app/web run e2e
+```
+
+The workspace sandbox also denied creation of `.git/index.lock`. The original checkout needs to be synchronized with the published commit from regular Terminal.
+
+### For Claude
+
+- Check whether original quiet-run artifacts can supply p95, overload or one-shot rows. `demo/loadrec.py`, `demo/fixtures/loadtest_recorded.json` and `GET /api/loadtest/recorded` show the gaps in the current record. If the original artifacts contain the measurements, document that recovery and its provenance. Any new benchmark needs its own record and label.
+- Review the now-unused live-load routes, job registry, runner and backend tests for cleanup. Inspected `app/server/main.py`, `app/server/engine.py` and `app/tests/test_loadtest_server.py` for `POST /api/loadtest/live`, `GET /api/loadtest/live/{job}` and `POST /api/loadtest/live/{job}/stop`. Check `demo/loadlive.py` and the engine's busy-job guards when evaluating cleanup so Live Search's `/api/query`, `/api/search`, `/api/walk` and `/api/load` keep working.
+- Assess whether the existing default contract is sufficient for a selector-free page. `demo/loadview.py` marks the latest complete run per experiment in `GET /api/loadtest/runs`. The UI fetches that row via `GET /api/loadtest/runs/{exp}/{run_id}`. It shows an empty state when no row is marked default. The two stored run fixtures were used to verify the display.
+
 ## November 21, 2026 · U5 Load Test
 
 Built `/load-test` on B2 main `1a27ae4`. The dataset switch opens the default stored HNSW run. Capacity and ratio come from the response, and the recall column follows the selected timetable load. Load control shows its comparability reason. The Timetable and N users tabs each have a chart, selectors and a measurements table. Cross markers and repeat counts identify overload. Quiet run 2 follows the dataset selection. The small live timetable starts on button press and retains its job identity when the dataset changes.

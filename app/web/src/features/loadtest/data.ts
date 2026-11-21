@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 export interface Method {
   id: string;
   label: string;
+  status: string;
   reason: string | null;
   tuned: boolean;
 }
@@ -15,6 +16,7 @@ export type Point = Record<Metric, number | null> & {
   overloaded_repeats: number | null;
   repeats: number;
   reasons: Record<string, string>;
+  spread?: {latency_ms_p99: [number, number] | null};
 };
 export interface Loop {
   label: string;
@@ -31,45 +33,27 @@ export interface Measurement {
 export interface Run extends Measurement {
   run_id: string;
   labels: Record<string, string>;
-  status: string;
+  quiet: boolean;
   status_reason: string | null;
   ratios: {note: string; capacity_vs_fixed: Record<string, {value: number | null; reason: string | null}>};
   capacity: Record<string, {median_per_s: number | null; comparable: boolean; comparable_reason: string | null; reason: string | null}>;
-  closed_loop: Loop & {clients: number[]; note: string; reason?: string};
+  closed_loop: Loop & {clients: number[]; note: string};
   overload_rule: {rule: string};
-  live?: {machine_looked_busy: boolean; busy_because: string[]};
 }
 export interface Recorded extends Measurement {
   fixed_capacity_per_s: number;
-  closed_loop_reason: string;
-}
-export interface Job {
-  job: string;
-  experiment: string;
-  label: string;
-  status: "queued" | "running" | "complete" | "failed" | "stopped";
-  reason: string | null;
-  phase: string;
-  progress: number;
-  stop_requested: boolean;
-  result: Run | null;
 }
 export interface Listing {
   exp: string;
   run_id: string;
-  status: string;
-  status_reason: string | null;
   default: boolean;
 }
 export const root = "/api/loadtest";
-export class HttpError extends Error {
-  constructor(readonly status: number, message: string) { super(`HTTP ${status} · ${message}`); }
-}
-export async function request<T>(url: string, options?: RequestInit): Promise<T> {
+async function request<T>(url: string, options: RequestInit): Promise<T> {
   const response = await fetch(url, options);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new HttpError(response.status, body.error ?? response.statusText);
+    throw new Error(`HTTP ${response.status} · ${body.error ?? response.statusText}`);
   }
   return response.json();
 }
