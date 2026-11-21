@@ -2,6 +2,8 @@
 fixed ef, checked against the export on the synthetic space, plus the edge cases the
 Results page must tell apart (empty, unavailable, both flags, legacy exports)."""
 import json
+import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -194,11 +196,114 @@ def test_at_target_and_text_say_why_they_are_missing(groups_doc):
             assert set(g["at_target"]) == set(t["methods"])
             for m, block in g["at_target"].items():
                 assert block["status"] != "available" and block["reason"], (name, m)
-            if "fixed_matched" in g["at_target"]:
-                assert g["at_target"]["fixed_matched"]["status"] == "not_a_curve"
+            fm = g["at_target"]["fixed_matched"]
+            if t["matched"]["status"] == "available":
+                assert fm["status"] == "not_a_curve"
+            else:
+                assert (fm["status"], fm["reason"]) == ("unavailable", t["matched"]["reason"])
             assert g["time"]["status"] == "unavailable"
+        all_at = t["groups"]["all"]["at_target"]
+        for m in ("one_shot_best", "one_shot_chosen"):
+            assert all_at[m]["pair_vs_budget_beam"] is None
+            assert all_at[m]["pair_vs_budget_beam_reason"].startswith("no same-night pair")
     for spec in GROUPS.values():
         assert "half-B" not in spec["rule"] and "held-out" not in spec["rule"]
+
+
+def test_no_method_is_dropped(groups_doc):
+    """Every method is listed at every target; one with no counted run says why, and has
+    no means or counted ratio rather than a made-up one."""
+    from demo.methods import METHODS
+    for t in groups_doc["targets"].values():
+        assert t["methods"] == list(METHODS)
+        for m, why in t["not_run"].items():
+            assert m in METHODS and why
+        for g in t["groups"].values():
+            if g["members"] is None:
+                continue
+            assert set(g["means"]) == set(METHODS) - set(t["not_run"])
+            if g["count"] and g["at_target"] is not None:
+                assert set(g["at_target"]) == set(METHODS)
+
+
+def test_every_representative_is_a_member(groups_doc):
+    for key, t in groups_doc["targets"].items():
+        for name, g in t["groups"].items():
+            rep = g.get("representative")
+            if rep is None:
+                assert name == "all" or g.get("representative_reason"), (key, name)
+                continue
+            assert g["members"] and rep["test_index"] in g["members"], (key, name)
+            assert rep["in_group"] is True
+
+
+def test_a_representative_outside_its_group_follows_the_rule_among_members():
+    """The export's Easy pick ranks Budget Beam's distances over all queries; where that
+    query is not in Easy (the plain-search ranking), the rule is applied to Easy's
+    members: smallest Budget Beam distances, ties by test index."""
+    ids = np.arange(8)
+    runs = _runs(([16] * 8, [50, 400, 300, 300, 900, 900, 900, 900], [1.0] * 8),
+                 ([40] * 8, [500] * 8, [1.0] * 8))
+    need = np.array([9, 1, 2, 3, 5, 6, 7, 8])  # query 0 is not in the easiest quarter
+    picks = {"easy": {"test_index": 0, "rule": "smallest Budget Beam distances; ties by "
+                      "test index"}, "hard": None, "hard_median": None, "loss": None,
+             "typical": None}
+    t = target_block(ids, runs, ["fixed_matched", "budget_beam"], MATCHED, need,
+                     np.zeros(8, bool), paired_ratio_ci, picks)
+    easy = t["groups"]["easy"]
+    assert easy["members"] == [1, 2]
+    assert easy["representative"]["test_index"] == 2  # 300 < 400
+    assert easy["representative"]["replaces"]["test_index"] == 0
+    assert t["groups"]["hard"]["representative"] is None
+    assert t["groups"]["hard"]["representative_reason"]
+
+
+REAL_DATA = Path(os.environ.get("BUDGET_BEAM_DATA", "data"))  # before conftest's tmp dir
+REPO = Path(__file__).resolve().parents[2]
+REAL_FILES = [("fixture", p) for p in sorted((REPO / "demo/fixtures").glob("groups_*_0.*.json"))
+              if not p.name.startswith("groups_at_target")
+              ] + [("data", REAL_DATA / "demo/groups" / f"{e}.json") for e in
+                   ("msmarco1m", "msmarco1m_nsg", "msmarco1m_vamana", "gist1m")]
+
+
+@pytest.mark.parametrize("kind,path", REAL_FILES, ids=lambda v: getattr(v, "name", v))
+def test_real_groups_keep_methods_pairs_and_representatives(kind, path):
+    """The committed fixtures and the generated groups files: every method listed, group
+    all's pair_vs_budget_beam equal to the committed pair records exactly, and every
+    representative a member of its group."""
+    from demo.methods import METHODS
+    if not path.exists():
+        pytest.skip(f"{path} not generated")
+    doc = json.loads(path.read_text())
+    exp = doc["meta"]["experiment"]
+    seen = 0
+    for t in doc["targets"].values():
+        assert t["methods"] == list(METHODS)
+        for name, g in t["groups"].items():
+            rep = g.get("representative")
+            if rep is not None:
+                assert rep["test_index"] in g["members"], (name, rep)
+            elif name != "all":
+                assert g["representative_reason"]
+    for key, t in doc["targets"].items():
+        assert t["methods"][0] == "fixed_matched" and "one_shot_best" in t["methods"]
+        at = t["groups"]["all"]["at_target"]
+        for m in ("one_shot_best", "one_shot_chosen"):
+            pair = at[m]["pair_vs_budget_beam"]
+            if pair is None:
+                assert at[m]["pair_vs_budget_beam_reason"]
+                continue
+            assert "above 1 = Budget Beam is cheaper" in pair["direction"]
+            for cost, suffix in (("time", "seconds"), ("dist", "ndist")):
+                rel = f"results/{exp}/tuned/caps_timed/v1_vs_{m}_{key}_{suffix}.json"
+                rec = json.loads((REPO / rel).read_text())
+                ratio = [None if v is None or v != v else v for v in rec["ratio"]]
+                got = pair[cost]
+                assert [got["ratio"], got["low"], got["high"]] == ratio
+                assert got["verdict"] == rec["verdict"] and got["record"] == rel
+                assert got["made_at"] == rec["git_sha"]
+                seen += 1
+    assert seen > 0 or kind == "fixture"  # every whole file has timed pairs
 
 
 def test_wording_says_test_queries_and_notes_the_match(groups_doc, demo_doc):
@@ -218,3 +323,17 @@ def test_wording_says_test_queries_and_notes_the_match(groups_doc, demo_doc):
     for t in demo_doc["targets"].values():
         assert t["fixed_matched"]["note"] == MATCHED_NOTE
     assert demo_doc["meta"]["method_notes"]["fixed_matched"] == MATCHED_NOTE
+
+
+@pytest.mark.parametrize("raw,status,reason", [
+    ("not timed (grid at32)", "not_timed", "not timed (rule on the at32 grid)"),
+    ("not timed (cap 512)", "not_timed", "not timed (cap 512)"),
+    ("no rule (rival_choice reached nothing on half A)", "unavailable",
+     "no rule chosen at this target"),
+    ("no cap reaches the target on half A", "unavailable",
+     "no cap chosen at this target (none reaches it on the calibration queries)"),
+])
+def test_untimed_tuned_rows_get_plain_reasons(raw, status, reason):
+    from demo.quiet_runs import plain_status
+    assert plain_status(raw) == (status, reason)
+    assert "half A" not in reason and "rival_choice" not in reason

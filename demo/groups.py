@@ -30,6 +30,11 @@ and distances there, the ratio over the record's fixed ef, and the record's own 
 restricted to the group for the interval. For all test queries every estimate and
 interval equals the committed record (checked; a difference writes nothing).
 
+Every method is listed at every target (`methods`), with a status and a plain reason
+where it has no number. Group all carries, for the tuned one-shots, the committed
+same-night pair with Budget Beam (`pair_vs_budget_beam`, copied from tuned/caps_timed).
+A group's representative is always one of its members (`representative`).
+
 `query_text` (MS MARCO only) is each test query's text from the verified text file
 (`demo/text.py`).
 """
@@ -94,7 +99,23 @@ AT_TARGET = {
                "one_shot_cap256; the caps_timed row the pair records name for "
                "one_shot_chosen and one_shot_best. Ratios are within one source (one timed "
                "night); never compare milliseconds across sources",
-    "status": "available | out_of_range | not_timed | not_a_curve | no_record | unavailable"}
+    "status": "available | out_of_range | not_timed | not_a_curve | no_record | unavailable",
+    "methods": "targets[t].methods lists every method at every target, never dropping one: "
+               "a tuned rule the quiet runs did not time is not_timed, one with no rule or "
+               "no record unavailable, each with a plain reason (record_status keeps the "
+               "record's own words); fixed ef (matched) without a match is unavailable "
+               "with the match's reason",
+    "pair_vs_budget_beam": "group all only, one_shot_best and one_shot_chosen: the committed "
+                           "same-night pair with Budget Beam (tuned/caps_timed/v1_vs_<method>_"
+                           "<t>_seconds.json and _ndist.json), copied: {direction, rival_row, "
+                           "time: {ratio, low, high, verdict, record, made_at, committed_in, "
+                           "date}, dist: {...}, record, made_at, committed_in, date}; ratio = "
+                           "the rival's cost / Budget Beam's (above 1 = Budget Beam cheaper); "
+                           "null with pair_vs_budget_beam_reason where there is no pair"}
+REPRESENTATIVES = ("groups[g].representative is always a member of its group: the export's "
+                   "pick where it is one, else the pick's own rule applied to the group's "
+                   "members (applied_to: members, replaces: the export's pick), else null "
+                   "with representative_reason")
 SIGNS = {"extra_dist": "Budget Beam's distances minus matched fixed ef's (positive = Budget "
                        "Beam did more work)",
          "recall_change": "Budget Beam's tie-aware recall@k minus matched fixed ef's "
@@ -249,7 +270,7 @@ def group_block(name: str, members: np.ndarray | None, runs: dict, order: list[s
                    count=int(len(members)),
                    members=[int(i) for i in test_index[members]],
                    replay_members=[int(i) for i in test_index[members][replay[members]]],
-                   means={m: means(runs[m], members) for m in order},
+                   means={m: means(runs[m], members) for m in order if m in runs},
                    time=TIME)
         if matched == "available":
             ref = runs["fixed_matched"]
@@ -258,24 +279,58 @@ def group_block(name: str, members: np.ndarray | None, runs: dict, order: list[s
                     if m == "fixed_matched" else
                     {**ratio_vs(ref, runs[m], members, paired_ratio_ci),
                      **({"bound": True} if m == "oracle" else {})})
-                for m in order}
+                for m in order if m in runs}
         else:
             out["vs_fixed_matched"] = {"status": "unavailable", "reason": matched_reason}
     rep = REPRESENTATIVE.get(name)
     if rep is not None and picks is not None:
-        p = picks.get(rep)
-        out["representative"] = None if p is None else {
-            "pick": rep, "test_index": p["test_index"], "rule": p["rule"],
-            "in_group": None if members is None else
-            bool(np.isin(p["test_index"], test_index[members]))}
+        out["representative"], why = representative(rep, picks.get(rep), members, runs,
+                                                    test_index)
+        if why is not None:
+            out["representative_reason"] = why
     return out
+
+
+def representative(rep: str, p: dict | None, members: np.ndarray | None, runs: dict,
+                   test_index: np.ndarray) -> tuple[dict | None, str | None]:
+    """The group's representative, always one of its members: the export's pick where it
+    is a member, else the pick's own rule applied to the members (`picks.py`), else None
+    and the reason."""
+    if members is None:
+        return None, "the group is unavailable at this target"
+    if not len(members):
+        return None, "the group has no members at this target"
+    if p is not None and bool(np.isin(p["test_index"], test_index[members])):
+        return {"pick": rep, "test_index": p["test_index"], "rule": p["rule"],
+                "in_group": True}, None
+    from .picks import RULE_TEXT, lower_median, smallest
+    bb, fm = runs["budget_beam"], runs.get("fixed_matched")
+    if rep == "easy":
+        position = smallest(np.asarray(bb["ndist"], np.float64), test_index, members)
+    elif fm is None:
+        return None, "the group's representative rule compares with fixed ef (matched), " \
+                     "which is unavailable at this target"
+    else:
+        extra = (np.asarray(bb["ndist"]) - np.asarray(fm["ndist"])).astype(np.int64)
+        position = lower_median(-extra if rep == "typical" else extra, test_index, members)
+    chosen = {"pick": rep, "test_index": int(test_index[position]),
+              "rule": f"{RULE_TEXT[rep]}; applied to this group's members",
+              "in_group": True, "applied_to": "members"}
+    if p is not None:
+        chosen["replaces"] = {"test_index": p["test_index"],
+                              "why": "the export's pick over all test queries is not a "
+                                     "member of this group"}
+    return chosen, None
 
 
 def target_block(test_index: np.ndarray, runs: dict, order: list[str], matched_block: dict,
                  need_dist: np.ndarray, replay: np.ndarray, paired_ratio_ci,
-                 picks: dict | None = None, in_range: dict | None = None) -> dict:
+                 picks: dict | None = None, in_range: dict | None = None,
+                 not_run: dict | None = None) -> dict:
     """The groups of one target from per-query runs ({method: stop, ndist, nexp, recall,
-    calls}); runs holds fixed_matched exactly when the match is available."""
+    calls}); runs holds fixed_matched exactly when the match is available. `order` lists
+    every method shown; one without a run has no means or counted ratio, and
+    `not_run[method]` says why."""
     status, reason = matched_status(matched_block)
     fm = runs.get("fixed_matched") if status == "available" else None
     if (fm is None) != (status != "available"):
@@ -302,6 +357,9 @@ def target_block(test_index: np.ndarray, runs: dict, order: list[str], matched_b
                                "all test queries, never per group"},
            "methods": order,
            "in_range": in_range or {},
+           "not_run": {m: (not_run or {}).get(m) or (reason if m == "fixed_matched" else
+                                                     "no counted replay at this target")
+                       for m in order if m not in runs},
            "rows": rows,
            "groups": {g: group_block(g, member[g], runs, order, test_index, replay, status,
                                      reason, paired_ratio_ci, picks) for g in GROUPS}}
@@ -489,17 +547,21 @@ def _build(cfg, progress=print) -> dict:
         progress(f"groups at {t}: replaying every method on {len(rows)} test queries")
         got = target_runs(ws, table, t, rows, traces)
         runs = got["runs"]
-        order = [m for m in METHODS if m in runs]
+        order = list(METHODS)  # every method, run or not (never dropped)
         picks = pick(runs.get("fixed_matched"), runs["budget_beam"], rows)
         in_range = {m: e.in_range for m, e in table.runnable(t).items()}
         in_range["fixed_matched"] = "fixed_matched" in runs
         in_range["oracle"] = bool(table.oracle[t]["reached_half_a"])
+        not_run = {m: f"no counted replay at this target: {e.status}"
+                   for m, e in table.entries[t].items() if e.curve is None}
         targets[f"{t}"] = target_block(rows, runs, order, got["matched"], need_dist, replay,
-                                       paired_ratio_ci, picks, in_range)
+                                       paired_ratio_ci, picks, in_range, not_run)
     progress("reading every group at exactly the target from the quiet-run records")
     quiet = QuietRuns(cfg, REPO, lambda picked: ws.test.subset(np.asarray(picked)))
     for key, block in targets.items():
         add_at_target(quiet, float(key), block)
+        add_pairs(REPO, cfg.name, float(key), block)
+    check_representatives(targets)
     texts, text_status = query_texts(ws, rows)
     meta = _meta(ws, cfg, len(rows), split, files, table)
     keep = ("experiment", "dataset", "graph", "n_base", "dim", "k", "grid", "targets",
@@ -514,6 +576,7 @@ def _build(cfg, progress=print) -> dict:
                     "time": {"status": "per group: targets[t].groups[g].time",
                              "available": TIME_AVAILABLE, "unavailable": TIME},
                     "at_target": AT_TARGET, "signs": SIGNS, "in_range": IN_RANGE,
+                    "representative": REPRESENTATIVES,
                     "note": NOTE, "query_text": text_status,
                     "replay_store": {k: v.format(exp=cfg.name) for k, v in REPLAY_STORE.items()},
                     "units": {"dist": "distance computations per query (counted)",
@@ -543,10 +606,50 @@ def add_at_target(quiet, t: float, block: dict) -> None:
                          g["members"] is None else "the group is empty"}
             continue
         members = None if name == "all" else g["members"]
-        g["at_target"] = {m: quiet.block(t, m, members) for m in block["methods"]}
+        g["at_target"] = {m: (unmatched(block) if m == "fixed_matched" and
+                              block["matched"]["status"] != "available" else
+                              quiet.block(t, m, members)) for m in block["methods"]}
         timed = any((b.get("time") or {}).get("status") == "available"
                     for b in g["at_target"].values())
         g["time"] = TIME_AVAILABLE if timed else TIME
+
+
+def unmatched(block: dict) -> dict:
+    return {"status": "unavailable", "reason": block["matched"]["reason"]}
+
+
+PAIRED = ("one_shot_best", "one_shot_chosen")
+
+
+def add_pairs(repo: Path, experiment: str, t: float, block: dict) -> None:
+    """Group all: the committed same-night pair of Budget Beam and each tuned one-shot
+    (`recorded.same_night_pair`, copied, never recomputed), or None and the reason."""
+    from .recorded import same_night_pair
+    at = block["groups"]["all"].get("at_target") or {}
+    for m in PAIRED:
+        if m not in at:
+            continue
+        pair, why = same_night_pair(repo, Path("results") / experiment, t, m)
+        row = (at[m].get("source") or {}).get("row")
+        if pair is not None and at[m]["status"] == "available" and row != pair["rival_row"]:
+            raise RuntimeError(f"{experiment} {t} {m}: at_target reads {row}, the pair "
+                               f"record names {pair['rival_row']}")
+        at[m]["pair_vs_budget_beam"] = pair
+        if pair is None:
+            if at[m]["status"] in ("not_timed", "unavailable") and at[m].get("reason"):
+                why = f"no same-night pair with Budget Beam at this target: {at[m]['reason']}"
+            at[m]["pair_vs_budget_beam_reason"] = why
+
+
+def check_representatives(targets: dict) -> None:
+    """Every representative is a member of its group (else no file is written)."""
+    bad = [(key, name, g["representative"]["test_index"])
+           for key, t in targets.items() for name, g in t["groups"].items()
+           if g.get("representative") and (g["members"] is None or
+                                           g["representative"]["test_index"]
+                                           not in g["members"])]
+    if bad:
+        raise RuntimeError(f"representatives outside their groups: {bad}")
 
 
 def query_texts(ws, rows) -> tuple[dict | None, dict]:

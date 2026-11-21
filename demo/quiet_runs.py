@@ -13,6 +13,7 @@ is written: the files are read, checked against their records, and read off.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -140,8 +141,36 @@ def plan(repo: Path, experiment: str, t: float, method: str) -> dict:
         row = (chosen_row if method == "one_shot_chosen" else best_row)(repo, base, t)
         if row.get("timed_row"):
             return {"step": "tuned_caps_timed", "row": row["timed_row"]}
-        return {"status": "not_timed", "reason": str(row.get("status"))}
+        status, reason = plain_status(row.get("status"))
+        return {"status": status, "reason": reason, "record_status": str(row.get("status"))}
     return {"status": "no_record", "reason": f"no curve record names {method}"}
+
+
+GRID = re.compile(r"not timed \(grid (\w+)\)")
+PLAIN = {
+    "not timed (T2b times 0.90 to 0.97 only)":
+        ("not_timed", "not timed (the tuned rules were timed at 0.90 to 0.97 only)"),
+    "not timed (no caps_timed record)": ("not_timed", "not timed (no timed record)"),
+    "no rule (rival_choice reached nothing on half A)":
+        ("unavailable", "no rule chosen at this target"),
+    "no cap reaches the target on half A":
+        ("unavailable", "no cap chosen at this target (none reaches it on the calibration "
+                        "queries)"),
+    "no tuned/best record": ("unavailable", "no tuned rule recorded at this target"),
+    "no tuned_caps record": ("unavailable", "no tuned cap recorded at this target"),
+}
+
+
+def plain_status(raw) -> tuple[str, str]:
+    """(status, screen reason) for a tuned row the quiet runs did not time; the record's
+    own status string stays beside it as `record_status`."""
+    raw = str(raw)
+    if raw in PLAIN:
+        return PLAIN[raw]
+    grid = GRID.fullmatch(raw)
+    if grid:
+        return "not_timed", f"not timed (rule on the {grid.group(1)} grid)"
+    return ("not_timed" if raw.startswith("not timed") else "unavailable"), raw
 
 
 class QuietRuns:

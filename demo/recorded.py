@@ -178,6 +178,52 @@ def best_row(repo: Path, base: Path, t: float) -> dict:
             "timed_row": pair["rival"]}
 
 
+PAIR_DIRECTION = ("ratio = the rival's cost / Budget Beam's, both from the same quiet-machine "
+                  "passes (the v1_vs_<method> pair record of tuned/caps_timed); above 1 = "
+                  "Budget Beam is cheaper (faster in time, fewer distances), below 1 = the "
+                  "rival is cheaper; the verdict is the record's, from Budget Beam's side "
+                  "(win, tie when the interval holds 1, loss, unknown without an interval)")
+PAIR_STATUS = {"one_shot_best": "best_status", "one_shot_chosen": "status"}
+PAIR_COSTS = (("time", "seconds"), ("dist", "ndist"))
+
+
+def same_night_pair(repo: Path, base: Path, t: float, method: str) -> tuple[dict | None,
+                                                                             str | None]:
+    """The committed same-night pair of Budget Beam and a tuned one-shot at t, copied from
+    tuned/caps_timed/v1_vs_<method>_<t>_{seconds,ndist}.json, or (None, the reason)."""
+    from .quiet_runs import plain_status
+    folder = base / "tuned/caps_timed"
+    got = {cost: source(repo, folder / f"v1_vs_{method}_{t}_{suffix}.json")
+           for cost, suffix in PAIR_COSTS}
+    if any(rec is None for rec, _ in got.values()):
+        return None, "no same-night pair with Budget Beam at this target (no timed pair record)"
+    seconds = got["time"][0]
+    status = seconds.get(PAIR_STATUS[method])
+    if status != "timed" or not seconds.get("rival"):
+        return None, f"no same-night pair with Budget Beam at this target: " \
+                     f"{plain_status(status)[1]}"
+    if any(rec.get("rival") != seconds["rival"] for rec, _ in got.values()):
+        raise RuntimeError(f"{folder}: the {method} pair records at {t} name other rivals")
+    if any(_ratio(rec.get("ratio")) is None for rec, _ in got.values()):
+        why = ("the rival does not reach the target on the test queries (out of range)"
+               if seconds.get("against_in_range") is False else
+               "Budget Beam does not reach the target on the test queries (out of range)"
+               if seconds.get("target_in_range") is False else "the record holds no ratio")
+        return None, f"no same-night ratio at this target: {why}"
+    out = {"direction": PAIR_DIRECTION, "rival_row": seconds["rival"],
+           "n_queries": seconds.get("n_queries"), "label": "quiet-machine record, same night"}
+    for cost, (rec, prov) in got.items():
+        ratio = _ratio(rec.get("ratio"))
+        out[cost] = {"ratio": ratio[0], "low": ratio[1], "high": ratio[2],
+                     "verdict": rec.get("verdict"), "record": prov["path"],
+                     "made_at": rec.get("git_sha"), "committed_in": prov["committed_in"],
+                     "date": rec.get("date"), "uncommitted": prov["uncommitted"]}
+    first = out["time"]
+    out.update(record=first["record"], made_at=first["made_at"],
+               committed_in=first["committed_in"], date=first["date"])
+    return out, None
+
+
 def cap256_row(repo: Path, base: Path, t: float) -> dict:
     timed = base / "tuned/caps_timed" / f"{t}_one_shot_cap256.json"
     relative = timed if (repo / timed).exists() else base / "tuned/pareto" / \
