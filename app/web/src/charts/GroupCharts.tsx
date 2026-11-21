@@ -1,8 +1,10 @@
 import { memo } from "react";
+import { FileText } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { MatchInfo, NoteInfo, TuningInfo } from "@/features/NoteInfo";
 import { int, STYLE, targetLabel, times, type Mode } from "@/lib/data";
-import type { GroupId, GroupMetric, GroupRecord, GroupTarget, Method, Ratio } from "@/lib/types";
+import type { GroupId, GroupMetric, GroupRecord, GroupTarget, Method, Ratio, Target } from "@/lib/types";
+import { pairNote } from "@/lib/tuning";
 import { MATCHED, MATCH_NOTE, ruleText, screenText } from "@/lib/wording";
 import { Axis, Strip } from "./SpeedupChart";
 import { useWidth } from "./usePlot";
@@ -22,9 +24,15 @@ interface MissingRow {
 
 const methodLabel = (method: Method) => method === "fixed" ? "fixed ef (plain search)" : STYLE[method].label;
 
-function RecordDetails({record}: {record: GroupRecord}) {
-  return <><p>{record.source?.record}</p><p className="mt-2">Reference · {record.denominator?.what ?? "Unavailable"}</p>
-    <p>{record.denominator?.record}</p></>;
+function RecordDetails({record, method, pair}: {record: GroupRecord; method: Method; pair?: Target}) {
+  const source = record.source;
+  const extra = method === "one_shot_best" ? pairNote(pair).source : undefined;
+  return <div className="space-y-2">
+    {source?.record && <p>Record · {source.record}{source.made_at && <><br />Made at {source.made_at}{source.date ? ` · ${source.date}` : ""}</>}</p>}
+    <p>Reference · {record.denominator?.what ?? "Unavailable"}{record.denominator?.record && <><br />{record.denominator.record}</>}</p>
+    {extra && <p>Same-night pair with Budget Beam · {extra.path}<br />Made at {extra.git_sha ?? "unknown"}
+      {extra.committed_in ? `, committed in ${extra.committed_in}` : ""}{extra.date ? ` · ${extra.date}` : ""}</p>}
+  </div>;
 }
 
 function costAndRecall({metric, value}: NumericRow, mode: Mode) {
@@ -40,17 +48,16 @@ function costAndRecall({metric, value}: NumericRow, mode: Mode) {
   return `${cost} · ${change}`;
 }
 
-function RatioPlot({rows, mode, all, matchNote}: {rows: NumericRow[]; mode: Mode; all: boolean; matchNote?: string}) {
+function RatioPlot({rows, mode, all, matchNote, record, target}: {
+  rows: NumericRow[]; mode: Mode; all: boolean; matchNote?: string; record?: Target; target: string;
+}) {
   const [plotRef, width] = useWidth<HTMLSpanElement>();
   const extent = rows.flatMap(({value}) => value.filter((n): n is number => n != null && n > 0));
   const domain: [number, number] = [Math.min(1, ...extent) / 1.12, Math.max(1, ...extent) * 1.12];
   const reference = rows[0]?.record.denominator?.what;
   const sharedReference = rows.every(row => row.record.denominator?.what === reference) ? reference : undefined;
-  const sections = all ? [{tuned: false, rows: [...rows].sort((a, b) => b.value[0] - a.value[0])}] : [false, true].map(tuned => {
-    const members = rows.filter(({method}) => STYLE[method].tuned === tuned);
-    // The input is in target method order, which the stable sort preserves for exact ties.
-    return {tuned, rows: members};
-  });
+  // The input is in target method order; the stable sort keeps it for exact ties.
+  const ranked = [...rows].sort((a, b) => b.value[0] - a.value[0]);
   return <>
     <div className="group-records" data-testid="group-plot">
       <div className="group-record bg-chrome text-sm text-muted">
@@ -58,24 +65,19 @@ function RatioPlot({rows, mode, all, matchNote}: {rows: NumericRow[]; mode: Mode
         <span className="text-right">{mode === "time" ? "Time ratio" : "Distance ratio"}<br />95% interval</span>
         <span className="text-right">Mean recall<br />method / reference</span>
       </div>
-      {sections.filter(section => section.rows.length > 0).map(section => <div key={String(section.tuned)}
-        data-testid={all ? "group-plot-ranked" : section.tuned ? "group-plot-tuned" : "group-plot-untuned"}
-        role={section.tuned ? "group" : undefined} aria-labelledby={section.tuned ? "group-tuned-heading" : undefined}>
-        {section.tuned && <h3 id="group-tuned-heading" className="border-b border-line bg-chrome px-5 pb-2 pt-3 text-sm font-medium text-muted">
-          Tuned per target (settings chosen on calibration queries)
-        </h3>}
-        {section.rows.map(row => {
-          const {method, record, metric, value} = row;
+      <div data-testid="group-plot-ranked">
+        {ranked.map(row => {
+          const {method, record: entry, metric, value} = row;
           const style = STYLE[method];
           const label = methodLabel(method);
           return <div key={method} data-method={method} data-testid={`group-row-${method}`} data-status="available"
             className={`group-record ${method === "budget_beam" ? "bg-accent/5" : ""}`}>
             <div className="min-w-0 leading-tight">
               <span className={method === "budget_beam" ? "font-semibold text-accent" : ""}>{label}</span>
-              {all && style.tuned && <><span className="text-sm text-muted"> · tuned</span><TuningInfo method={method} /></>}
+              {style.tuned && <span className="whitespace-nowrap text-sm text-muted"> · tuned<TuningInfo method={method} record={record} target={target} /></span>}
               {method === "fixed_matched" && matchNote && <MatchInfo note={matchNote} />}
-              {all && !sharedReference && record.denominator?.what && <small className="block text-muted">{record.denominator.what}</small>}
-              {!all && record.source && <NoteInfo label={`Record for ${label}`}><RecordDetails record={record} /></NoteInfo>}
+              {entry.source && <NoteInfo icon={FileText} label={`Details for ${label}`}><RecordDetails record={entry} method={method} pair={record} /></NoteInfo>}
+              {all && !sharedReference && entry.denominator?.what && <small className="block text-muted">{entry.denominator.what}</small>}
             </div>
             <div>{width > 0 && <Strip v={value} width={width} domain={domain} color={style.color}
               shape={style.shape === "tick" ? "circle" : style.shape} hollow={style.hollow || method === "oracle"} dashed={method === "oracle"} />}</div>
@@ -89,14 +91,14 @@ function RatioPlot({rows, mode, all, matchNote}: {rows: NumericRow[]; mode: Mode
             {metric.interval_note && <p className="col-span-full text-sm text-muted">{screenText(metric.interval_note)}</p>}
           </div>;
         })}
-      </div>)}
+      </div>
     </div>
     <p className="px-6 pt-3 text-sm text-muted">Above 1× means {mode === "time" ? "faster search" : "fewer distances"}. {all && sharedReference ? `Reference · ${sharedReference}.` : "Reference recall is for the record’s own fixed ef."}</p>
   </>;
 }
 
-export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
-  block: GroupTarget; id: GroupId; target: string; mode: Mode;
+export const GroupChart = memo(function GroupChart({block, id, target, mode, record}: {
+  block: GroupTarget; id: GroupId; target: string; mode: Mode; record?: Target;
 }) {
   const group = block.groups[id];
   const matchNote = block.matched.status === "available" ? (block.matched.note ?? MATCH_NOTE) : undefined;
@@ -104,14 +106,14 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
   const missing = new Map<string, MissingRow[]>();
   let replayReference = false;
   for (const method of block.methods) {
-    const record = group.at_target?.[method];
-    const metric = record?.[mode];
-    if (record?.status === "available" && metric?.status === "available" && typeof metric.ratio === "number" && Number.isFinite(metric.ratio)) {
-      numeric.push({method, record, metric, value: [metric.ratio, metric.low ?? null, metric.high ?? null]});
+    const entry = group.at_target?.[method];
+    const metric = entry?.[mode];
+    if (entry?.status === "available" && metric?.status === "available" && typeof metric.ratio === "number" && Number.isFinite(metric.ratio)) {
+      numeric.push({method, record: entry, metric, value: [metric.ratio, metric.low ?? null, metric.high ?? null]});
       continue;
     }
-    let status = (record?.status === "available" ? metric?.status : record?.status) ?? "unavailable";
-    let reason = (record?.status === "available" ? metric?.reason ?? metric?.verdict : undefined) ?? record?.reason ?? group.reason;
+    let status = (entry?.status === "available" ? metric?.status : entry?.status) ?? "unavailable";
+    let reason = (entry?.status === "available" ? metric?.reason ?? metric?.verdict : undefined) ?? entry?.reason ?? group.reason;
     if (method === "fixed_matched" && status === "not_a_curve") {
       if (block.matched.status === "available") {
         replayReference = true;
@@ -122,7 +124,7 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
     }
     if (status === "available") status = "unavailable";
     if (!missing.has(status)) missing.set(status, []);
-    missing.get(status)!.push({method, record, reason: reason ?? "This group record has no estimate for this measure."});
+    missing.get(status)!.push({method, record: entry, reason: reason ?? "This group record has no estimate for this measure."});
   }
   const statusGroups = [...missing].sort(([a], [b]) => Number(a === "out_of_range") - Number(b === "out_of_range"));
 
@@ -131,21 +133,21 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
       description={`at exactly ${targetLabel(target)} mean recall on all test queries, quiet-machine records`} />
     <p className="px-6 py-3 text-sm text-muted">The target is set on all test queries. Each method is compared with the plain-search baseline in its own benchmark record.
       {id !== "all" && " For groups selected by outcome, the ratios describe those particular queries."}</p>
-    {numeric.length > 0 && <RatioPlot rows={numeric} mode={mode} all={id === "all"} matchNote={matchNote} />}
+    {numeric.length > 0 && <RatioPlot rows={numeric} mode={mode} all={id === "all"} matchNote={matchNote} record={record} target={target} />}
     {statusGroups.length > 0 && <div data-testid="group-statuses" className="mx-6 mt-3 space-y-2 border-t border-line pt-2">
       {statusGroups.map(([status, rows]) => <div key={status}>
         {status === "out_of_range" && <h3 className="mb-1 text-sm font-medium text-muted">Out of range</h3>}
-        <ul className="grid gap-x-5 sm:grid-cols-2">{rows.map(({method, record, reason}) => {
+        <ul className="grid gap-x-5 sm:grid-cols-2">{rows.map(({method, record: entry, reason}) => {
           const label = methodLabel(method);
           const detail = ruleText(reason.replace(/\s*\(vs_fixed_matched\)/g, ""), block.matched.note);
           return <li key={method} data-method={method} data-status={status} data-testid={`group-row-${method}`}
             className="flex items-center justify-between gap-2 text-sm">
-            <span>{label}{STYLE[method].tuned && <><span className="text-muted"> · tuned</span>{id === "all" && <TuningInfo method={method} />}</>}
+            <span>{label}{STYLE[method].tuned && <span className="whitespace-nowrap text-muted"> · tuned<TuningInfo method={method} record={record} target={target} /></span>}
               {status !== "out_of_range" && <span className="text-muted"> · {status.replace(/_/g, " ")}</span>}</span>
-            <NoteInfo label={`Details for ${label}`}>
+            <NoteInfo icon={FileText} label={`Details for ${label}`}>
               <p>{detail}</p>
               {method === "fixed_matched" && matchNote && !detail.includes(matchNote) && <p>{matchNote}</p>}
-              {record?.source && <RecordDetails record={record} />}
+              {entry?.source && <RecordDetails record={entry} method={method} pair={record} />}
             </NoteInfo>
           </li>;
         })}</ul>

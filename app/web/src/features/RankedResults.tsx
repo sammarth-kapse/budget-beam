@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { LiveMethodOptions } from "./LiveMethodOptions";
@@ -7,14 +7,17 @@ import type { LiveAnswer, Method, RankedHit } from "@/lib/types";
 import { MatchInfo } from "./NoteInfo";
 import { screenText } from "@/lib/wording";
 
+/** Every row reserves the chevron's column, so short and long passages start at one x. */
 function Passage({hit}: {hit: RankedHit}) {
   const [open, setOpen] = useState(false);
-  if (!hit.passage) return <>Unavailable</>;
+  const slot = <span aria-hidden="true" className="w-4 shrink-0" />;
+  if (!hit.passage) return <div className="flex items-start gap-2">{slot}<span data-testid="passage-text">Unavailable</span></div>;
   const {title, text} = hit.passage;
-  if (text.length <= 220) return <>{title && <strong>{title} </strong>}{text}</>;
-  return <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-start gap-2 text-left">
-    <ChevronDown size={16} aria-hidden className={open ? "shrink-0" : "shrink-0 -rotate-90"} />
-    <span className={open ? "" : "line-clamp-2"}>{title && <strong>{title} </strong>}{text}</span>
+  if (text.length <= 220) return <div className="flex items-start gap-2">{slot}
+    <span data-testid="passage-text">{title && <strong>{title} </strong>}{text}</span></div>;
+  return <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-start gap-2 rounded text-left">
+    <ChevronDown size={16} aria-hidden className={open ? "mt-0.5 w-4 shrink-0" : "mt-0.5 w-4 shrink-0 -rotate-90"} />
+    <span data-testid="passage-text" className={open ? "" : "line-clamp-2"}>{title && <strong>{title} </strong>}{text}</span>
   </button>;
 }
 
@@ -27,12 +30,14 @@ function Hits({rows, exact = false}: {rows: RankedHit[]; exact?: boolean}) {
   </table></div>;
 }
 
-export function RankedResults({answer}: {answer: LiveAnswer}) {
+export function RankedResults({answer, updating, className}: {answer: LiveAnswer; updating?: ReactNode; className?: string}) {
   const [expanded, setExpanded] = useState(false);
-  const [method, setMethod] = useState(answer.result_default);
+  const [picked, setMethod] = useState(answer.result_default);
+  // A refreshed answer keeps the picked method where it still has a list.
+  const method = answer.results[picked] ? picked : answer.result_default;
   const list = answer.results[method]!;
-  return <Card data-testid="ranked-results">
-    <CardHeader className="pb-4" title={
+  return <Card data-testid="ranked-results" className={className}>
+    <CardHeader className="pb-4" actions={updating} title={
       <button type="button" aria-expanded={expanded} aria-controls="live-ranked-results"
         onClick={() => setExpanded(value => !value)} className="inline-flex items-center gap-2 rounded text-left hover:text-accent">
         <ChevronDown size={16} aria-hidden="true" className={expanded ? "" : "-rotate-90"} />

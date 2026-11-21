@@ -34,7 +34,7 @@ interface Store {
   engine: EngineState;
   ensureLoaded: () => void;
   live: Map<string, Live>;
-  ask: (target: string, query: number | string) => void;
+  ask: (target: string, query: number | string, stillWanted?: () => boolean) => void;
   liveKey: (target: string, query: number | string) => string;
 }
 
@@ -120,8 +120,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const liveKey = useCallback((t: string, q: number | string) => JSON.stringify([exp, t, q]), [exp]);
 
   // One request at a time (the server times one query at a time); each answer is stored
-  // under the key it was asked for, whatever is shown by then.
-  const ask = useCallback((t: string, q: number | string) => {
+  // under the key it was asked for, whatever is shown by then. A queued request whose
+  // `stillWanted` says no by its turn is dropped unsent, so it can be asked again later.
+  const ask = useCallback((t: string, q: number | string, stillWanted?: () => boolean) => {
     const key = JSON.stringify([exp, t, q]);
     if (asked.current.has(key)) return;
     asked.current.add(key);
@@ -129,6 +130,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const url = custom ? "/api/search" : `/api/query?exp=${exp}&target=${t}&query=${q}`;
     setLive((m) => new Map(m).set(key, { kind: "pending" }));
     queue.current = queue.current.then(async () => {
+      if (stillWanted && !stillWanted()) {
+        asked.current.delete(key);
+        setLive((m) => { const n = new Map(m); n.delete(key); return n; });
+        return;
+      }
       let value: Live;
       try {
         const res = await fetch(url, custom ? {

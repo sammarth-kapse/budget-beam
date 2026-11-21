@@ -94,7 +94,7 @@ export function ResultsPage() {
           : <QueryGroups file={groups} doc={doc} target={target} group={group} onChange={setGroup} />}
         {groups && groups.targets[target]?.groups[groupId[group]] && <div className="query-group-panels grid items-start gap-4">
           <QueryReplay key={`${exp}/${target}/${group}`} doc={doc} file={groups} target={target} id={groupId[group]} mode={mode} />
-          <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode} />
+          <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode} record={doc.targets[target]} />
         </div>}
         {groups && !groups.targets[target]?.groups[groupId[group]] && <p className="px-6">Unavailable. The groups file has no record for this selection.</p>}
         <div className={groups === null ? "results-panels grid items-start gap-4" : undefined}>

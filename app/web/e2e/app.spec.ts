@@ -431,7 +431,7 @@ test("Live search: Hard ranked lists, any test query by index, others refused, t
   const liveFixture = fixture("live_msmarco1m_0.95_2193");
   const tuned = page.getByTestId("table-card").getByTestId("row-one_shot_best");
   const tuningNote = tuned.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
-  const tuningText = /MS MARCO HNSW at exactly 0.95 mean recall across all 2,500 test queries.*same-night timed comparison with Budget Beam is a tie, 1.00× \(0.97–1.03\)/;
+  const tuningText = /^Settings chosen per target on calibration queries\. Timed on the same night as Budget Beam, the two are level: 1\.00× \(0\.97–1\.03\)\. All 2,500 test queries at exactly 0\.95 mean recall, quiet-machine records\.$/;
   await expect(tuned.getByTestId("legend-one_shot_best")).toContainText("tuned");
   await tuningNote.hover();
   await expect(page.getByRole("tooltip")).toHaveText(tuningText);
@@ -673,7 +673,9 @@ test("Results: source fields, path stops, marker defaults and group members", as
       const bars = strip.locator('line[aria-label="Evaluated checkpoint"]');
       await expect(bars).toHaveCount(12);
       await expect(strip.locator('line[aria-label="Checkpoint after stop"]')).toHaveCount(0);
-      await expect(strip.locator("text")).toHaveText([/^λ /, "stop"]);
+      await expect(strip.locator('rect[aria-label="After stop · not evaluated"]')).toHaveCount(3);
+      await expect(page.getByTestId("decision-strip")).toHaveAttribute("data-after", "12,13,14");
+      await expect(strip.locator("text")).toHaveText([/^λ /, "stop", "After stop · not evaluated"]);
       const stopX = await bars.last().getAttribute("x1");
       await expect(strip.getByText("stop", {exact: true})).toHaveAttribute("transform", new RegExp(`^translate\\(${stopX},`));
       expect(Number(await bars.last().getAttribute("y2"))).toBeLessThan(Number(await bars.last().getAttribute("y1")));
@@ -687,9 +689,13 @@ test("Results: source fields, path stops, marker defaults and group members", as
   const row = group.getByTestId("group-row-budget_beam");
   await expect(row).toContainText(`${hard.ratio.toFixed(3)}×`);
   await expect(row).toContainText(`${hard.recall_mean.toFixed(3)} / ${hard.denominator_recall_mean.toFixed(3)}`);
-  const source = row.getByRole("button", {name: "Record for Budget Beam"});
+  const source = row.getByRole("button", {name: "Details for Budget Beam"});
   await source.press("Enter");
-  await expect(page.getByRole("dialog")).toContainText(records.groups.hard.at_target.budget_beam.denominator.record);
+  const hardSource = records.groups.hard.at_target.budget_beam;
+  await expect(page.getByRole("dialog")).toContainText(hardSource.denominator.record);
+  await expect(page.getByRole("dialog")).toContainText(hardSource.source.record);
+  await expect(page.getByRole("dialog")).toContainText(`Made at ${hardSource.source.made_at}`);
+  await expect(page.getByRole("dialog")).not.toContainText("{");
   await dismissNote(page, source);
   const before = await group.innerText();
   await page.getByTestId("legend-patience").press("Space");
@@ -729,6 +735,39 @@ test("Results: the terminal checkpoint marks the stop without a decision bar", a
     return Number(transform?.match(/translate\(([^, ]+)/)?.[1] ?? node.getAttribute("x"));
   });
   expect(stopX).toBeGreaterThan(lastBarX);
+});
+
+test("Results: after-stop bars skip missing scores and the final checkpoint", async ({page}) => {
+  const replay = fixture("replay_msmarco1m_2193");
+  const target = "0.95";
+  expect(replay.decisions[target]).toBe("111111111110000000-");
+  await page.route("**/data/replays/msmarco1m/2193.json", route => route.fulfill({json: replay}));
+  await page.goto("/results");
+  await page.getByTestId("group-hard").click();
+  const strip = page.getByTestId("decision-strip");
+  await expect(strip).toHaveAttribute("data-stop", "11");
+  await expect(strip).toHaveAttribute("data-after", "12,13,14");
+  const after = strip.locator('svg rect[aria-label="After stop · not evaluated"]');
+  await expect(after).toHaveCount(3);
+  expect(await after.first().evaluate(el => getComputedStyle(el).fill)).toBe("none");
+  const stopBar = strip.locator('line[aria-label="Evaluated checkpoint"]').last();
+  expect(Number(await stopBar.getAttribute("y1")) - Number(await stopBar.getAttribute("y2"))).toBeGreaterThan(4);
+
+  const edited = fixture("replay_msmarco1m_2193");
+  const grid = edited.checkpoints.best.length;
+  edited.decisions[target] = "1".repeat(grid - 3) + "00-";
+  edited.rules[target].budget_beam.stop = (await doc(page, "msmarco1m")).meta.grid[grid - 3];
+  edited.checkpoints.best[2] = null;
+  await page.unroute("**/data/replays/msmarco1m/2193.json");
+  await page.route("**/data/replays/msmarco1m/2193.json", route => route.fulfill({json: edited}));
+  await page.reload();
+  await page.getByTestId("group-hard").click();
+  await expect(strip).toHaveAttribute("data-stop", String(grid - 3));
+  await expect(strip).toHaveAttribute("data-after", String(grid - 2));
+  await expect(after).toHaveCount(1);
+  await expect(strip.locator('line[aria-label="Evaluated checkpoint"]')).toHaveCount(grid - 3);
+  expect(await strip.locator("svg text").filter({hasText: "After stop · not evaluated"})
+    .evaluate(el => getComputedStyle(el).textAnchor)).toBe("end");
 });
 
 test("Results: GIST saved examples and missing replays leave the group intact", async ({page}) => {
@@ -969,16 +1008,18 @@ async function methodIds(rows: Locator) {
   return rows.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-method")));
 }
 
-test("Results: tuned rows, All ranking and Hard source order at presentation sizes", async ({page}) => {
+test("Results: one ranked list per group with tuned notes and record details at presentation sizes", async ({page}) => {
   const records = fixture("groups_at_target_msmarco1m_0.95").groups;
   const methods: string[] = fixture("groups_msmarco1m_0.95").targets["0.95"].methods;
-  const tuned = new Set(["one_shot_best", "one_shot_chosen", "one_shot_cap256"]);
+  const tuned = ["one_shot_best", "one_shot_chosen", "one_shot_cap256"];
+  const exportDoc = await doc(page, "msmarco1m");
+  const pair = exportDoc.targets["0.95"].recorded.rows.find((r: {method: string}) => r.method === "one_shot_best").sources
+    .find((source: {kind: string}) => source.kind === "tuned_caps_timed_best");
+  expect(pair.path).toBe("results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json");
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("/results");
   const card = page.getByTestId("group-ratios");
   const plot = card.getByTestId("group-plot");
-  const tunedPlot = plot.getByTestId("group-plot-tuned");
-  const untunedPlot = plot.getByTestId("group-plot-untuned");
   await expect(page.getByTestId("legend-one_shot_best")).toHaveAccessibleName(/One-shot, best tuned variant/);
   await expect(page.getByTestId("speedup-row-one_shot_best")).toContainText("One-shot, best tuned variant");
 
@@ -990,38 +1031,45 @@ test("Results: tuned rows, All ranking and Hard source order at presentation siz
       for (const mode of ["time", "dist"]) {
         await page.getByTestId(`mode-${mode}`).press("Space");
         await expect(card).toHaveAttribute("data-mode", mode);
-        const available = methods.filter(m => typeof recordsByMethod[m][mode]?.ratio === "number");
-        if (id === "all") available.sort((a, b) => recordsByMethod[b][mode].ratio - recordsByMethod[a][mode].ratio);
-        const untunedRows = available.filter(m => !tuned.has(m));
-        const tunedRows = available.filter(m => tuned.has(m));
-        if (id === "all") {
-          expect(await methodIds(plot.locator("[data-method]"))).toEqual(available);
-          const row = plot.getByTestId("group-row-one_shot_best");
-          const note = row.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
-          await note.hover();
-          await expect(page.getByRole("tooltip")).toContainText("Settings chosen on calibration queries.");
-          await page.mouse.move(0, 0);
-          await note.focus();
-          await expect(page.getByRole("tooltip")).toContainText("1.00× (0.97–1.03)");
-          await note.press("Escape");
-          await expect(row).toContainText(" · tuned");
-        } else {
-          expect(await methodIds(untunedPlot.locator("[data-method]"))).toEqual(untunedRows);
-          expect(await methodIds(tunedPlot.locator("[data-method]"))).toEqual(tunedRows);
+        // Decreasing raw ratio; Array.prototype.sort is stable, so exact ties keep source order.
+        const available = methods.filter(m => typeof recordsByMethod[m][mode]?.ratio === "number")
+          .sort((a, b) => recordsByMethod[b][mode].ratio - recordsByMethod[a][mode].ratio);
+        expect(await methodIds(plot.locator("[data-method]"))).toEqual(available);
+        await expect(card.getByTestId("group-plot-tuned")).toHaveCount(0);
+        await expect(card).not.toContainText("Tuned per target");
+        await expect(card.getByRole("button", {name: /^Record for /})).toHaveCount(0);
+        for (const m of available) {
+          const row = plot.getByTestId(`group-row-${m}`);
+          await expect(row.getByRole("button", {name: /^Details for /})).toHaveCount(1);
+          await expect(row.getByRole("button", {name: /^Tuning note for /})).toHaveCount(tuned.includes(m) ? 1 : 0);
         }
+        if (mode === "time" && id === "all") {
+          // Two records display the same rounded ratio; the raw values order them.
+          expect(available.slice(0, 2)).toEqual(["one_shot_best", "budget_beam"]);
+          for (const m of ["budget_beam", "one_shot_best"]) await expect(plot.getByTestId(`group-row-${m}`)).toContainText("1.33×");
+        }
+        const best = plot.getByTestId("group-row-one_shot_best");
+        const note = best.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
+        await note.focus();
+        await expect(page.getByRole("tooltip")).toContainText("Settings chosen per target on calibration queries.");
+        await expect(page.getByRole("tooltip")).toContainText("Timed on the same night as Budget Beam, the two are level: 1.00× (0.97–1.03).");
+        await note.press("Escape");
+        await expect(page.getByRole("tooltip")).toHaveCount(0);
+        await expect(best).toContainText(" · tuned");
+        const chosen = plot.getByTestId("group-row-one_shot_chosen").getByRole("button", {name: /^Tuning note for /});
+        await chosen.hover();
+        await expect(page.getByRole("tooltip")).toHaveText("Settings chosen per target on calibration queries.");
+        await page.mouse.move(0, 0);
+        await expect(card.getByTestId("group-statuses").locator("[data-method]")).toHaveCount(methods.length - available.length - 1);
         expect((await methodIds(card.locator("[data-method]"))).sort()).toEqual([...methods].sort());
         await expect(plot.getByTestId("group-row-fixed")).toContainText("fixed ef (plain search)");
         await expect(card.getByTestId("group-reference")).toHaveText("Replay reference · fixed ef (matched)");
-        if (mode === "time" && id === "all") {
-          // Each section leads with a different record that displays the same rounded ratio.
-          expect(untunedRows[0]).toBe("budget_beam");
-          expect(tunedRows[0]).toBe("one_shot_best");
-          for (const m of ["budget_beam", "one_shot_best"]) await expect(plot.getByTestId(`group-row-${m}`)).toContainText("1.33×");
-        }
         for (const m of available) {
           const row = plot.getByTestId(`group-row-${m}`);
           await expect(row.locator("[aria-label=dot]")).toHaveCount(1);
-          if (id === "all") await expect(row).toContainText(recordsByMethod[m][mode].verdict);
+          const metric = recordsByMethod[m][mode];
+          if (metric.low != null && metric.high != null) await expect(row).toContainText(`${metric.low.toFixed(2)}–${metric.high.toFixed(2)}`);
+          if (id === "all") await expect(row).toContainText(metric.verdict);
           else await expect(row).not.toContainText(/\b(win|tie|loss)\b/);
         }
         if (id === "hard") {
@@ -1038,16 +1086,35 @@ test("Results: tuned rows, All ranking and Hard source order at presentation siz
         expect(await plot.locator("[data-method] > div").evaluateAll(cells =>
           cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1))).toBe(true);
         expect(await card.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
-
       }
     }
   }
+  const details = plot.getByTestId("group-row-one_shot_best").getByRole("button", {name: "Details for One-shot, best tuned variant"});
+  await details.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const source = records.hard.at_target.one_shot_best.source;
+  await expect(dialog).toContainText(source.record);
+  await expect(dialog).toContainText(`Made at ${source.made_at}`);
+  await expect(dialog).toContainText(pair.path);
+  await expect(dialog).toContainText(`Made at ${pair.git_sha}, committed in ${pair.committed_in}`);
+  await dismissNote(page, details);
+  for (const [target, text] of [["0.98", "No same-night pair with Budget Beam at this target."],
+    ["0.90", "its ratio is not in the app’s data"]]) {
+    await page.getByTestId(`target-${target === "0.90" ? "0.9" : target}`).click();
+    await page.getByTestId("group-all").press("Enter");
+    const tip = card.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
+    await tip.focus();
+    await expect(page.getByRole("tooltip")).toContainText(text);
+    await expect(page.getByRole("tooltip")).not.toContainText("1.00×");
+    await tip.press("Escape");
+  }
+  await page.getByTestId("target-0.95").click();
   const reference = card.getByTestId("group-reference").getByRole("button");
   await reference.press("Enter");
-  const details = page.getByRole("dialog");
-  await expect(details.getByText(matching, {exact: true})).toHaveCount(1);
-  await expect(details).toContainText("one matched list size");
-  await expect(details).toContainText("fixed-ef reference from each method’s record");
+  const matchDetails = page.getByRole("dialog");
+  await expect(matchDetails.getByText(matching, {exact: true})).toHaveCount(1);
+  await expect(matchDetails).toContainText("one matched list size");
+  await expect(matchDetails).toContainText("fixed-ef reference from each method’s record");
   await dismissNote(page, reference);
 });
 
@@ -1086,7 +1153,7 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
       const reason = record.reason ?? record.time.reason;
       const row = list.getByTestId(`group-row-${method}`);
       await expect(row.locator(".plot")).toHaveCount(0);
-      const button = row.getByRole("button");
+      const button = row.getByRole("button", {name: /^Details for /});
       await button.press("Space");
       await expect(page.getByRole("dialog")).toContainText(reason.replace("all test queries (recall range", `all ${population} (recall range`));
       await dismissNote(page, button);
@@ -1463,7 +1530,13 @@ test("Live search: curated order and a full-population random draw by test ID", 
   await page.getByTestId("query-go").click();
   await liveOk(page);
   expect(queryRequests).toEqual([String(draw)]);
-  await expect(difficulty).toHaveValue("hard");
+  // The draw is not in Hard, so Difficulty moves to its first category in display order.
+  const order = [["later_stop", "later_stop"], ["loss", "more_work_or_lower_recall"], ["easy", "easy"], ["typical", "typical_savings"]];
+  const home = order.find(([, key]) => groupFile.targets["0.95"].groups[key].members.includes(draw))?.[0] ?? "all";
+  await expect(difficulty).toHaveValue(home);
+  await expect(sample).toHaveValue(String(draw));
+  await expect(page.getByTestId("page-live")).toHaveAttribute("data-query", String(draw));
+  expect(queryRequests).toEqual([String(draw)]);
 });
 
 test("Live search: delayed curated lists follow the active target and graph", async ({page}) => {
@@ -1510,8 +1583,10 @@ test("Live search: delayed curated lists follow the active target and graph", as
   await page.getByTestId("target-0.98").click();
   await difficulty.selectOption("hard");
   await expect(sample).toBeDisabled();
-  const reason = gist.targets["0.98"].groups.hard.reason;
-  await expect(page.getByTestId("query-picker")).toContainText(reason);
+  expect(gist.targets["0.98"].groups.hard.reason).toContain("half-A knob");
+  await expect(page.getByTestId("query-picker")).toContainText(
+    "Budget Beam's knob chosen on calibration queries does not reach this target inside its calibrated range, so there is nothing to match");
+  await expect(page.getByTestId("query-picker")).not.toContainText("half-A");
   await difficulty.selectOption("easy");
   const easy = gist.targets["0.98"].groups.easy.ids;
   await expect(sample.locator('option[value]:not([value=""])')).toHaveText(easy.map((id: number) => `Image descriptor #${id}`));
@@ -1535,4 +1610,186 @@ test("Results: category tooltip delay, dismissal and published subtitle at prese
     await expect(subtitle).toContainText("quiet-machine records");
     expect(await subtitle.evaluate(el => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
   }
+});
+
+test("Live search: a target change reruns the submitted query in place and ignores a stale answer", async ({page}) => {
+  const requests: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/query") requests.push(`${url.searchParams.get("target")}/${url.searchParams.get("query")}`);
+  });
+  const gates = new Map<string, () => void>();
+  const held = new Map<string, Promise<void>>();
+  for (const t of ["0.97", "0.98"]) held.set(t, new Promise<void>(resolve => gates.set(t, resolve)));
+  await page.route("**/api/query?**", async route => {
+    const t = new URL(route.request().url()).searchParams.get("target")!;
+    await held.get(t);
+    await route.continue();
+  });
+  await page.goto("/live");
+  await ready(page, "/live");
+  const live = page.getByTestId("page-live");
+  // An empty page never searches.
+  await page.getByTestId("target-0.97").click();
+  await page.getByTestId("target-0.95").click();
+  expect(requests).toEqual([]);
+  await page.getByLabel("Difficulty").selectOption("hard");
+  await page.getByLabel("Sample", {exact: true}).selectOption("2193");
+  await page.getByTestId("query-go").click();
+  await liveOk(page);
+  expect(requests).toEqual(["0.95/2193"]);
+  await expect(live).toHaveAttribute("data-shown-target", "0.95");
+
+  const ranked = page.getByTestId("ranked-results");
+  await ranked.getByRole("button", {name: "Ranked results", exact: true}).press("Enter");
+  await ranked.getByLabel("Method").selectOption("one_shot");
+  const walk = page.getByTestId("search-walk");
+  await walk.getByRole("button", {name: "Search walk"}).click();
+  await expect(walk.getByLabel(/Expansion step/)).toBeVisible({timeout: LOAD});
+  for (const name of ["ranked-results", "search-walk", "path-card", "table-card"]) {
+    await page.getByTestId(name).evaluate(node => { (node as HTMLElement).dataset.mounted = "first"; });
+  }
+  await page.evaluate(() => window.scrollTo(0, 420));
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(scrolled).toBeGreaterThan(0);
+
+  await page.getByTestId("target-0.97").click();
+  await expect.poll(() => requests).toEqual(["0.95/2193", "0.97/2193"]);
+  await expect(live).toHaveAttribute("data-updating", "true");
+  await expect(live).toHaveAttribute("data-shown-target", "0.95");
+  await expect(page.getByTestId("live-updating")).toHaveText(/Updating for target 0.97\. The results below are for target 0.95/);
+  await expect(ranked.getByTestId("updating")).toHaveText("Updating · showing 0.95");
+  await expect(ranked.getByRole("button", {name: "Ranked results", exact: true})).toHaveAttribute("aria-expanded", "true");
+  await expect(ranked.getByLabel("Method")).toHaveValue("one_shot");
+  mkdirSync(SHOTS, {recursive: true});
+  await page.screenshot({path: join(SHOTS, "live_updating.png")});
+
+  // A quick second change: the 0.97 answer then arrives but belongs to no shown target.
+  await page.getByTestId("target-0.98").click();
+  const stale = page.waitForResponse(r => r.url().includes("/api/query") && r.url().includes("target=0.97"));
+  gates.get("0.97")!();
+  await stale;
+  await expect.poll(() => requests).toEqual(["0.95/2193", "0.97/2193", "0.98/2193"]);
+  await expect(live).toHaveAttribute("data-shown-target", "0.95");
+  await expect(live).toHaveAttribute("data-updating", "true");
+  await expect(page.getByTestId("live-updating")).toContainText("Updating for target 0.98");
+  gates.get("0.98")!();
+  await expect(live).toHaveAttribute("data-live", "ok", {timeout: LOAD});
+  await expect(live).toHaveAttribute("data-shown-target", "0.98");
+  await expect(live).toHaveAttribute("data-updating", "false");
+  await expect(page.getByTestId("live-updating")).toHaveCount(0);
+  await expect(page.getByTestId("updating")).toHaveCount(0);
+  for (const name of ["ranked-results", "search-walk", "path-card", "table-card"]) {
+    await expect(page.getByTestId(name)).toHaveAttribute("data-mounted", "first");
+  }
+  await expect(ranked.getByRole("button", {name: "Ranked results", exact: true})).toHaveAttribute("aria-expanded", "true");
+  await expect(ranked.getByLabel("Method")).toHaveValue("one_shot");
+  await expect(walk.getByRole("button", {name: "Search walk"})).toHaveAttribute("aria-expanded", "true");
+  await expect(walk.getByLabel(/Expansion step/)).toBeVisible({timeout: LOAD});
+  expect(Math.abs(await page.evaluate(() => window.scrollY) - scrolled)).toBeLessThan(2);
+  await expect(live).toHaveAttribute("data-query", "2193");
+  await expect(page.getByTestId("query-index")).toHaveValue("define seasickness");
+
+  // Back to a target already answered: shown from the cache, no new request.
+  await page.getByTestId("target-0.95").click();
+  await expect(live).toHaveAttribute("data-shown-target", "0.95");
+  expect(requests).toHaveLength(3);
+  // An edited draft is never searched by a target change.
+  await page.getByTestId("query-index").fill("define seasickness symptoms");
+  await page.getByTestId("target-0.97").click();
+  await expect(ranked).toHaveCount(0);
+  await expect(live).toHaveAttribute("data-live", "none");
+  expect(requests).toHaveLength(3);
+});
+
+test("Live search: Difficulty follows the searched query's membership at the active target", async ({page}) => {
+  const groups = await (await page.request.get("/data/groups/msmarco1m.json")).json();
+  const curated = await (await page.request.get("/data/curated/msmarco1m.json")).json();
+  const order = [["hard", "hard"], ["later_stop", "later_stop"], ["loss", "more_work_or_lower_recall"], ["easy", "easy"], ["typical", "typical_savings"]];
+  const home = (t: string, id: number, current = "all") => {
+    const holds = (filter: string) => {
+      const key = order.find(([f]) => f === filter)?.[1];
+      const g = key && groups.targets[t].groups[key];
+      return !!g && g.status === "available" && g.members.includes(id);
+    };
+    return holds(current) ? current : order.map(([f]) => f).find(holds) ?? "all";
+  };
+  const requests: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (["/api/query", "/api/search"].includes(url.pathname)) requests.push(url.pathname);
+  });
+  await page.goto("/live");
+  await ready(page, "/live");
+  const live = page.getByTestId("page-live");
+  const difficulty = page.getByLabel("Difficulty");
+  const sample = page.getByLabel("Sample", {exact: true});
+  await expect(difficulty).toHaveValue("all");
+  await page.getByTestId("query-index").fill("2193");
+  await page.getByTestId("query-go").click();
+  await liveOk(page);
+  await expect(difficulty).toHaveValue(home("0.95", 2193));
+  await expect(difficulty).toHaveValue("hard");
+  await expect(sample).toHaveValue("2193");
+  await expect(live).toHaveAttribute("data-query", "2193");
+  expect(requests).toEqual(["/api/query"]);
+
+  await page.getByTestId("target-0.97").click();
+  await expect(live).toHaveAttribute("data-shown-target", "0.97", {timeout: LOAD});
+  await expect(difficulty).toHaveValue(home("0.97", 2193, "hard"));
+  expect(requests).toEqual(["/api/query", "/api/query"]);
+
+  // A member of the current category keeps it, even when an earlier category also holds it.
+  const later = curated.targets["0.97"].groups.later_stop.ids[0];
+  await difficulty.selectOption("later_stop");
+  await sample.selectOption(String(later));
+  await page.getByTestId("query-go").click();
+  await liveOk(page);
+  await expect(difficulty).toHaveValue("later_stop");
+  await expect(sample).toHaveValue(String(later));
+  expect(requests).toHaveLength(3);
+
+  const info = (await (await page.request.get("/api/experiments")).json()).info;
+  if (info.capabilities?.custom_text?.status === "available") {
+    await page.getByTestId("query-index").fill("how long does seasickness last");
+    await page.getByTestId("query-go").click();
+    await liveOk(page);
+    await expect(difficulty).toHaveValue("all");
+    await expect(page.getByTestId("query-index")).toHaveValue("how long does seasickness last");
+    expect(requests).toEqual(["/api/query", "/api/query", "/api/query", "/api/search"]);
+  }
+});
+
+test("Live search: ranked and exact passages start at one position with one visible copy", async ({page}) => {
+  await page.goto("/live");
+  await ready(page, "/live");
+  await page.getByLabel("Difficulty").selectOption("hard");
+  await page.getByLabel("Sample", {exact: true}).selectOption("2193");
+  await page.getByTestId("query-go").click();
+  await liveOk(page);
+  const ranked = page.getByTestId("ranked-results");
+  await ranked.getByRole("button", {name: "Ranked results", exact: true}).press("Enter");
+  await ranked.getByText("Exact nearest by vector").click();
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    for (const rows of [ranked.locator("table").first().locator("tbody tr"), ranked.locator("details tbody tr")]) {
+      await expect(rows).toHaveCount(10);
+      const cells = await rows.evaluateAll(nodes => nodes.map(row => {
+        const cell = row.querySelector("td:last-child")!;
+        const texts = cell.querySelectorAll('[data-testid="passage-text"]');
+        return {copies: texts.length, left: texts[0].getBoundingClientRect().left - cell.getBoundingClientRect().left,
+          button: !!cell.querySelector("button"), text: (texts[0].textContent ?? "").length};
+      }));
+      expect(cells.every(c => c.copies === 1)).toBe(true);
+      expect(cells.some(c => c.button) && cells.some(c => !c.button)).toBe(true);
+      cells.forEach(c => expect(c.left).toBeCloseTo(cells[0].left, 0));
+    }
+  }
+  const long = ranked.locator("table").first().locator("tbody tr td:last-child button").first();
+  await long.focus();
+  await long.press("Space");
+  await expect(long).toHaveAttribute("aria-expanded", "true");
+  await expect(long.locator('[data-testid="passage-text"]')).not.toHaveClass(/line-clamp-2/);
+  await long.press("Enter");
+  await expect(long).toHaveAttribute("aria-expanded", "false");
 });

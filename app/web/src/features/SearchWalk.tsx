@@ -1,21 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, Circle, Plus, Square, Triangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { prepareWalk, WalkPlot } from "@/charts/WalkPlot";
 import type { LiveAnswer, Method } from "@/lib/types";
 import { readWalk, walkReason, type Walk } from "@/lib/walk";
+import { targetLabel } from "@/lib/data";
 import { LiveMethodOptions } from "./LiveMethodOptions";
 import { MatchInfo } from "./NoteInfo";
 
 interface Props {answer: LiveAnswer; submitted: number | string}
 
-export function SearchWalk({answer, submitted, supported}: Props & {supported: boolean}) {
+export function SearchWalk({answer, submitted, supported, updating, className}: Props & {supported: boolean; updating?: ReactNode; className?: string}) {
   const [open, setOpen] = useState(false);
   const matched = !!answer.methods.fixed_matched?.stop;
-  const [right, setRight] = useState<Method>(matched ? "fixed_matched" : "fixed");
-  return <Card data-testid="search-walk">
-    <CardHeader className="pb-4" description={open && (typeof submitted === "string" ? submitted :
+  const fallback: Method = matched ? "fixed_matched" : "fixed";
+  const [picked, setRight] = useState<Method>(fallback);
+  // A refreshed answer keeps the picked method where it still has a stop.
+  const right = picked !== "budget_beam" && answer.results[picked] && answer.methods[picked]?.stop ? picked : fallback;
+  return <Card data-testid="search-walk" className={className}>
+    <CardHeader className="pb-4" actions={updating} description={open && (typeof submitted === "string" ? submitted :
       [answer.experiment === "gist1m" ? `Image descriptor #${submitted}` : `Test query #${submitted}`, answer.query_text.text].filter(Boolean).join(" · "))} title={<button type="button" aria-expanded={open} aria-controls="walk-content"
       className="inline-flex items-center gap-2 rounded hover:text-accent" onClick={() => setOpen(!open)}>
       <ChevronDown size={16} aria-hidden className={open ? "" : "-rotate-90"} /> Search walk
@@ -35,19 +39,27 @@ export function SearchWalk({answer, submitted, supported}: Props & {supported: b
 }
 
 function WalkRequest({answer, submitted, right}: Props & {right: Method}) {
-  const [result, setResult] = useState<Walk | string>();
+  // Each result is kept with the target it was read for: a refreshed answer shows the earlier
+  // walk dimmed and labelled until its own walk arrives, never as the new target's walk.
+  const [result, setResult] = useState<{target: number; value: Walk | string}>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
+    const target = answer.identity.target;
     readWalk(answer.identity, submitted, right, abort.signal).then(walk => {
-      if (!abort.signal.aborted) setResult(walk);
-    }).catch(err => {if (!abort.signal.aborted) setResult(String(err.message ?? err));});
+      if (!abort.signal.aborted) setResult({target, value: walk});
+    }).catch(err => {if (!abort.signal.aborted) setResult({target, value: String(err.message ?? err)});});
     return () => abort.abort();
   }, [answer.identity, submitted, right, attempt]);
-  if (!result) return <p role="status">Loading search walk…</p>;
-  if (typeof result === "string") return <div role="status">Walk unavailable. {result}{" "}
+  const current = result?.target === answer.identity.target;
+  if (!result || (!current && typeof result.value === "string")) return <p role="status">Loading search walk…</p>;
+  if (typeof result.value === "string") return <div role="status">Walk unavailable. {result.value}{" "}
     <Button variant="outline" onClick={() => {setResult(undefined); setAttempt(attempt + 1);}}>Retry walk</Button></div>;
-  return <Comparison walk={result} right={right} />;
+  if (current) return <Comparison key={result.target} walk={result.value} right={right} />;
+  return <div aria-busy="true" data-testid="walk-updating">
+    <p role="status" className="text-sm text-muted">Updating the search walk for target {targetLabel(answer.identity.target)}. Showing target {targetLabel(result.target)} until it arrives.</p>
+    <div className="opacity-50 motion-safe:transition-opacity"><Comparison key={result.target} walk={result.value} right={right} /></div>
+  </div>;
 }
 
 function Comparison({walk, right}: {walk: Walk; right: Method}) {

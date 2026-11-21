@@ -254,7 +254,7 @@ export interface GroupMetric {
 export interface GroupRecord {
   status: string;
   reason?: string;
-  source?: {record: string; step: string};
+  source?: {record: string; step: string; made_at?: string; date?: string};
   denominator?: {method: string; record: string; what: string};
   time?: GroupMetric;
   dist?: GroupMetric;

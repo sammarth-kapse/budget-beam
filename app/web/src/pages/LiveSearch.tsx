@@ -3,11 +3,11 @@
 // (an error, never a number) when the live search and the replay disagree. Time is
 // "live, this laptop": the timed loop for the table, the instrumented pass's clocks at
 // each checkpoint for the path chart's x axis.
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Play } from "lucide-react";
-import type { CuratedDoc, LiveAnswer, Method } from "@/lib/types";
+import type { CuratedDoc, GroupTarget, LiveAnswer, Method } from "@/lib/types";
 import { METHODS } from "@/lib/types";
-import { int, labelOf, liveStopOf, pathOf, us } from "@/lib/data";
+import { int, labelOf, liveStopOf, pathOf, targetLabel, us } from "@/lib/data";
 import { useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,25 @@ import { cn } from "@/lib/utils";
 import { screenText } from "@/lib/wording";
 
 const NO_MEMBERS: number[] = [];
+const sameQuery = (a: number | string | null, b: number | string | null) => a !== null && a === b;
+
+/** The Difficulty a searched test query belongs to at this target: the current category if
+ * it is a member, else the first category in display order that holds it, else No filter. */
+function membership(current: ResultsGroup, id: number, block: GroupTarget | undefined): ResultsGroup {
+  const holds = (g: ResultsGroup) => {
+    const stats = g === "all" ? undefined : block?.groups[groupId[g]];
+    return stats?.status === "available" && !!stats.members?.includes(id);
+  };
+  return holds(current) ? current : RESULTS_GROUPS.map(g => g.id as ResultsGroup).find(holds) ?? "all";
+}
+
+/** Shown in place on each result card while a refreshed target's answer is on its way. */
+export function UpdatingChip({shown}: {shown: string}) {
+  return <span data-testid="updating" className="inline-flex items-center gap-1.5 text-sm text-muted">
+    <span aria-hidden="true" className="size-1.5 rounded-full bg-accent motion-safe:animate-pulse" />
+    Updating · showing {targetLabel(shown)}
+  </span>;
+}
 function EngineChip() {
   const { engine, server, exp } = useStore();
   const tone = engine === "ready" ? "bg-oneshot" : engine === "loading" || engine === "idle" ? "bg-accent animate-pulse" : "bg-ink";
@@ -66,9 +85,11 @@ function LiveExperiment() {
   const list = group === "all" ? curatedTarget?.all : curatedTarget?.groups[group];
   const ids = list?.status === "available" ? list.ids
     : curated === "missing" ? stats?.members ?? (group === "all" ? allMembers : NO_MEMBERS) : NO_MEMBERS;
-  const [submitted, setSubmitted] = useState<string | null>(null);
+  // The query of the last explicit search. It survives a target change, which reruns it; any
+  // new selection or edit clears it, so only Search starts a new query.
+  const [submitted, setSubmitted] = useState<number | string | null>(null);
+  const [shown, setShown] = useState<{target: string; query: number | string; answer: LiveAnswer} | null>(null);
   const chosen = selection;
-  useEffect(() => { setSubmitted(null); }, [target]);
   useEffect(() => {
     const abort = new AbortController();
     async function load() {
@@ -111,18 +132,48 @@ function LiveExperiment() {
     : index !== null ? (info?.half_b_indices.includes(index) ? index : null)
     : text && custom?.status === "available" ? text : null;
 
+  const key = submitted !== null ? liveKey(target, submitted) : null;
+  const wanted = useRef(key);
+  wanted.current = key;
+  const request = useCallback((t: string, q: number | string) => {
+    const asked = liveKey(t, q);
+    ask(t, q, () => wanted.current === asked);
+  }, [ask, liveKey]);
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (engine !== "ready" || candidate === null) return;
     setSelection(candidate);
     setDraft(null);
-    setSubmitted(liveKey(target, candidate));
-    ask(target, candidate);
+    setSubmitted(candidate);
+    request(target, candidate);
   }
 
-  const active = chosen !== null && submitted === liveKey(target, chosen);
-  const state = active ? live.get(submitted!) : undefined;
-  const answer: LiveAnswer | null = state?.kind === "ok" ? state.answer : null;
+  // A target change after a search reruns the same submitted query.
+  useEffect(() => {
+    if (submitted === null || engine !== "ready" || live.has(liveKey(target, submitted))) return;
+    request(target, submitted);
+  }, [target, submitted, engine, live, liveKey, request]);
+
+  const active = submitted !== null;
+  const state = key ? live.get(key) : undefined;
+  const fresh: LiveAnswer | null = state?.kind === "ok" ? state.answer : null;
+  const block = groups?.targets[target];
+  const applied = useRef<LiveAnswer | null>(null);
+  useEffect(() => {
+    if (!fresh || submitted === null || applied.current === fresh) return;
+    applied.current = fresh;
+    setShown({target, query: submitted, answer: fresh});
+    setDifficulty(current => typeof submitted === "string" ? "all" : membership(current, submitted, block));
+  }, [fresh, submitted, target, block]);
+  // Until the refreshed answer arrives, the last answer for the same query stays on screen,
+  // dimmed and labelled with its own target. Answers for any other target are never shown.
+  const waiting = active && (!state || state.kind === "pending");
+  const stale = !fresh && waiting && shown && sameQuery(shown.query, submitted) ? shown : null;
+  const answer: LiveAnswer | null = fresh ?? stale?.answer ?? null;
+  const answerTarget = fresh ? target : stale?.target ?? target;
+  const updating = stale ? <UpdatingChip shown={stale.target} /> : undefined;
+  const dim = stale ? "opacity-60 motion-safe:transition-opacity" : undefined;
   const k = info?.k ?? doc?.meta.k ?? 10;
 
   const reference = answer?.methods.fixed_matched?.stop ? "fixed_matched" : "fixed";
@@ -173,7 +224,8 @@ function LiveExperiment() {
 
   return (
     <div data-testid="page-live" data-exp={exp} data-target={target} data-mode={mode}
-      data-query={chosen ?? ""} data-live={engine === "ready" ? state?.kind ?? "none" : `engine-${engine}`}>
+      data-query={chosen ?? ""} data-live={engine === "ready" ? (active ? state?.kind ?? "pending" : "none") : `engine-${engine}`}
+      data-shown-target={answer ? answerTarget : ""} data-updating={stale ? "true" : "false"} aria-busy={stale ? true : undefined}>
       <TopBar title="Live search">
         <GraphSelect />
         <TargetButtons />
@@ -231,15 +283,18 @@ function LiveExperiment() {
           : engine !== "ready" ? <Loading text={`Loading ${labelOf(server?.loading ?? exp)}${server?.progress ? `: ${server.progress}` : "…"} (about 15 to 25 s; one experiment is held at a time).`} />
           : !active ? <p className="px-6 text-sm text-muted">Submit your query to see its results.</p>
           : state?.kind === "error" ? <Loading error text={screenText(state.error)}><p className="text-sm text-muted" data-testid="live-error">No verified result for this request.</p>
-              {chosen != null && <Button variant="outline" onClick={() => ask(target, chosen)}>Retry query</Button>}</Loading>
+              {submitted != null && <Button variant="outline" onClick={() => request(target, submitted)}>Retry query</Button>}</Loading>
           : chosen == null ? <p className="px-6">{screenText(stats?.reason ?? "No sample queries in this group.")}</p>
           : !answer || !view ? <Loading text={`Searching ${typeof chosen === "number" ? `query #${chosen}` : "custom text"} live and timing every method…`} />
           : <>
-            <RankedResults key={liveKey(target, chosen)} answer={answer} />
-            <SearchWalk key={`walk-${liveKey(target, chosen)}`} answer={answer} supported={!!info?.capabilities?.walk} submitted={chosen} />
-            <Card data-testid="path-card" className="pb-4">
+            {stale && <p role="status" data-testid="live-updating" className="sr-only">
+              Updating for target {targetLabel(target)}. The results below are for target {targetLabel(stale.target)} until the new search finishes.</p>}
+            <RankedResults key={`ranked-${JSON.stringify(submitted)}`} answer={answer} updating={updating} className={dim} />
+            <SearchWalk key={`walk-${JSON.stringify(submitted)}`} answer={answer} supported={!!info?.capabilities?.walk} submitted={submitted!}
+              updating={updating} className={dim} />
+            <Card data-testid="path-card" className={cn("pb-4", dim)}>
               <CardHeader title={mode === "time" ? "Search path · time, live on this laptop" : "Search path · distances, counted live"}
-                description={mode === "time" ? "Checkpoint times measured on this laptop" : "Distance counts from the checked live search."} />
+                description={mode === "time" ? "Checkpoint times measured on this laptop" : "Distance counts from the checked live search."} actions={updating} />
               <div className="flex min-h-7 flex-wrap items-center gap-x-5 px-6 pt-3 text-sm">
                 <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} />
               </div>
@@ -259,11 +314,11 @@ function LiveExperiment() {
                   return {stop, x, eligibility: why, reason: !stop ? why || "No stop." : x == null ? "No timing." : ""};
                 }} />
             </Card>
-            <Card data-testid="table-card" className="pb-2">
-              <CardHeader title="Every method on this query"
+            <Card data-testid="table-card" className={cn("pb-2", dim)}>
+              <CardHeader title="Every method on this query" actions={updating}
                 description={<>Search work and recall for each method on this query.<br />Timing measured on this laptop · {answer.runs} runs.</>} />
               <div className="pt-3">
-                <MethodTable groups={[{ name: "q", label: "", stops: view.stops, time: view.timeCell }]} target={doc?.targets[target] ?? ({ knobs: {} } as never)}
+                <MethodTable groups={[{ name: "q", label: "", stops: view.stops, time: view.timeCell }]} target={doc?.targets[answerTarget] ?? ({ knobs: {} } as never)} targetKey={answerTarget}
                   matchedNote={answer.methods.fixed_matched?.note} mode={mode} methods={methods} onToggle={toggle} times live />
               </div>
             </Card>

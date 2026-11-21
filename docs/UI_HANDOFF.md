@@ -1,5 +1,50 @@
 # Budget Beam UI handoff
 
+## November 21, 2026 · Live refresh, Difficulty membership, λ after-stop bars, one ranked comparison (Claude Code)
+
+Sammarth assigned this UI follow-up to Claude Code. It edits only `app/web/`, `app/README.md` and `docs/UI_HANDOFF.md`. It starts from `44178a3`, which equalled `origin/main` on a clean tree. That commit's regular-Terminal Chrome run reported 34 passed and 2 failed (details in the section below).
+
+**Live Search.**
+- **Target refresh.** After a completed search, changing the target reruns the same submitted query, whether a test query or typed text. Ranked results, Search walk, the path card and the method table stay mounted and open. Each keeps its method choice when the new answer still has that method, and the page keeps its scroll position. Each card shows a small "Updating · showing 0.95" chip and dims slightly. A screen-reader status names both targets. The old answer stays on screen, labelled with its own target, until the response for the new target arrives. The walk then keeps the previous walk dimmed, with an "Updating the search walk" status, until its own walk for the new target loads.
+- **Stale answers.** Answers are stored by (graph, target, query). Only the active key is shown, so an answer for a target the user has already left never appears. A queued request whose target is no longer wanted by its turn is dropped unsent, through a `stillWanted` callback in `store.ask`. Returning to an answered target shows the cached answer without a request. An empty page, an unsent selection and an edited draft never search on a target change.
+- **Difficulty.** After a successful test-query search, including Random and IDs typed in the box, Difficulty follows `bb.groups/1` membership at the active graph and target:
+  - the current category, if the query is a member;
+  - otherwise the first member category in display order (Hard, Later stop, More work or lower recall, Easy, Typical savings);
+  - otherwise No filter.
+
+  Typed text uses No filter. Setting Difficulty this way searches nothing and keeps the submitted ID, which appears as a temporary sample option when it is not in the category's curated list.
+- **Passages.** Each ranked and exact row reserves a 16 px chevron column, empty when there is nothing to expand. Short and long passages therefore start at the same x. Each passage still appears once, and long ones expand with Enter or Space.
+
+**Results.**
+- **λ chart.** Right after Budget Beam's stop (the first `0` in `decisions[t]`), the chart draws up to three dashed, unfilled outlines from `checkpoints.best`, labelled "After stop · not evaluated" below the baseline. The label is right-aligned near the end of the grid. Null scores and the final `-` are skipped. The evaluated bars and the stop bar keep their solid fills, and a score of zero or below still gets a visible stub. Spacing stays uniform, checkpoint numbers stay hidden and the λ line is kept. `data-after` on the strip lists the indices drawn. For #2193 at 0.95 on MS MARCO HNSW: stop 11, after-stop bars 12, 13 and 14.
+- **Group comparison (right-hand chart).** Every group now has one list of numeric rows, sorted by decreasing raw ratio for Time or Distances. Exact ties keep `targets[t].methods` order. The separate "Tuned per target" section is gone. The raw "Record for …" button is replaced by a "Details for …" control (file icon) on every row. It shows the source record and its `made_at` commit and date, the reference record, and, for the best tuned one-shot, the same-night pair record with its commit, commit-of-record and date from the export. Tuned rows show "· tuned" with a subtle info button. Its tooltip says "Settings chosen per target on calibration queries."
+- **Best tuned one-shot note.** Where the export lists a found `tuned_caps_timed_best` source and the row is timed, the note adds the pair sentence. The ratio is quoted for `results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json` only: "Timed on the same night as Budget Beam, the two are level: 1.00× (0.97–1.03)." It is followed by the population and target. Where no timed pair exists, the note says "No same-night pair with Budget Beam at this target." The same note appears in the Live method table, now scoped to the shown graph and target. Unavailable and out-of-range rows still follow the numeric rows, keep their plain reasons, and list out-of-range last.
+- **Tooltip and keyboard focus.** Radix closes a tooltip when an ancestor of its trigger scrolls. Keyboard focus on an off-screen trigger scrolls it into view, so the tooltip used to close immediately. `Tip` now ignores a close in the first 400 ms after focus, unless the close comes from Escape.
+
+**Data gaps (for Claude, not filed: `docs/CLAUDE_UI_DATA_REQUESTS.md` is outside this task's paths).**
+- The export's `recorded.rows[one_shot_best]` names the same-night pair record (`sources[kind = tuned_caps_timed_best]`) but not its `ratio` or `verdict`. Cells with a timed pair but no quoted value say "A same-night timed pair with Budget Beam is recorded at this target; its ratio is not in the app’s data." These cells are MS MARCO HNSW 0.90 and 0.92, NSG 0.90–0.97, Vamana 0.92–0.97, and GIST1M 0.90 and 0.92. Needed: `pair: {record, ratio, verdict}` on that row.
+- `groups/msmarco1m.json` has no `one_shot_best` row at 0.97: it is absent from `targets["0.97"].methods`. The export lists it as "not timed (grid at32)". The Results group chart therefore omits that method at 0.97, while the published comparison shows it. The same applies to NSG 0.99, Vamana 0.90 and GIST1M 0.95–0.99. Expected: a row with status `not_timed` and the reason, as at 0.98.
+
+**Tests.**
+- Fixed the two failing tests:
+  - the unavailable-methods test now targets the "Details for …" control and keeps the Space, reason and Escape checks;
+  - the delayed-curated test asserts the on-screen wording "knob chosen on calibration queries" and checks that "half-A" never appears.
+- New tests:
+  - **target refresh:** in-place, delayed 0.97 and 0.98 answers; the stale 0.97 answer is never shown; cards keep the same DOM nodes, open state, method choice and scroll position; cache reuse with no request; an edited draft makes no request;
+  - **Difficulty membership:** No filter to Hard for #2193; kept on the target change; a Later-stop member stays in Later stop; typed text goes to No filter; exactly one request per search;
+  - **passage alignment:** ranked and exact lists at all three sizes; keyboard expansion;
+  - **λ after-stop bars:** #2193, plus an edited replay with a null score and a stop next to the final `-`;
+  - **unified ranking:** at three sizes for All and Hard in both modes, with tuned notes, pair wording at 0.95 / 0.98 / 0.90 and Details provenance.
+- Updated tests: the Live tuning-note text, the random draw's Difficulty after the search, and the strip's text marks.
+
+**Checks.**
+- The production build passed.
+- First full Chrome run (regular Chrome, `PW_CHANNEL=chrome APP_PORT=18772`): 39 passed and 1 failed. The failure was the tooltip scroll-close above, on the first focus at 1280×720. After the `Tip` fix, the tooltip tests passed twice in a row.
+- Final full run: **40 of 40 passed** in 2.9 min, on regular Chrome from Claude Code’s shell. The command was `BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR="$HOME/bb-data/app/shots/r2-live" npm --prefix app/web run e2e -- --trace retain-on-failure`. Afterwards the refresh test gained one screenshot line (`live_updating.png`) and passed again on its own.
+- The overlap tests cover 1280×720, 1440×900 and 1920×1080. The ranked-list test runs under reduced motion and asserts no running animations in the card.
+- Screenshots are in `~/bb-data/app/shots/r2-live/`: `results.png`, `results_hard.png`, `results_full.png`, `results_out_of_range.png`, `live.png`, `live_full.png`, `live_updating.png`, `live_walk_searching.png`, `live_walk_2193.png`, `overview.png` and `load-test.png`.
+- No unresolved UI issue was found. The data gaps above are open.
+
 ## November 21, 2026 · Round 2 follow-up
 
 Live Search uses the ordered `bb.curated/1` IDs for the active graph, target and category, including Later stop. A 404 restores the category’s full member list and displays “Curated samples unavailable.” Random draws from the active target’s full test-query population. A draw outside the curated list appears as a temporary option and submits by test ID when Search is pressed. The selected category stays in place.
@@ -10,14 +55,9 @@ Tuned rows have method-specific info buttons in the Live table and in place of t
 
 **Follow-up checks.** The production build passed. The Python suite reported 614 passed and one skipped. The latest backend served the same R2.3 snapshots as the fixture. A built-UI DOM check against that backend verified curated order and unique IDs for all six lists, Hard starting with #2193, and a forced draw of #2502 outside the curated list that submitted successfully with Hard still selected. The DOM checks also exercised the 404 fallback and tuning-note focus. Canvas rendering verified provisional marker positions and rewind, fixed ef (matched) at step 107 with 5/10 at L 100, and Budget Beam at step 194 with 10/10 at L 192. Both methods’ full final rankings matched their live ranked lists. The Results SVG had 12 bars through the stop in both modes at widths representative of 1280×720, 1440×900 and 1920×1080. A terminal-stop fixture had 18 bars and a stop marker at checkpoint 19.
 
-**Chrome.** Sammarth’s prior regular-Terminal pass covered the earlier UI. This follow-up discovered 36 Playwright tests. The run stopped at the macOS seatbelt guard before launching Chrome. Native-browser assertions and layout at all three presentation sizes remain pending. Run this from regular macOS Terminal with ports 18774 and 18775 free so Playwright starts the current backend.
+**Chrome.** This follow-up was committed as `44178a3`. Sammarth's regular-Terminal Chrome run at `44178a3` discovered 36 tests: 34 passed and 2 failed. The failures were "Results: unavailable methods keep their reasons and out-of-range methods come last", where `row.getByRole("button")` matched both the tuning note and the details control, and "Live search: delayed curated lists follow the active target and graph", which expected the raw "half-A knob" text. Both are fixed in the section above.
 
-```sh
-cd /Users/sammarth/Code/budget-beam
-BUDGET_BEAM_DATA="$HOME/bb-data" APP_PORT=18774 PW_CHANNEL=chrome APP_SHOTS_DIR=/private/tmp/bb-r23-shots npm --prefix app/web run e2e -- --trace retain-on-failure
-```
-
-**Git.** The session denied creation of `.git/index.lock`. The follow-up is in the working tree on `main`, pending commit and push.
+**Git.** Committed and pushed as `44178a3`.
 
 ## November 20, 2026 · UI review after 722c8ae
 
