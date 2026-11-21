@@ -1065,11 +1065,13 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
       this.canvas.dataset.finalShapes = "";
       return clear.apply(this, args);
     };
-    proto.fill = function(...args: Parameters<typeof fill>) {
-      if (this.fillStyle === "#a8edc0") this.canvas.dataset.finalShapes += "T";
-      if (this.fillStyle === "#fff1cb") this.canvas.dataset.finalShapes += "C";
-      return fill.apply(this, args);
-    };
+    proto.fill = new Proxy(fill, {
+      apply(target, ctx: CanvasRenderingContext2D, args) {
+        if (ctx.fillStyle === "#a8edc0") ctx.canvas.dataset.finalShapes += "T";
+        if (ctx.fillStyle === "#fff1cb") ctx.canvas.dataset.finalShapes += "C";
+        return Reflect.apply(target, ctx, args);
+      },
+    });
     const arc = proto.arc;
     CanvasRenderingContext2D.prototype.arc = function(...args) {
       if (args[2] === 7) this.canvas.dataset.ring = JSON.stringify(args.slice(0, 2));
