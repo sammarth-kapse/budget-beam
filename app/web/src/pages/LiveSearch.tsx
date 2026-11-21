@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Play } from "lucide-react";
 import type { LiveAnswer, Method } from "@/lib/types";
 import { METHODS } from "@/lib/types";
-import { defaultShown, int, labelOf, liveStopOf, pathOf, us } from "@/lib/data";
+import { int, labelOf, liveStopOf, pathOf, us } from "@/lib/data";
 import { useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { GraphSelect, ModeToggle, TargetButtons, useSharedKeys } from "@/features/controls";
 import { MethodTable, type Group, type TimeCell } from "@/features/MethodTable";
 import { GROUPS, groupId, type QueryGroup } from "@/features/QueryGroups";
+import { SearchWalk } from "@/features/SearchWalk";
+import { MethodStops } from "@/features/MethodStops";
 import { RankedResults } from "@/features/RankedResults";
 import { BandNote, Loading } from "@/features/bits";
 import { PathChart, type Band, type Marker } from "@/charts/PathChart";
@@ -53,7 +55,7 @@ function LiveExperiment() {
   const [selection, setSelection] = useState<number | string | null>(null);
   const [flipped, setFlipped] = useState<Set<Method>>(new Set());
   const [notice, setNotice] = useState("");
-  const [typed, setTyped] = useState("");
+  const [draft, setDraft] = useState<string | null>(null);
   const shared = useSharedKeys();
   useKeys(shared);
   const info = server?.info?.experiment === exp ? server.info : null;
@@ -61,34 +63,42 @@ function LiveExperiment() {
   const stats = groups?.targets[target]?.groups[groupId[difficulty]];
   const legacySamples = (groups === null || groupsError) && difficulty === "all" ? info?.half_b_indices : null;
   const members = stats?.members ?? legacySamples ?? [];
-  const saved = useMemo(() => new Set(stats?.replay_members ?? doc?.queries.map(q => q.test_index)), [stats, doc]);
   const preferred = stats?.representative?.in_group ? stats.representative.test_index : doc?.targets[target].picks.typical?.test_index;
   const fallback = preferred != null && members.includes(preferred) ? preferred : members[0];
   const chosen = typeof selection === "string" || (selection != null && members.includes(selection)) ? selection : fallback;
 
-  const sampleOptions = useMemo(() => members.map(id => {
-    const cached = live.get(liveKey(target, id));
-    const queryText = cached?.kind === "ok" ? cached.answer.query_text.text : null;
-    return <option key={id} value={id}>#{id}{queryText && ` · ${queryText}`}{saved.has(id) && " · saved path"}</option>;
-  }), [members, live, liveKey, target, saved]);
+  const descriptor = exp === "gist1m";
+  const sampleOptions = useMemo(() => members.map(id => <option key={id} value={id}>
+    {descriptor ? `Image descriptor #${id}` : groups?.query_text?.[String(id)] ?? `Test query #${id} · text unavailable`}
+  </option>), [members, descriptor, groups?.query_text]);
+  const queryLabel = typeof chosen === "number" ? `${descriptor ? "Image descriptor" : "Test query"} #${chosen}` : "";
+  const sampleText = descriptor ? queryLabel : groups?.query_text?.[String(chosen)];
+  const typed = draft ?? (typeof chosen === "number" ? sampleText ?? String(chosen) : chosen ?? "");
+  function selectSample(id: number | null) {
+    setDraft(null);
+    setSelection(id);
+    setNotice("");
+  }
 
   useEffect(() => { ensureLoaded(); }, [ensureLoaded]);
   useEffect(() => {
-    if (engine === "ready" && (doc || docError) && chosen != null) ask(target, chosen);
-  }, [engine, doc, docError, chosen, target, ask]);
+    if (draft === null && engine === "ready" && (doc || docError) && chosen != null) ask(target, chosen);
+  }, [engine, doc, docError, chosen, target, draft, ask]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (draft === null && typeof chosen === "number") return;
     const text = typed.trim().replace(/\s+/gu, " ");
     if (!text) { setNotice("Enter a query."); return; }
     if (/^#?\d+$/.test(text)) {
       const id = Number(text.replace("#", ""));
-      if (!info?.half_b_indices.includes(id)) { setNotice(`Query #${id} is not a test query.`); return; }
+      if (!info?.half_b_indices.includes(id)) { setDraft(null); setNotice(`Query #${id} is not a test query.`); return; }
       setSelection(id);
     } else {
       if (custom?.status !== "available") { setNotice(custom?.reason ?? "Enter a test query ID."); return; }
       setSelection(text);
     }
+    setDraft(null);
     setDifficulty("all");
     setNotice("");
   }
@@ -97,11 +107,12 @@ function LiveExperiment() {
   const answer: LiveAnswer | null = state?.kind === "ok" ? state.answer : null;
   const k = info?.k ?? doc?.meta.k ?? 10;
 
+  const reference = answer?.methods.fixed_matched?.stop ? "fixed_matched" : "fixed";
   const methods = useMemo(() => {
-    const base = doc ? defaultShown(doc.targets[target]) : new Set<Method>(["fixed_matched", "budget_beam", "oracle"]);
+    const base = new Set<Method>([reference, "budget_beam"]);
     for (const m of flipped) base.has(m) ? base.delete(m) : base.add(m);
     return base;
-  }, [doc, target, flipped]);
+  }, [reference, flipped]);
   const toggle = useCallback((m: Method) => setFlipped((f) => {
     const n = new Set(f);
     n.has(m) ? n.delete(m) : n.add(m);
@@ -131,13 +142,13 @@ function LiveExperiment() {
       const s = stops[m].stop, x = xOf(m);
       return s && x !== null ? [{ method: m, series: "q", x, recall: s.recall }] : [];
     });
-    const fixed = stops.fixed_matched.stop, bb = stops.budget_beam.stop;
-    const fx = xOf("fixed_matched"), bx = xOf("budget_beam");
+    const fixed = stops[reference].stop, bb = stops.budget_beam.stop;
+    const fx = xOf(reference), bx = xOf("budget_beam");
     const band: Band | null = fixed && bb && fx !== null && bx !== null ? { x1: Math.min(fx, bx), x2: Math.max(fx, bx), loss: bb.dist > fixed.dist || bb.recall < fixed.recall } : null;
     const strip = (time ? probe.path.stage_us : answer.checkpoints.dist).map((x, i) => ({ x, best: answer.checkpoints.best[i] }));
     const timeCell = (m: Method): TimeCell => answer.methods[m]?.time ?? null;
     return { stops, domain, path, checkpoints, markers, band, fixed, bb, fx, bx, strip, timeCell };
-  }, [answer, mode, k, methods]);
+  }, [answer, mode, k, methods, reference]);
 
   const bbKnob = answer?.methods.budget_beam;
   const offline = engine === "off";
@@ -157,50 +168,54 @@ function LiveExperiment() {
             <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
               <label htmlFor="query-index" className="sr-only">Query text or test query ID</label>
               <input id="query-index" data-testid="query-index" className="query-control min-w-0 grow"
-                maxLength={1000} value={typed} onChange={e => setTyped(e.target.value)}
+                maxLength={1000} value={typed} onChange={e => {setDraft(e.target.value); setNotice("");}}
                 placeholder={custom?.status === "available" ? "Enter query text or a test query ID" : "Enter a test query ID"} />
               <Button type="submit" data-testid="query-go" disabled={engine !== "ready" || !typed.trim()}><Play />Search</Button>
             </form>
+            <p aria-live="polite" className="text-sm text-muted" data-testid="query-line">
+              {draft === null && chosen != null && (typeof chosen === "number" ? queryLabel : "Custom query · outside the benchmark")}
+              {notice && <span className="ml-2" data-testid="notice">{screenText(notice)}</span>}
+              {groupsError && <span> Group data unavailable. {groupsError}</span>}
+            </p>
+            {info?.capabilities?.text?.status === "unavailable" && <p className="text-sm text-muted">{screenText(info.capabilities.text.reason ?? "Query text unavailable.")}</p>}
             {custom?.status === "unavailable" && <p className="text-sm text-muted">{screenText(custom.reason ?? "")}</p>}
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <label>Difficulty <select className="query-control" value={difficulty} disabled={!groups}
-                onChange={e => {setDifficulty(e.target.value as QueryGroup); setSelection(null); setNotice("");}}>
+                onChange={e => {setDifficulty(e.target.value as QueryGroup); selectSample(null);}}>
                 {GROUPS.map(g => <option key={g.id} value={g.id}>{g.id === "all" ? "No filter" : g.label}</option>)}
               </select></label>
               <div className="flex min-w-0 max-w-full items-center gap-1">
                 <label htmlFor="live-sample">Sample</label>
-                <select id="live-sample" className="query-control min-w-0 sm:max-w-[26rem]" value={typeof chosen === "number" ? chosen : ""} disabled={!members.length}
-                  onChange={e => {setSelection(Number(e.target.value)); setNotice("");}}>
-                  {(typeof chosen !== "number" || !members.length) && <option value="" disabled>Select a test query</option>}
+                <select id="live-sample" className="query-control min-w-0 sm:max-w-[26rem]" value={draft === null && typeof chosen === "number" ? chosen : ""} disabled={!members.length}
+                  onChange={e => {selectSample(Number(e.target.value));}}>
+                  {(draft !== null || typeof chosen !== "number" || !members.length) && <option value="" disabled>Select a test query</option>}
                   {sampleOptions}
                 </select>
               </div>
               <Button variant="ghost" size="sm" disabled={!members.length} onClick={() => {
-                setSelection(members[Math.floor(Math.random() * members.length)]); setNotice("");
+                selectSample(members[Math.floor(Math.random() * members.length)]);
               }}>Random sample</Button>
             </div>
-            <p aria-live="polite" className="text-sm text-muted" data-testid="query-line">
-              {chosen != null && (typeof chosen === "number" ? `Test query #${chosen}` : "Custom query · outside the benchmark")}
-              {notice && <span className="ml-2" data-testid="notice">{screenText(notice)}</span>}
-              {groupsError && <span> Group data unavailable. {groupsError}</span>}
-            </p>
+
           </div>
         </Card>
 
         {offline ? <Loading error text="The live search is off: the server was started with --no-live. Start it without that flag to search queries live." />
           : engine === "error" ? <Loading error text={`The live engine failed to load: ${server?.error ?? "unknown error"}.`} />
           : engine !== "ready" ? <Loading text={`Loading ${labelOf(server?.loading ?? exp)} read-only${server?.progress ? `: ${server.progress}` : "…"} (about 15 to 25 s; one experiment is held at a time).`} />
+          : draft !== null ? <p className="px-6 text-sm text-muted">Submit your query to see its results.</p>
           : state?.kind === "error" ? <Loading error text={screenText(state.error)}><p className="text-sm text-muted" data-testid="live-error">No verified result for this request.</p>
               {chosen != null && <Button variant="outline" onClick={() => ask(target, chosen)}>Retry query</Button>}</Loading>
           : chosen == null ? <p className="px-6">{screenText(stats?.reason ?? "No sample queries in this group.")}</p>
           : !answer || !view ? <Loading text={`Searching ${typeof chosen === "number" ? `query #${chosen}` : "custom text"} live and timing every method…`} />
           : <>
             <RankedResults key={liveKey(target, chosen)} answer={answer} />
-            <Card data-testid="path-card">
+            <SearchWalk key={`walk-${liveKey(target, chosen)}`} answer={answer} supported={!!info?.capabilities?.walk} submitted={chosen} />
+            <Card data-testid="path-card" className="pb-4">
               <CardHeader title={mode === "time" ? "Search path · time, live on this laptop" : "Search path · distances, counted live"}
                 description={mode === "time" ? sentence(answer.probe.note) : "Distance counts from the checked live search."} />
               <div className="flex min-h-7 flex-wrap items-center gap-x-5 px-6 pt-3 text-sm">
-                <BandNote note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} />
+                <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} />
               </div>
               <div className="mx-4 mb-4 mt-1 rounded-lg bg-chrome pt-1">
                 <PathChart series={[{ name: "q", dash: "", points: view.path }]} markers={view.markers} checkpoints={view.checkpoints} band={view.band}
@@ -210,6 +225,13 @@ function LiveExperiment() {
                 <DecisionStrip domain={view.domain} price={answer.price} codes={answer.decisions}
                   out={!bbKnob?.in_range || !bbKnob?.stop} points={view.strip} />
               </div>
+              {reference === "fixed" && <p className="px-6 text-sm text-muted">{screenText(answer.methods.fixed_matched?.status ?? "Recall match unavailable.")}</p>}
+              <MethodStops methods={methods} reference={reference} time={mode === "time"} toggle={toggle}
+                note={answer.methods.fixed_matched?.note} entry={m => {
+                  const {stop, why} = view.stops[m];
+                  const x = mode === "time" ? answer.probe.methods[m]?.total_us : stop?.dist;
+                  return {stop, x, eligibility: why, reason: !stop ? why || "No stop." : x == null ? "No timing." : ""};
+                }} />
             </Card>
             <Card data-testid="table-card" className="pb-2">
               <CardHeader title="Every method on this query"

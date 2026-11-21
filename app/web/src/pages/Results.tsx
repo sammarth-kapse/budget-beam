@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Doc, GroupsDoc, GroupId, LiveTime, Method, ProbeRun, Query } from "@/lib/types";
 import { METHODS, PICKS, type PickName, type Target } from "@/lib/types";
-import { COLORS, STYLE, defaultShown, int, benchmarkPopulation, pathOf, stopOf, targetLabel, TARGET_KEYS, us, type Mode } from "@/lib/data";
+import { COLORS, defaultShown, int, benchmarkPopulation, pathOf, stopOf, targetLabel, TARGET_KEYS, us, type Mode } from "@/lib/data";
 import { useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -19,9 +19,9 @@ import { BandNote, Loading } from "@/features/bits";
 
 import { readReplay, type Replay } from "@/lib/replay";
 import { MATCH_NOTE, ruleText, screenText } from "@/lib/wording";
-import { MatchInfo, NoteInfo } from "@/features/NoteInfo";
+import { NoteInfo } from "@/features/NoteInfo";
 import { MemberPicker } from "@/features/MemberPicker";
-import { Swatch } from "@/components/Glyph";
+import { MethodStops } from "@/features/MethodStops";
 
 const LABEL: Record<PickName, string> = { typical: "Typical", hard: "Hard", loss: "More work or lower recall", easy: "Easy" };
 const DASH: Record<PickName, string> = { typical: "", hard: "9 5", loss: "2 4", easy: "10 4 2 4" };
@@ -171,23 +171,12 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
       <DecisionStrip points={view.strip} codes={result.decisions[target]} domain={view.domain} price={doc.targets[target].price}
         out={!result.rules[target].budget_beam} />
     </div>
-    <fieldset className="mx-6 mt-3"><legend className="mb-1 text-sm font-medium">Method stops</legend>
-      <div className="flex flex-wrap gap-1">{METHODS.filter(m => reference === "fixed_matched" || m !== "fixed_matched").map(m => {
-        const style = STYLE[m], stop = result.rules[target][m];
-        const x = time ? probe?.targets[target]?.[m]?.total_us : stop?.dist;
-        const eligibility = stopOf(doc, result, target, m).why;
-        const reason = !stop ? eligibility || "No saved stop." : x == null ? "No saved timing for this method." : "";
-        return <span key={m} className="inline-flex max-w-full items-center">
-          <button className="choice inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-left text-sm motion-reduce:transition-none" data-testid={`legend-${m}`}
-            aria-pressed={methods.has(m)} disabled={!!reason} onClick={() => toggle(m)}>
-            <Swatch shape={style.shape} color={style.color} hollow={style.hollow} dim={!methods.has(m)} />
-            <span>{style.label}{methods.has(m) && stop && x != null && <span className="block font-mono text-muted">
-              L {stop.stop} · {cost(x)} {time ? "µs" : "distances"} · recall {stop.recall.toFixed(1)}
-            </span>}{stop && eligibility && ` · ${eligibility}`}{reason && ` · unavailable: ${reason}`}</span>
-          </button>{m === "fixed_matched" && <MatchInfo note={note} />}
-        </span>;
-      })}</div>
-    </fieldset>
+    <MethodStops methods={methods} reference={reference} time={time} note={note} toggle={toggle} entry={m => {
+      const stop = result.rules[target][m];
+      const x = time ? probe?.targets[target]?.[m]?.total_us : stop?.dist;
+      const eligibility = stopOf(doc, result, target, m).why;
+      return {stop, x, eligibility, reason: !stop ? eligibility || "No saved stop." : x == null ? "No saved timing for this method." : ""};
+    }} />
   </>;
 }
 

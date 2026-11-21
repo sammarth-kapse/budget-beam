@@ -1,27 +1,27 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
-import { STYLE } from "@/lib/data";
+import { LiveMethodOptions } from "./LiveMethodOptions";
 import type { LiveAnswer, Method, RankedHit } from "@/lib/types";
 
 import { MatchInfo } from "./NoteInfo";
 import { screenText } from "@/lib/wording";
 
 function Passage({hit}: {hit: RankedHit}) {
+  const [open, setOpen] = useState(false);
   if (!hit.passage) return <>Unavailable</>;
   const {title, text} = hit.passage;
   if (text.length <= 220) return <>{title && <strong>{title} </strong>}{text}</>;
   const preview = text.slice(0, 220).replace(/\s+\S*$/, "");
-  return <details>
-    <summary className="cursor-pointer">{title && <strong>{title} </strong>}{preview}…</summary>
-    <p className="py-2">{text}</p>
+  return <details onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary className="cursor-pointer">{title && <strong>{title} </strong>}{open ? text : preview + "…"}</summary>
   </details>;
 }
 
 function Hits({rows, exact = false}: {rows: RankedHit[]; exact?: boolean}) {
   return <div className="overflow-x-auto"><table className="data-table w-full">
     <thead><tr><th>Rank</th><th>Base row ID</th><th>Squared L2</th>{!exact && <><th>Tie-aware hit</th><th>In exact list</th></>}<th>Passage</th></tr></thead>
-    <tbody>{rows.map(hit => <tr key={hit.rank}><td className="num">{hit.rank}</td><td className="num">{hit.id}</td>
+    <tbody>{rows.map(hit => <tr key={hit.id}><td className="num">{hit.rank}</td><td className="num">{hit.id}</td>
       <td className="num">{hit.distance.toFixed(4)}</td>{!exact && <><td>{hit.within_kth ? "Yes" : "No"}</td><td>{hit.in_exact_list ? "Yes" : "No"}</td></>}
       <td className="min-w-48 max-w-[65ch] !whitespace-normal"><Passage hit={hit} /></td></tr>)}</tbody>
   </table></div>;
@@ -42,7 +42,7 @@ export function RankedResults({answer}: {answer: LiveAnswer}) {
     <div id="live-ranked-results" hidden={!expanded}>
       <div className="flex flex-wrap items-center gap-2 px-6">
         <label>Method <select className="query-control" value={method} onChange={e => setMethod(e.target.value as Method)}>
-          {(Object.keys(answer.results) as Method[]).map(m => <option key={m} value={m}>{STYLE[m].label}{m === "oracle" ? " · bound" : answer.methods[m]?.in_range === false ? " · out of range" : ""}</option>)}
+          <LiveMethodOptions answer={answer} />
         </select></label>
         {method === "fixed_matched" && <MatchInfo note={answer.methods.fixed_matched?.note} />}
       </div>

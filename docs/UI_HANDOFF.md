@@ -1,21 +1,33 @@
 # Budget Beam UI handoff
 
+## November 20, 2026 · Round 2 Step 5 · Live Search
+
+On Live Search, choose MS MARCO HNSW, target 0.95 and Hard. The sample text “define seasickness” fills the search box for test query #2193. Editing the box hides the previous answer until submission. The ranked list, walk comparison and path markers have independent method controls. The walk loads on opening and starts at the last expansion. The slider moves both searches on the projection supplied for that pair. Final hit symbols use the returned tie-aware flags. Intermediate hit counts come directly from the expansions.
+
+| #2193 at stop | Expansion | Distances | Hits |
+| --- | ---: | ---: | ---: |
+| Budget Beam | 194 | 3,517 | 10/10 |
+| fixed ef (matched) | 107 | 2,183 | 5/10 |
+
+All 2,500 GIST1M replay filenames match the test-query membership. The existing loader requests every selected member and checks its identity. On a 404 it uses the same ID in the export if present. The revised browser test explicitly serves a 404 for both fallback cases.
+
+**Step 5 verification.** TypeScript and the Vite production build passed. Five synthetic walk tests and three focused server tests passed. Fixture-backed DOM checks ran the built bundle and exercised sample selection, ranked disclosure and method state, lazy walk GET and POST, a wrong method pair, and a walk refusal alongside a valid answer. They checked steps 0, 1, 108 and 194 and the shared ring coordinates passed to Canvas. A separate DOM check loaded GIST descriptor #1 outside the saved examples, used #74’s export fallback, and kept the group comparison visible for missing #2. The Canvas check recorded drawing operations without painting pixels.
+
+Playwright discovered 31 tests. The full Step 5 command stopped at the macOS seatbelt guard before launch, with zero browser assertions. Native focus, layout and painting at 1280×720, 1440×900 and 1920×1080, reduced motion and the new screenshot await the regular-Terminal run. The Hard walk case saves `live_walk_2193.png` at 1920×1080.
+
+```sh
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR="$HOME/bb-data/app/shots/r2-live" npm --prefix app/web run e2e -- --trace retain-on-failure
+```
+
+The original checkout refused `.git/index.lock`. Step 5 uses a separate checkout of the same main revision for the path-scoped commit and push.
+
 ## November 20, 2026 · Step 3 closeout · Live Search picker and ranked results
 
 Regular macOS Chrome on `83dfa37` reported 28 passes and one failure. Every Results and Overview check passed. The retained trace confirms that the Hard Live Search test reached the exact “Sample” lookup after the matched note, Escape and focus-return assertions passed. The lookup waited for the test’s seven-minute timeout.
 
 The Live Search Sample select now has a standalone label linked by ID. The Hard test still uses the exact label, gives selection five seconds, and verifies that #1624 becomes the selected query. Ranked results start collapsed for each query or target. The disclosure is keyboard operable and preserves the selected method while closed.
 
-The production build and a fixture-backed DOM check passed. The DOM check verified the label association, selection of #1624, switching the ranked method, and opening, closing, and resetting the ranked results. The macOS seatbelt guard stopped the targeted Chrome command before launch. The revised Chrome run remains pending. In regular macOS Terminal, run the targeted check and then the full Step 4 suite:
-
-```sh
-cd "$HOME/Code/budget-beam"
-BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
-  npm --prefix app/web run e2e -- --project=app -g 'Hard ranked lists' --trace retain-on-failure &&
-BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
-  APP_SHOTS_DIR="$HOME/bb-data/app/shots/r2-results" \
-  npm --prefix app/web run e2e -- --trace retain-on-failure
-```
+The production build and a fixture-backed DOM check passed. The DOM check verified the label association, selection of #1624, switching the ranked method, and opening, closing, and resetting the ranked results. The macOS seatbelt guard stopped the targeted Chrome command before launch. Sammarth subsequently confirmed **29/29 Playwright tests passed** at commit `13dfe03` in regular macOS Chrome, completing Step 4.
 
 ## November 20, 2026 · Step 3 follow-up · Ranked group records and keyboard fixes
 
@@ -27,17 +39,7 @@ Methods without an estimate keep their supplied status and reason. “Out of ran
 
 **Verification of this revision.** The production build passed. Four focused read-only server tests passed. A production-bundle DOM check against `--no-live` verified ranked order and method coverage in 288 views across four graphs, including 2,076 numeric ratio and recall entries and 246 replay paths. Additional DOM checks passed for both wording generations, Escape and focus return on the matching note, missing intervals, empty groups, GIST saved and missing replays, delayed response isolation and Overview provenance. These checks used supplied element sizes.
 
-**Browser review pending.** Playwright discovered 29 tests. The targeted and full commands reached the macOS seatbelt guard before Chrome launched. This sandbox ran zero browser assertions. The revised suite checks raw and rounded ties, all method identities, visible losses, out-of-range details, the oracle in both modes, and reduced-motion layout at all three presentation sizes. Use regular macOS Terminal for native keyboard and visual verification and fresh screenshots.
-
-```sh
-cd "$HOME/Code/budget-beam"
-set -o pipefail
-BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
-  APP_SHOTS_DIR="$HOME/bb-data/app/shots/r2-results" \
-  npm --prefix app/web run e2e -- --trace retain-on-failure 2>&1 | tee /tmp/bb-step3-fix-chrome.log
-```
-
-The run captures `results.png`, `results_hard.png`, `results_out_of_range.png` and `overview.png` in the supplied screenshot directory.
+**Historical sandbox attempt.** The macOS guard stopped this run before launch. Sammarth confirmed the subsequent Step 4 run at `13dfe03` passed 29/29 tests in regular macOS Chrome.
 
 ## November 20, 2026 · Round 2 Step 3 · Results and Overview
 
@@ -56,17 +58,9 @@ The R2.2.1 display adapter handles older rule, status and population text. The m
 
 **Verification.** TypeScript and the Vite production build passed. Four focused server tests passed for read-only groups and replays, Overview record copying and live-off behavior. A DOM harness ran the production bundle against the real `--no-live` server. Across four graphs, six targets, six groups and both modes it checked 288 views, 2,076 available ratio/recall displays and 246 path/decision-strip views. Separate DOM checks exercised legacy and current wording in popovers, unsaved members, Random, marker selection, GIST1M fallback, missing replays, wrong identity, missing probe, absent interval, empty group, a delayed response and Overview provenance. These checks supplied element widths. The Impeccable detector returned no findings.
 
-**Browser verification pending.** Playwright discovered 27 tests. The Step 4 command reached the configured macOS seatbelt guard and stopped before launching Chrome. Native focus, layout and screenshots at the requested viewport sizes still need the Terminal run. Ports 18772 and 18773 serve the live-capable and recorded-only projects respectively.
+**Historical sandbox attempt.** The macOS guard stopped this run before launch. Sammarth confirmed the subsequent Step 4 run at `13dfe03` passed 29/29 tests in regular macOS Chrome.
 
-```sh
-cd "$HOME/Code/budget-beam"
-set -o pipefail
-BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
-  APP_SHOTS_DIR="$HOME/bb-data/app/shots/r2-results" \
-  npm --prefix app/web run e2e 2>&1 | tee /tmp/bb-e2e-r2-results.log
-```
-
-Review `results.png`, `results_hard.png` and `overview.png` from this run. The original checkout’s Git metadata is read-only in this session (`.git/index.lock: Operation not permitted`). The scoped commit uses a separate checkout of the same main revision.
+The original checkout’s Git metadata is read-only in this session (`.git/index.lock: Operation not permitted`). The scoped commit uses a separate checkout of the same main revision.
 
 ## November 20 · Results group charts
 

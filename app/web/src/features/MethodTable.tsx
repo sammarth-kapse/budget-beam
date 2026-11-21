@@ -96,7 +96,7 @@ export function MethodTable({ groups, target, mode, methods, onToggle, times, ma
               return (
                 <tr key={m} data-testid={`row-${m}`} data-loss={d.loss ? "1" : "0"} className={m === "budget_beam" ? "font-semibold" : ""}>
                   {head(m)}
-                  <td className="num">{stop.stop}</td>
+                  <td className="num">{stop.stop}{why && <span className="block max-w-48 whitespace-normal text-sm text-muted">{why}</span>}</td>
                   {timeCols ? <TimeCells cell={g.time ? g.time(m) : null} /> : <>
                     <td className="num" data-testid={`cost-${m}`}>{int(stop.dist)}</td>
                     <td className="num text-muted">{int(stop.exp)}</td>

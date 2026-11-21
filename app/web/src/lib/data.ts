@@ -113,7 +113,7 @@ export function liveStopOf(answer: LiveAnswer, m: Method): { stop: Stop | null; 
   const r = answer.methods[m];
   if (!r) return { stop: null, why: "not run" };
   if (!r.stop) return { stop: null, why: screenText(r.status) };
-  if (m !== "oracle" && m !== "fixed_matched" && !r.in_range) return { stop: null, why: "out of range (its setting chosen on calibration queries misses the target)" };
+  if (m !== "oracle" && m !== "fixed_matched" && !r.in_range) return { stop: r.stop, why: "out of range (its setting chosen on calibration queries misses the target)" };
   return { stop: r.stop, why: "" };
 }
 
