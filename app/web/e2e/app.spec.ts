@@ -2087,6 +2087,36 @@ test("Load test: controls, legends and tables at presentation sizes", async ({pa
     await expect(tab).toHaveCSS("outline-style","solid");
     await expect(tab).toHaveCSS("transition-duration","0s");
   }
+  for (const dataset of ["MS MARCO", "GIST1M"]) {
+    await page.getByRole("button", {name: dataset, exact: true}).click();
+    await expect(stored.getByLabel("Run", {exact: true})).toHaveValue(dataset === "MS MARCO" ? "20261121-104315" : "20261121-121844");
+    for (const tab of ["Timetable", "N users"]) {
+      await stored.getByRole("tab", {name: tab, exact: true}).click();
+      const figure = stored.getByRole("figure", {name: tab + " latency", exact: true});
+      const chart = figure.locator(".plot svg");
+      const labels = figure.locator('[aria-label="y-axis tick label"] text');
+      for (const size of SIZES) {
+        await page.setViewportSize(size);
+        await expect(chart).toBeVisible();
+        await expect.poll(() => chart.evaluate(svg => Math.abs(
+          svg.getBoundingClientRect().width - svg.parentElement!.getBoundingClientRect().width,
+        ))).toBeLessThan(1);
+        await expect.poll(() => labels.count()).toBeGreaterThan(1);
+        const intersections = await labels.evaluateAll(elements => elements.flatMap((label, index) => {
+          const a = label.getBoundingClientRect();
+          return elements.slice(index + 1).filter(other => {
+            const b = other.getBoundingClientRect();
+            return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          }).map(other => [label.textContent, other.textContent]);
+        }));
+        expect(intersections, `${dataset} · ${tab} · ${size.width}×${size.height}`).toEqual([]);
+        if (dataset === "MS MARCO" && tab === "Timetable" && size.width === 1440) {
+          mkdirSync(SHOTS, {recursive: true});
+          await figure.screenshot({path: join(SHOTS, "load-test-timetable-axis.png")});
+        }
+      }
+    }
+  }
 });
 test("Load test: missing default and unavailable saved files preserve independent sections", async ({page}) => {
   const {partial} = await loadTestSources(page);

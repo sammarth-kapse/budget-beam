@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import * as Plot from "@observablehq/plot";
-import { FONT, usePlot } from "@/charts/usePlot";
+import { FONT, logTicks, usePlot } from "@/charts/usePlot";
 import { Swatch } from "@/components/Glyph";
 import { COLORS, STYLE, int, times } from "@/lib/data";
 import type { Loop, Method, Metric, Percentile, Point, Recorded, Run } from "./data";
@@ -51,11 +51,15 @@ function Capacity({run, load}: {run: Run; load: number}) {
 function LatencyPlot({loop, methods, x, metric, selected, values}: {
   loop: Loop; methods: Method[]; x: "load" | "clients"; metric: Metric; selected: number; values: number[];
 }) {
-  const hasValues = methods.some(m => loop.series[m.id]?.some(p => p[metric] != null));
+  const latencies = methods.flatMap(m => (loop.series[m.id] ?? []).flatMap(p => {
+    const latency = p[metric];
+    return latency == null ? [] : [latency];
+  }));
+  const hasValues = latencies.length > 0;
   const ref = usePlot(width => !hasValues ? null : Plot.plot({
     width, height: 260, marginLeft: 64, marginRight: 30, marginBottom: 49, style: FONT,
     x: {label: x === "load" ? "Load (fraction of fixed ef capacity)" : "Concurrent users", ticks: values},
-    y: {type: "symlog", label: "Latency (ms, symlog scale)", grid: true},
+    y: {type: "symlog", constant: 1, ticks: latencyTicks(latencies), label: "Latency (ms, symlog scale)", grid: true},
     marks: [Plot.ruleX([selected], {stroke: COLORS.muted, strokeDasharray: "3 4"}), ...methods.flatMap(m => {
       const points = loop.series[m.id] ?? [];
       const {shape, color, hollow} = style(m.id);
@@ -66,6 +70,20 @@ function LatencyPlot({loop, methods, x, metric, selected, values}: {
     })],
   }), [loop, methods, x, metric, selected, values]);
   return <><div className="plot" ref={ref}/>{!hasValues && <p className="load-note">No measured points for this percentile.</p>}</>;
+}
+
+function latencyTicks(latencies: number[]): number | number[] {
+  const min = Math.min(...latencies), max = Math.max(...latencies);
+  const span = Math.log1p(max) - Math.log1p(min);
+  // On a narrow symlog domain, ordinary round ticks are already well spaced.
+  if (span < Math.log(2)) return 4;
+  // Space round millisecond labels in the transformed coordinates used by Plot.
+  const ticks: number[] = [];
+  for (const tick of logTicks([Math.max(min, Number.EPSILON), max])) {
+    const previous = ticks.at(-1);
+    if (previous === undefined || Math.log1p(tick) - Math.log1p(previous) >= span / 6) ticks.push(tick);
+  }
+  return ticks;
 }
 export function RunMeasures({run}: {run: Run}) {
   const [closed, setClosed] = useState(false);

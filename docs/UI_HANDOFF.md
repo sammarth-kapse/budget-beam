@@ -6,12 +6,18 @@ Built `/load-test` on B2 main `1a27ae4`. The dataset switch opens the default st
 
 The production build passed. A DOM check of the built bundle with intercepted fixture responses confirmed 22,510 requests/s and 1.588× for MS MARCO, 2,100 requests/s and 1.156× for GIST1M, and the MS MARCO load-0.5 p99 values of 0.71 ms for tuned one-shot, 1.05 ms for Budget Beam and 0.69 ms for fixed ef. It also exercised the load and user-count controls, GIST's skipped tuned row, overload, and a simulated live start, poll, dataset switch and stop. No real timed benchmark ran.
 
-Playwright discovered 49 tests, including eight U5 tests. The full Chrome command stopped in the macOS seatbelt guard before browser launch. Keyboard focus, reduced-motion rendering, visual layout at the three requested sizes and the full browser suite still need regular macOS Terminal verification.
+Sammarth confirmed that all 49 Chrome tests passed in 3.1 minutes on commit `979a821`.
 
 ```sh
 cd /Users/sammarth/Code/budget-beam
 BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 npm --prefix app/web run e2e
 ```
+
+### Load Test latency axis follow-up
+
+The latency plots now space round millisecond labels in symlog coordinates. The change preserves the scale, measured points and overload markers. The existing layout test checks the rendered y-axis label bounds for both datasets and chart tabs at all three presentation sizes and saves `load-test-timetable-axis.png`.
+
+The updated production build passed and Playwright discovered 49 tests. A separate SVG render of the built p99 charts found no overlapping label bounds in the 12 dataset, tab and width combinations. The refreshed MS MARCO Timetable chart was inspected at 1440-pixel viewport width. The macOS seatbelt guard stopped the updated Chrome layout test before launch. To run that test from regular macOS Terminal, add `-- -g 'Load test: controls, legends and tables at presentation sizes'` to the command above.
 
 ## November 21, 2026 · Every method kept, same-night tuned pairs, live time label (Claude Code)
 
