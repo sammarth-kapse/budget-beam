@@ -29,7 +29,12 @@ snapshots (its top-k at every completed stage and at its stop).
 recorded loaded runs, demo.loadrec, from results/) and loadtest_run_synthetic.json /
 loadtest_runs_synthetic.json: the page view and run list of a real-load run on the tests'
 synthetic workspace (built in a temporary data folder, tiny loads, 2 workers, every load
-level and user count; not a measurement of anything).
+level and user count; not a measurement of anything). Task B2 adds
+loadtest_run_msmarco1m.json and loadtest_run_gist1m.json, the page views of the two
+quiet-machine runs in REAL_LOAD_RUNS (read from $BUDGET_BEAM_DATA/app/loadtest/, run.json
+only, nothing there written), and loadtest_live_job_synthetic.json, a complete live load
+job (demo/loadlive.py) on the same synthetic workspace, as GET /api/loadtest/live/<job>
+returns it.
 """
 from __future__ import annotations
 
@@ -46,6 +51,8 @@ SLICES = (("msmarco1m", "0.95"), ("msmarco1m", "0.97"), ("msmarco1m_nsg", "0.99"
           ("msmarco1m_vamana", "0.9"), ("gist1m", "0.98"))
 AT_TARGET_SLICE = ("msmarco1m", "0.95")
 REPLAY = ("msmarco1m", 2193)  # a Hard query at 0.95 (the Live Search sample)
+# The real-load runs the Load Test page shows (task B2; both complete, made at c220cf1).
+REAL_LOAD_RUNS = (("msmarco1m", "20261121-104315"), ("gist1m", "20261121-121844"))
 
 
 def _ratio(a, b, draws=2000, seed=0):
@@ -155,10 +162,24 @@ def curated_fixture(exp: str, target: str) -> None:
 def loadtest_fixtures() -> None:
     import os
     import tempfile
+    from budget_beam.config import data_dir
     from demo.loadrec import recorded
+    from demo.loadview import run_view
     OUT.mkdir(parents=True, exist_ok=True)
     rec = recorded(REPO)
     (OUT / "loadtest_recorded.json").write_text(json.dumps(rec, separators=(",", ":")))
+    written = ["loadtest_recorded.json"]
+    for exp, run_id in REAL_LOAD_RUNS:
+        folder = data_dir() / "app" / "loadtest" / exp / run_id
+        if not (folder / "run.json").is_file():
+            print(f"skip loadtest_run_{exp}.json: {folder} not found")
+            continue
+        view = run_view(folder)
+        view["fixture"] = (f"page view of $BUDGET_BEAM_DATA/app/loadtest/{exp}/{run_id} "
+                           "(run.json only), as GET /api/loadtest/runs/"
+                           f"{exp}/{run_id} returns it; a real run on this laptop")
+        (OUT / f"loadtest_run_{exp}.json").write_text(json.dumps(view, separators=(",", ":")))
+        written.append(f"loadtest_run_{exp}.json")
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["BUDGET_BEAM_DATA"] = str(Path(tmp) / "data")
         from budget_beam.experiments.setup import ExperimentConfig, open_workspace
@@ -193,8 +214,22 @@ def loadtest_fixtures() -> None:
         runs = {"schema": SCHEMA, "root": "$BUDGET_BEAM_DATA/app/loadtest",
                 "runs": list_runs(root, realload.NAME, realload.RUN_ID)}
         (OUT / "loadtest_runs_synthetic.json").write_text(json.dumps(runs, indent=1))
-    for name in ("loadtest_recorded.json", "loadtest_run_synthetic.json",
-                 "loadtest_runs_synthetic.json"):
+        written += ["loadtest_run_synthetic.json", "loadtest_runs_synthetic.json"]
+        from demo import loadlive
+        live_ws = open_workspace(ExperimentConfig(**{**CONFIG, "load": {
+            "target": 0.95, "workers": 2, "load_gain": 0.5}}))
+        jobs = loadlive.Jobs()
+        loadlive.WARMUP_S, loadlive.CAPACITY_S = 0.1, 0.3
+        job = jobs.new(CONFIG["name"], loadlive.parse({"seconds": 0.3}))
+        jobs.run(job, live_ws, quiet=quiet)
+        body = job.describe()
+        body["fixture"] = ("a live load job (demo/loadlive.py) on the tests' synthetic "
+                           "workspace, 2 workers, the default methods and levels with 0.3 s "
+                           "runs after 0.1 s warm-up (the app uses 3 s after 1 s), capacity "
+                           "sized to 0.3 s; shape only: not a measurement")
+        (OUT / "loadtest_live_job_synthetic.json").write_text(json.dumps(body, indent=1))
+        written.append("loadtest_live_job_synthetic.json")
+    for name in written:
         print(f"{name}: {(OUT / name).stat().st_size:,} bytes")
 
 

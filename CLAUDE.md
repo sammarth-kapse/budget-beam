@@ -12,6 +12,7 @@ Run from the repository root. If the package is not installed in editable mode, 
 - `build/compile_commands.json` (for clangd) is written by `make build`; it changes no
   compile or link flag (the core library builds byte-identical)
 - `make test`: run the test suite (needs a build)
+- `make test-app`: the demo and app server tests (`demo/tests`, `app/tests`; synthetic data)
 - `make smoke`: full pipeline on synthetic data
 - `./.venv/bin/python -m budget_beam.cli <config.yaml> --steps offline timed pareto loaded model_size`
   (also `disk`, `cost`, `tail`, `jump`, `diagnose`: M0, and `variants`: V2a; the last two
@@ -93,6 +94,12 @@ Run from the repository root. If the package is not installed in editable mode, 
   (builds nothing, refuses without them), `results/<exp>/censored/one_shot_label.json`,
   DECISIONS 68
 - `./.venv/bin/python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
+- `caffeinate -i env PYTHONPATH=python ./.venv/bin/python -m demo.realload --exp msmarco1m` (also
+  gist1m; `--plan-only` writes nothing): the app's real-load test, concurrent searches on this
+  laptop's engine (open loop at 0.5 to 1.8 of fixed ef's capacity, closed loop 1 to 28 users),
+  knobs from half A matched to fixed ef's recall on the served test queries, every run checked
+  against the replay; writes `$BUDGET_BEAM_DATA/app/loadtest/<exp>/<run_id>/`, never
+  `results/`; not a committed record (`demo/README.md`, "Real load")
 - `scripts/build_baselines.sh`: build the authors' DARTH and LAET at the pinned commits
   (`baselines/pins.env`) into `$BUDGET_BEAM_EXTERNAL` (default `$BUDGET_BEAM_DATA/external`);
   needed by the `baselines` step (B1, B2, B3, `docs/BASELINES.md`), which loads only the
@@ -169,8 +176,13 @@ Run from the repository root. If the package is not installed in editable mode, 
   msmarco1m_vamana (committed in fa52231, f53688b and 6af67e7). Task O (DECISIONS 67):
   `gist1m_official` written at ba8c332 (999 of 1,000 official queries; row 36 equals a train
   query and is dropped; top-10 ids match the official ground truth on 99.2%, tie-aware
-  recall 1.0); the `holdout` step has not run on gist1m. There one_shot_best is read at
-  0.90 and 0.92 only (the committed rules at 0.95 to 0.98 use the at48 grid).
+  recall 1.0); the `holdout` step ran once on gist1m (made at 9b0c021, committed in 31bc24c),
+  where one_shot_best is read at 0.90 and 0.92 only (the committed rules at 0.95 to 0.98 use
+  the at48 grid). Budget Beam over fixed ef there in distances: 1.10x to 1.18x at 0.90 to 0.98
+  (out of range at 0.99); over one_shot 1.10x to 1.12x at 0.90 to 0.97 and a tie at 0.98
+  (1.05x [1.00, 1.10]); over one_shot at its tuned cap 1.05x to 1.08x at 0.90 to 0.97, a tie
+  at 0.98; over one_shot_best ties at 0.90 and 0.92 (1.00x, 1.01x). No official query has a
+  training query at cosine >= 0.98, so the "far" subset is all 999.
 - GIST1M was re-imported on Nov 15 with repeated learn vectors dropped (DECISIONS 43;
   `gist1m.json` in the data directory); the import matched the official ground truth
   on 100 queries and the bundle passes the content check. Reading an `.fvecs` export
@@ -221,15 +233,25 @@ Run from the repository root. If the package is not installed in editable mode, 
   [1.03, 1.08] / 1.11x [1.07, 1.17] on NSG; on Vamana a tie at 0.95 (1.02x
   [1.00, 1.04]); on GIST1M 1.05x to 1.08x at 0.90 to 0.97. These are counted; T2 times
   them.
-- T2 (`tuned_caps_timed`, DECISIONS 57: one_shot timed at the caps tuned_caps chose,
-  48, 64 and 128 on msmarco1m and msmarco1m_nsg) has no records yet. Its rows are
-  labelled tuned and are never the headline; its records go to `tuned/caps_timed/` and
-  its timings to `tuned_caps_timed_timings.npz`, so quiet run 5's tuned records and
-  `tuned_timings.npz` (read by `tuned_pairs`) stay as they are.
-- T2b (`tuned_caps_timed --best`, DECISIONS 62: one_shot_best timed beside T2's rows) has no
-  records yet. On msmarco1m it would time label_oracle97 at caps 96, 64 and 192 (0.90, 0.92, 0.95;
-  0.97 is at32, not timed); on msmarco1m_nsg label_oracle97 at 48 and 128 and label_final at 128
-  and 384 (from the committed tuned/best records).
+- T2 (`tuned_caps_timed`, DECISIONS 57: one_shot timed at the caps tuned_caps chose) and T2b
+  (`--best`, DECISIONS 62: one_shot_best timed beside them) have one run on each experiment, in
+  `tuned/caps_timed/` only (timings in `tuned_caps_timed_timings.npz`; quiet run 5's tuned
+  records and `tuned_timings.npz` stay as they are): quiet run 7 (Nov 18) on msmarco1m (made at
+  2f99a00, committed in 192c66f) and msmarco1m_nsg (made at 192c66f, committed in d3d66d1),
+  caps 48, 64 and 128; quiet run 8 (Nov 18) on msmarco1m_vamana (made at 936c34b, committed in
+  db72b42), caps 24, 48, 128, 192 and 512, and gist1m (made at db72b42, committed in 0b09256),
+  caps 384, 512 and 768. Rows labelled tuned, never the headline. v1 over one_shot at its chosen
+  cap in time (`v1_vs_one_shot_chosen_*_seconds`): ties at 0.90 to 0.97 and 0.99 on msmarco1m
+  (0.92x to 1.03x) and at 0.90 and 0.92 on NSG, a win at 0.95 on NSG (1.05x [1.01, 1.13]); on
+  Vamana ties at 0.95, 0.97 and 0.99 (0.99x, 1.04x, 0.96x) and a win at 0.98 (1.06x
+  [1.01, 1.14]); on GIST1M wins at 0.90 to 0.97 (1.02x to 1.06x); a chosen cap not given to
+  `--caps` is not timed (msmarco1m 0.98, NSG 0.97 and 0.98). v1 over one_shot_best in time (`v1_vs_one_shot_best_*_seconds`):
+  losses at 0.90 and 0.92 on msmarco1m (0.98x [0.96, 0.99], 0.97x [0.95, 0.99]) and at 0.90 on
+  NSG (0.97x [0.96, 0.99]); ties at every other timed target (msmarco1m 0.95; NSG 0.92 to 0.97;
+  Vamana 0.95, 0.97; GIST1M 0.90, 0.92); Vamana 0.92 has no interval (0.99x) and 0.90 no rule;
+  rules on the at32 / at48 grids are not timed (msmarco1m 0.97, GIST1M 0.95, 0.97).
+  one_shot_best over one_shot at its chosen cap: 1.03x at 0.90 and 0.92 on msmarco1m and NSG,
+  1.03x and 1.06x on GIST1M, 1.03x at 0.97 on Vamana (wins); ties elsewhere.
 - The B3 rows of the `baselines` step (DECISIONS 50) have records from quiet run 6
   (Nov 16), made at a00d639 (msmarco1m) and c4642b1 (gist1m), committed in c4642b1 and
   5bcb2c5. Over their own plain HNSW at equal recall (distances; time against the faster
@@ -242,7 +264,17 @@ Run from the repository root. If the package is not installed in editable mode, 
   0.93x at 0.90 to 0.97 (no multiplier reached 0.98 or 0.99 on half A). DARTH at 1024 on
   GIST1M was refused for memory (about 14.7 GiB against a 13 GiB budget).
 - Task K (`msmarco1m_k1`, `msmarco1m_k100`, `gist1m_k1`, `gist1m_k100`, DECISIONS 54,
-  55) has no records yet except `censored`. The `baselines` step refuses k other than 10. At k = 100 the
+  55) has `offline` and `pareto` records from quiet run 7 (Nov 18), made at d3d66d1
+  (msmarco1m_k100), b886a3c (msmarco1m_k1), 856eb78 (gist1m_k100) and b3ca53e (gist1m_k1),
+  committed in b886a3c, 856eb78, b3ca53e and 7dbab08; no `timed`, `disk` or `cost`. Budget
+  Beam's time speedup at equal recall (`pareto`, fixed ef the fastest plain search) at 0.92 /
+  0.95 / 0.97 / 0.98: k = 1 on MS MARCO 1.38x / 1.74x / 1.95x / 2.27x (best other rule 1.06x
+  to 1.35x, wins), on GIST1M 1.30x / 1.21x / 1.31x / 1.41x (no interval at 0.98; best other
+  rule a tie at 0.95); k = 100 on MS MARCO 0.99x (tie) / 1.03x / 1.12x / 1.23x, a loss at 0.90
+  (0.99x [0.98, 0.99]), out of range at 0.99 (best other rule a tie at 0.95, 1.02x to 1.06x
+  elsewhere); on GIST1M 1.01x / 1.02x / 1.06x at 0.90 / 0.92 / 0.95, out of range from 0.97,
+  and against one_shot a loss at 0.90 (0.99x [0.98, 1.00]) and ties at 0.92 and 0.95. The
+  `baselines` step refuses k other than 10. At k = 100 the
   one-shot need model's label is censored for every training query without perfect
   recall@100 within L = 1024: 31.6% on MS MARCO and 68.3% on GIST1M (4.98% and 13.1% at
   k = 10, 0.57% and 1.59% at k = 1), counted on the 20,000 training queries by the
@@ -352,9 +384,11 @@ Run from the repository root. If the package is not installed in editable mode, 
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).
-- IMP-O (`overhead`, DECISIONS 65) has one run, on msmarco1m (made at efb4aaf, committed in
-  6f89922, labelled "provisional, non-quiet"; gist1m not run). On the same work v1 costs
-  1.06x plain search's time per distance at 0.95 and 0.97: resume (pile adds and seals)
-  +3.1% / +3.4%, features +0.9% / +0.8%, model +2.1% / +1.7%; taking from the pile and
-  restarting stages net -0.3 / -0.1 us (`results/msmarco1m/overhead/`, `docs/DESIGN.md`).
-  Needs a quiet run on msmarco1m and gist1m.
+- IMP-O (`overhead`, DECISIONS 65) was re-run quietly in quiet run 8 (Nov 18) on msmarco1m
+  (made at 29826e2, committed in 480a0a5; replaces the provisional run of 6f89922) and gist1m
+  (made at 480a0a5, committed in 936c34b). On the same work v1 costs, per distance, 1.06x plain
+  search's time on MS MARCO at 0.95 and 0.97 (resume +3.0% / +3.5%, features +0.9% / +0.7%,
+  model +2.2% / +1.8%; taking from the pile and restarting stages -0.3 / +0.1 us per query)
+  and 1.03x on GIST1M (resume +2.4% / +2.4%, features +0.3% / +0.3%, model +0.5% / +0.3%;
+  pile and restart +9.3 / +14.6 us per query, +0.7%) (`results/<exp>/overhead/`,
+  `docs/DESIGN.md`).

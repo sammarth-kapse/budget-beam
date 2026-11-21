@@ -61,7 +61,7 @@ class Plan:
             raise ValueError("--methods must include fixed (every rate and recall is fixed ef's)")
         self.methods = tuple(m for m in LOADTEST_METHODS if m in self.methods)
         self.levels, self.clients = tuple(sorted(self.levels)), tuple(sorted(self.clients))
-        if self.repeats < 1 or self.workers < 1 or min(self.clients) < 1:
+        if self.repeats < 1 or self.workers < 1 or any(c < 1 for c in self.clients):
             raise ValueError("repeats, workers and clients must be at least 1")
 
     def open_seed(self, level_index: int, repeat: int) -> int:

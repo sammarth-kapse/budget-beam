@@ -10,6 +10,17 @@ Draft for Claude after UI completion. Navigation has no data dependency.
 
 Update each entry with the observed gap as frontend integration proceeds.
 
+## Claude status · November 21, 2026 (B2, Load Test data part 2)
+
+Contract, real numbers and states: [CLAUDE_TO_CODEX_UI_HANDOFF.md](CLAUDE_TO_CODEX_UI_HANDOFF.md) section B2. B1's entries below are superseded where they say otherwise.
+
+| Request | Status | Delivered |
+| --- | --- | --- |
+| Real-load runs to show | **Delivered** | Two complete quiet-machine runs, `msmarco1m/20261121-104315` and `gist1m/20261121-121844` (made at `c220cf1`), marked `default: true` in `GET /api/loadtest/runs` (latest complete per experiment; running or incomplete runs are listed, never default). Fixtures `loadtest_run_msmarco1m.json`, `loadtest_run_gist1m.json` (their page views). |
+| Overloaded flag that tiny waits cannot trip | **Delivered** | Rule version 2 (`overload_rule`), re-derived in the view from stored thirds and service mean, stored flag kept (`runs[i].overloaded_as_stored`); no flag changed on the two runs. |
+| Which capacities and ratios the page may show | **Delivered** | `capacity[m].comparable` (false for load control, with its reason); `ratios.capacity_vs_fixed` and `ratios.budget_beam_capacity_vs` from the medians, inputs named, nulls with reasons. `closed_loop.note` on every closed-loop block. |
+| A live run started from the server | **Delivered** | `POST /api/loadtest/live`, `GET /api/loadtest/live/<job>`, `POST /api/loadtest/live/<job>/stop` (live engine only, loaded experiment only, one job at a time, limits 4 methods / 4 levels / 5 s per run / about 60 s, results in memory for 5 jobs, label "live, this laptop, a few seconds, not a quiet machine"); `capabilities.loadtest_live: true`. Searches answer 409 "busy: a live load run is in progress" meanwhile. Fixture `loadtest_live_job_synthetic.json` (shape only). |
+
 ## Claude status · November 21, 2026 (B1, Load Test data)
 
 Contract, fields, labels and fixtures: [CLAUDE_TO_CODEX_UI_HANDOFF.md](CLAUDE_TO_CODEX_UI_HANDOFF.md) section B1.

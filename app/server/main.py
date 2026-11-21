@@ -39,6 +39,20 @@ Endpoints (JSON):
   GET  /api/loadtest/runs/<exp>/<run_id>    one run's page view (demo/loadview.py; run.json
                                             only, never the npz files); 404 otherwise
                                             The three work with --no-live and load nothing.
+                                            The list marks each experiment's latest complete
+                                            run `default: true`.
+  POST /api/loadtest/live {"experiment"[, "methods", "levels", "seconds"]}
+                                            a small live load run on the loaded experiment
+                                            (demo/loadlive.py), in memory only; 202 with the
+                                            job, 409 when another experiment is loaded or a
+                                            job is running, 422 above a limit, 503 --no-live.
+                                            While it runs, /api/query, /api/search,
+                                            /api/walk and /api/load answer 409 "busy: ..."
+  GET  /api/loadtest/live/<job>             its status (queued, running with phase and
+                                            progress, complete, stopped, failed with reason)
+                                            and, when complete or stopped, the result in a
+                                            stored run's page-view shape
+  POST /api/loadtest/live/<job>/stop        stops it at the next run boundary
 Any other path serves the web app (its pages are client-side routes).
 
 Binds the loopback address only, needs no network (no docs pages, which would load
@@ -55,7 +69,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from demo.load import REPO
 
-from .engine import Engine
+from .engine import Busy, Engine
 from .overview import overview
 
 HOST = "127.0.0.1"
@@ -158,6 +172,8 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
         try:
             body = await request.json()
             return _json(202, engine.load(str(body["experiment"])))
+        except Busy as err:
+            return _json(409, {"error": str(err)})
         except KeyError as err:
             return _json(400, {"error": str(err).strip("'\"")})
         except (ValueError, TypeError):
@@ -233,6 +249,34 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
         if not (NAME.match(exp) and RUN_ID.match(run_id)) or not (folder / "run.json").is_file():
             return _json(404, {"error": "no such load-test run"})
         return _json(200, run_view(folder))
+
+    @app.post("/api/loadtest/live")
+    async def loadtest_live(request: Request):
+        if engine is None:
+            return _json(503, {"error": "the live search is off (--no-live)"})
+        try:
+            body = await request.json()
+            if not isinstance(body, dict) or "experiment" not in body:
+                raise ValueError
+        except ValueError:
+            return _json(400, {"error": "the body must be JSON with an experiment"})
+        return _json(*engine.start_load_run(body))
+
+    @app.get("/api/loadtest/live/{job}")
+    def loadtest_live_job(job: str):
+        if engine is None:
+            return _json(503, {"error": "the live search is off (--no-live)"})
+        if not RUN_ID.match(job):
+            return _json(404, {"error": "no such live load job"})
+        return _json(*engine.load_job(job))
+
+    @app.post("/api/loadtest/live/{job}/stop")
+    def loadtest_live_stop(job: str):
+        if engine is None:
+            return _json(503, {"error": "the live search is off (--no-live)"})
+        if not RUN_ID.match(job):
+            return _json(404, {"error": "no such live load job"})
+        return _json(*engine.stop_job(job))
 
     @app.api_route("/api/{rest:path}", methods=["GET", "POST"])
     def unknown(rest: str):

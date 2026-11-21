@@ -151,6 +151,7 @@ class Live:
 
     def capabilities(self) -> dict:
         return {"held_out_ranked": True, "exact_reference": True, "walk": True,
+                "loadtest_live": True,
                 "text": ({"status": "available", **self.text.verification()} if self.text
                          else {"status": "unavailable", "reason": self.text_status}),
                 "custom_text": self.custom_status(),

@@ -6,6 +6,83 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## B2 · Load Test page data, part 2: page-view fixes, two real runs, a small live run (November 21, 2026)
+
+Backend only (`demo/loadview.py`, `demo/loadrule.py`, `demo/loadlive.py`, `demo/realload.py`, `app/server/engine.py`, `app/server/main.py`). Schema stays `bb.loadtest/1`: every B1 field, label and wording is unchanged; B2 only adds fields. Nothing here repeats or rewrites a run: stored runs are re-read from their `run.json`.
+
+### B2.1 The two runs to show (quiet machine, this laptop)
+
+| Experiment | Run (`GET /api/loadtest/runs/<exp>/<run_id>`) | Made at | Fixture |
+| --- | --- | --- | --- |
+| MS MARCO 1M · HNSW | `msmarco1m/20261121-104315` (180 runs, 5 methods) | `c220cf1`, clean tree, Apple M1 Pro, 7 workers, target 0.97 | `demo/fixtures/loadtest_run_msmarco1m.json` |
+| GIST1M · HNSW | `gist1m/20261121-121844` (144 runs; one_shot_chosen skipped: "skipped: no one_shot knob reaches fixed ef's recall on the served requests") | same | `demo/fixtures/loadtest_run_gist1m.json` |
+
+Both are `complete`, `quiet: true`, label "this laptop, real load; not a committed quiet-machine record". The fixtures are their page views exactly as the endpoint returns them (`fixture` names the source folder). Older runs were moved out of `$BUDGET_BEAM_DATA/app/loadtest/` and are not listed.
+
+Real numbers (medians over 3 repeats):
+
+| | MS MARCO 1M · HNSW | GIST1M · HNSW |
+| --- | --- | --- |
+| fixed ef capacity | 14,176 /s (L = 195) | 1,816 /s (L = 791) |
+| Budget Beam capacity, over fixed ef | 22,510 /s, 1.588x | 2,100 /s, 1.156x |
+| one-shot capacity, Budget Beam over it | 18,480 /s, 1.218x | 1,988 /s, 1.056x |
+| one-shot at its chosen cap (tuned), Budget Beam over it | 20,672 /s, 1.089x | skipped |
+| load control's capacity | 89,917 /s, `comparable: false` | 34,302 /s, `comparable: false` |
+| open loop p99 at load 0.95: fixed / Budget Beam / one-shot / tuned one-shot | 4.18 / 1.23 / 2.56 / 0.90 ms | 23.0 / 10.3 / 13.9 / - ms |
+| first overloaded load (every repeat): fixed / Budget Beam / one-shot / tuned one-shot | 1.2 / 1.8 / 1.5 / 1.5 | 1.2 / 1.2 / 1.2 / - |
+| load control's recall gap at load 1.8 (gives up recall by design) | -0.0049 | -0.0189 |
+
+Where Budget Beam is weaker in these runs: on MS MARCO the tuned one-shot (at its chosen cap) has a lower p99 than Budget Beam at loads 0.5 to 0.95 (0.71 against 1.05 ms at 0.5) and fixed ef has the lowest p99 at load 0.5 (0.69 ms); Budget Beam's capacity lead over the tuned one-shot is 1.09x. On GIST1M Budget Beam overloads at 1.2 like every other method without load control. Show these as they are.
+
+### B2.2 New fields in a run view
+
+| Field | Meaning |
+| --- | --- |
+| `overload_rule: {version: 2, rule, applied, stored_versions, changed_runs}` | The overloaded rule now: throughput below 0.98 of the offered rate, **or** the last third's mean queue wait above both 2x the first third's and the run's mean service time (a growth of a few microseconds can no longer trip it). Re-derived in the view for every open-loop run from its stored thirds and service mean; `stored_versions` [1] for the two B1 runs; `changed_runs` lists every run whose flag changed (`{n, method, load, repeat, as_stored, now}`). **For both real runs: none changed.** Replaces the rule text in B1.2. |
+| `runs[i].overloaded_as_stored`, `overloaded_because_as_stored`, `overload_rule_as_stored` | The run's flag as `run.json` stored it (version 1 when absent). `runs[i].overloaded` and the points' `overloaded` are the re-derived ones. |
+| `capacity[m].comparable`, `capacity[m].comparable_reason` | `false` only for `budget_beam+load_control`, reason **"load control shortens searches when the queue is long, so this is not its capacity at equal recall"**. The value stays; never rank it, ratio it or call it capacity. |
+| `ratios: {note, capacity_vs_fixed: {m: ratio}, budget_beam_capacity_vs: {m: ratio}}` | The only ratios the page may show, from the capacity medians: `ratio = {value, reason, numerator: {method, field, value}, denominator: {method, field, value}}`, `field` like `capacity.budget_beam.median_per_s`. Any ratio with load control, a skipped method or a missing median has `value: null` and its `reason`; none is dropped. `note`: knobs matched on the open-loop requests; the capacity requests are a separate draw. |
+| `closed_loop.note` | **"N users each waiting; do not compare these milliseconds with the timetable view"**: show it on every closed-loop block. |
+| `closed_loop.reason` | live runs only: "not run: the live run is open loop only" (`clients: []`, every series `[]`). |
+| `live` | live runs only (B2.4). |
+
+`GET /api/loadtest/runs`: every row has `default` (bool). Per experiment, the latest complete run (by `started`) is `default: true`; a `running` or `incomplete` run is listed with its `status` and `status_reason` and is never default. Open the default run of the selected experiment; offer the others by `run_id`.
+
+### B2.3 Small live run (only with the live engine; `capabilities.loadtest_live: true`)
+
+```
+POST /api/loadtest/live {"experiment", "methods"?, "levels"?, "seconds"?}
+  -> 202 {job, experiment, status: "queued"|"running", phase, progress, reason, request,
+          label, created, started, finished, stop_requested, result: null}
+GET  /api/loadtest/live/<job>        -> 200 the same object, updated
+POST /api/loadtest/live/<job>/stop   -> 202 (stop at the next run boundary) | 200 if already over
+```
+
+- Defaults: methods `fixed`, `budget_beam`, `budget_beam+load_control`; levels 0.5, 0.95, 1.2; 3 s measured after 1 s warm-up; 1 repeat; the experiment's runner workers (7 on the four experiments) and target (0.97).
+- Limits (422 `{error, limits}`, the error says which): at most 4 methods (must include `fixed`), 1 to 4 levels, each above 0 and at most 2, at most 5 s per run, about 60 s in total (estimate: 2 s capacity + every run's warm-up and window, lengthened by its drain above load 1). 400 for a malformed body or unknown experiment; 409 `{"error": "<exp> is not loaded", state}` (or "is loading") on any experiment but the loaded one, as `/api/query` answers; 409 `{"error": "busy: a live load run is in progress", job}` while a job runs; 503 with `--no-live`; 404 for an unknown or evicted job.
+- Steps: quiet check (stored, never a refusal); one untimed pass of every method (live against replay); **fixed ef's capacity, all requests at once, about 2 s** (sized by a 512-request pilot, not counted); rates = level x that capacity; knobs matched on the counted requests by the runner's rule; open loop only, every level in increasing order, each run checked as the runner checks it. Only fixed ef's capacity is measured, so the other methods' capacity entries are null with "not run: the live run measures fixed ef's capacity only (it sets the rates)" and every ratio is null.
+- States: `queued` (waiting for a query that is already searching) → `running` with `phase` ("quiet check", "warm-up", "capacity of fixed ef", "matching", "open loop <method> load <level>") and `progress` 0..1 → `complete` (`result` = the run view) | `stopped` (`reason` "stopped by request", `result` = the view of the runs done so far, `status: "stopped"`) | `failed` (`reason` names the failed check, e.g. "CheckFailed: live equals replay: ...", `result: null`: never numbers after a failed check).
+- While a job runs (queued or running) `/api/query`, `/api/search`, `/api/walk` and `/api/load` answer **409 `{"error": "busy: a live load run is in progress"}`**; one job at a time. Results stay in memory for the last 5 jobs; nothing is written to disk (`result.live.written_to_disk: false`).
+- `result` has the stored run view's shape (every key of B1.3 and B2.2) plus `live: {label, written_to_disk, quiet_check, machine_looked_busy, busy_because, quiet_note, capacity_seconds_target, capacity_pilot}`. `machine_looked_busy` is true when the start rule failed (battery, load average above 2) or a process used more than 10% CPU; `busy_because` lists why (e.g. "node at 54% CPU"). With the app and a browser open it will usually be true: show it.
+- Label every live result **"live, this laptop, a few seconds, not a quiet machine"** (`result.label`, `labels.source` and `label` of the job), and say whether the machine looked busy.
+- Fixture: `demo/fixtures/loadtest_live_job_synthetic.json` (a complete job on the tests' synthetic workspace, 0.3 s runs; shape only).
+
+### B2.4 What the page must not do
+
+- Show load control's capacity as a capacity, rank it, or put it in a ratio (`comparable: false`).
+- Put closed-loop milliseconds beside open-loop (timetable) milliseconds, or compare them; keep `closed_loop.note` on every closed-loop block.
+- Mix these real-load runs (or a live run) with the recorded quiet run 2 rows (`/api/loadtest/recorded`) as one result: different nights, settings and recall sources. Keep them as separate, separately labelled blocks.
+- Show a live run's numbers as a quiet-machine result, beside the stored runs as if they were one, or compute a ratio or statistic in the browser (only `ratios` may be shown).
+
+### B2.5 Checks
+
+| Check | Outcome |
+| --- | --- |
+| Overloaded flag re-derived for the two real runs | none changed (`overload_rule.changed_runs` = [] on both) |
+| `demo/tests/test_demo_realload.py` (B2 tests) | a last third of 4 µs over a first third of 1 µs (service 0.2 ms) is not overloaded; 5 ms over 0.1 ms is; stored version-1 flags re-derived with the stored flag kept; load control not comparable; ratios equal the medians' quotients with inputs named; default = latest complete per experiment |
+| `app/tests/test_loadtest_server.py` (B2 tests) | live job end to end on the synthetic workspace: running then complete, the result's keys equal a stored run view's plus `live`, 9 checked runs; during the job `/api/query`, `/api/walk`, `/api/search`, `/api/load` and a second job answer 409; stop gives `stopped` with a partial view; an injected live-replay mismatch gives `failed` and no result; every limit answers 422; `--no-live` answers 503 |
+| `make test`, `make test-app` | 535 passed, 1 skipped; 136 passed, 4 skipped (the groups-file checks, which need `BUDGET_BEAM_DATA`) |
+
 ## B1 · Load Test data: recorded load runs and real-load runs on this laptop (November 21, 2026)
 
 Backend only; the Load Test page (`/load-test`) can be built from these three endpoints alone. All three are read-only, `Cache-Control: no-store`, work with `--no-live`, never load an experiment and never serve an npz file. Schema `bb.loadtest/1`, shared by recorded rows and real-load runs. Code: `demo/loadrec.py` (recorded), `demo/realload.py` + `loadplan.py` + `loadmeasure.py` (runner), `demo/loadview.py` (page view), `cpp/src/serve_closed.cpp` (closed loop). **No real-load run exists yet**: Sammarth runs it on a quiet machine (`demo/README.md`, "Real load"). Until then the page shows the recorded block and, for real load, "no run yet" from an empty `runs` list.

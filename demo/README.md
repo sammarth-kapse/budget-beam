@@ -266,3 +266,32 @@ the run's own speed, so no knob is matched there: its recall gap to fixed ef is 
 measured. The closed-loop queue reads an atomic count before taking its lock (idle workers
 taking the lock in a tight loop delayed a worker's own push by about 0.2 ms with 2 workers and
 1 user); the open-loop server is the recorded one, unchanged.
+
+Task B2 (November 21). The runs the page shows are `msmarco1m/20261121-104315` and
+`gist1m/20261121-121844` (quiet machine, made at `c220cf1`); `GET /api/loadtest/runs` marks the
+latest complete run of each experiment `default: true`. The page view (`demo/loadview.py`)
+re-derives every open-loop run's overloaded flag with rule version 2 (`demo/loadrule.py`:
+throughput below 0.98 of the offered rate, or the last third's mean queue wait above both twice
+the first third's and the mean service time) from what `run.json` stores, keeping the stored
+flag beside it (no flag of the two runs changes); marks load control's capacity `comparable:
+false` (it shortens searches when the queue is long); and gives capacity ratios from the
+medians with their inputs named. `demo.fixtures --loadtest` also writes the two runs' page views
+and a synthetic live job.
+
+Small live run (`demo/loadlive.py`, from the app server with the live engine): `POST
+/api/loadtest/live {"experiment": <the loaded one>}` runs fixed ef, Budget Beam and Budget Beam
+with load control at loads 0.5, 0.95 and 1.2 for 3 s each after 1 s warm-up, open loop only,
+after a 2 s capacity measurement of fixed ef that sets the rates; knobs matched and every run
+checked by the runner's own functions (`demo/realload.py`). It holds the search lock for its
+whole length (other searches answer 409 "busy: a live load run is in progress"), keeps its
+result in memory only (last 5 jobs) and labels it "live, this laptop, a few seconds, not a quiet
+machine", with the quiet check stored and whether the machine looked busy. Limits: 4 methods,
+4 levels (at most 2x fixed ef's capacity), 5 s per run, about 60 s in total. By hand:
+
+```
+PYTHONPATH=python ./.venv/bin/python -m app.server --load msmarco1m        # wait for "ready"
+curl -s -X POST localhost:8770/api/loadtest/live -H 'content-type: application/json' \
+     -d '{"experiment": "msmarco1m"}'                                       # -> {"job": ...}
+curl -s localhost:8770/api/loadtest/live/<job> | python3 -m json.tool | head -40
+curl -s -X POST localhost:8770/api/loadtest/live/<job>/stop                  # optional
+```

@@ -15,12 +15,11 @@ from budget_beam.metrics import tie_aware_recall
 from budget_beam.policies import StagedPolicy
 
 from .loadplan import CAPACITY_N, CAPACITY_SEED, Method, Plan
+from .loadrule import OVERLOAD_RULE_VERSION, overload
 from .loadview import MEASURES  # noqa: F401 (the shared measure names)
 from .rules import run_rule
 
 QUANTILES = np.linspace(0.0, 1.0, 101)
-OVERLOAD_THROUGHPUT = 0.98  # achieved / offered below this: overloaded
-OVERLOAD_QUEUE_GROWTH = 2.0  # last third's mean queue wait over the first third's
 CLOSED_NULL = {"rate_per_s": "not run: closed loop has no timetable (users send when their "
                              "answer returns)",
                "overloaded": "not run: in a closed loop the queue cannot outgrow the users"}
@@ -60,15 +59,17 @@ class Served:
         return np.rint(tie_aware_recall(dists, self.kth[which]) * self.k).astype(np.uint8)
 
 
-def capacity(served: Served, m: Method, workers: int) -> float:
+def capacity(served: Served, m: Method, workers: int, n: int | None = None) -> float:
     """Requests per second with every request released at once and all workers busy (as
-    experiments/loaded.py::_saturated_throughput, with the method's load gain)."""
+    experiments/loaded.py::_saturated_throughput, with the method's load gain); `n`
+    requests (default CAPACITY_N; the live run sizes it to about 2 s)."""
+    n = CAPACITY_N if n is None else int(n)
     which = np.random.default_rng(CAPACITY_SEED).integers(
-        0, len(served.queries), CAPACITY_N).astype(np.int32)
+        0, len(served.queries), n).astype(np.int32)
     schedule, policy = m.schedule_policy()
-    out = _core.serve(served.ws.graph.core, served.queries, which, np.zeros(CAPACITY_N),
+    out = _core.serve(served.ws.graph.core, served.queries, which, np.zeros(n),
                       schedule, policy, served.k, workers, m.load_gain)
-    return CAPACITY_N / float(out["latency"].max())
+    return n / float(out["latency"].max())
 
 
 def serve_open(served: Served, m: Method, which, arrival, plan: Plan) -> tuple[dict, dict]:
@@ -140,16 +141,10 @@ def measures(arrays: dict, kind: str, lo: float, hi: float, k: int,
     out["queue_wait_ms_first_third"] = float(wait[first].mean()) if first.any() else None
     out["queue_wait_ms_last_third"] = float(wait[last].mean()) if last.any() else None
     if kind == "open_loop":
-        slow = out["throughput_per_s"] < OVERLOAD_THROUGHPUT * rate
-        growing = (out["queue_wait_ms_first_third"] is not None and
-                   out["queue_wait_ms_last_third"] is not None and
-                   out["queue_wait_ms_last_third"] > OVERLOAD_QUEUE_GROWTH *
-                   out["queue_wait_ms_first_third"])
-        out["overloaded"] = bool(slow or growing)
-        out["overloaded_because"] = ([f"throughput below {OVERLOAD_THROUGHPUT:g} of the offered "
-                                      "rate"] if slow else []) + \
-            ([f"mean queue wait in the last third over {OVERLOAD_QUEUE_GROWTH:g}x the first "
-              "third's (the queue keeps growing)"] if growing else [])
+        out["overloaded"], out["overloaded_because"] = overload(
+            out["throughput_per_s"], rate, out["queue_wait_ms_first_third"],
+            out["queue_wait_ms_last_third"], out["service_ms_mean"])
+        out["overload_rule"] = OVERLOAD_RULE_VERSION
     else:
         out["rate_per_s"] = out["overloaded"] = None
         reasons.update(CLOSED_NULL)

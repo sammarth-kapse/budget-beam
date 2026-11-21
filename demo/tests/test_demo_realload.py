@@ -3,6 +3,7 @@ folder whose numbers recompute from its npz files, plan-only writes nothing, an 
 folder or a machine that is not quiet is refused, a live-replay mismatch stops the run and
 leaves it incomplete, matched knobs only ever add work, an overloaded run is flagged."""
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ from budget_beam.experiments.loaded import RecallMismatch, matched_knob as loade
 from budget_beam.policies import OneShot
 
 from demo import loadmeasure as M
+from demo import loadrule as L
 from demo import loadplan as P
 from demo import realload as R
 from demo.loadview import MEASURES, list_runs, run_view
@@ -199,3 +201,95 @@ def test_skipped_methods_keep_their_reason(demo_ws, tmp_path):
     assert "no tuned_caps record" in missing["one_shot_chosen"].reason
     with pytest.raises(ValueError, match="fixed"):
         tiny("x", methods=("budget_beam",))
+
+
+def _stored_copy(folder: Path, tmp: Path, edit) -> Path:
+    """A copy of a run folder's run.json (only) with `edit(doc)` applied: a stored run."""
+    doc = json.loads((folder / "run.json").read_text())
+    edit(doc)
+    out = tmp / "demo_unit" / "edited"
+    out.mkdir(parents=True)
+    (out / "run.json").write_text(json.dumps(doc))
+    return out
+
+
+def test_overload_floor_on_stored_thirds(complete, tmp_path):
+    """Task B2: a microsecond-scale growth of the queue is not overloaded; a real collapse
+    is; stored runs (rule version 1) are re-derived in the view, the stored flag kept."""
+    _, folder = complete
+    assert L.overload(1000.0, 1000.0, 0.001, 0.004, 0.2) == (False, [])
+    flag, why = L.overload(1000.0, 1000.0, 0.1, 5.0, 0.2)
+    assert flag and "mean service time" in why[0]
+    assert L.overload(900.0, 1000.0, None, None, 0.2)[0]
+    picked = {}
+
+    def edit(doc):
+        opens = [r for r in doc["runs"] if r["kind"] == "open_loop"]
+        tiny, big = opens[0], opens[1]
+        for r, (first, last) in ((tiny, (0.001, 0.004)), (big, (0.1, 5.0))):
+            m = r["measures"]
+            m.pop("overload_rule")
+            m.update(queue_wait_ms_first_third=first, queue_wait_ms_last_third=last,
+                     service_ms_mean=0.2, throughput_per_s=m["rate_per_s"], overloaded=True)
+        tiny["measures"]["overloaded"], big["measures"]["overloaded"] = True, False
+        picked.update(tiny=tiny["n"], big=big["n"])
+
+    view = run_view(_stored_copy(folder, tmp_path, edit))
+    runs = {r["n"]: r for r in view["runs"]}
+    tiny, big = runs[picked["tiny"]], runs[picked["big"]]
+    assert tiny["overloaded"] is False and tiny["overloaded_as_stored"] is True
+    assert tiny["overload_rule_as_stored"] == 1 and tiny["overloaded_because"] == []
+    assert big["overloaded"] is True and big["overloaded_as_stored"] is False
+    rule = view["overload_rule"]
+    assert rule["version"] == L.OVERLOAD_RULE_VERSION == 2 and rule["stored_versions"] == [1, 2]
+    assert {c["n"] for c in rule["changed_runs"]} == {picked["tiny"], picked["big"]}
+    # new runs carry the rule version, and their stored flag is the view's
+    fresh = run_view(folder)
+    assert fresh["overload_rule"]["changed_runs"] == []
+    assert all(r["overload_rule_as_stored"] == 2 for r in fresh["runs"] if r["kind"] == "open_loop")
+
+
+def test_load_control_capacity_not_comparable_and_ratios(complete):
+    _, folder = complete
+    view = run_view(folder)
+    cap, ratios = view["capacity"], view["ratios"]
+    lc = cap["budget_beam+load_control"]
+    assert lc["median_per_s"] > 0 and lc["comparable"] is False
+    assert lc["comparable_reason"] == ("load control shortens searches when the queue is long, "
+                                       "so this is not its capacity at equal recall")
+    assert all(c["comparable"] for m, c in cap.items() if m != "budget_beam+load_control")
+    assert set(ratios["capacity_vs_fixed"]) == set(cap) - {"fixed"}
+    assert set(ratios["budget_beam_capacity_vs"]) == set(cap) - {"budget_beam"}
+    for block in (ratios["capacity_vs_fixed"], ratios["budget_beam_capacity_vs"]):
+        r = block["budget_beam+load_control"]
+        assert r["value"] is None and r["reason"] == lc["comparable_reason"]
+    r = ratios["capacity_vs_fixed"]["budget_beam"]
+    assert r["numerator"] == {"method": "budget_beam", "field": "capacity.budget_beam.median_per_s",
+                              "value": cap["budget_beam"]["median_per_s"]}
+    assert r["denominator"]["value"] == cap["fixed"]["median_per_s"]
+    assert r["value"] == pytest.approx(cap["budget_beam"]["median_per_s"] /
+                                       cap["fixed"]["median_per_s"], rel=1e-5)
+    back = ratios["budget_beam_capacity_vs"]["one_shot"]
+    assert back["value"] == pytest.approx(cap["budget_beam"]["median_per_s"] /
+                                          cap["one_shot"]["median_per_s"], rel=1e-5)
+    assert view["closed_loop"]["note"] == ("N users each waiting; do not compare these "
+                                           "milliseconds with the timetable view")
+
+
+def test_default_run_is_the_latest_complete_per_experiment(tmp_path):
+    def put(exp, run_id, status, started, pid=None):
+        folder = tmp_path / exp / run_id
+        folder.mkdir(parents=True)
+        (folder / "run.json").write_text(json.dumps(
+            {"status": status, "started": started, "pid": pid, "plan": {}, "methods": {}}))
+
+    put("demo_unit", "a", "complete", "2026-11-21T10:00:00")
+    put("demo_unit", "b", "complete", "2026-11-21T11:00:00")
+    put("demo_unit", "c", "running", "2026-11-21T12:00:00", pid=os.getpid())
+    put("demo_unit", "d", "incomplete", "2026-11-21T13:00:00")
+    put("other", "x", "running", "2026-11-21T09:00:00", pid=os.getpid())
+    rows = {(r["exp"], r["run_id"]): r for r in list_runs(tmp_path, R.NAME, R.RUN_ID)}
+    assert {k: (r["status"], r["default"]) for k, r in rows.items()} == {
+        ("demo_unit", "a"): ("complete", False), ("demo_unit", "b"): ("complete", True),
+        ("demo_unit", "c"): ("running", False), ("demo_unit", "d"): ("incomplete", False),
+        ("other", "x"): ("running", False)}

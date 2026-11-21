@@ -138,6 +138,91 @@ def describe_plan(ws: Workspace, plan: Plan, methods: dict[str, Method], guess: 
             "test_queries": len(ws.half_b)}
 
 
+def new_doc(ws: Workspace, plan: Plan, gate: dict, label: str, quiet: bool) -> dict:
+    """A run document (run.json's shape) before any run: status "running"."""
+    cfg = ws.config
+    return {"schema": SCHEMA, "kind": "real_load", "status": "running", "status_reason": None,
+            "label": label, "experiment": cfg.name, "run_id": plan.run_id, "pid": os.getpid(),
+            "started": datetime.now().isoformat(timespec="seconds"), "finished": None,
+            "config": resolved(cfg), **code_state(), **machine(),
+            "date": datetime.now().date().isoformat(), "quiet": quiet,
+            "how": {"engine_only": LOADTEST_ENGINE, "engine_only_closed": LOADTEST_ENGINE_CLOSED,
+                    "queries": TEST_QUERIES, "n_test_queries": len(ws.half_b),
+                    "target": plan.target, "workers": plan.workers, "k": cfg.k,
+                    "open_loop": LOADTEST_OPEN, "closed_loop": LOADTEST_CLOSED,
+                    "order_note": "fixed ef's capacity is measured before the knobs are "
+                                  "matched: the counted requests depend on its rate"},
+            "plan": plan.as_dict(), "methods": {}, "quiet_checks": [gate], "warm_up": None,
+            "capacity": {}, "open_loop_rates_per_s": None, "runs": [], "failed_check": None}
+
+
+def warm_up(served: M.Served, running: list[Method]) -> dict:
+    """Phase 4: one untimed pass of every method (it also checks live against replay)."""
+    for m in running:
+        served.check_method(m)
+    return {"done": True, "measured": False, "methods": [m.id for m in running],
+            "what": "one untimed pass of every method over every test query at its "
+                    "calibration knob, so the graph and vectors are in memory"}
+
+
+def set_rates(ws: Workspace, plan: Plan, doc: dict, fixed_capacity: float) -> tuple[dict, dict]:
+    """Every open-loop rate from fixed ef's capacity, and each (level index, repeat)'s
+    request timetable."""
+    rates = {lv: lv * fixed_capacity for lv in plan.levels}
+    doc["open_loop_rates_per_s"] = {str(lv): r for lv, r in rates.items()}
+    doc["fixed_capacity_per_s"] = fixed_capacity
+    nq = len(ws.half_b)
+    return rates, {(li, r): open_requests(nq, rates[lv], plan, plan.open_seed(li, r))
+                   for li, lv in enumerate(plan.levels) for r in range(plan.repeats)}
+
+
+def match(ws: Workspace, plan: Plan, methods: dict[str, Method], served: M.Served,
+          open_plans: dict, doc: dict, progress) -> list[Method]:
+    """Phase 2: equal recall on the counted requests of every level and repeat, then each
+    method's checked expectations at its matched knob; returns the methods that run."""
+    match_methods(ws, methods, [w[counted_open(a, plan)] for w, a in open_plans.values()])
+    running = [m for m in methods.values() if m.status == "run"]
+    doc["methods"] = {m.id: m.describe() for m in methods.values()}
+    for m in running:
+        _say(progress, f"  {m.id}: knob {m.knob_half_a} -> {m.knob}")
+        served.expected[m.id] = served.check_method(m)
+    return running
+
+
+def serve_run(served: M.Served, plan: Plan, m: Method, kind: str, which, arrival, setting,
+              rate: float | None = None) -> tuple[dict, dict]:
+    """One run: served, checked (step 8) and measured; (its arrays, its run.json entry
+    without n, repeat, seed, quiet_check and file)."""
+    began = time.monotonic()
+    if kind == "open_loop":
+        arrays, raw = M.serve_open(served, m, which, arrival, plan)
+    else:
+        arrays, raw = M.serve_closed(served, m, which, setting, plan)
+    wall = time.monotonic() - began
+    arrays["fixed_hits"] = served.expected["fixed"]["hits"][arrays["query_index"]].astype(
+        np.uint8)
+    lo, hi = M.window(plan, kind)
+    expected = None if m.load_gain > 0 else served.expected[m.id]
+    checks = M.check_run(arrays, raw, kind, expected, len(which), setting
+                         if kind == "closed_loop" else None)
+    values, reasons, quantiles = M.measures(arrays, kind, lo, hi, served.k, rate)
+    return arrays, {"kind": kind, "method": m.id,
+                    "load": setting if kind == "open_loop" else None,
+                    "clients": setting if kind == "closed_loop" else None,
+                    "window": [lo, hi], "wall_seconds": wall, "checks": checks,
+                    "measures": values, "reasons": reasons, "latency_quantiles_ms": quantiles}
+
+
+def say_run(progress, entry: dict) -> None:
+    values, kind = entry["measures"], entry["kind"]
+    flag = " overloaded" if values.get("overloaded") else ""
+    setting = entry["load"] if kind == "open_loop" else entry["clients"]
+    _say(progress, f"  {kind} {entry['method']} {'load' if kind == 'open_loop' else 'users'} "
+                   f"{setting} repeat {entry['repeat']}: p99 {values['latency_ms_p99']:.3f} "
+                   f"ms, {values['throughput_per_s']:,.0f}/s, recall "
+                   f"{values['recall_mean']:.4f}{flag}")
+
+
 def run(ws: Workspace, plan: Plan, progress=print, stop: threading.Event | None = None,
         repo: Path = REPO, root: Path | None = None, gate: dict | None = None,
         quiet=quiet_check) -> Path:
@@ -153,21 +238,8 @@ def run(ws: Workspace, plan: Plan, progress=print, stop: threading.Event | None 
     folder = output_folder(root or loadtest_root(), plan)
     _say(progress, "phase 1: plan")
     methods = build_methods(ws, plan, repo)
-    cfg = ws.config
     label = LOADTEST_REAL + (f"; {LOADTEST_NOT_QUIET}" if plan.not_quiet else "")
-    doc = {"schema": SCHEMA, "kind": "real_load", "status": "running", "status_reason": None,
-           "label": label, "experiment": cfg.name, "run_id": plan.run_id, "pid": os.getpid(),
-           "started": datetime.now().isoformat(timespec="seconds"), "finished": None,
-           "config": resolved(cfg), **code_state(), **machine(),
-           "date": datetime.now().date().isoformat(), "quiet": not plan.not_quiet,
-           "how": {"engine_only": LOADTEST_ENGINE, "engine_only_closed": LOADTEST_ENGINE_CLOSED,
-                   "queries": TEST_QUERIES, "n_test_queries": len(ws.half_b),
-                   "target": plan.target, "workers": plan.workers, "k": cfg.k,
-                   "open_loop": LOADTEST_OPEN, "closed_loop": LOADTEST_CLOSED,
-                   "order_note": "fixed ef's capacity is measured before the knobs are "
-                                 "matched: the counted requests depend on its rate"},
-           "plan": plan.as_dict(), "methods": {}, "quiet_checks": [gate], "warm_up": None,
-           "capacity": {}, "open_loop_rates_per_s": None, "runs": [], "failed_check": None}
+    doc = new_doc(ws, plan, gate, label, quiet=not plan.not_quiet)
     writer = Writer(folder, doc)
     try:
         _protocol(ws, plan, methods, writer, progress, stop, quiet)
@@ -204,11 +276,7 @@ def _protocol(ws, plan: Plan, methods: dict[str, Method], writer: Writer, progre
     _say(progress, "phase 3: quiet check")
     check("before warm-up")
     _say(progress, "phase 4: process warm-up (one untimed pass of every method)")
-    for m in running:
-        served.check_method(m)
-    doc["warm_up"] = {"done": True, "measured": False, "methods": [m.id for m in running],
-                      "what": "one untimed pass of every method over every test query at its "
-                              "calibration knob, so the graph and vectors are in memory"}
+    doc["warm_up"] = warm_up(served, running)
     writer.save()
 
     def capacities(names, phase):
@@ -226,22 +294,12 @@ def _protocol(ws, plan: Plan, methods: dict[str, Method], writer: Writer, progre
     _say(progress, "phase 5a: capacity of fixed ef (sets every open-loop rate)")
     capacities(["fixed"], "capacity of fixed ef")
     fixed_capacity = float(np.median([c["per_s"] for c in doc["capacity"]["fixed"]]))
-    rates = {lv: lv * fixed_capacity for lv in plan.levels}
-    doc["open_loop_rates_per_s"] = {str(lv): r for lv, r in rates.items()}
-    doc["fixed_capacity_per_s"] = fixed_capacity
+    rates, open_plans = set_rates(ws, plan, doc, fixed_capacity)
     nq = len(ws.half_b)
-    open_plans = {(li, r): open_requests(nq, rates[lv], plan, plan.open_seed(li, r))
-                  for li, lv in enumerate(plan.levels) for r in range(plan.repeats)}
 
     _say(progress, "phase 2: equal recall on the counted requests of every level and repeat")
-    match_methods(ws, methods, [w[counted_open(a, plan)] for w, a in open_plans.values()])
-    running = [m for m in methods.values() if m.status == "run"]
-    doc["methods"] = {m.id: m.describe() for m in methods.values()}
-    for m in running:
-        _say(progress, f"  {m.id}: knob {m.knob_half_a} -> {m.knob}")
-        served.expected[m.id] = served.check_method(m)
+    running = match(ws, plan, methods, served, open_plans, doc, progress)
     writer.save()
-    fixed_hits = served.expected["fixed"]["hits"]
 
     _say(progress, "phase 5b: capacity of every other method at its matched knob")
     capacities([m.id for m in running if m.id != "fixed"], "capacity of the other methods")
@@ -249,34 +307,16 @@ def _protocol(ws, plan: Plan, methods: dict[str, Method], writer: Writer, progre
 
     def one(kind, mid, which, arrival, setting, r, seed, q, rate=None):
         halt()
-        m, n = methods[mid], len(doc["runs"])
-        began = time.monotonic()
-        if kind == "open_loop":
-            arrays, raw = M.serve_open(served, m, which, arrival, plan)
-        else:
-            arrays, raw = M.serve_closed(served, m, which, setting, plan)
-        wall = time.monotonic() - began
-        arrays["fixed_hits"] = fixed_hits[arrays["query_index"]].astype(np.uint8)
-        lo, hi = M.window(plan, kind)
-        expected = None if m.load_gain > 0 else served.expected[mid]
-        checks = M.check_run(arrays, raw, kind, expected, len(which), setting
-                             if kind == "closed_loop" else None)
-        values, reasons, quantiles = M.measures(arrays, kind, lo, hi, served.k, rate)
+        n = len(doc["runs"])
+        arrays, entry = serve_run(served, plan, methods[mid], kind, which, arrival, setting,
+                                  rate)
         file = f"requests_{n}.npz"
         np.savez_compressed(writer.folder / file, **arrays)
-        doc["runs"].append({"n": n, "kind": kind, "method": mid,
-                            "load": setting if kind == "open_loop" else None,
-                            "clients": setting if kind == "closed_loop" else None,
-                            "repeat": r, "seed": seed, "quiet_check": q, "file": file,
-                            "window": [lo, hi], "wall_seconds": wall, "checks": checks,
-                            "measures": values, "reasons": reasons,
-                            "latency_quantiles_ms": quantiles})
+        doc["runs"].append({"n": n, "kind": kind, "method": mid, "load": entry["load"],
+                            "clients": entry["clients"], "repeat": r, "seed": seed,
+                            "quiet_check": q, "file": file, **entry})
         writer.save()
-        flag = " overloaded" if values.get("overloaded") else ""
-        _say(progress, f"  {kind} {mid} {'load' if kind == 'open_loop' else 'users'} {setting} "
-                       f"repeat {r}: p99 {values['latency_ms_p99']:.3f} ms, "
-                       f"{values['throughput_per_s']:,.0f}/s, recall "
-                       f"{values['recall_mean']:.4f}{flag}")
+        say_run(progress, doc["runs"][-1])
         time.sleep(plan.idle)
 
     names = [m.id for m in running]
