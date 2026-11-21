@@ -1,0 +1,1320 @@
+{
+ "schema": "bb.curated/1",
+ "experiment": "msmarco1m",
+ "version": "curated@1",
+ "meta": {
+  "generated": {
+   "date": "2026-11-20",
+   "git_sha": "5fce237",
+   "git_dirty": false,
+   "command": "PYTHONPATH=python ./.venv/bin/python -m demo.curated --exp msmarco1m"
+  },
+  "source": {
+   "groups": "demo/groups/msmarco1m.json",
+   "groups_sha256": "b881cd8fe26abb2236798e3560e13dd92755e7cd035cc45b82394206f995c069",
+   "bundle": "msmarco1m",
+   "vectors": "msmarco1m.npz: test",
+   "vectors_sha256": "55d1971fc845645280c944e460e9d2b1f030f0e11db2127262fd3faf29cefc6f"
+  },
+  "groups_generated": "e8325a7",
+  "n_test_queries": 2500,
+  "params": {
+   "list_max": 25,
+   "cosine_max": 0.92,
+   "pinned": {
+    "hard": [
+     2193
+    ]
+   },
+   "bins": "min(list_max, group size) equal-count bins of the members sorted by (measure, test index), numpy.array_split",
+   "seed": "zlib.crc32('<exp>|<target>|<group>'), numpy default_rng(seed).permutation within each bin",
+   "text": "Unicode NFKC, case-folded, every run of characters that are not letters or digits replaced by one space, trimmed",
+   "cosine": "on the bundle's test query vectors, each scaled to unit length, float64"
+  },
+  "measures": {
+   "hard": {
+    "name": "extra_dist",
+    "what": "extra distances: Budget Beam's distances minus fixed ef (matched)'s (positive = Budget Beam did more work)"
+   },
+   "later_stop": {
+    "name": "extra_dist",
+    "what": "extra distances: Budget Beam's distances minus fixed ef (matched)'s"
+   },
+   "more_work_or_lower_recall": {
+    "name": "extra_dist",
+    "what": "extra distances: Budget Beam's distances minus fixed ef (matched)'s"
+   },
+   "easy": {
+    "name": "need_dist",
+    "what": "the distances a plain search needs to reach its own final recall (the group's own ranking)"
+   },
+   "typical_savings": {
+    "name": "saving",
+    "what": "distances saved: fixed ef (matched)'s distances minus Budget Beam's"
+   }
+  },
+  "all_order": "the lists of this target in the order hard, later_stop, more_work_or_lower_recall, easy, typical_savings, each in its own order; a query already listed, or a near-duplicate of one listed (same rules), is kept only at its first place",
+  "fields": {
+   "ids": "test indices, the list's order",
+   "items": "per id: test_index, outcome (the measure's value from the groups file), bin (0 = lowest), text (MS MARCO)",
+   "rejected": "near-duplicates skipped while drawing, with the chosen query they matched",
+   "status": "available | empty | unavailable (the group itself is unavailable at this target, reason from the groups file)"
+  },
+  "note": "a selection for the Live Search picker, not a sample for any statistic; every test query stays searchable",
+  "fixture": "one target (0.95) of msmarco1m.json; every other field as is"
+ },
+ "targets": {
+  "0.95": {
+   "groups": {
+    "hard": {
+     "group": "hard",
+     "label": "Hard",
+     "group_version": "hard@1",
+     "version": "curated@1",
+     "measure": {
+      "name": "extra_dist",
+      "what": "extra distances: Budget Beam's distances minus fixed ef (matched)'s (positive = Budget Beam did more work)"
+     },
+     "criteria": "Up to 25 test queries from this group's members at this graph and target (all of them, less near-duplicates, if the group has fewer). To cover the range of outcomes, members are sorted by extra distances: Budget Beam's distances minus fixed ef (matched)'s (positive = Budget Beam did more work), ties by test index, and cut into min(25, group size) equal-count bins; one query is drawn from each bin in turn, in a seeded random order within the bin. To vary the topic, a query is skipped when its normalised text equals that of a query already chosen or its embedding cosine to one is 0.92 or more. Test query #2193 (the talk's example) is chosen first wherever it is a member. The list is ordered by extra distances, ties by test index, with the pinned query first.",
+     "seed": 2879218563,
+     "group_size": 101,
+     "status": "available",
+     "reason": null,
+     "count": 25,
+     "ids": [
+      2193,
+      2683,
+      807,
+      546,
+      4728,
+      2704,
+      1624,
+      4160,
+      4720,
+      2046,
+      2426,
+      2120,
+      2672,
+      4276,
+      863,
+      4313,
+      4480,
+      4031,
+      4705,
+      975,
+      2707,
+      1223,
+      2776,
+      2754,
+      2586
+     ],
+     "items": [
+      {
+       "test_index": 2193,
+       "outcome": 1334,
+       "bin": 12,
+       "text": "define seasickness"
+      },
+      {
+       "test_index": 2683,
+       "outcome": 331,
+       "bin": 0,
+       "text": "what county is twin peaks california in"
+      },
+      {
+       "test_index": 807,
+       "outcome": 467,
+       "bin": 1,
+       "text": "time in chippewa falls indiana"
+      },
+      {
+       "test_index": 546,
+       "outcome": 519,
+       "bin": 2,
+       "text": "where do i find the lenovo imcontroller file"
+      },
+      {
+       "test_index": 4728,
+       "outcome": 638,
+       "bin": 3,
+       "text": "what is the weather in englewood, co"
+      },
+      {
+       "test_index": 2704,
+       "outcome": 833,
+       "bin": 4,
+       "text": "average earnings karate school owner"
+      },
+      {
+       "test_index": 1624,
+       "outcome": 887,
+       "bin": 5,
+       "text": "what does the lirr cost"
+      },
+      {
+       "test_index": 4160,
+       "outcome": 958,
+       "bin": 6,
+       "text": "who wrote talladega nights"
+      },
+      {
+       "test_index": 4720,
+       "outcome": 993,
+       "bin": 7,
+       "text": "what is appledouble folder"
+      },
+      {
+       "test_index": 2046,
+       "outcome": 994,
+       "bin": 8,
+       "text": "when was keller williams realty founded"
+      },
+      {
+       "test_index": 2426,
+       "outcome": 1047,
+       "bin": 9,
+       "text": "who is hans eysenck"
+      },
+      {
+       "test_index": 2120,
+       "outcome": 1113,
+       "bin": 10,
+       "text": "how old is jason statham?"
+      },
+      {
+       "test_index": 2672,
+       "outcome": 1217,
+       "bin": 11,
+       "text": "where did the ouija board originate"
+      },
+      {
+       "test_index": 4276,
+       "outcome": 1345,
+       "bin": 13,
+       "text": "how did dale cregan lose his eye"
+      },
+      {
+       "test_index": 863,
+       "outcome": 1426,
+       "bin": 14,
+       "text": "why did thomas more refuse to take the oath"
+      },
+      {
+       "test_index": 4313,
+       "outcome": 1496,
+       "bin": 15,
+       "text": "what is caresource bronze indiana"
+      },
+      {
+       "test_index": 4480,
+       "outcome": 1504,
+       "bin": 16,
+       "text": "what are meds ending in lol used for"
+      },
+      {
+       "test_index": 4031,
+       "outcome": 1538,
+       "bin": 17,
+       "text": "who wrote sea to shining sea"
+      },
+      {
+       "test_index": 4705,
+       "outcome": 1596,
+       "bin": 18,
+       "text": "what is inagi"
+      },
+      {
+       "test_index": 975,
+       "outcome": 1655,
+       "bin": 19,
+       "text": "where is the shannon iii grande construction house"
+      },
+      {
+       "test_index": 2707,
+       "outcome": 1677,
+       "bin": 20,
+       "text": "packer quarless wife"
+      },
+      {
+       "test_index": 1223,
+       "outcome": 1718,
+       "bin": 21,
+       "text": "what is seven creek spring"
+      },
+      {
+       "test_index": 2776,
+       "outcome": 1762,
+       "bin": 22,
+       "text": "what is giantess"
+      },
+      {
+       "test_index": 2754,
+       "outcome": 2050,
+       "bin": 23,
+       "text": "how big is a nether portal?"
+      },
+      {
+       "test_index": 2586,
+       "outcome": 3072,
+       "bin": 24,
+       "text": "where is sup"
+      }
+     ],
+     "pinned": [
+      2193
+     ],
+     "bins": 25,
+     "rejected": []
+    },
+    "later_stop": {
+     "group": "later_stop",
+     "label": "Later stop",
+     "group_version": "later_stop@1",
+     "version": "curated@1",
+     "measure": {
+      "name": "extra_dist",
+      "what": "extra distances: Budget Beam's distances minus fixed ef (matched)'s"
+     },
+     "criteria": "Up to 25 test queries from this group's members at this graph and target (all of them, less near-duplicates, if the group has fewer). To cover the range of outcomes, members are sorted by extra distances: Budget Beam's distances minus fixed ef (matched)'s, ties by test index, and cut into min(25, group size) equal-count bins; one query is drawn from each bin in turn, in a seeded random order within the bin. To vary the topic, a query is skipped when its normalised text equals that of a query already chosen or its embedding cosine to one is 0.92 or more. The list is ordered by extra distances, ties by test index.",
+     "seed": 1614536323,
+     "group_size": 264,
+     "status": "available",
+     "reason": null,
+     "count": 25,
+     "ids": [
+      1200,
+      4100,
+      1452,
+      2732,
+      3451,
+      1596,
+      2251,
+      3019,
+      3702,
+      4012,
+      2062,
+      1,
+      3473,
+      2120,
+      2625,
+      2667,
+      2865,
+      4072,
+      1164,
+      1187,
+      4788,
+      1779,
+      4827,
+      1664,
+      3505
+     ],
+     "items": [
+      {
+       "test_index": 1200,
+       "outcome": 340,
+       "bin": 0,
+       "text": "what food attracts bullfinches"
+      },
+      {
+       "test_index": 4100,
+       "outcome": 388,
+       "bin": 1,
+       "text": "Social Mores Meaning"
+      },
+      {
+       "test_index": 1452,
+       "outcome": 396,
+       "bin": 2,
+       "text": "who is hal mccormick"
+      },
+      {
+       "test_index": 2732,
+       "outcome": 437,
+       "bin": 3,
+       "text": "does gyeon car coating work?"
+      },
+      {
+       "test_index": 3451,
+       "outcome": 438,
+       "bin": 4,
+       "text": "who plays edward teach on black sails"
+      },
+      {
+       "test_index": 1596,
+       "outcome": 510,
+       "bin": 5,
+       "text": "does imitrex contain caffeine"
+      },
+      {
+       "test_index": 2251,
+       "outcome": 544,
+       "bin": 6,
+       "text": "can owners particpate in heatlh plan"
+      },
+      {
+       "test_index": 3019,
+       "outcome": 661,
+       "bin": 7,
+       "text": "what is joy behar"
+      },
+      {
+       "test_index": 3702,
+       "outcome": 737,
+       "bin": 8,
+       "text": "what is an inver vivos trust"
+      },
+      {
+       "test_index": 4012,
+       "outcome": 886,
+       "bin": 9,
+       "text": "who originally sang free bird"
+      },
+      {
+       "test_index": 2062,
+       "outcome": 941,
+       "bin": 10,
+       "text": "why do they use a twilight and full anesthesia"
+      },
+      {
+       "test_index": 1,
+       "outcome": 1000,
+       "bin": 11,
+       "text": "what is a c & s on a urine specimen"
+      },
+      {
+       "test_index": 3473,
+       "outcome": 1040,
+       "bin": 12,
+       "text": "who is ralph carter"
+      },
+      {
+       "test_index": 2120,
+       "outcome": 1113,
+       "bin": 13,
+       "text": "how old is jason statham?"
+      },
+      {
+       "test_index": 2625,
+       "outcome": 1213,
+       "bin": 14,
+       "text": "what is avamigran"
+      },
+      {
+       "test_index": 2667,
+       "outcome": 1327,
+       "bin": 15,
+       "text": "what is a atom smasher"
+      },
+      {
+       "test_index": 2865,
+       "outcome": 1393,
+       "bin": 16,
+       "text": "what is typhoo food"
+      },
+      {
+       "test_index": 4072,
+       "outcome": 1433,
+       "bin": 17,
+       "text": "what is wholemeal"
+      },
+      {
+       "test_index": 1164,
+       "outcome": 1521,
+       "bin": 18,
+       "text": "what are pavillion"
+      },
+      {
+       "test_index": 1187,
+       "outcome": 1539,
+       "bin": 19,
+       "text": "what is standard process cataplex d used for"
+      },
+      {
+       "test_index": 4788,
+       "outcome": 1587,
+       "bin": 20,
+       "text": "bindi's dad died from what"
+      },
+      {
+       "test_index": 1779,
+       "outcome": 1650,
+       "bin": 21,
+       "text": "is chris martin from england?"
+      },
+      {
+       "test_index": 4827,
+       "outcome": 1672,
+       "bin": 22,
+       "text": "what corp is fort sill"
+      },
+      {
+       "test_index": 1664,
+       "outcome": 1828,
+       "bin": 23,
+       "text": "what is the difference between a180 or a200"
+      },
+      {
+       "test_index": 3505,
+       "outcome": 2094,
+       "bin": 24,
+       "text": "what is obiee?"
+      }
+     ],
+     "pinned": [],
+     "bins": 25,
+     "rejected": []
+    },
+    "more_work_or_lower_recall": {
+     "group": "more_work_or_lower_recall",
+     "label": "More work or lower recall",
+     "group_version": "more_work_or_lower_recall@1",
+     "version": "curated@1",
+     "measure": {
+      "name": "extra_dist",
+      "what": "extra distances: Budget Beam's distances minus fixed ef (matched)'s"
+     },
+     "criteria": "Up to 25 test queries from this group's members at this graph and target (all of them, less near-duplicates, if the group has fewer). To cover the range of outcomes, members are sorted by extra distances: Budget Beam's distances minus fixed ef (matched)'s, ties by test index, and cut into min(25, group size) equal-count bins; one query is drawn from each bin in turn, in a seeded random order within the bin. To vary the topic, a query is skipped when its normalised text equals that of a query already chosen or its embedding cosine to one is 0.92 or more. The list is ordered by extra distances, ties by test index.",
+     "seed": 3020913247,
+     "group_size": 440,
+     "status": "available",
+     "reason": null,
+     "count": 25,
+     "ids": [
+      3121,
+      1402,
+      450,
+      2649,
+      3504,
+      4791,
+      3772,
+      681,
+      2464,
+      4303,
+      3920,
+      722,
+      1695,
+      1722,
+      732,
+      584,
+      4968,
+      3645,
+      846,
+      3543,
+      691,
+      4313,
+      3198,
+      278,
+      2754
+     ],
+     "items": [
+      {
+       "test_index": 3121,
+       "outcome": -1289,
+       "bin": 0,
+       "text": "transportation industry what kind of things do they transport"
+      },
+      {
+       "test_index": 1402,
+       "outcome": -1117,
+       "bin": 1,
+       "text": "what is in processed deli meat?"
+      },
+      {
+       "test_index": 450,
+       "outcome": -1005,
+       "bin": 2,
+       "text": "what is a valuation allowance"
+      },
+      {
+       "test_index": 2649,
+       "outcome": -966,
+       "bin": 3,
+       "text": "difference between ventilator & respirator"
+      },
+      {
+       "test_index": 3504,
+       "outcome": -879,
+       "bin": 4,
+       "text": "what is flatwater boating"
+      },
+      {
+       "test_index": 4791,
+       "outcome": -814,
+       "bin": 5,
+       "text": "which embryonic layer becomes the digestive system"
+      },
+      {
+       "test_index": 3772,
+       "outcome": -717,
+       "bin": 6,
+       "text": "how many branches are in the military"
+      },
+      {
+       "test_index": 681,
+       "outcome": -673,
+       "bin": 7,
+       "text": "what does a transfer case do"
+      },
+      {
+       "test_index": 2464,
+       "outcome": -557,
+       "bin": 8,
+       "text": "where is the rio grande area of salt lake city"
+      },
+      {
+       "test_index": 4303,
+       "outcome": -266,
+       "bin": 9,
+       "text": "what is a set of chromosomes"
+      },
+      {
+       "test_index": 3920,
+       "outcome": 342,
+       "bin": 10,
+       "text": "konner baby name meaning"
+      },
+      {
+       "test_index": 722,
+       "outcome": 403,
+       "bin": 11,
+       "text": "who voices clementine in the walking dead"
+      },
+      {
+       "test_index": 1695,
+       "outcome": 482,
+       "bin": 12,
+       "text": "who is jane doe"
+      },
+      {
+       "test_index": 1722,
+       "outcome": 581,
+       "bin": 13,
+       "text": "where is tarshish"
+      },
+      {
+       "test_index": 732,
+       "outcome": 699,
+       "bin": 14,
+       "text": "hourly pay at torrid"
+      },
+      {
+       "test_index": 584,
+       "outcome": 877,
+       "bin": 15,
+       "text": "what are economist graphs"
+      },
+      {
+       "test_index": 4968,
+       "outcome": 952,
+       "bin": 16,
+       "text": "was the actor john mahoney born or raised in oak park illinois"
+      },
+      {
+       "test_index": 3645,
+       "outcome": 1016,
+       "bin": 17,
+       "text": "what did albert richardson invent"
+      },
+      {
+       "test_index": 846,
+       "outcome": 1242,
+       "bin": 18,
+       "text": "qlik what is"
+      },
+      {
+       "test_index": 3543,
+       "outcome": 1316,
+       "bin": 19,
+       "text": "where is mt eden california"
+      },
+      {
+       "test_index": 691,
+       "outcome": 1419,
+       "bin": 20,
+       "text": "who is princeton data"
+      },
+      {
+       "test_index": 4313,
+       "outcome": 1496,
+       "bin": 21,
+       "text": "what is caresource bronze indiana"
+      },
+      {
+       "test_index": 3198,
+       "outcome": 1612,
+       "bin": 22,
+       "text": "watts & browning engineers"
+      },
+      {
+       "test_index": 278,
+       "outcome": 1708,
+       "bin": 23,
+       "text": "willie knighton"
+      },
+      {
+       "test_index": 2754,
+       "outcome": 2050,
+       "bin": 24,
+       "text": "how big is a nether portal?"
+      }
+     ],
+     "pinned": [],
+     "bins": 25,
+     "rejected": []
+    },
+    "easy": {
+     "group": "easy",
+     "label": "Easy",
+     "group_version": "easy@1",
+     "version": "curated@1",
+     "measure": {
+      "name": "need_dist",
+      "what": "the distances a plain search needs to reach its own final recall (the group's own ranking)"
+     },
+     "criteria": "Up to 25 test queries from this group's members at this graph and target (all of them, less near-duplicates, if the group has fewer). To cover the range of outcomes, members are sorted by the distances a plain search needs to reach its own final recall (the group's own ranking), ties by test index, and cut into min(25, group size) equal-count bins; one query is drawn from each bin in turn, in a seeded random order within the bin. To vary the topic, a query is skipped when its normalised text equals that of a query already chosen or its embedding cosine to one is 0.92 or more. The list is ordered by the distances a plain search needs to reach its own final recall (the group's own ranking), ties by test index.",
+     "seed": 602597062,
+     "group_size": 625,
+     "status": "available",
+     "reason": null,
+     "count": 25,
+     "ids": [
+      671,
+      4324,
+      3678,
+      3682,
+      3195,
+      2009,
+      4849,
+      820,
+      3910,
+      3512,
+      3216,
+      2915,
+      4962,
+      3448,
+      549,
+      3837,
+      4919,
+      150,
+      3817,
+      287,
+      2413,
+      2873,
+      4971,
+      4347,
+      1361
+     ],
+     "items": [
+      {
+       "test_index": 671,
+       "outcome": 249,
+       "bin": 0,
+       "text": "where is the dwarf planet eris located"
+      },
+      {
+       "test_index": 4324,
+       "outcome": 270,
+       "bin": 1,
+       "text": "how long do eggs have to boil to be hard boiled"
+      },
+      {
+       "test_index": 3678,
+       "outcome": 292,
+       "bin": 2,
+       "text": "average weather in san antonio texas in august"
+      },
+      {
+       "test_index": 3682,
+       "outcome": 295,
+       "bin": 3,
+       "text": "average monthly food cost for 1"
+      },
+      {
+       "test_index": 3195,
+       "outcome": 303,
+       "bin": 4,
+       "text": "which pancreatic cell produces glucagon"
+      },
+      {
+       "test_index": 2009,
+       "outcome": 307,
+       "bin": 5,
+       "text": "what kind of organisms does tetracycline treat"
+      },
+      {
+       "test_index": 4849,
+       "outcome": 310,
+       "bin": 6,
+       "text": "average cost to run a heat pump"
+      },
+      {
+       "test_index": 820,
+       "outcome": 319,
+       "bin": 7,
+       "text": "how long will cooked bacon be good"
+      },
+      {
+       "test_index": 3910,
+       "outcome": 323,
+       "bin": 8,
+       "text": "what is the population of the city of new york"
+      },
+      {
+       "test_index": 3512,
+       "outcome": 324,
+       "bin": 9,
+       "text": "ciprodex ear drops how many times a day"
+      },
+      {
+       "test_index": 3216,
+       "outcome": 328,
+       "bin": 10,
+       "text": "how much do family counselors make"
+      },
+      {
+       "test_index": 2915,
+       "outcome": 336,
+       "bin": 11,
+       "text": "what should the tire pressure on a honda civic be"
+      },
+      {
+       "test_index": 4962,
+       "outcome": 339,
+       "bin": 12,
+       "text": "what is the passport card good for"
+      },
+      {
+       "test_index": 3448,
+       "outcome": 340,
+       "bin": 13,
+       "text": "what role did john hancock have in the revolutionary war"
+      },
+      {
+       "test_index": 549,
+       "outcome": 347,
+       "bin": 14,
+       "text": "benefits of standardized processes"
+      },
+      {
+       "test_index": 3837,
+       "outcome": 347,
+       "bin": 15,
+       "text": "average monthly temperature reykjavik iceland"
+      },
+      {
+       "test_index": 4919,
+       "outcome": 351,
+       "bin": 16,
+       "text": "define pragmatic idealism"
+      },
+      {
+       "test_index": 150,
+       "outcome": 356,
+       "bin": 17,
+       "text": "what is a neuromuscular disease"
+      },
+      {
+       "test_index": 3817,
+       "outcome": 357,
+       "bin": 18,
+       "text": "pre syncope definition"
+      },
+      {
+       "test_index": 287,
+       "outcome": 360,
+       "bin": 19,
+       "text": "what does aml stand for medical"
+      },
+      {
+       "test_index": 2413,
+       "outcome": 364,
+       "bin": 20,
+       "text": "how much does it cost to go to embry riddle aeronautical university"
+      },
+      {
+       "test_index": 2873,
+       "outcome": 368,
+       "bin": 21,
+       "text": "when did jimi hendrix start playing guitar"
+      },
+      {
+       "test_index": 4971,
+       "outcome": 372,
+       "bin": 22,
+       "text": "what are some primary functions of the communication process in organizations?"
+      },
+      {
+       "test_index": 4347,
+       "outcome": 376,
+       "bin": 23,
+       "text": "which numbers on a check are routing numbers"
+      },
+      {
+       "test_index": 1361,
+       "outcome": 382,
+       "bin": 24,
+       "text": "price of a lincoln navigator"
+      }
+     ],
+     "pinned": [],
+     "bins": 25,
+     "rejected": []
+    },
+    "typical_savings": {
+     "group": "typical_savings",
+     "label": "Typical savings",
+     "group_version": "typical_savings@1",
+     "version": "curated@1",
+     "measure": {
+      "name": "saving",
+      "what": "distances saved: fixed ef (matched)'s distances minus Budget Beam's"
+     },
+     "criteria": "Up to 25 test queries from this group's members at this graph and target (all of them, less near-duplicates, if the group has fewer). To cover the range of outcomes, members are sorted by distances saved: fixed ef (matched)'s distances minus Budget Beam's, ties by test index, and cut into min(25, group size) equal-count bins; one query is drawn from each bin in turn, in a seeded random order within the bin. To vary the topic, a query is skipped when its normalised text equals that of a query already chosen or its embedding cosine to one is 0.92 or more. The list is ordered by distances saved, ties by test index.",
+     "seed": 2533961512,
+     "group_size": 1250,
+     "status": "available",
+     "reason": null,
+     "count": 25,
+     "ids": [
+      4277,
+      1563,
+      4116,
+      812,
+      2464,
+      55,
+      3393,
+      3628,
+      2753,
+      4717,
+      232,
+      427,
+      1519,
+      3735,
+      4638,
+      4478,
+      4138,
+      2808,
+      1830,
+      3318,
+      1985,
+      2894,
+      3138,
+      248,
+      3840
+     ],
+     "items": [
+      {
+       "test_index": 4277,
+       "outcome": 352,
+       "bin": 0,
+       "text": "will congress pass gas tax increase"
+      },
+      {
+       "test_index": 1563,
+       "outcome": 445,
+       "bin": 1,
+       "text": "amount of calories burned on a treadmill"
+      },
+      {
+       "test_index": 4116,
+       "outcome": 491,
+       "bin": 2,
+       "text": "portugal's highest"
+      },
+      {
+       "test_index": 812,
+       "outcome": 528,
+       "bin": 3,
+       "text": "what county is marietta ohio"
+      },
+      {
+       "test_index": 2464,
+       "outcome": 557,
+       "bin": 4,
+       "text": "where is the rio grande area of salt lake city"
+      },
+      {
+       "test_index": 55,
+       "outcome": 602,
+       "bin": 5,
+       "text": "eye doctor visit cost"
+      },
+      {
+       "test_index": 3393,
+       "outcome": 619,
+       "bin": 6,
+       "text": "most popular cities in louisiana"
+      },
+      {
+       "test_index": 3628,
+       "outcome": 663,
+       "bin": 7,
+       "text": "when do children start to lose teeth"
+      },
+      {
+       "test_index": 2753,
+       "outcome": 693,
+       "bin": 8,
+       "text": "where is seaside florida"
+      },
+      {
+       "test_index": 4717,
+       "outcome": 709,
+       "bin": 9,
+       "text": "are blue potatoes healthier"
+      },
+      {
+       "test_index": 232,
+       "outcome": 735,
+       "bin": 10,
+       "text": "what causes pain in the forearm"
+      },
+      {
+       "test_index": 427,
+       "outcome": 753,
+       "bin": 11,
+       "text": "why we cough"
+      },
+      {
+       "test_index": 1519,
+       "outcome": 769,
+       "bin": 12,
+       "text": "do liver problems cause jaundice"
+      },
+      {
+       "test_index": 3735,
+       "outcome": 790,
+       "bin": 13,
+       "text": "what channel is the football game on nfl"
+      },
+      {
+       "test_index": 4638,
+       "outcome": 807,
+       "bin": 14,
+       "text": "what is graphic ram"
+      },
+      {
+       "test_index": 4478,
+       "outcome": 818,
+       "bin": 15,
+       "text": "which is a stronger countertops granite or quartz"
+      },
+      {
+       "test_index": 4138,
+       "outcome": 841,
+       "bin": 16,
+       "text": "how to grill raw shrimp on the grill"
+      },
+      {
+       "test_index": 2808,
+       "outcome": 863,
+       "bin": 17,
+       "text": "when should i feel baby move"
+      },
+      {
+       "test_index": 1830,
+       "outcome": 874,
+       "bin": 18,
+       "text": "water fast how much weight do you lose"
+      },
+      {
+       "test_index": 3318,
+       "outcome": 904,
+       "bin": 19,
+       "text": "how much do b&w copies cost at staples"
+      },
+      {
+       "test_index": 1985,
+       "outcome": 918,
+       "bin": 20,
+       "text": "how long drive from boston to nyc"
+      },
+      {
+       "test_index": 2894,
+       "outcome": 924,
+       "bin": 21,
+       "text": "what is a pet scan for cancer"
+      },
+      {
+       "test_index": 3138,
+       "outcome": 953,
+       "bin": 22,
+       "text": "what is a organism called that consist of one cell"
+      },
+      {
+       "test_index": 248,
+       "outcome": 983,
+       "bin": 23,
+       "text": "how to broil a filet mignon sear"
+      },
+      {
+       "test_index": 3840,
+       "outcome": 995,
+       "bin": 24,
+       "text": "what  formative assessment process should i use for progress monitoring"
+      }
+     ],
+     "pinned": [],
+     "bins": 25,
+     "rejected": []
+    }
+   },
+   "all": {
+    "group": "all",
+    "label": "All queries",
+    "version": "curated@1",
+    "status": "available",
+    "count": 121,
+    "ids": [
+     2193,
+     2683,
+     807,
+     546,
+     4728,
+     2704,
+     1624,
+     4160,
+     4720,
+     2046,
+     2426,
+     2120,
+     2672,
+     4276,
+     863,
+     4313,
+     4480,
+     4031,
+     4705,
+     975,
+     2707,
+     1223,
+     2776,
+     2754,
+     2586,
+     1200,
+     4100,
+     1452,
+     2732,
+     3451,
+     1596,
+     2251,
+     3019,
+     3702,
+     4012,
+     2062,
+     1,
+     3473,
+     2625,
+     2667,
+     2865,
+     4072,
+     1164,
+     1187,
+     4788,
+     1779,
+     4827,
+     1664,
+     3505,
+     3121,
+     1402,
+     450,
+     2649,
+     3504,
+     4791,
+     3772,
+     681,
+     2464,
+     4303,
+     3920,
+     722,
+     1695,
+     1722,
+     732,
+     584,
+     4968,
+     3645,
+     846,
+     3543,
+     691,
+     3198,
+     278,
+     671,
+     4324,
+     3678,
+     3682,
+     3195,
+     2009,
+     4849,
+     820,
+     3910,
+     3512,
+     3216,
+     2915,
+     4962,
+     3448,
+     549,
+     3837,
+     4919,
+     150,
+     3817,
+     287,
+     2413,
+     2873,
+     4971,
+     4347,
+     1361,
+     4277,
+     1563,
+     4116,
+     812,
+     55,
+     3393,
+     3628,
+     2753,
+     4717,
+     232,
+     427,
+     1519,
+     3735,
+     4638,
+     4478,
+     4138,
+     2808,
+     1830,
+     3318,
+     1985,
+     2894,
+     3138,
+     248,
+     3840
+    ],
+    "first_listed_in": {
+     "2193": "hard",
+     "2683": "hard",
+     "807": "hard",
+     "546": "hard",
+     "4728": "hard",
+     "2704": "hard",
+     "1624": "hard",
+     "4160": "hard",
+     "4720": "hard",
+     "2046": "hard",
+     "2426": "hard",
+     "2120": "hard",
+     "2672": "hard",
+     "4276": "hard",
+     "863": "hard",
+     "4313": "hard",
+     "4480": "hard",
+     "4031": "hard",
+     "4705": "hard",
+     "975": "hard",
+     "2707": "hard",
+     "1223": "hard",
+     "2776": "hard",
+     "2754": "hard",
+     "2586": "hard",
+     "1200": "later_stop",
+     "4100": "later_stop",
+     "1452": "later_stop",
+     "2732": "later_stop",
+     "3451": "later_stop",
+     "1596": "later_stop",
+     "2251": "later_stop",
+     "3019": "later_stop",
+     "3702": "later_stop",
+     "4012": "later_stop",
+     "2062": "later_stop",
+     "1": "later_stop",
+     "3473": "later_stop",
+     "2625": "later_stop",
+     "2667": "later_stop",
+     "2865": "later_stop",
+     "4072": "later_stop",
+     "1164": "later_stop",
+     "1187": "later_stop",
+     "4788": "later_stop",
+     "1779": "later_stop",
+     "4827": "later_stop",
+     "1664": "later_stop",
+     "3505": "later_stop",
+     "3121": "more_work_or_lower_recall",
+     "1402": "more_work_or_lower_recall",
+     "450": "more_work_or_lower_recall",
+     "2649": "more_work_or_lower_recall",
+     "3504": "more_work_or_lower_recall",
+     "4791": "more_work_or_lower_recall",
+     "3772": "more_work_or_lower_recall",
+     "681": "more_work_or_lower_recall",
+     "2464": "more_work_or_lower_recall",
+     "4303": "more_work_or_lower_recall",
+     "3920": "more_work_or_lower_recall",
+     "722": "more_work_or_lower_recall",
+     "1695": "more_work_or_lower_recall",
+     "1722": "more_work_or_lower_recall",
+     "732": "more_work_or_lower_recall",
+     "584": "more_work_or_lower_recall",
+     "4968": "more_work_or_lower_recall",
+     "3645": "more_work_or_lower_recall",
+     "846": "more_work_or_lower_recall",
+     "3543": "more_work_or_lower_recall",
+     "691": "more_work_or_lower_recall",
+     "3198": "more_work_or_lower_recall",
+     "278": "more_work_or_lower_recall",
+     "671": "easy",
+     "4324": "easy",
+     "3678": "easy",
+     "3682": "easy",
+     "3195": "easy",
+     "2009": "easy",
+     "4849": "easy",
+     "820": "easy",
+     "3910": "easy",
+     "3512": "easy",
+     "3216": "easy",
+     "2915": "easy",
+     "4962": "easy",
+     "3448": "easy",
+     "549": "easy",
+     "3837": "easy",
+     "4919": "easy",
+     "150": "easy",
+     "3817": "easy",
+     "287": "easy",
+     "2413": "easy",
+     "2873": "easy",
+     "4971": "easy",
+     "4347": "easy",
+     "1361": "easy",
+     "4277": "typical_savings",
+     "1563": "typical_savings",
+     "4116": "typical_savings",
+     "812": "typical_savings",
+     "55": "typical_savings",
+     "3393": "typical_savings",
+     "3628": "typical_savings",
+     "2753": "typical_savings",
+     "4717": "typical_savings",
+     "232": "typical_savings",
+     "427": "typical_savings",
+     "1519": "typical_savings",
+     "3735": "typical_savings",
+     "4638": "typical_savings",
+     "4478": "typical_savings",
+     "4138": "typical_savings",
+     "2808": "typical_savings",
+     "1830": "typical_savings",
+     "3318": "typical_savings",
+     "1985": "typical_savings",
+     "2894": "typical_savings",
+     "3138": "typical_savings",
+     "248": "typical_savings",
+     "3840": "typical_savings"
+    },
+    "order": "the lists of this target in the order hard, later_stop, more_work_or_lower_recall, easy, typical_savings, each in its own order; a query already listed, or a near-duplicate of one listed (same rules), is kept only at its first place",
+    "dropped": [],
+    "group_size": 2500
+   }
+  }
+ }
+}

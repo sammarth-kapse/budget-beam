@@ -6,6 +6,136 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## R2.3 · Walk snapshots, curated Live Search lists, λ-chart states (November 20, 2026, 23:00–24:00)
+
+Made on the Mac with `.venv/bin/python`. Code in `5fce237` (walk snapshots, `demo/curated.py`, `/data/curated/<exp>.json`, tests, regenerated walk fixture), on top of Codex's `45109be`. The curated files and their fixture were generated at `5fce237` on a clean tree. Data `~/bb-data`: only `demo/curated/` was written. All changes are additive. No existing field of the walk, `/api/query`, the groups files or the replays changed its value. The walk fixture's old fields are all byte-identical, including every coordinate. Only `projection.method`, `fields.shown` and `checks` (text) changed, and `fields.snapshots` was added.
+
+### R2.3.1 Search walk: `methods[m].snapshots` (`GET/POST /api/walk`, `bb.walk/1`)
+
+Each run method now has `snapshots`, ordered by step, one per stage it completed:
+
+```
+snapshots: [{
+  stage,          # schedule index of the stage it closes; null for a one-shot finish
+  phase,          # "stage" | "finish"
+  list_size,      # that stage's list size (the finish: the method's final list size)
+  after_step,     # the expansion step after which it holds = stages[stage].steps_end
+                  #   (final snapshot: the method's last step = stop.exp = n_expanded)
+  dist_so_far,    # distance computations at that point (= stages[stage].dist_end)
+  hits,           # tie-aware hits in `ranked` (= stages[stage].hits_end)
+  kind,           # "provisional" (the search went on) | "final" (the last one, at the stop)
+  ranked: [{rank, id, distance, within_kth, in_exact_list}]   # as topk.list
+}, ...]
+```
+
+- **Final.** The last snapshot is the only one with `kind: "final"`. It applies at the method's own stop. Its `ranked` equals `topk.list` exactly (ids, order, distances and marks), otherwise the request is **422** `walk refused: <m>: the final snapshot differs from the returned top-k`. A one-shot finish gives its final snapshot after the finish steps (`stage: null`, `phase: "finish"`). The stage it finished from still has its own provisional snapshot.
+- **Single-stage methods.** Fixed ef, fixed ef (matched) and the oracle have exactly one snapshot, the final one. Budget Beam has one per checkpoint up to its stop: `stop_stage + 1` snapshots, the last one final.
+- **Display rule (`fields.snapshots`).** A snapshot holds from its `after_step` until the next snapshot's `after_step`. Before a method's first snapshot there are no result markers, only visited nodes. A method with no intermediate snapshot (fixed ef, the oracle, or a Budget Beam that stops at its first checkpoint) shows nothing until its final snapshot. Two snapshots can share an `after_step` when a stage converges without expanding anything new; show the later one.
+- **Where they come from.** The walk logs expansions, not lists. So each snapshot is the top-k of a fresh plain search (`_core.search`, one stage) at its list size. By the CLAUDE.md invariant, a resumed search equals a fresh search at the same list size (`tests/test_search.py`). Every snapshot is checked three ways: its distance and expansion counts equal the walk's at that stage end, its hits equal the step log's, and at grid sizes its ids and distances equal the query's cached (or live, for typed text) traces. Any mismatch is a 422. The C++ core was not changed.
+- **Coordinates.** Every id in any snapshot is in `nodes`. The PCA is fitted on the union of expanded nodes, all snapshot ids and the exact top-k (`projection.method` says so). In practice this adds no nodes: when a stage converges, every node in its list has been expanded, so the union is unchanged. #2193's fixture still has 194 nodes and identical coordinates.
+- **Absent method.** `{..., expansions: null, snapshots: null}`.
+
+Sample (`demo/fixtures/walk_msmarco1m_0.95_2193.json`, #2193 "define seasickness", MS MARCO HNSW 0.95; `ranked` trimmed):
+
+```json
+"budget_beam": {"snapshots": [
+  {"stage": 0, "phase": "stage", "list_size": 16, "after_step": 33, "dist_so_far": 796, "hits": 3,
+   "kind": "provisional", "ranked": [{"rank": 1, "id": 480323, "distance": 0.622423529624939,
+   "within_kth": true, "in_exact_list": true}, "... 9 more"]},
+  "... stages 1-10 ...",
+  {"stage": 11, "phase": "stage", "list_size": 192, "after_step": 194, "dist_so_far": 3517, "hits": 10,
+   "kind": "final", "ranked": [{"rank": 1, "id": 480322, "distance": 0.48038527369499207,
+   "within_kth": true, "in_exact_list": true}, "... 9 more"]}]},
+"fixed_matched": {"snapshots": [
+  {"stage": 0, "phase": "stage", "list_size": 100, "after_step": 107, "dist_so_far": 2183, "hits": 5,
+   "kind": "final", "ranked": ["... 10 rows, equal to topk.list"]}]}
+```
+
+Budget Beam's hits at its 12 snapshots: 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 6, 10 (list sizes 16 … 192, after steps 33, 35, 39, 42, 49, 57, 73, 89, 104, 132, 163, 194). The snapshots hold 22 distinct ids. Matched fixed ef has one final snapshot at step 107 with 5 hits.
+
+**Legacy.** Walk responses or files made before `5fce237` have no `snapshots` key. Treat a missing key like a method with no intermediate snapshot: show visited nodes only, and the returned `topk.list` at the stop. Or keep today's "Checkpoint results unavailable" while searching. The served `/api/walk` always has the key once the server runs `5fce237` or later. **The app server running at the time (PID 81340, started 23:01) predates this commit and must be restarted** to serve `snapshots` and `/data/curated`.
+
+### R2.3.2 Curated Live Search lists (`GET /data/curated/<exp>.json`, `bb.curated/1`)
+
+- **Endpoint.** Read-only, `Cache-Control: no-store`, works with `--no-live`. A missing file is **404** `{"error": "no curated lists for this experiment", "generate": "PYTHONPATH=python ./.venv/bin/python -m demo.curated --exp <exp>"}`. `/data/index.json` adds `"curated": [<exp>...]`. Generated for all four graphs (`$BUDGET_BEAM_DATA/demo/curated/<exp>.json`, 77–123 KB, 0.5 s for all four). Nothing is searched or timed. The lists are a deterministic selection from the groups file, whose sha256 is recorded in `meta.source.groups_sha256`.
+- **Shape.**
+
+```
+{schema: "bb.curated/1", experiment, version: "curated@1",
+ meta: {generated: {date, git_sha, git_dirty, command}, source: {groups, groups_sha256, bundle,
+        vectors, vectors_sha256}, groups_generated, n_test_queries, params, measures, all_order,
+        fields, note},
+ targets: {"<t>": {
+   groups: {<g>: {group, label, group_version, version, status, reason, group_size, count,
+                  ids, items: [{test_index, outcome, bin, text?}], pinned, bins, measure: {name, what},
+                  criteria, seed, rejected: [{test_index, reason, near, cosine?}]}},
+   all: {group: "all", label, version, status, count, ids, first_listed_in, order, dropped,
+         group_size}}}}
+```
+
+- **Groups.** Every `bb.groups/1` group except `all`: `hard`, `later_stop`, `more_work_or_lower_recall`, `easy`, `typical_savings`, at all six targets. `status` is `available`, `empty` (eligible, no members) or `unavailable` (the group itself is unavailable at this target, `reason` copied from the groups file: NSG 0.99, Vamana 0.90 and GIST1M 0.98 / 0.99, where only Easy exists).
+- **Selection (`criteria` holds it in plain words for each list).** Members at that graph and target are sorted by the group's own outcome measure, ties by test index:
+  - `extra_dist` (Budget Beam's distances minus fixed ef (matched)'s) for hard, later_stop and more_work_or_lower_recall;
+  - `saving` (its negative) for typical_savings;
+  - `need_dist` (plain-search work to reach its own final recall) for easy.
+
+  The sorted members are cut into min(25, group size) equal-count bins (`numpy.array_split`). Each round draws one query per bin, bins in order, each bin in a seeded random order (`numpy default_rng(seed)`, `seed = zlib.crc32("<exp>|<target>|<group>")`, stored per list). A query is skipped (listed in `rejected`) when its normalised text equals that of a query already chosen (NFKC, case-folded, non-alphanumerics collapsed to a space) or its unit-vector cosine to one is >= 0.92 (GIST1M: vector cosine, no text). #2193 is chosen first, and listed first, in Hard wherever it is a member (msmarco1m at every target; it is not in Hard on NSG, Vamana or GIST1M). Each list is ordered by its measure, ties by test index, with the pinned query first. `items[].outcome` is the measure's value copied from the groups file. `bin` is 0 for the lowest bin.
+- **`all`.** The lists of a target in the order hard, later_stop, more_work_or_lower_recall, easy, typical_savings, each in its own order. A query already listed, or a near-duplicate of one listed (same rules), is kept only at its first place (`dropped` lists any). `first_listed_in` names its group. 115–124 ids where all five groups exist, 25 where only Easy does.
+- **Sizes.** Every available list has exactly 25 ids (every group has at least 53 members). No query was rejected as a near-duplicate on any graph, so `rejected` and `dropped` are empty everywhere. On MS MARCO the closest pair inside any list has cosine 0.743 (median of the per-list maxima 0.594), and practically no pair of test queries reaches 0.92. On GIST1M, whose raw descriptors are all highly correlated, the closest pair in a list is 0.912 (median 0.886).
+- **Sample** (`demo/fixtures/curated_msmarco1m_0.95.json`, MS MARCO HNSW 0.95; trimmed):
+
+```json
+"hard": {"group": "hard", "label": "Hard", "group_version": "hard@1", "version": "curated@1",
+  "status": "available", "reason": null, "group_size": 101, "count": 25, "pinned": [2193], "bins": 25,
+  "measure": {"name": "extra_dist", "what": "extra distances: Budget Beam's distances minus fixed ef (matched)'s (positive = Budget Beam did more work)"},
+  "seed": 2879218563, "ids": [2193, 2683, 807, 546, "..."],
+  "items": [{"test_index": 2193, "outcome": 1334, "bin": 12, "text": "define seasickness"},
+            {"test_index": 2683, "outcome": 331, "bin": 0, "text": "what county is twin peaks california in"}, "..."],
+  "rejected": []},
+"all": {"group": "all", "status": "available", "count": 121, "group_size": 2500,
+        "ids": [2193, 2683, 807, 546, "..."], "first_listed_in": {"2193": "hard", "2683": "hard"}, "dropped": []}
+```
+
+  Outcome ranges covered at 0.95: hard extra distances 331 to 3,072; later_stop 340 to 2,094; more_work_or_lower_recall −1,289 to 2,050 (negative = fewer distances but lower recall); easy need_dist 249 to 382; typical_savings 352 to 995 saved.
+- **Legacy / missing file.** A 404 means no curated file. Every test query is still searchable. The picker can list the groups file's full `members` (with `query_text` on MS MARCO) and say "curated list unavailable" with the `generate` command. A curated file is a picker convenience, not a sample for any statistic (`meta.note`).
+- **`GET /api/query` accepts any test query, curated or not. Test indices are not 0–2499.** The 2,500 test queries are the half-B rows of the bundle's 5,000 test vectors: indices between 1 and 4,998 (only 1,243 of them are below 2,500, and 0 is a calibration query). `/api/query` accepts exactly the 2,500 indices in `/api/experiments` `info.half_b_indices`, which equal the groups file's `test_index` and `targets[t].groups.all.members` (checked on all four graphs). Any other index, including a calibration query, is **400** "... is not one of the test queries". Random must therefore draw from `half_b_indices` or a group's `members`, never from `0..2499`. Today's UI already draws from `members` (`LiveSearch.tsx`, `MemberPicker.tsx`). Tested: the smallest and largest test index return 200, a calibration index 400 (`app/tests/test_server.py`).
+
+### R2.3.3 λ chart (decision strip) states: `decisions[t]`
+
+`decisions[t]` (export `queries[]`, replay files, `/api/query`, `/api/search`) is one character per checkpoint. Its length is the grid size (19 on every graph), aligned with `checkpoints.best[s]` (the bar) and `checkpoints.ratio[s]`, and with `price` (`/api/query`) or `targets[t].knobs.budget_beam` (export). It is made by `demo/export.py decisions()`, which thresholds the C++ scores of the **full-grid trace** at Budget Beam's price. That function asserts that the first `0` is exactly where the checked search stopped, else nothing is written. The default Budget Beam runs in step mode (`jump: false`): it is asked at every checkpoint in order until the first one below its price.
+
+| Character, position | Meaning | Bar |
+| --- | --- | --- |
+| `1` before the stop | evaluated by the search: best score >= price, continue | keep |
+| `0` at the stop (the first `0`) | evaluated by the search: best score < price, stop here | **keep, however short** (it is the stop's decision) |
+| `0` or `1` after the stop | **not evaluated by the search.** The score comes from the full-grid trace (what the model would have scored had the plain search gone on), shown for display only | **safe to hide** |
+| `-` (always the last position) | not evaluated: no stage follows the last checkpoint. `checkpoints.best[-1]` and `ratio[-1]` are `null` | no bar |
+
+- **Stop index.** It is the position of the first `0`. If there is no `0`, it is the last position (`-`): the search ran to the last list size, and the stop needed no decision. It always equals the grid index of `rules[t].budget_beam.stop` (the stop list size), checked at generation. Using either needs no new rule in the browser.
+- **Example**, #2193 at 0.95: `111111111110000000-`. Positions 0–10 were evaluated (continue), 11 was evaluated (stop, grid[11] = 192 = `rules["0.95"].budget_beam.stop`), 12–17 come after the stop (hide), 18 is `-` (no bar). At 0.90: `111110000000000000-`, stop at 5 (L 48). At 0.99: `111111111111111110-`, stop at 17 (L 768).
+- **Unchanged and still not supplied:** which horizons were evaluated within a checkpoint. The search stops evaluating horizons at the first one worth its price, so a checkpoint makes 1 to 4 model calls (horizons of 1, 2, 4 and 8 stages). `stop.calls` gives only the total (15 for #2193 at 0.95, over 12 evaluated checkpoints). No data changed in this step.
+
+### R2.3.4 Checks
+
+| Check | Outcome |
+| --- | --- |
+| `demo/tests/test_demo_walk.py` (+2): for every policy at 0.95 and 0.99 on 3 test queries, the final snapshot equals the checked search's top-k (`/api/query` `results`) and its stop (list size, steps, distances, hits); snapshots in step order, one per stage (+1 for a finish), each equal to its stage end and to the step log at that step; single-stage methods have one; one-shot finishes and multi-snapshot walks both exercised; every snapshot id has coordinates; stage-end ids equal the cached traces; a search whose top-k comes back reordered is refused | pass |
+| `demo/tests/test_demo_curated.py` (new, 6): membership respected, no duplicate ids, no pair at cosine >= 0.92 or equal normalised text in any list, #2193 pinned first in Hard (and first in `all`), its near-identical vector twin never kept and at most one of 30 queries with the same normalised text kept, sizes (25, all of a 7-member group, empty, unavailable with the reason), every bin drawn when nothing is rejected, deterministic output, seeds differ by list, `all` in its stated order, the synthetic experiment's real groups build, the msmarco1m 0.95 fixture | pass |
+| `app/tests/test_server.py` (+1, 2 extended): `/data/curated` served with `--no-live`, 404 with the command, traversal refused, `/data/index.json` lists `curated`; walk over HTTP has snapshots whose final equals `topk.list` and whose ids are all in `nodes`; a reordered snapshot is 422; `/api/query` 200 for the smallest and largest test index, 400 for a calibration index | pass |
+| `pytest demo/tests app/tests` | 89 passed (80 before) |
+| `make test` (core) | 525 passed, 1 skipped (unchanged code) |
+| real data: curated built twice for msmarco1m and gist1m | identical, and equal to the files on disk |
+| real data: `info.half_b_indices` (`split_ab(5000)`) against each groups file's `test_index` | equal on all four graphs; every curated id is a test query |
+
+### R2.3.5 Commands
+
+```
+BUDGET_BEAM_DATA=~/bb-data PYTHONPATH=python ./.venv/bin/python -m demo.curated --exp msmarco1m msmarco1m_nsg msmarco1m_vamana gist1m
+BUDGET_BEAM_DATA=~/bb-data PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --curated msmarco1m 0.95
+BUDGET_BEAM_DATA=~/bb-data PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --walk msmarco1m 0.95 2193
+```
+Rerun `demo.curated` whenever a groups file is regenerated. Its `meta.source.groups_sha256` names the groups file it was made from.
+
 ## R2.2 · Round 2, Step 2: search walk and wording (November 20, 2026, 14:00–15:00)
 
 Made on the Mac with `.venv/bin/python`, wording commit `85f308f`, walk code in the commit after it, data `~/bb-data` (read only; nothing written there). Additive: no existing field of `/api/query`, `/api/search`, the groups files or the replays changed meaning.
