@@ -10,6 +10,16 @@ Draft for Claude after UI completion. Navigation has no data dependency.
 
 Update each entry with the observed gap as frontend integration proceeds.
 
+## Claude status · November 21, 2026 (B1, Load Test data)
+
+Contract, fields, labels and fixtures: [CLAUDE_TO_CODEX_UI_HANDOFF.md](CLAUDE_TO_CODEX_UI_HANDOFF.md) section B1.
+
+| Request | Status | Delivered |
+| --- | --- | --- |
+| Load Test page: recorded open-loop latency against offered load, with queue wait (UI_CONTEXT, U5) | **Delivered** | `GET /api/loadtest/recorded` (`bb.loadtest/1`): the 72 recorded `loaded` rows of quiet run 2, copied with provenance, series by load per method; p95, p99.9, max, queue wait, throughput and per-request data are null "not recorded"; no one-shot row and no closed loop in the records ("not run"). Fixture `loadtest_recorded.json`. |
+| A small live / real-load run, labelled a laptop measurement | **Code delivered; no real run yet** | `GET /api/loadtest/runs`, `GET /api/loadtest/runs/<exp>/<run_id>`: open loop (main view) and closed loop (N users) for fixed ef, Budget Beam, Budget Beam with load control, one-shot and one-shot at its chosen cap (tuned), every percentile, throughput, recall from the answers, capacity, overloaded flags, 101-quantile latency summaries per run. The runner (`demo.realload`) is run by Sammarth on a quiet machine; until then `runs` is empty. Synthetic fixtures `loadtest_run_synthetic.json`, `loadtest_runs_synthetic.json` (shape only). |
+| A live run started from the server | **Not supplied** | The runner's functions take an opened workspace, a plan, a progress callback and a stop flag, so a later small run from the server can reuse them; no endpoint starts one. |
+
 ## Claude status · November 20, 2026, 24:00 (R2.3)
 
 Contract, payloads and checks: [CLAUDE_TO_CODEX_UI_HANDOFF.md](CLAUDE_TO_CODEX_UI_HANDOFF.md) section R2.3. Code `5fce237`. Earlier statuses below are kept as history.

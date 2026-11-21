@@ -21,6 +21,7 @@ void bind_timing(py::module_& m);  // bindings/timing.cpp
 void bind_hnsw(py::module_& m);    // bindings/hnsw.cpp
 void bind_kernel(py::module_& m);  // bindings/kernel.cpp
 void bind_walk(py::module_& m);    // bindings/walk.cpp
+void bind_serve_closed(py::module_& m);  // bindings/serve_closed.cpp
 
 namespace {
 
@@ -336,4 +337,5 @@ PYBIND11_MODULE(_core, m) {
   bind_hnsw(m);
   bind_kernel(m);
   bind_walk(m);
+  bind_serve_closed(m);
 }

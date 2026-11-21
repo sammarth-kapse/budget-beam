@@ -59,6 +59,7 @@ add_library(bb_core STATIC
   cpp/src/runner.cpp
   cpp/src/probed_query.cpp
   cpp/src/server.cpp
+  cpp/src/serve_closed.cpp
   cpp/src/hnsw_builder.cpp
   cpp/src/vamana_builder.cpp
   cpp/src/ssd_reader.cpp
@@ -74,7 +75,8 @@ target_compile_options(bb_core PRIVATE -Wall -Wextra)
 
 pybind11_add_module(_core cpp/bindings/module.cpp cpp/bindings/vamana.cpp
                     cpp/bindings/disk.cpp cpp/bindings/timing.cpp cpp/bindings/hnsw.cpp
-                    cpp/bindings/kernel.cpp cpp/bindings/walk.cpp)
+                    cpp/bindings/kernel.cpp cpp/bindings/walk.cpp
+                    cpp/bindings/serve_closed.cpp)
 target_link_libraries(_core PRIVATE bb_core)
 # Build the extension straight into the Python package.
 set_target_properties(_core PROPERTIES

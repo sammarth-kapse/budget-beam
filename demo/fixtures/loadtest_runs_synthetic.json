@@ -1,0 +1,50 @@
+{
+ "schema": "bb.loadtest/1",
+ "root": "$BUDGET_BEAM_DATA/app/loadtest",
+ "runs": [
+  {
+   "exp": "demo_unit",
+   "graph": "demo_unit",
+   "run_id": "synthetic",
+   "date": "2026-11-21",
+   "started": "2026-11-21T02:55:02",
+   "commit": "824a01e",
+   "dirty": true,
+   "status": "complete",
+   "status_reason": null,
+   "quiet": false,
+   "label": "this laptop, real load; not a committed quiet-machine record; not a quiet machine",
+   "methods": [
+    "budget_beam",
+    "budget_beam+load_control",
+    "one_shot_chosen",
+    "one_shot",
+    "fixed"
+   ],
+   "methods_planned": [
+    "budget_beam",
+    "budget_beam+load_control",
+    "one_shot_chosen",
+    "one_shot",
+    "fixed"
+   ],
+   "levels": [
+    0.5,
+    0.8,
+    0.95,
+    1.2,
+    1.5,
+    1.8
+   ],
+   "clients": [
+    1,
+    2,
+    4,
+    7,
+    14,
+    28
+   ],
+   "n_runs": 180
+  }
+ ]
+}

@@ -40,6 +40,10 @@ LABELS = {
     "one_shot_best": "one_shot_best: R1's strongest one-shot (tuned, tuned/best)",
     "oracle": "oracle: sees the true recall (a bound, not a rule)",
 }
+# The Load Test page's methods (task B1), in the app's order (METHODS) with load control
+# after Budget Beam; their screen labels are wording.LOADTEST_LABELS.
+LOADTEST_METHODS = ("budget_beam", "budget_beam+load_control", "one_shot_chosen", "one_shot",
+                    "fixed")
 BEST_TUNED_RULE = ("the strongest tuned one-shot run at this target: one_shot_best where "
                    "its rule is on the default grid, else one_shot at its half-A cap, else "
                    "one_shot_cap256")

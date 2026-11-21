@@ -7,8 +7,9 @@ import threading
 import traceback
 from pathlib import Path
 
-EXPERIMENTS = {"msmarco1m": "MS MARCO 1M · HNSW", "msmarco1m_nsg": "MS MARCO 1M · NSG",
-               "msmarco1m_vamana": "MS MARCO 1M · Vamana", "gist1m": "GIST1M · HNSW"}
+from demo.wording import GRAPH_LABELS
+
+EXPERIMENTS = dict(GRAPH_LABELS)
 
 
 class Engine:

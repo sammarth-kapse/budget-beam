@@ -230,3 +230,39 @@ PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --walk msmarco1m 0.95 2193
 - `demo/walk.py` adds `snapshots` to every method's walk: its top-k at the end of each stage it completed and at its stop. Each is a fresh plain search at that stage's list size (equal to the staged search's state there), checked against the walk's work and hits and the query's traces; the final one must equal the returned top-k.
 - `demo/curated.py` writes `$BUDGET_BEAM_DATA/demo/curated/<exp>.json` (`bb.curated/1`) from the groups file and the bundle's test vectors: up to 25 test queries per target and group, stratified by the group's outcome measure, near-duplicates rejected, #2193 first in Hard. Nothing is searched; served at `/data/curated/<exp>.json`.
 - Contract: `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md` section R2.3.
+
+## Real load (task B1, November 21)
+
+```
+PYTHONPATH=python ./.venv/bin/python -m demo.realload --exp msmarco1m --plan-only   # prints, writes nothing
+caffeinate -i env PYTHONPATH=python ./.venv/bin/python -m demo.realload --exp msmarco1m
+PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --loadtest                    # demo/fixtures/loadtest_*.json
+```
+
+What it measures: real concurrent searches on the experiment's own graph, kernel and models,
+test queries only, every knob from half A, the experiment opened read-only. Open loop (the main
+view): Poisson arrivals at 0.5 to 1.8 of fixed ef's capacity through the recorded runs' server
+(`_core.serve`, `cpp/src/server.cpp`, unchanged); latency = finish - scheduled arrival, so queue
+wait counts. Closed loop (second view): 1 to 28 users, each sending its next request the moment
+its answer returns (`_core.serve_closed`, `cpp/src/serve_closed.cpp`). Per run: offered rate,
+achieved throughput, latency mean / p50 / p95 / p99 / p99.9 / max, service and queue wait, recall
+from the returned ids (the kernel's own distances, tie-aware against exact ground truth) and its
+gap to fixed ef on the same requests, and the overloaded flag. Every run is checked: stop stage,
+hits and ids of every request equal the checked untimed search and the cached trace (methods
+without load control), every request answered once, counts add up, never more requests in
+flight than users. Output: `$BUDGET_BEAM_DATA/app/loadtest/<exp>/<run_id>/` (`run.json`, one
+`requests_<n>.npz` per run; never overwritten). Pages: `demo/loadview.py`; recorded rows:
+`demo/loadrec.py`; contract: `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md` section B1.
+
+What it does not measure: no web server (requests come from a timetable or from user threads in
+the same program), no network, one laptop. These runs are not committed records and never go
+under `results/`; their label is "this laptop, real load; not a committed quiet-machine record".
+
+Order of the protocol: fixed ef's capacity is measured before the adaptive knobs are matched
+(the requests a load level counts depend on its rate, a fraction of that capacity; fixed ef's
+capacity does not depend on any adaptive knob), then every other method's capacity at its
+matched knob, then the open and closed loops. In the closed loop the counted requests depend on
+the run's own speed, so no knob is matched there: its recall gap to fixed ef is reported as
+measured. The closed-loop queue reads an atomic count before taking its lock (idle workers
+taking the lock in a tight loop delayed a worker's own push by about 0.2 ms with 2 workers and
+1 user); the open-loop server is the recorded one, unchanged.

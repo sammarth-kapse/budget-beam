@@ -6,6 +6,119 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## B1 · Load Test data: recorded load runs and real-load runs on this laptop (November 21, 2026)
+
+Backend only; the Load Test page (`/load-test`) can be built from these three endpoints alone. All three are read-only, `Cache-Control: no-store`, work with `--no-live`, never load an experiment and never serve an npz file. Schema `bb.loadtest/1`, shared by recorded rows and real-load runs. Code: `demo/loadrec.py` (recorded), `demo/realload.py` + `loadplan.py` + `loadmeasure.py` (runner), `demo/loadview.py` (page view), `cpp/src/serve_closed.cpp` (closed loop). **No real-load run exists yet**: Sammarth runs it on a quiet machine (`demo/README.md`, "Real load"). Until then the page shows the recorded block and, for real load, "no run yet" from an empty `runs` list.
+
+### B1.1 Endpoints
+
+| Endpoint | Returns | Size |
+| --- | --- | --- |
+| `GET /api/loadtest/recorded` | `{schema, kind: "recorded", label, labels, how, units, experiments: [4 blocks]}` copied from `results/<exp>/loaded/*.json` | ~200 KB |
+| `GET /api/loadtest/runs` | `{schema, root, runs: [{exp, graph, run_id, date, started, commit, dirty, status, status_reason, quiet, label, methods, methods_planned, levels, clients, n_runs}]}`, newest first | ~1 KB per run |
+| `GET /api/loadtest/runs/<exp>/<run_id>` | one run's page view (below) | ~370 KB for a full plan (180 runs) |
+
+`<exp>` must match `^[A-Za-z0-9_]+$` and `<run_id>` `^[A-Za-z0-9_-]{1,64}$`; anything else, or a folder without `run.json`, is 404 `{"error": "no such load-test run"}`. `status` is `running`, `complete` or `incomplete` (with `status_reason`; a `running` file whose process is gone is shown as `incomplete`, "interrupted: the runner stopped before the end"; a failed check names itself in `failed_check`).
+
+### B1.2 Shared fields and units
+
+A **point** (one method at one load level, or at one number of users) has every one of these keys; a null value always has its reason in `point.reasons[field]`:
+
+| Field | Unit | Meaning |
+| --- | --- | --- |
+| `load` (open loop) / `clients` (closed loop) | fraction of fixed ef's capacity / users | the x axis |
+| `rate_per_s` | requests per second | offered rate (open loop; null in closed loop: "not run: closed loop has no timetable ...") |
+| `throughput_per_s` | requests per second | answers completed inside the measured window, per second |
+| `latency_ms_mean`, `_p50`, `_p95`, `_p99`, `_p999`, `_max` | ms | finish - scheduled arrival (open) or finish - send (closed): queue wait counts |
+| `service_ms_mean`, `service_ms_p99` | ms | finish - start of the search |
+| `queue_wait_ms_mean`, `queue_wait_ms_p99` | ms | latency - service |
+| `recall_mean` | fraction | tie-aware recall@10 from the returned answers (real load) / from the traces (recorded) |
+| `recall_gap_vs_fixed` | fraction | recall_mean - fixed ef's on the same requests (>= 0 for every method without load control in the open loop) |
+| `overloaded` | bool | any repeat overloaded (open loop); `overloaded_repeats` counts them |
+| `repeats` | count | repeats the point's medians are over |
+| `spread[field]` | as the field | [min, max] over the repeats (recorded: p99 only, from `p99_spread`) |
+
+A point's value is the **median over its repeats**. A real-load run is overloaded when its throughput is below 0.98 of the offered rate or its mean queue wait in the last third of the window is more than twice the first third's (the queue keeps growing); its numbers are kept. A planned point that has not run yet has `repeats: 0` and every measure null with reason "not run".
+
+### B1.3 Run view (`GET /api/loadtest/runs/<exp>/<run_id>`)
+
+```
+{schema, kind: "real_load", experiment, graph, run_id, status, status_reason, failed_check,
+ date, started, finished, commit, dirty, chip, label, quiet,
+ labels: {source, engine_only, engine_only_closed, queries, open_loop, closed_loop, target, workers},
+ target, workers, k, n_test_queries, order_note, units, plan: {levels, clients, warmup, seconds,
+ closed_seconds, repeats, idle},
+ methods: [{id, label, tuned, status: "run"|"skipped", reason, knob, knob_calibration, knob_moved,
+            knob_source, cap, load_gain}],                    # app order, every planned method
+ capacity: {method: {median_per_s, min_per_s, max_per_s, per_repeat, reason}},
+ fixed_capacity_per_s,
+ open_loop:   {label, x: ["load", "rate_per_s"], levels, series: {method: [point by load]}},
+ closed_loop: {label, x: ["clients"], clients, series: {method: [point by clients]}},
+ latency_quantile_probabilities: "0 to 1 in 101 steps (0, 0.01, ..., 1)",
+ runs: [{n, kind, method, load, clients, repeat, quiet_check, overloaded, overloaded_because,
+         measures: {the point fields}, counts: {n_requests, n_counted, window_seconds},
+         queue_wait_ms_thirds, reasons, checks, latency_quantiles_ms: [101 values]}],
+ quiet_checks: [{when, time, power_source, on_battery, low_power_mode, thermal_warning,
+                 load_average_1m, busy_processes, running, ok_to_start, not_ok_because}],
+ warm_up}
+```
+
+Floats are rounded to 6 significant digits in the view (`run.json` keeps full precision); `latency_quantiles_ms` to 0.1 µs. Draw a run's latency distribution from its 101 quantiles (`runs[i].latency_quantiles_ms[j]` is the `j / 100` quantile of its counted requests).
+
+Method ids and order: `budget_beam`, `budget_beam+load_control`, `one_shot_chosen` (`tuned: true`), `one_shot`, `fixed` (`demo/methods.py::LOADTEST_METHODS`, labels `demo/wording.py::LOADTEST_LABELS`). Skipped reasons the page may meet: "skipped: no cap chosen for this target on the calibration queries", "skipped: no tuned_caps record for this target (...)", "skipped: load control is off in this configuration (load_gain 0)", "skipped: no one_shot knob reaches fixed ef's recall on the served requests".
+
+### B1.4 Recorded block (`GET /api/loadtest/recorded`)
+
+Per experiment (msmarco1m, msmarco1m_nsg, msmarco1m_vamana, gist1m): `{experiment, graph, target, workers, seconds, fixed_capacity_per_s, methods, capacity, rows, open_loop: {label, x, levels, series, series_reasons}, closed_loop: null, closed_loop_reason: "not run: the recorded loaded runs were open loop only"}`. `rows` are the 18 record files, each field copied (`load, policy, target, workers, seconds, seeds, rate_per_s, fixed_capacity_per_s, load_gain, knob, knob_source, recall_mean, recall_gap_vs_fixed, service_ms_mean, latency_ms_mean, latency_ms_p50, latency_ms_p99, p99_spread`), `knob_source_plain` (the record's knob source in plain words), `source: {path, made_at, committed_in, date, chip, changed, dirty_when_made}`, and `latency_ms_p95, latency_ms_p999, latency_ms_max, service_ms_p99, queue_wait_ms_mean, queue_wait_ms_p99, throughput_per_s, overloaded, per_request` null with "not recorded". one_shot and one_shot_chosen are listed with status "not run" and the reason "not run: the recorded loaded runs had no one-shot row"; their series are `[]`. Capacity is recorded for fixed ef only. `how` says how the records were made (15 s runs, first 10% not counted, recall from the traces, median of 3 seeds).
+
+Real example (MS MARCO HNSW, Budget Beam at load 1.2, `results/msmarco1m/loaded/1.2_budget_beam.json`, made at `cedd3e7`, committed in `047b8d3`):
+
+```
+{"load": 1.2, "policy": "budget_beam", "rate_per_s": 17019.84, "fixed_capacity_per_s": 14183.20,
+ "knob_source": "half A, price lowered to match fixed ef's recall on the served requests",
+ "recall_mean": 0.97378, "recall_gap_vs_fixed": 0.00013, "service_ms_mean": 0.2813,
+ "latency_ms_mean": 0.3451, "latency_ms_p50": 0.2290, "latency_ms_p99": 1.4652, "p99_spread": "1.44-1.51",
+ "latency_ms_p95": null, "reasons": {"latency_ms_p95": "not recorded", ...}}
+```
+
+Synthetic real-load point (fixture, Budget Beam at load 1.2; **shape only**, a 6,000-vector test graph): `{"load": 1.2, "rate_per_s": 117282, "repeats": 3, "throughput_per_s": 116563, "latency_ms_p99": 0.3719, "spread": {"latency_ms_p99": [0.3213, 16.89], ...}, "recall_gap_vs_fixed": 0.00174, "overloaded": true, "overloaded_repeats": 1}`.
+
+### B1.5 Labels the page must show next to the numbers
+
+- Recorded numbers: **"recorded, quiet machine (quiet run 2, Nov 15)"** (`label`).
+- Real-load numbers: **"this laptop, real load; not a committed quiet-machine record"**, plus **"not a quiet machine"** when `quiet` is false (it is already in `label`).
+- Always: `labels.engine_only` ("no web server; requests come from a timetable in the same program"; closed loop: `labels.engine_only_closed`), `labels.queries` (test queries), `labels.target`, `labels.workers`.
+- Open loop: `open_loop.label`; closed loop: `closed_loop.label` ("N users each waiting for their answer (closed loop: the users slow down when the server does)").
+- Tuned rows (`tuned: true`) kept apart from the default rules; load control labelled as giving up recall by design, with its `recall_gap_vs_fixed`.
+- Overloaded points marked overloaded; skipped methods and null values shown with their reason.
+
+### B1.6 What the page must not claim
+
+- Not a web-server benchmark: no HTTP, no network, clients inside the same program, one laptop.
+- Real-load runs are not committed records: never beside or in place of the recorded quiet-machine numbers as if they were one, never as a headline.
+- Do not compare recorded and real-load milliseconds as a speedup (different nights, different settings: 15 s vs 30 s windows, recall from traces vs answers).
+- The closed loop is not the main view (it hides queueing: the users slow down); no knob is matched there, so its recall gap is as measured.
+- The synthetic fixtures are shape only.
+
+### B1.7 Fixtures (`demo/fixtures/`, `PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --loadtest`)
+
+- `loadtest_recorded.json`: the full recorded response (real records).
+- `loadtest_run_synthetic.json`: a full run view (6 levels, 6 user counts, 5 methods, 3 repeats, 180 runs) on the tests' synthetic workspace, tiny loads, 2 workers, labelled not quiet; one_shot_chosen's cap 128 comes from a stand-in choice record. Shape only.
+- `loadtest_runs_synthetic.json`: the list response with that run.
+
+### B1.8 Checks
+
+| Check | Outcome |
+| --- | --- |
+| `tests/test_serve_closed.py` | closed loop equals `_core.search` (ids, stops, final list, work, distances) for every policy kind on HNSW, NSG and Vamana, 1 and 3 users; in flight never above users; time limit; answer distances equal the search's |
+| `demo/tests/test_demo_realload.py` | complete folder recomputes from its npz files (every measure and quantile); plan-only writes nothing; existing folder, busy machine, too many workers refused; injected live-replay mismatch stops the run, `incomplete`; matched knobs only add work on every spec and equal `loaded.matched_knob` for Budget Beam; overloaded flag at 2.5x capacity; skipped reasons |
+| `demo/tests/test_demo_loadrec.py` | every recorded value equals its file (72 rows) |
+| `app/tests/test_loadtest_server.py` | the three endpoints with and without live search, 404s, no experiment loaded |
+| `make test` (core) | 535 passed, 1 skipped |
+| `pytest demo/tests app/tests` | 119 passed, 4 skipped (the groups-file checks, which need `BUDGET_BEAM_DATA`) |
+| `--plan-only`, msmarco1m and gist1m (read-only, nothing timed or written) | msmarco1m: 5 methods, about 91 min, 47.4M open-loop requests; Budget Beam's matched knob at the recorded capacity equals the recorded `loaded` knob (1.6753e-5). gist1m: about 78 min; one_shot_chosen (cap 768) is skipped there: "no one_shot knob reaches fixed ef's recall on the served requests" (fixed ef is at list size 791) |
+
+
 ## R2.4 · Every method kept, same-night tuned pairs, representatives inside their groups (November 21, 2026)
 
 Made on the Mac with `.venv/bin/python`. Code in `6737596` (`demo/groups.py`, `demo/quiet_runs.py`, `demo/recorded.py`, tests). The four groups files and the four curated files were regenerated at `6737596` on a clean tree (`meta.git_dirty: false`), with the live re-check on (`checks: equal`) and the at_target check against the committed records (`equal`: 408 / 400 / 324 / 332 values). Only `$BUDGET_BEAM_DATA/demo/groups/` and `demo/curated/` were written. All changes are additive within `bb.groups/1`: compared with the previous files (made at `e8325a7`), **no existing number changed**. The differences are the new fields below, the reworded reason "not timed (T2b times 0.90 to 0.97 only)" → "not timed (the tuned rules were timed at 0.90 to 0.97 only)", one replaced representative (MS MARCO HNSW, Easy, 0.99: #3474 → #3853), and provenance. The curated lists are identical apart from `meta.generated`, `groups_generated` and `groups_sha256`.

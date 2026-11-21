@@ -22,6 +22,14 @@ snapshots (its top-k at every completed stage and at its stop).
 
 --curated writes only one target of $BUDGET_BEAM_DATA/demo/curated/<exp>.json
 (demo.curated) as curated_<exp>_<target>.json.
+
+    PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --loadtest
+
+--loadtest writes the Load Test page's fixtures (task B1): loadtest_recorded.json (the
+recorded loaded runs, demo.loadrec, from results/) and loadtest_run_synthetic.json /
+loadtest_runs_synthetic.json: the page view and run list of a real-load run on the tests'
+synthetic workspace (built in a temporary data folder, tiny loads, 2 workers, every load
+level and user count; not a measurement of anything).
 """
 from __future__ import annotations
 
@@ -144,6 +152,52 @@ def curated_fixture(exp: str, target: str) -> None:
           + f"; all {t['all']['count']}; first {t['all']['ids'][:3]}")
 
 
+def loadtest_fixtures() -> None:
+    import os
+    import tempfile
+    from demo.loadrec import recorded
+    OUT.mkdir(parents=True, exist_ok=True)
+    rec = recorded(REPO)
+    (OUT / "loadtest_recorded.json").write_text(json.dumps(rec, separators=(",", ":")))
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["BUDGET_BEAM_DATA"] = str(Path(tmp) / "data")
+        from budget_beam.experiments.setup import ExperimentConfig, open_workspace
+        from demo import loadmeasure, realload
+        from demo.loadplan import Plan
+        from demo.loadview import SCHEMA, list_runs, run_view
+        from demo.quiet import quiet_check
+        from demo.tests.conftest import CONFIG
+        ws = open_workspace(ExperimentConfig(**CONFIG))
+        repo = Path(tmp) / "repo"
+        caps = repo / "results" / CONFIG["name"] / "tuned" / "caps"
+        caps.mkdir(parents=True)
+        (caps / "choice_0.95_one_shot.json").write_text(json.dumps({"chosen_cap": 128}))
+
+        def quiet(when):
+            check = quiet_check(when)
+            check.update(busy_processes=[], running={k: [] for k in check["running"]},
+                         fixture_note="process lists removed from the fixture")
+            return check
+
+        loadmeasure.CAPACITY_N = 3000
+        plan = Plan(experiment=CONFIG["name"], target=0.95, workers=2, load_gain=0.5,
+                    warmup=0.1, seconds=0.3, closed_seconds=0.2, repeats=3, idle=0.05,
+                    not_quiet=True, run_id="synthetic")
+        root = Path(tmp) / "data" / "app" / "loadtest"
+        folder = realload.run(ws, plan, repo=repo, root=root, quiet=quiet)
+        view = run_view(folder)
+        view["fixture"] = ("synthetic workspace of the tests (6,000 vectors), tiny loads, 2 "
+                           "workers; one_shot_chosen's cap 128 comes from a stand-in choice "
+                           "record written for the fixture. Shape only: not a measurement.")
+        (OUT / "loadtest_run_synthetic.json").write_text(json.dumps(view, indent=1))
+        runs = {"schema": SCHEMA, "root": "$BUDGET_BEAM_DATA/app/loadtest",
+                "runs": list_runs(root, realload.NAME, realload.RUN_ID)}
+        (OUT / "loadtest_runs_synthetic.json").write_text(json.dumps(runs, indent=1))
+    for name in ("loadtest_recorded.json", "loadtest_run_synthetic.json",
+                 "loadtest_runs_synthetic.json"):
+        print(f"{name}: {(OUT / name).stat().st_size:,} bytes")
+
+
 def main(argv: list[str] | None = None) -> None:
     import argparse
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -155,7 +209,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--methods", help="methods for --walk, comma-separated")
     parser.add_argument("--curated", nargs=2, metavar=("EXP", "TARGET"),
                         help="one target of the curated lists only")
+    parser.add_argument("--loadtest", action="store_true",
+                        help="the Load Test page's fixtures only (recorded rows and a "
+                             "synthetic real-load run)")
     args = parser.parse_args(argv)
+    if args.loadtest:
+        loadtest_fixtures()
+        return
     if args.curated:
         curated_fixture(*args.curated)
         return

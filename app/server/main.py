@@ -33,6 +33,12 @@ Endpoints (JSON):
   POST /api/walk {"experiment", "target", "text"[, "methods"]}
                                             the same for typed MS MARCO text; 501 when typed
                                             search cannot run here
+  GET  /api/loadtest/recorded               the recorded `loaded` runs, copied (demo/loadrec.py,
+                                            bb.loadtest/1)
+  GET  /api/loadtest/runs                   the real-load runs in $BUDGET_BEAM_DATA/app/loadtest/
+  GET  /api/loadtest/runs/<exp>/<run_id>    one run's page view (demo/loadview.py; run.json
+                                            only, never the npz files); 404 otherwise
+                                            The three work with --no-live and load nothing.
 Any other path serves the web app (its pages are client-side routes).
 
 Binds the loopback address only, needs no network (no docs pages, which would load
@@ -57,6 +63,7 @@ PORT = 8770
 WEB = REPO / "app" / "web" / "dist"
 NAME = re.compile(r"^[A-Za-z0-9_]+$")
 DIGITS = re.compile(r"^[0-9]{1,9}$")
+RUN_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")  # demo/realload.py names run folders so
 NO_STORE = {"Cache-Control": "no-store"}
 
 
@@ -74,8 +81,9 @@ def _json(status: int, payload: dict) -> JSONResponse:
 
 
 def create_app(data: Path, engine: Engine | None, web: Path = WEB,
-               repo: Path = REPO) -> FastAPI:
+               repo: Path = REPO, loadtest: Path | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    loadtest = data.parent / "app" / "loadtest" if loadtest is None else loadtest
     order = tuple(engine.experiments) if engine is not None else ()
 
     @app.get("/api/health")
@@ -206,6 +214,25 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
         except (ValueError, TypeError, AttributeError):
             return _json(400, {"error": "the body must be JSON with experiment, target, text"})
         return _json(*engine.walk(exp, target, methods, text=text))
+
+    @app.get("/api/loadtest/recorded")
+    def loadtest_recorded():
+        from demo.loadrec import recorded
+        return _json(200, recorded(repo))
+
+    @app.get("/api/loadtest/runs")
+    def loadtest_runs():
+        from demo.loadview import SCHEMA, list_runs
+        return _json(200, {"schema": SCHEMA, "root": "$BUDGET_BEAM_DATA/app/loadtest",
+                           "runs": list_runs(loadtest, NAME, RUN_ID)})
+
+    @app.get("/api/loadtest/runs/{exp}/{run_id}")
+    def loadtest_run(exp: str, run_id: str):
+        from demo.loadview import run_view
+        folder = loadtest / exp / run_id
+        if not (NAME.match(exp) and RUN_ID.match(run_id)) or not (folder / "run.json").is_file():
+            return _json(404, {"error": "no such load-test run"})
+        return _json(200, run_view(folder))
 
     @app.api_route("/api/{rest:path}", methods=["GET", "POST"])
     def unknown(rest: str):

@@ -5,3 +5,32 @@ TEST_QUERIES = "test queries (not used to train the model or choose its settings
 MATCHED_NOTE = "Fixed ef is matched to Budget Beam's recall on these same test queries."
 # Shown wherever a method is described (meta.method_notes beside meta.method_labels).
 METHOD_NOTES = {"fixed_matched": MATCHED_NOTE}
+
+# Load Test page (task B1). Plain labels for the methods served under load; the ids are
+# the app's (demo/methods.py), budget_beam+load_control is the recorded `loaded` row's.
+LOADTEST_LABELS = {
+    "fixed": "fixed ef",
+    "budget_beam": "Budget Beam (default configuration)",
+    "budget_beam+load_control": "Budget Beam with load control (searches less when the "
+                                "queue is long; gives up some recall by design)",
+    "one_shot_chosen": "one-shot at its chosen cap for this target (tuned)",
+    "one_shot": "one-shot (LAET-style)",
+}
+LOADTEST_RECORDED = "recorded, quiet machine (quiet run 2, Nov 15)"
+LOADTEST_REAL = "this laptop, real load; not a committed quiet-machine record"
+LOADTEST_NOT_QUIET = "not a quiet machine"
+LOADTEST_ENGINE = "no web server; requests come from a timetable in the same program"
+LOADTEST_ENGINE_CLOSED = "no web server; the users are threads in the same program"
+LOADTEST_OPEN = ("requests arrive on a timetable whatever the server does (open loop); "
+                 "latency includes the time a request waits in the queue")
+LOADTEST_CLOSED = ("N users each waiting for their answer (closed loop: the users slow down "
+                   "when the server does)")
+LOADTEST_KNOB_SOURCE = {
+    "calibration": "set on the calibration queries (not the test queries)",
+    "matched": "set on the calibration queries, then made more thorough until its recall on "
+               "the served requests is at least fixed ef's",
+    "load_control": "Budget Beam's matched setting; under load it searches less by design",
+}
+# The four experiments' screen names (app/server/engine.py serves the same).
+GRAPH_LABELS = {"msmarco1m": "MS MARCO 1M · HNSW", "msmarco1m_nsg": "MS MARCO 1M · NSG",
+                "msmarco1m_vamana": "MS MARCO 1M · Vamana", "gist1m": "GIST1M · HNSW"}
