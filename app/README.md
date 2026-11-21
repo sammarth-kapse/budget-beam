@@ -9,7 +9,7 @@ stay in `demo/` (`export.py`, `live.py`, ...), imported by the server.
 | Overview | What Budget Beam is; headline time speedups at 0.95 and 0.97 on every graph with the paired ratio over the best other rule | copied from `results/<exp>/pareto/` by the server (`app/server/overview.py`) |
 | Results | A selected test query’s replay and a group comparison at exactly the target. The published benchmark follows below | replay files, group records and the export’s published comparison |
 | Live search | A test query or supported typed text, with ranked results, a paired search walk, path chart, decision strip and method table | the server's live answer only (`demo/live.py`), labelled "live, this laptop" |
-| Load test | "Coming soon" | nothing |
+| Load test | MS MARCO and GIST1M capacity, timetable latency and N-user latency. Quiet run 2 and an optional small live timetable have separate sections. | B1/B2 endpoints under `/api/loadtest`. Stored runs and quiet records work with `--no-live`. A live run requires the selected engine to be loaded in Live Search. |
 
 ## Commands
 

@@ -1901,3 +1901,205 @@ test("Results: every available group opens on its representative, or its first m
   await expect(card).toHaveAttribute("data-query", /\d+/);
   await expect(card.getByTestId("default-member")).toHaveCount(0);
 });
+
+async function loadTestSources(page: Page, live = false) {
+  const ms = fixture("loadtest_run_msmarco1m");
+  const gist = fixture("loadtest_run_gist1m");
+  const listing = fixture("loadtest_runs_synthetic");
+  const template = listing.runs[0];
+  listing.runs = [ms, gist].map(run => ({...template, exp: run.experiment, run_id: run.run_id}));
+  const partial = {...fixture("loadtest_run_synthetic"), experiment: ms.experiment,
+    status: "incomplete", status_reason: "interrupted: the runner stopped before the end"};
+  listing.runs.unshift({...template, exp: ms.experiment, default: false, status: partial.status, status_reason: partial.status_reason});
+  await page.route("**/api/loadtest/runs", r => r.fulfill({json: listing}));
+  for (const run of [ms, gist, partial]) {
+    await page.route(`**/api/loadtest/runs/${run.experiment}/${run.run_id}`, r => r.fulfill({json: run}));
+  }
+  await page.route("**/api/loadtest/recorded", r => r.fulfill({json: fixture("loadtest_recorded")}));
+  await page.route("**/api/experiments", r => live
+    ? r.fulfill({json: {loaded: ms.experiment, info: {capabilities: {loadtest_live: true}}}})
+    : r.fulfill({status: 503, json: {error:"the live search is off (--no-live)"}}));
+  // Catch every live endpoint, including unexpected requests, before it can reach the engine.
+  await page.route("**/api/loadtest/live**", r => r.abort());
+  return {ms, gist, partial};
+}
+const storedRun = (page: Page) => page.getByRole("region", {name: "Stored run", exact: true});
+const liveRun = (page: Page) => page.getByRole("region", {name: "Small live run"});
+test("Load test: saved capacity, timetable, N users and quiet records with live off", async ({page}) => {
+  const {ms, gist} = await loadTestSources(page);
+  await page.goto("/load-test");
+  const stored = storedRun(page);
+  await expect(page.getByText("engine only, no web server", {exact:true})).toBeVisible();
+  await expect(stored.getByText(ms.labels.source)).toBeVisible();
+  const capacity = stored.getByRole("table", {name:"Capacity", exact:true});
+  await expect(stored.getByLabel("Run", {exact:true})).toHaveValue("20261121-104315");
+  await expect(capacity).toContainText("22,510");
+  await expect(capacity).toContainText("1.588×");
+  await expect(stored).toContainText("tuned one-shot p99 is 0.71 ms, Budget Beam 1.05 ms and fixed ef 0.69 ms");
+  for (const run of [ms, gist]) {
+    if (run === gist) await page.getByText("GIST1M", {exact:true}).click();
+    await expect(capacity).toContainText(run.capacity["budget_beam+load_control"].comparable_reason);
+    const raw = run.capacity["budget_beam+load_control"].median_per_s;
+    await expect(stored).not.toContainText(Math.round(raw).toLocaleString("en-US"));
+    await expect(stored).not.toContainText(String(raw));
+    await stored.getByLabel("Load", {exact:true}).selectOption("1.2");
+    for (const pct of ["p50","p95","p99"]) {
+      await stored.getByLabel("Percentile").selectOption(pct);
+      for (const [i, m] of run.methods.entries()) {
+        const point = run.open_loop.series[m.id].find((p: {load:number}) => p.load === 1.2);
+        const row = stored.getByRole("table", {name:"Timetable measurements"}).locator("tbody tr").nth(i);
+        if (m.reason) { await expect(row).toContainText(m.reason); continue; }
+        await expect(row).toContainText(point["latency_ms_"+pct].toFixed(2));
+        await expect(row).toContainText(point.recall_mean.toFixed(5));
+        await expect(row).toContainText(point.recall_gap_vs_fixed.toFixed(5));
+        if (point.overloaded) await expect(row).toContainText(`Overloaded · ${point.overloaded_repeats}/${point.repeats}`);
+      }
+    }
+    await stored.getByRole("tab",{name:"Timetable"}).press("ArrowRight");
+    await expect(stored.getByRole("tab",{name:"N users"})).toBeFocused();
+    await expect(stored.getByRole("figure")).toContainText(run.closed_loop.note);
+    await expect(stored.getByRole("table",{name:"Timetable measurements"})).toHaveCount(0);
+    await stored.getByLabel("Users",{exact:true}).selectOption("7");
+    const point = run.closed_loop.series.budget_beam.find((p: {clients:number}) => p.clients === 7);
+    const table = stored.getByRole("table",{name:"N users measurements"});
+    await expect(table).toContainText(point.latency_ms_p99.toFixed(2));
+    await expect(table).toContainText(point.recall_mean.toFixed(5));
+  }
+  await expect(stored.getByLabel("Run", {exact:true})).toHaveValue("20261121-121844");
+  await expect(capacity).toContainText("2,100");
+  await expect(capacity).toContainText("1.156×");
+  const quiet = page.getByRole("region",{name:"Recorded quiet run"});
+  await expect(quiet).toContainText("recorded, quiet machine (quiet run 2, Nov 15)");
+  await expect(quiet).toContainText(gist.graph);
+  await expect(quiet).toContainText("not recorded");
+  await expect(quiet).toContainText("not run: the recorded loaded runs had no one-shot row");
+  await expect(liveRun(page)).toContainText("live, this laptop, a few seconds, not a quiet machine");
+  await expect(liveRun(page).getByRole("button")).toBeDisabled();
+});
+test("Load test: dataset switch discards late replies and incomplete runs stay selectable", async ({page}) => {
+  const {ms, partial} = await loadTestSources(page);
+  let release!: () => void;
+  const delayed = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/loadtest/runs/msmarco1m/"+ms.run_id, async r => {await delayed; await r.fulfill({json:ms});});
+  const pending = page.waitForRequest("**/msmarco1m/"+ms.run_id);
+  await page.goto("/load-test");
+  await pending;
+  await page.getByText("GIST1M",{exact:true}).click();
+  const stored = storedRun(page);
+  await expect(stored).toContainText("1.156×");
+  release();
+  await expect(stored).not.toContainText("1.588×");
+  await page.getByText("MS MARCO",{exact:true}).click();
+  await stored.getByLabel("Run",{exact:true}).selectOption(partial.run_id);
+  await expect(stored).toContainText(partial.status_reason);
+  await expect(stored).toContainText(partial.labels.source);
+  await page.route("**/api/loadtest/runs", r => r.fulfill({json:{runs:[]}}));
+  await page.reload();
+  await expect(stored).toContainText("No run yet");
+  await expect(page.getByRole("table",{name:"Recorded measurements"})).toBeVisible();
+});
+for (const status of ["complete","stopped","failed"]) {
+  test(`Load test: explicit live start through ${status}`, async ({page}) => {
+    await loadTestSources(page, true);
+    const done = fixture("loadtest_live_job_synthetic");
+    done.experiment = "msmarco1m";
+    done.result.experiment = done.experiment;
+    let starts = 0, stops = 0, finish = false;
+    const running = {...done, status:"running", phase:"capacity of fixed ef", progress:0.3, result:null};
+    await page.route("**/api/loadtest/live", r => {
+      starts++;
+      expect(r.request().method()).toBe("POST");
+      expect(r.request().postDataJSON()).toEqual({experiment:"msmarco1m"});
+      return r.fulfill({status:202,json:{...running,status:"queued",progress:0}});
+    });
+    await page.route("**/api/loadtest/live/"+done.job, r => r.fulfill({json:finish ?
+      {...done,status,reason:status === "failed" ? "CheckFailed: live equals replay" : status === "stopped" ? "stopped by request" : null,
+        result: status === "failed" ? null : done.result} : {...running,stop_requested:stops > 0}}));
+    await page.route("**/api/loadtest/live/"+done.job+"/stop", r => {
+      stops++;
+      expect(r.request().method()).toBe("POST");
+      return r.fulfill({status:202,json:{...running,stop_requested:true}});
+    });
+    await page.goto("/load-test");
+    const live = liveRun(page);
+    await expect(live.getByRole("button")).toBeEnabled();
+    expect(starts).toBe(0);
+    await live.getByRole("button",{name:"Start live run"}).click();
+    await expect(live.getByRole("status")).toContainText("queued");
+    await expect(live.getByRole("progressbar")).toHaveAttribute("value","0.3");
+    await page.getByText("GIST1M",{exact:true}).click();
+    await expect(live.getByRole("status")).toContainText("MS MARCO");
+    if (status === "stopped") {
+      await live.getByRole("button",{name:"Stop",exact:true}).click();
+      await expect(live).toContainText("Stopping after the current run");
+      await expect(live.getByRole("button",{name:"Stop",exact:true})).toBeDisabled();
+      done.result.open_loop.series.budget_beam[0].latency_ms_p99 = null;
+      done.result.open_loop.series.budget_beam[0].reasons.latency_ms_p99 = "not run before stop";
+    }
+    finish = true;
+    await expect(live.getByRole("status")).toContainText(status);
+    if (status === "failed") {
+      await expect(live).toContainText("CheckFailed: live equals replay");
+      await expect(live.getByRole("table")).toHaveCount(0);
+    } else {
+      await expect(live).toContainText(done.result.closed_loop.reason);
+      await expect(live).toContainText(done.result.live.busy_because[0]);
+      await expect(live).toContainText(done.result.capacity.budget_beam.reason);
+      await expect(live.getByRole("tab",{name:"N users"})).toHaveCount(0);
+      if (status === "stopped") await expect(live).toContainText("not run before stop");
+    }
+    expect(starts).toBe(1); expect(stops).toBe(Number(status === "stopped"));
+  });
+}
+test("Load test: live HTTP errors leave both saved sources available", async ({page}) => {
+  await loadTestSources(page,true);
+  await page.goto("/load-test");
+  const live = liveRun(page);
+  for (const status of [400,409,422,503]) {
+    await page.route("**/api/loadtest/live", r => r.fulfill({status,json:{error:"engine response "+status}}));
+    await live.getByRole("button",{name:"Start live run"}).click();
+    await expect(live.getByRole("alert")).toContainText("engine response "+status);
+  }
+  const running = {...fixture("loadtest_live_job_synthetic"),status:"running",result:null};
+  await page.route("**/api/loadtest/live", r => r.fulfill({status:202,json:running}));
+  await page.route("**/api/loadtest/live/"+running.job, r => r.fulfill({status:404,json:{error:"no such live load job"}}));
+  await live.getByRole("button",{name:"Start live run"}).click();
+  await expect(live.getByRole("alert")).toContainText("no such live load job");
+  await expect(storedRun(page)).toContainText("1.588×");
+  await expect(page.getByRole("table",{name:"Recorded measurements"})).toBeVisible();
+});
+test("Load test: controls, legends and tables at presentation sizes", async ({page}) => {
+  await loadTestSources(page);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/load-test");
+  const stored = storedRun(page);
+  await expect(stored.getByRole("figure").locator(".plot svg")).toBeVisible();
+  await expect(stored.getByRole("figure")).toContainText("One-shot (tuned)");
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    expect(await page.locator(".load-table").evaluateAll(tables => tables.every(t => {
+      const rect = t.getBoundingClientRect();
+      return rect.left >= 0 && rect.right <= window.innerWidth && t.scrollWidth <= t.clientWidth + 1;
+    }))).toBe(true);
+    const tab = stored.getByRole("tab",{name:"Timetable"});
+    await tab.press("Home");
+    await expect(tab).toBeFocused();
+    await expect(tab).toHaveCSS("outline-style","solid");
+    await expect(tab).toHaveCSS("transition-duration","0s");
+  }
+});
+test("Load test: missing default and unavailable saved files preserve independent sections", async ({page}) => {
+  const {partial} = await loadTestSources(page);
+  await page.route("**/api/loadtest/runs", route => route.fulfill({json:{runs:[
+    {exp:"msmarco1m", run_id:partial.run_id, default:false, status:"incomplete", status_reason:partial.status_reason},
+  ]}}));
+  await page.route("**/api/loadtest/runs/msmarco1m/"+partial.run_id, route => route.fulfill({status:404,json:{error:"no such load-test run"}}));
+  await page.goto("/load-test");
+  const stored = storedRun(page);
+  await expect(stored).toContainText("No default run yet");
+  await stored.getByLabel("Run",{exact:true}).selectOption(partial.run_id);
+  await expect(stored).toContainText("no such load-test run");
+  await expect(stored.getByRole("table")).toHaveCount(0);
+  await expect(page.getByRole("table",{name:"Recorded measurements"})).toBeVisible();
+  await expect(liveRun(page).getByRole("button")).toBeDisabled();
+});

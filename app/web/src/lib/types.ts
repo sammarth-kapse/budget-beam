@@ -198,7 +198,7 @@ export interface LiveAnswer {
 }
 
 export interface EngineInfo {
-  capabilities?: {walk?: boolean; text?: {status: string; reason?: string}; custom_text: {status: string; reason?: string}};
+  capabilities?: {loadtest_live?: boolean; walk?: boolean; text?: {status: string; reason?: string}; custom_text: {status: string; reason?: string}};
   experiment: string;
   half_b: number;
   half_b_indices: number[];

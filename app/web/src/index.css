@@ -97,3 +97,18 @@
 @media (prefers-reduced-motion: reduce) {
   .results-body *, [data-testid="page-results"] .choice { transition-duration: 0s; animation-duration: 0s; }
 }
+
+.load-measures { @apply flex min-w-0 flex-col gap-3; }
+.load-measures h3 { @apply text-base font-semibold; }
+.load-note { @apply max-w-[100ch] text-sm text-muted; }
+.load-field { @apply inline-flex items-center gap-2 text-sm text-muted; }
+.load-field select { @apply query-control font-mono; }
+.load-table { table-layout: fixed; }
+.load-table thead th, .load-table tbody th, .load-table td { @apply whitespace-normal px-3 py-2; }
+.load-table thead th:not(:first-child), .load-table td { @apply text-right; }
+.load-table tbody th { @apply bg-transparent text-ink; width: 23%; }
+.load-table td { @apply font-mono text-sm; overflow-wrap: anywhere; }
+.load-table .reason { @apply text-left font-sans text-muted; }
+@media (prefers-reduced-motion: reduce) {
+  .load-page * { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

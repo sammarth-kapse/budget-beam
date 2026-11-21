@@ -1,5 +1,18 @@
 # Budget Beam UI handoff
 
+## November 21, 2026 · U5 Load Test
+
+Built `/load-test` on B2 main `1a27ae4`. The dataset switch opens the default stored HNSW run. Capacity and ratio come from the response, and the recall column follows the selected timetable load. Load control shows its comparability reason. The Timetable and N users tabs each have a chart, selectors and a measurements table. Cross markers and repeat counts identify overload. Quiet run 2 follows the dataset selection. The small live timetable starts on button press and retains its job identity when the dataset changes.
+
+The production build passed. A DOM check of the built bundle with intercepted fixture responses confirmed 22,510 requests/s and 1.588× for MS MARCO, 2,100 requests/s and 1.156× for GIST1M, and the MS MARCO load-0.5 p99 values of 0.71 ms for tuned one-shot, 1.05 ms for Budget Beam and 0.69 ms for fixed ef. It also exercised the load and user-count controls, GIST's skipped tuned row, overload, and a simulated live start, poll, dataset switch and stop. No real timed benchmark ran.
+
+Playwright discovered 49 tests, including eight U5 tests. The full Chrome command stopped in the macOS seatbelt guard before browser launch. Keyboard focus, reduced-motion rendering, visual layout at the three requested sizes and the full browser suite still need regular macOS Terminal verification.
+
+```sh
+cd /Users/sammarth/Code/budget-beam
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 npm --prefix app/web run e2e
+```
+
 ## November 21, 2026 · Every method kept, same-night tuned pairs, live time label (Claude Code)
 
 Sammarth assigned this task to Claude Code, backend and UI. It starts from `41ba92c`, which equalled `origin/main` on a clean tree. The backend part is in `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md` (R2.4): the groups files now list every method at every target, group all carries `pair_vs_budget_beam` for the two tuned one-shots, and every representative is a member of its group.

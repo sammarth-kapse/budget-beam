@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 import { BrandMark } from "./Glyph";
 import { Tip } from "./ui/tooltip";
 
-export const NAV: { path: PagePath; label: string; icon: LucideIcon; soon?: boolean; testId: string }[] = [
+export const NAV: { path: PagePath; label: string; icon: LucideIcon; testId: string }[] = [
   { path: "/", label: "Overview", icon: LayoutGrid, testId: "nav-overview" },
   { path: "/results", label: "Results", icon: ChartColumnBig, testId: "nav-results" },
   { path: "/live", label: "Live search", icon: Radar, testId: "nav-live" },
-  { path: "/load-test", label: "Load test", icon: Gauge, soon: true, testId: "nav-load-test" },
+  { path: "/load-test", label: "Load test", icon: Gauge, testId: "nav-load-test" },
 ];
 
 const RAIL = 64;
@@ -86,16 +86,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           {open && <span className="whitespace-nowrap text-base font-semibold tracking-tight">Budget Beam</span>}
         </div>
         <nav id="page-navigation" aria-label="Pages" className="flex flex-col gap-1 px-3 pt-2">
-          {NAV.map(({ path: p, label, icon: Icon, soon, testId }) => {
+          {NAV.map(({ path: p, label, icon: Icon, testId }) => {
             const on = p === path;
             return (
-              <Tip key={p} content={soon ? `${label} · coming soon` : label} disabled={open}>
+              <Tip key={p} content={label} disabled={open}>
                 <a href={p} data-testid={testId} aria-label={label} aria-current={on ? "page" : undefined}
                   onClick={(e) => { e.preventDefault(); go(p); if (overlay) dismissOverlay(); }}
                   className="choice flex h-10 items-center gap-3 overflow-hidden rounded-lg px-[11px] font-medium no-underline">
                   <Icon className={cn("size-[18px] shrink-0", on && "text-accent")} strokeWidth={1.75} />
                   {open && <span className="flex-1 whitespace-nowrap">{label}</span>}
-                  {open && soon && <span className="text-sm font-normal text-muted">soon</span>}
                 </a>
               </Tip>
             );
