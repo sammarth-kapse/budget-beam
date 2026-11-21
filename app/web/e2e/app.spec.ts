@@ -663,7 +663,7 @@ test("Results: source fields, path stops, marker defaults and group members", as
     await expect(path.locator("title").filter({hasText: `${stop.dist.toLocaleString("en-US")}, recall ${stop.recall.toFixed(1)}`})).toHaveCount(1);
   }
   await expect(page.getByTestId("decision-strip")).toHaveAttribute("data-stop", String(replay.decisions["0.95"].indexOf("0")));
-  await expect(page.getByTestId("band-note")).toContainText(/more distances.*recall 0.5 higher/);
+  await expect(page.getByTestId("band-note")).toContainText(/% more time on this laptop · 61% more distances · recall 1\.0 vs 0\.5 \(0\.5 higher\)/);
   await page.getByTestId("mode-time").press("Enter");
   for (const mode of ["dist", "time"]) {
     await page.getByTestId(`mode-${mode}`).click();
@@ -676,8 +676,12 @@ test("Results: source fields, path stops, marker defaults and group members", as
       await expect(strip.locator('rect[aria-label="After stop · not evaluated"]')).toHaveCount(3);
       await expect(page.getByTestId("decision-strip")).toHaveAttribute("data-after", "12,13,14");
       await expect(strip.locator("text")).toHaveText([/^λ /, "stop", "After stop · not evaluated"]);
-      const stopX = await bars.last().getAttribute("x1");
-      await expect(strip.getByText("stop", {exact: true})).toHaveAttribute("transform", new RegExp(`^translate\\(${stopX},`));
+      // Read the stop bar and its label from one render (a resize redraws the SVG).
+      await expect.poll(() => strip.evaluate(svg => {
+        const bars = svg.querySelectorAll('line[aria-label="Evaluated checkpoint"]');
+        const label = [...svg.querySelectorAll("text")].find(t => t.textContent === "stop");
+        return label?.getAttribute("transform")?.startsWith(`translate(${bars[bars.length - 1]?.getAttribute("x1")},`);
+      })).toBe(true);
       expect(Number(await bars.last().getAttribute("y2"))).toBeLessThan(Number(await bars.last().getAttribute("y1")));
       const positions = await bars.evaluateAll(lines => lines.map(line => Number(line.getAttribute("x1"))));
       const interval = positions[1] - positions[0];
@@ -944,7 +948,10 @@ test("Results: identical text, wrong identity and absent probe retain the select
   delete replay.probe;
   await page.route("**/data/replays/msmarco1m/2193.json", route => route.fulfill({json: replay}));
   await page.goto("/results");
-  await expect(page.getByTestId("query-card")).toHaveAttribute("data-query", "");
+  // An invalid representative falls back to the group's first member by test index.
+  const first = Math.min(...data.targets["0.95"].groups.all.members);
+  await expect(page.getByTestId("query-card")).toHaveAttribute("data-query", String(first));
+  await expect(page.getByTestId("default-member")).toBeVisible();
   await pickMember(page, 711);
   await expect(page.getByTestId("query-card")).toContainText("different experiment or test query");
   await pickMember(page, 2193);
@@ -973,7 +980,7 @@ test("Results: missing groups preserve the legacy count contract", async ({page}
   }
 });
 
-test("Overview: provenance and full-width copy at presentation sizes", async ({page}) => {
+test("Overview: no record popovers and full-width copy at presentation sizes", async ({page}) => {
   const overview = await (await page.request.get("/api/overview")).json();
   for (const size of SIZES) {
     await page.setViewportSize(size);
@@ -993,13 +1000,10 @@ test("Overview: provenance and full-width copy at presentation sizes", async ({p
     expect(footnote!.y).toBeGreaterThanOrEqual(table!.y + table!.height - 1);
     expect(Math.abs(intro!.width - (footnote!.width - 2 * (intro!.x - footnote!.x)))).toBeLessThan(2);
     const row = page.getByTestId("headline-msmarco1m-0.95");
-    const info = row.getByRole("button", {name: /Records for/});
-    await info.press("Enter");
-    for (const source of overview.experiments.find((e: {id: string}) => e.id === "msmarco1m").rows[0].sources) {
-      const item = page.getByRole("dialog").locator("li").filter({hasText: source.path});
-      for (const field of ["date", "git_sha", "committed_in"]) await expect(item).toContainText(source[field]);
-    }
-    await dismissNote(page, info);
+    await expect(row).toHaveAttribute("data-value", overview.experiments.find((e: {id: string}) => e.id === "msmarco1m").rows
+      .find((r: {target: number}) => r.target === 0.95).time_speedup[0].toFixed(4));
+    await expect(headline.getByRole("button")).toHaveCount(0);
+    await expect(headline).not.toContainText(/results\/|\.json/);
     expect(await overlaps(page)).toEqual([]);
   }
 });
@@ -1785,6 +1789,10 @@ test("Live search: ranked and exact passages start at one position with one visi
       cells.forEach(c => expect(c.left).toBeCloseTo(cells[0].left, 0));
     }
   }
+  for (const mode of ["time", "dist"]) {
+    await page.getByTestId(`mode-${mode}`).click();
+    await expect(page.getByTestId("band-note")).toContainText(/\d+% (less|more) time on this laptop · \d+% (fewer|more) distances · recall 1\.0 vs 0\.5 \(0\.5 higher\)/);
+  }
   const long = ranked.locator("table").first().locator("tbody tr td:last-child button").first();
   await long.focus();
   await long.press("Space");
@@ -1792,4 +1800,28 @@ test("Live search: ranked and exact passages start at one position with one visi
   await expect(long.locator('[data-testid="passage-text"]')).not.toHaveClass(/line-clamp-2/);
   await long.press("Enter");
   await expect(long).toHaveAttribute("aria-expanded", "false");
+});
+
+test("Results: every available group opens on a query, falling back to its first member", async ({page}) => {
+  await page.goto("/results");
+  const card = page.getByTestId("query-card");
+  for (const [exp, target, group, key] of [["msmarco1m", "0.99", "easy", "easy"], ["msmarco1m_nsg", "0.99", "all", "all"],
+    ["gist1m", "0.98", "all", "all"]]) {
+    const groups = await (await page.request.get(`/data/groups/${exp}.json`)).json();
+    const members: number[] = groups.targets[target].groups[key].members;
+    if (exp !== "msmarco1m") {
+      await page.getByTestId("graph").click();
+      await page.getByTestId(`graph-${exp}`).click();
+      await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", exp);
+    }
+    await page.getByTestId(`target-${target}`).click();
+    await page.getByTestId(`group-${group}`).click();
+    await expect(card).toHaveAttribute("data-query", String(Math.min(...members)));
+    await expect(card.getByTestId("default-member")).toContainText("first member by test index");
+    await expect(page.getByTestId("path-chart").locator("svg")).toBeVisible();
+  }
+  await page.getByTestId("target-0.97").click();
+  await page.getByTestId("group-easy").click();
+  await expect(card).toHaveAttribute("data-query", /\d+/);
+  await expect(card.getByTestId("default-member")).toHaveCount(0);
 });

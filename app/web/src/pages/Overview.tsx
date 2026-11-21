@@ -10,8 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Loading } from "@/features/bits";
 
-import { NoteInfo } from "@/features/NoteInfo";
-
 const RIVAL: Record<string, string> = {
   one_shot: "one-shot", one_shot_staged: "one-shot, staged", recall_target: "recall target", patience: "patience", fixed: "fixed ef",
 };
@@ -69,12 +67,7 @@ export function OverviewPage() {
                   {doc.experiments.flatMap((e) => e.rows.map((row, i) => (
                     <tr key={`${e.id}-${row.target}`} data-testid={`headline-${e.id}-${row.target}`} data-value={row.time_speedup ? row.time_speedup[0].toFixed(4) : ""}>
                       <td className={i ? "text-muted" : "font-medium"}>{i ? "" : e.label}</td>
-                      <td className="num">{targetLabel(row.target)} <NoteInfo label={`Records for ${e.label} at ${targetLabel(row.target)}`}>
-                        <ul className="space-y-3">{row.sources.map(source => <li key={source.path}>
-                          <strong>{source.path}</strong><br />{source.found
-                            ? `${source.date ?? "Date unavailable"} · made at ${source.git_sha ?? "unknown commit"} · committed in ${source.committed_in ?? "uncommitted"}`
-                            : "No record"}</li>)}</ul>
-                      </NoteInfo></td>
+                      <td className="num">{targetLabel(row.target)}</td>
                       <Cells row={row} />
                     </tr>
                   )))}

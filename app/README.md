@@ -142,6 +142,8 @@ Live Search opens empty. Choose a sample, enter a test query ID, or type support
 
 After a search, changing the target reruns the same submitted query. The result cards stay open, keep their method choices and scroll position, and show "Updating · showing <old target>" until the new answer arrives. Answers for a target that is no longer active are never shown. An edited or unsent draft is not searched until Search is pressed. A successful test-query search sets Difficulty from the query's membership at that graph and target: the current category if the query belongs to it, otherwise the first one in display order that holds it, otherwise No filter. Typed text uses No filter.
 
+On Results, every available group opens on a query: its representative, or its first member by test index when it has none. The note above a search path gives the time difference on this laptop (when timings exist), the distance difference and both recalls.
+
 Ranked results and Search walk start collapsed. The walk opens at the final expansion. Use the slider or Previous and Next to step through provisional rankings and see each method stop. Hollow rings mark provisional results and triangles mark returned true neighbours at each method's stop. The path chart and method table follow.
 
 ## Honesty rules (as in `demo/README.md`)

@@ -296,7 +296,8 @@ function LiveExperiment() {
               <CardHeader title={mode === "time" ? "Search path · time, live on this laptop" : "Search path · distances, counted live"}
                 description={mode === "time" ? "Checkpoint times measured on this laptop" : "Distance counts from the checked live search."} actions={updating} />
               <div className="flex min-h-7 flex-wrap items-center gap-x-5 px-6 pt-3 text-sm">
-                <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} />
+                <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb}
+                  time={{fixed: answer.probe.methods[reference]?.total_us, bb: answer.probe.methods.budget_beam?.total_us}} />
               </div>
               <div className="mx-4 mb-4 mt-1 rounded-lg bg-chrome pt-1">
                 <PathChart series={[{ name: "q", dash: "", points: view.path }]} markers={view.markers} checkpoints={view.checkpoints} band={view.band}

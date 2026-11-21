@@ -1,5 +1,18 @@
 # Budget Beam UI handoff
 
+## November 21, 2026 · Overview records, default replay query, band note (Claude Code)
+
+- **Overview.** At Sammarth's request, the headline table no longer has record popovers: no ⓘ, file paths or commits. The values are unchanged.
+- **Default replay query.** Results always opens a query for an available group. It uses the group's representative when that is a member, otherwise its first member by test index. A note says so: "This group has no representative query at this target, so it opens on its first member by test index."
+  - Before, these cases opened empty: MS MARCO HNSW Easy at 0.99 (its representative #3474 is not a member), and All at NSG 0.99, Vamana 0.90 and GIST1M 0.98 and 0.99 (no matched typical pick). Each was found by sweeping every graph, target and group.
+  - Unavailable and empty groups still say why.
+- **Band note above each search path.** On Results and Live, the note shows the time difference whenever both instrumented times exist, in either mode, labelled "on this laptop". It also shows the counted-distance difference and both recalls, for example "76% more time on this laptop · 61% more distances · recall 1.0 vs 0.5 (0.5 higher)". The time comes from the same per-query times the Time chart draws (`probe…total_us`). When a time is missing, only distances and recall are shown.
+- **Tests.**
+  - New: the default-member fallback, and the Live band note in both modes.
+  - Updated: the Overview test (no buttons, no `.json` paths) and the invalid-representative test, which now expects the first member.
+  - Made the strip label check atomic. A resize between two reads failed it once.
+  - Full Chrome suite: **41 of 41 passed** (`PW_CHANNEL=chrome APP_PORT=18772`, screenshots in `~/bb-data/app/shots/r2-live/`).
+
 ## November 21, 2026 · Live refresh, Difficulty membership, λ after-stop bars, one ranked comparison (Claude Code)
 
 Sammarth assigned this UI follow-up to Claude Code. It edits only `app/web/`, `app/README.md` and `docs/UI_HANDOFF.md`. It starts from `44178a3`, which equalled `origin/main` on a clean tree. That commit's regular-Terminal Chrome run reported 34 passed and 2 failed (details in the section below).

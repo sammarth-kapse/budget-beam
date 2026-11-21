@@ -112,8 +112,11 @@ function QueryReplay({doc, file, target, id, mode}: {doc: Doc; file: GroupsDoc; 
   const group = block.groups[id];
   const members = group.status === "available" ? group.members ?? [] : [];
   const pick = id === "all" && !("representative" in group) ? doc.targets[target].picks.typical : group.representative;
-  const representative = group.representative?.in_group === false ? undefined : pick?.test_index;
-  const [selected, select] = useState(representative != null && members.includes(representative) ? representative : undefined);
+  const picked = group.representative?.in_group === false ? undefined : pick?.test_index;
+  const representative = picked != null && members.includes(picked) ? picked : undefined;
+  // Every available group opens on a query: its representative, else its first member.
+  const fallback = representative == null ? [...members].sort((a, b) => a - b)[0] : undefined;
+  const [selected, select] = useState(representative ?? fallback);
   const refMethod = block.matched.status === "available" ? "fixed_matched" : "fixed";
   const note = block.matched.note ?? file.meta.method_notes?.fixed_matched ?? doc.targets[target].fixed_matched?.note ?? doc.meta.method_notes?.fixed_matched;
   const [methods, setMethods] = useState(() => new Set<Method>(["budget_beam", refMethod]));
@@ -132,6 +135,8 @@ function QueryReplay({doc, file, target, id, mode}: {doc: Doc; file: GroupsDoc; 
             if (next.has(method)) next.delete(method); else next.add(method);
             return next;
           })} />}
+    {selected != null && selected === fallback && <p className="mx-6 mt-3 text-sm text-muted" data-testid="default-member">
+      This group has no representative query at this target, so it opens on its first member by test index.</p>}
     {selected != null && selected === representative && pick?.rule && <details className="mx-6 mt-3 text-sm text-muted">
       <summary className="cursor-pointer">How the representative was chosen</summary><p>{ruleText(pick.rule, note)}</p>
     </details>}
@@ -162,7 +167,8 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
   return <>
     <div className="space-y-1 px-6 pb-2 text-sm">
       {time && <p className="text-muted">Saved timing for this query · this laptop, warm cache.</p>}
-      <BandNote fixed={view.fixed} bb={view.bb} reference={reference} note={note} extra={view.band?.loss} />
+      <BandNote fixed={view.fixed} bb={view.bb} reference={reference} note={note} extra={view.band?.loss}
+        time={{fixed: probe?.targets[target]?.[reference]?.total_us, bb: probe?.targets[target]?.budget_beam?.total_us}} />
     </div>
     <div className="mx-4 rounded-lg bg-chrome pt-1">
       <PathChart series={view.series} markers={view.markers} checkpoints={view.checkpoints} band={view.band} domain={view.domain}
@@ -269,7 +275,8 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
       {view && <>
         <div className="flex min-h-7 flex-wrap items-center gap-x-5 gap-y-1 px-6 pt-3 text-sm">
           {mode === "time" && !stored && <span className="font-medium" data-testid="no-times">Stored replay times are unavailable. Showing counted distances.</span>}
-          {isSingle ? <BandNote fixed={view.fixed} bb={view.bb} extra={view.band?.loss} note={record.fixed_matched?.note} />
+          {isSingle ? <BandNote fixed={view.fixed} bb={view.bb} extra={view.band?.loss} note={record.fixed_matched?.note}
+              time={{fixed: shown[0].query.probe?.targets[target]?.fixed_matched?.total_us, bb: shown[0].query.probe?.targets[target]?.budget_beam?.total_us}} />
             : shown.map((s) => <LineKey key={s.name} label={s.label} dash={s.dash} testId={`label-${s.name}`} />)}
         </div>
         <div className="mx-4 mt-1 rounded-lg bg-chrome pt-1">
