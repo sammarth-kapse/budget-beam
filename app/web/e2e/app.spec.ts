@@ -654,8 +654,13 @@ test("Results: source fields, path stops, marker defaults and group members", as
   await page.getByTestId("mode-time").press("Enter");
   for (const mode of ["dist", "time"]) {
     await page.getByTestId(`mode-${mode}`).click();
-    const dividers = page.getByTestId("decision-strip").locator('[aria-label="Evaluated checkpoints"] line');
-    await expect(dividers).toHaveCount(replay.decisions["0.95"].indexOf("0") + 1);
+    const bars = page.getByTestId("decision-strip").locator('line[aria-label="Evaluated checkpoint"]');
+    await expect(bars).toHaveCount(replay.decisions["0.95"].indexOf("0") + 1);
+    await expect(page.getByTestId("decision-strip").locator("svg")).toContainText("Checkpoint");
+    const positions = await bars.evaluateAll(lines => lines.map(line => Number(line.getAttribute("x1"))));
+    const interval = positions[1] - positions[0];
+    expect(interval).toBeGreaterThan(0);
+    positions.slice(1).forEach((position, i) => expect(position - positions[i]).toBeCloseTo(interval, 5));
   }
   const hard = records.groups.hard.at_target.budget_beam.time;
   const row = group.getByTestId("group-row-budget_beam");
@@ -1121,7 +1126,7 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
   };
   await expect(slider).toHaveValue(String(bb.n_expanded));
   for (const [figure, run] of [[left, bb], [right, fixed]] as const) {
-    const shapes = run.topk.list.map((hit: {within_kth: boolean}) => hit.within_kth ? "T" : "C").join("");
+    const shapes = run.topk.list.filter((hit: {within_kth: boolean}) => hit.within_kth).map(() => "T").join("");
     await expect(figure.locator("canvas")).toHaveAttribute("data-final-shapes", shapes);
     for (const hit of run.topk.list) await expect(figure).toContainText(`${hit.id} (${hit.within_kth ? "true neighbour" : "miss"})`);
   }
@@ -1141,6 +1146,7 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
   await expect(left).toContainText(summary(bb, fixed.n_expanded + 1));
   await expect(right).toContainText("Stopped · " + summary(fixed, fixed.n_expanded));
   await expect(right).toContainText(`Final top ${walk.k}`);
+  await expect(card.getByText("Other returned result")).toHaveCount(0);
   await expect(left).toContainText("Checkpoint results unavailable");
   mkdirSync(SHOTS, {recursive: true});
   await card.screenshot({path: join(SHOTS, "live_walk_searching.png")});
@@ -1151,7 +1157,12 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
   await expect(slider).toHaveCSS("outline-style", "solid");
   for (const size of SIZES) {
     await page.setViewportSize(size);
-    expect(await overlaps(page)).toEqual([]);
+    // Slider focus and screenshot capture can scroll the card behind the sticky bar.
+    await page.evaluate(async () => {
+      window.scrollTo({top: 0, behavior: "instant"});
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    expect(await overlaps(page), `${size.width}×${size.height}`).toEqual([]);
     for (const plot of [left, right]) {
       const box = await plot.locator("canvas").boundingBox();
       expect(box!.width).toBeGreaterThan(300);

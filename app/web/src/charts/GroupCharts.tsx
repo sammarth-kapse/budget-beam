@@ -24,7 +24,7 @@ interface MissingRow {
 const methodLabel = (method: Method) => method === "fixed" ? "fixed ef (plain search)" : STYLE[method].label;
 
 function TunedStar() {
-  return <Tip side="top" content="Tuned per target on calibration queries"><span tabIndex={0} aria-label="Tuned per target on calibration queries" className="ml-1 text-accent">★</span></Tip>;
+  return <Tip side="top" content="Tuned per target on calibration queries"><span tabIndex={0} aria-label="Tuned per target on calibration queries" className="ml-1 text-muted">★</span></Tip>;
 }
 
 function RecordDetails({record}: {record: GroupRecord}) {

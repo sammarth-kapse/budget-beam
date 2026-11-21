@@ -1,5 +1,21 @@
 # Budget Beam UI handoff
 
+## November 20, 2026 · UI review after 722c8ae
+
+Tuned stars now use muted grey. The Results replay decision strip uses an independent, evenly spaced Checkpoint axis. Its caption aligns with the card’s content, and the price line and stop marker remain visible. Each bar shows the supplied best score for one checkpoint. The payload still lacks the executed model-call grouping needed to show separate bars by horizon. The Live walk paints true-neighbour triangles and keeps the stop squares. Ranked results still include every returned item.
+
+The supplied regular-Terminal Chrome run on `722c8ae` reported **31 passed and 2 failed**. The Results trace showed checkpoint bars even though the old selector matched zero elements. The test now counts the labelled SVG lines directly. The Live trace showed the scrolled card passing behind the sticky header. The test resets to the top after each resize and waits for layout before running the original overlap assertion at 1280×720, 1440×900 and 1920×1080.
+
+The production build passed. A fixture-backed DOM check inspected the new SVG at widths representative of all three presentation sizes. It verified 12 equally spaced evaluated checkpoint bars in both Time and Distances for MS MARCO HNSW, target 0.95, query #2193. Canvas checks verified the true-neighbour fills at steps 108 and 194 and after scrubbing back. Both the targeted Chrome rerun and the full suite stopped at the macOS sandbox guard before browser launch. The resized Live overlap and visible presentation layouts still need Chrome verification.
+
+```sh
+cd /Users/sammarth/Code/budget-beam
+export BUDGET_BEAM_DATA="$HOME/bb-data" APP_PORT=18772 PW_CHANNEL=chrome
+export APP_SHOTS_DIR="$HOME/bb-data/app/shots/review-followup"
+npm --prefix app/web run e2e -- -g 'Results: source fields|Live search: Hard walk' --trace retain-on-failure
+npm --prefix app/web run e2e -- --trace retain-on-failure
+```
+
 ## November 20, 2026 · Final Step 5 polish
 
 Live opens with an empty draft. Choose the graph, target and category, select a sample or enter a query, then submit with Search or Enter. Sample IDs remain distinct when their texts match. Ranked and exact passages expand in place. The walk loads on disclosure. At each stop it marks the complete returned list, using triangles for true neighbours and circles for misses. Closely projected symbols have leader lines.

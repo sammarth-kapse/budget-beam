@@ -167,7 +167,7 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
     <div className="mx-4 rounded-lg bg-chrome pt-1">
       <PathChart series={view.series} markers={view.markers} checkpoints={view.checkpoints} band={view.band} domain={view.domain}
         k={doc.meta.k} height={258} axis={mode} xLabel={time ? "cumulative time, µs (log scale)" : "distances computed (log scale)"} xFormat={cost} />
-      <DecisionStrip points={view.strip} codes={result.decisions[target]} domain={view.domain} price={doc.targets[target].price}
+      <DecisionStrip points={view.strip} codes={result.decisions[target]} price={doc.targets[target].price}
         out={!result.rules[target].budget_beam} />
     </div>
     <MethodStops methods={methods} reference={reference} time={time} note={note} toggle={toggle} entry={m => {
@@ -277,7 +277,7 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
             domain={view.domain} k={doc.meta.k} height={isSingle ? 268 : 360} axis={time ? "time" : "dist"}
             xLabel={time ? "cumulative time, µs (log scale) · this laptop, warm cache" : "distances computed (log scale)"}
             xFormat={time ? (v) => us(v) : (v) => int(v)} />
-          {isSingle && <DecisionStrip domain={view.domain} price={doc.targets[target].price}
+          {isSingle && <DecisionStrip price={doc.targets[target].price}
             out={!doc.targets[target].knobs.budget_beam || !(doc.targets[target].knobs.budget_beam.in_range && doc.targets[target].knobs.budget_beam.reached)}
             codes={shown[0].query.decisions[target]}
             points={view.strip} />}
@@ -329,7 +329,7 @@ function buildReplay(doc: Doc, target: string, shown: ReplaySeries[], methods: S
     ? { x1: Math.min(fx, bx), x2: Math.max(fx, bx), loss: bx > fx } : null;
   const checkpoints = isSingle
     ? (time ? q0.probe!.path.stage_us : q0.checkpoints.dist).map((x, i) => ({ x, recall: q0.checkpoints.hits[i] / k })) : undefined;
-  const strip = (time ? q0.probe?.path.stage_us ?? [] : q0.checkpoints.dist).map((x, i) => ({ x, best: q0.checkpoints.best[i] }));
+  const strip = q0.checkpoints.dist.map((x, i) => ({ x, best: q0.checkpoints.best[i] }));
   const groups: Group[] = shown.map((s) => ({
     name: s.name, label: s.label,
     stops: Object.fromEntries(METHODS.map((m) => [m, stopOf(doc, s.query, target, m)])) as Group["stops"],

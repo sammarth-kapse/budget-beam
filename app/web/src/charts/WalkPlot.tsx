@@ -70,6 +70,7 @@ export function paintWalk(canvas: HTMLCanvasElement, scene: Scene, run: WalkRun,
     const stop = scene.points.get(current?.node ?? run.start.entry);
     if (stop) occupied.push(stop);
     for (const hit of run.topk.list) {
+      if (!hit.within_kth) continue;
       const anchor = scene.points.get(hit.id);
       if (!anchor) continue;
       let p = anchor;
@@ -83,12 +84,13 @@ export function paintWalk(canvas: HTMLCanvasElement, scene: Scene, run: WalkRun,
         ctx.beginPath(); ctx.moveTo(anchor.x, anchor.y); ctx.lineTo(p.x, p.y);
         ctx.strokeStyle = "#bbc2c9"; ctx.lineWidth = 1; ctx.stroke();
       }
-      ctx.fillStyle = hit.within_kth ? "#a8edc0" : "#fff1cb";
+      ctx.fillStyle = "#a8edc0";
       ctx.strokeStyle = "#101519";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      if (hit.within_kth) {ctx.moveTo(p.x, p.y - 7); ctx.lineTo(p.x + 6, p.y + 5); ctx.lineTo(p.x - 6, p.y + 5);}
-      else ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      ctx.moveTo(p.x, p.y - 7);
+      ctx.lineTo(p.x + 6, p.y + 5);
+      ctx.lineTo(p.x - 6, p.y + 5);
       ctx.closePath(); ctx.fill(); ctx.stroke();
     }
   }
