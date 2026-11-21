@@ -15,6 +15,16 @@ exact top-k. `discovered_by` is the earliest earlier-expanded node whose bottom-
 neighbour list holds the node: the expansion that first scored it (null for the entry
 node). Edges are the bottom-layer edges between shown nodes; coordinates come from one
 PCA fitted on every shown node's vector (`project`).
+
+`snapshots` (added within bb.walk/1): the method's top-k at the end of every stage it
+completed, then at its stop. The walk logs expansions, not lists, so each snapshot is
+the top-k of a fresh plain search (`_core.search`, one stage) at that stage's list
+size: a resumed search equals a fresh search at the same list size (CLAUDE.md
+invariant, tests/test_search.py). Each one is checked against the walk itself (its
+distance and expansion counts equal the stage end's, its tie-aware hits the step log's)
+and, where the list size is a grid size, against the query's traces (ids and distances
+at that stage). The final snapshot must equal the method's returned top-k, ids and
+order, or `LiveMismatch` is raised.
 """
 from __future__ import annotations
 
@@ -33,16 +43,33 @@ DEFAULT_METHODS = ("budget_beam", "fixed_matched")
 DRAW_LIMIT = 3000
 PROJECTION = "a 2D projection, distances are not to scale"
 PROJECTION_RULE = ("PCA fitted on the vectors of every shown node (all methods' expanded "
-                   "nodes, their top-k and the exact top-k), centred on their mean, float64 "
+                   "nodes, every id in their snapshots, which include their final top-k, and "
+                   "the exact top-k), centred on their mean, float64 "
                    "SVD; each axis's sign makes its largest-magnitude loading positive (ties: "
                    "lowest dimension); the query is projected with the same axes")
-SHOWN = "every node any requested method expanded, plus each method's top-k and the exact top-k"
+SHOWN = ("every node any requested method expanded, plus every id in each method's "
+         "snapshots (its provisional and final top-k) and the exact top-k")
 EDGES = ("directed bottom-layer edges u -> v (v in u's neighbour list) with both ends shown; "
          "upper HNSW layers are not drawn (their descent's distances are in start.dist)")
 STEP_FIELDS = ("step: 1-based expansion order; distance: squared L2 to the query (float32, "
                "the core's); dist_so_far / hits_so_far: distance computations and top-k hits "
                "(tie-aware, metrics.recall_limit) after this expansion; stage: grid index of "
                "the stage that made it, null in a one-shot finish (phase 'finish')")
+SNAPSHOT_FIELDS = (
+    "snapshots: the method's current top-k, one per completed stage, in step order. "
+    "stage: the schedule index of the stage it closes (null for a one-shot finish, phase "
+    "'finish'); list_size: that stage's list size; after_step: the expansion step after "
+    "which it holds (the stage's steps_end; the final one's is the stop's last step); "
+    "dist_so_far: distance computations at that point; hits: tie-aware hits in ranked; "
+    "kind: 'provisional' (the search went on) or 'final' (the last snapshot, at the "
+    "method's own stop; its ids and order equal topk.list exactly); ranked: [{rank, id, "
+    "distance, within_kth, in_exact_list}] as topk.list. A snapshot holds from its "
+    "after_step until the next snapshot's. Before a method's first snapshot there are no "
+    "result markers, only visited nodes; a method with a single stage (fixed ef, the "
+    "oracle) or one that stops at its first stage has only its final snapshot, so it "
+    "shows no result markers until its stop. Each snapshot is the top-k of a fresh plain "
+    "search at its list size (equal to the staged search's at that stage), checked "
+    "against the walk's work and hits there and, at grid sizes, the query's traces")
 
 
 def parse_methods(methods) -> list[str]:
@@ -117,7 +144,8 @@ class Walker:
             rows = np.array([test_index])
             vec = np.ascontiguousarray(ws.bundle.test[rows], np.float32)
             kth, gt = float(ws.bundle.kth_test[test_index]), ws.bundle.gt_test[test_index]
-            stops, plans, lists = live._stops(t, rows, ws.test.subset(rows))
+            traces = ws.test.subset(rows)
+            stops, plans, lists = live._stops(t, rows, traces)
             identity = {"kind": "held_out", "experiment": live.cfg.name, "target": t,
                         "test_index": test_index, "population": "half_b", "benchmark": True}
             query_text = (live.text.query(test_index) if live.text else None) or \
@@ -140,10 +168,12 @@ class Walker:
             if m not in plans:
                 out[m] = self._absent(t, m)
                 continue
-            got = self._one(m, plans[m], stops[m], lists[m], vec[0], limit, kth, exact_ids)
+            got = self._one(m, plans[m], stops[m], lists[m], vec[0], limit, kth, exact_ids,
+                            traces)
             out[m] = got
             shown += [e["node"] for e in got["expansions"]]
             shown += [r["id"] for r in got["topk"]["list"]]
+            shown += [r["id"] for snap in got["snapshots"] for r in snap["ranked"]]
         nodes = np.array(sorted(set(shown)), np.int64)
         xy, qxy, share = project(ws.graph.vectors[nodes], vec[0])
         rank = {int(i): r + 1 for r, i in enumerate(e["id"] for e in exact["list"])}
@@ -163,10 +193,13 @@ class Walker:
                                "note": (f"{', '.join(over)} expanded more than {DRAW_LIMIT:,} "
                                         "nodes; every node is kept" if over else
                                         f"no method expanded more than {DRAW_LIMIT:,} nodes")},
-                "fields": {"steps": STEP_FIELDS, "shown": SHOWN, "edges": EDGES},
+                "fields": {"steps": STEP_FIELDS, "shown": SHOWN, "edges": EDGES,
+                           "snapshots": SNAPSHOT_FIELDS},
                 "ranking": {"order": ORDER, "tie_policy": TIE_POLICY, "k": live.k},
                 "checks": "every walk's stop, work and top-k equal the checked live search "
-                          "(_core.search, equal to the replay)"}
+                          "(_core.search, equal to the replay); every snapshot's work and "
+                          "hits equal the walk's at its step, its ids the traces' at grid "
+                          "sizes, and the final snapshot equals the returned top-k"}
 
     def _absent(self, t: float, m: str) -> dict:
         e = self.live.table.entries[t].get(m)
@@ -174,10 +207,11 @@ class Walker:
                   "Budget Beam is out of range: nothing to match" if m == "fixed_matched"
                   else "not run")
         return {"method": m, "label": LABELS[m], "status": status, "expansions": None,
+                "snapshots": None,
                 **({"note": METHOD_NOTES[m]} if m in METHOD_NOTES else {})}
 
     def _one(self, m: str, plan, stop: dict, top: tuple, query: np.ndarray, limit: float,
-             kth: float, exact_ids: np.ndarray) -> dict:
+             kth: float, exact_ids: np.ndarray, traces) -> dict:
         curve, knob, schedule, policy = plan
         w = _core.walk(self.live.ws.graph.core, query, schedule, policy, self.live.k, limit)
         ids, dists = top
@@ -204,6 +238,8 @@ class Walker:
         if abs(got["recall"] - stop["recall"]) > 1e-9 or got["hits"] != int(hits[-1]):
             raise LiveMismatch(f"{m}: the walk's hits differ from the checked search's")
         n = len(order)
+        snapshots = self._snapshots(m, w, stages, finished, got, query, kth, exact_ids,
+                                    traces)
         return {"method": m, "label": LABELS[m], "status": "run",
                 **({"note": METHOD_NOTES[m]} if m in METHOD_NOTES else {}),
                 "rule": {"curve": curve, "knob": float(knob), "schedule": list(schedule)},
@@ -218,7 +254,49 @@ class Walker:
                             "from_step": int(w["stage_end"][stop_stage]) + 1}
                            if finished else None),
                 "n_expanded": n, "over_draw_limit": n > DRAW_LIMIT,
-                "expansions": steps, "topk": got}
+                "expansions": steps, "topk": got, "snapshots": snapshots}
+
+    def _snapshots(self, m: str, w: dict, stages: list, finished: bool, final: dict,
+                   query: np.ndarray, kth: float, exact_ids: np.ndarray, traces) -> list:
+        """The top-k at every completed stage's end and at the stop (SNAPSHOT_FIELDS)."""
+        k, grid = self.live.k, list(self.live.grid)
+        stop_stage, n = int(w["stop_stage"]), len(w["expanded_ids"])
+        points = [{"stage": st["stage"], "phase": "stage", "list_size": st["list_size"],
+                   "after_step": st["steps_end"], "dist_so_far": st["dist_end"],
+                   "hits": st["hits_end"],
+                   "kind": "final" if st["stage"] == stop_stage and not finished
+                   else "provisional"} for st in stages]
+        if finished:
+            points.append({"stage": None, "phase": "finish",
+                           "list_size": int(w["final_list"]), "after_step": n,
+                           "dist_so_far": int(w["work"][0]), "hits": final["hits"],
+                           "kind": "final"})
+        q = np.ascontiguousarray(np.asarray(query, np.float32).reshape(1, -1))
+        out = []
+        for p in points:
+            size = p["list_size"]
+            fresh = _core.search(self.live.ws.graph.core, q, [size], None, k, 1)
+            ids, dists = np.asarray(fresh["ids"][0]), np.asarray(fresh["dists"][0])
+            if (int(fresh["work"][0, 0]), int(fresh["work"][0, 1])) != \
+                    (p["dist_so_far"], p["after_step"]):
+                raise LiveMismatch(f"{m}: the top-k at list size {size} was not computed "
+                                   f"after step {p['after_step']} of the walk")
+            if size in grid and traces is not None:
+                s = grid.index(size)
+                if not (np.array_equal(ids, traces.ids[0, s])
+                        and np.array_equal(dists, traces.dists[0, s])):
+                    raise LiveMismatch(f"{m}: the top-k at list size {size} differs from "
+                                       "the query's traces")
+            got = ranked(ids, dists, kth, k, exact_ids)
+            if got["hits"] != p["hits"]:
+                raise LiveMismatch(f"{m}: the top-k at list size {size} has {got['hits']} "
+                                   f"hits, the walk {p['hits']} there")
+            out.append({**p, "ranked": got["list"]})
+        if not out or out[-1]["ranked"] != final["list"]:
+            raise LiveMismatch(f"{m}: the final snapshot differs from the returned top-k")
+        if any(a["after_step"] > b["after_step"] for a, b in zip(out, out[1:])):
+            raise LiveMismatch(f"{m}: snapshots out of step order")
+        return out
 
     def _edges(self, nodes: np.ndarray) -> list[list[int]]:
         adj = self.live.ws.graph.adj[nodes]

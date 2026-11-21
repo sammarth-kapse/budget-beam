@@ -15,7 +15,13 @@ live_<exp>_<target>_<id>.json (custom: live_<exp>_<target>_custom.json).
 
 --walk loads the experiment the same way and writes only the search walk of each test
 index (demo.walk, budget_beam and fixed_matched unless --methods says otherwise) as
-walk_<exp>_<target>_<id>.json; nothing is timed.
+walk_<exp>_<target>_<id>.json; nothing is timed. Each method's walk carries its
+snapshots (its top-k at every completed stage and at its stop).
+
+    PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --curated msmarco1m 0.95
+
+--curated writes only one target of $BUDGET_BEAM_DATA/demo/curated/<exp>.json
+(demo.curated) as curated_<exp>_<target>.json.
 """
 from __future__ import annotations
 
@@ -122,6 +128,22 @@ def walk_fixtures(exp: str, target: str, ids: list[int], methods: str | None) ->
               f"{len(got['edges'])} edges; (stop, expanded, distances, hits) {runs}")
 
 
+def curated_fixture(exp: str, target: str) -> None:
+    from budget_beam.config import data_dir
+    path = data_dir() / "demo" / "curated" / f"{exp}.json"
+    if not path.exists():
+        raise SystemExit(f"{path} not generated: PYTHONPATH=python ./.venv/bin/python -m "
+                         f"demo.curated --exp {exp}")
+    doc = json.loads(path.read_text())
+    doc["targets"] = {target: doc["targets"][target]}
+    doc["meta"]["fixture"] = f"one target ({target}) of {path.name}; every other field as is"
+    out = OUT / f"curated_{exp}_{target}.json"
+    out.write_text(json.dumps(doc, indent=1))
+    t = doc["targets"][target]
+    print(f"{out.name}: " + ", ".join(f"{g} {b['count']}" for g, b in t["groups"].items())
+          + f"; all {t['all']['count']}; first {t['all']['ids'][:3]}")
+
+
 def main(argv: list[str] | None = None) -> None:
     import argparse
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -131,7 +153,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--walk", nargs="+", metavar="EXP TARGET ID",
                         help="experiment, target, then test indices: search walks only")
     parser.add_argument("--methods", help="methods for --walk, comma-separated")
+    parser.add_argument("--curated", nargs=2, metavar=("EXP", "TARGET"),
+                        help="one target of the curated lists only")
     args = parser.parse_args(argv)
+    if args.curated:
+        curated_fixture(*args.curated)
+        return
     if args.walk:
         if len(args.walk) < 3:
             raise SystemExit("--walk needs an experiment, a target and a test index")

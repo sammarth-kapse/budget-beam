@@ -37,7 +37,8 @@ def static(tmp_path):
 def test_serves_the_app_the_exports_and_client_routes(static):
     client, _ = static
     assert client.get("/data/index.json").json() == {"exports": ["msmarco1m", "gist1m"],
-                                                     "groups": [], "replays": []}
+                                                     "groups": [], "curated": [],
+                                                     "replays": []}
     assert client.get("/data/gist1m.json").json() == {"meta": 1}
     assert client.get("/api/health").json() == {"app": "budget-beam", "live": True}
     for route in ("/", "/results", "/live", "/load-test", "/lab"):
@@ -147,6 +148,14 @@ def test_live_search_over_http_equals_the_replay(demo_doc, config_file, demo_dat
     assert body["probe"]["path"]["dist"] == q["checkpoints"]["dist"]
     bad = f"/api/query?exp={CONFIG['name']}&target={key}&query=-1"
     assert client.get(bad).status_code == 400
+    # any test query is accepted, stored in the export or not; a calibration query is not
+    tests, calibration = state["info"]["half_b_indices"], engine.live.ws.half_a
+    for index in (min(tests), max(tests)):
+        got = client.get(f"/api/query?exp={CONFIG['name']}&target={key}&query={index}")
+        assert got.status_code == 200 and got.json()["test_index"] == index
+    other = client.get(f"/api/query?exp={CONFIG['name']}&target={key}"
+                       f"&query={int(calibration[0])}")
+    assert other.status_code == 400 and "not one of the test queries" in other.json()["error"]
     assert _snapshot(demo_data) == before and _snapshot(REPO / "results") == results
 
 
@@ -246,8 +255,14 @@ def test_walk_over_http_stops_where_the_live_search_does(demo_doc, config_file, 
     assert res.status_code == 200 and body["schema"] == "bb.walk/1"
     assert body["methods_requested"] == ["budget_beam", "fixed_matched"]
     answer = client.get(f"/api/query?exp={CONFIG['name']}&target=0.95&query={q}").json()
+    shown = {n["id"] for n in body["nodes"]}
     for m in body["methods_requested"]:
-        assert body["methods"][m]["stop"]["final_list"] == answer["methods"][m]["stop"]["stop"]
+        w = body["methods"][m]
+        assert w["stop"]["final_list"] == answer["methods"][m]["stop"]["stop"]
+        assert w["snapshots"][-1]["kind"] == "final"
+        assert w["snapshots"][-1]["ranked"] == w["topk"]["list"]
+        assert all(r["id"] in shown for snap in w["snapshots"] for r in snap["ranked"])
+    assert "snapshots" in body["fields"]
     assert client.get(base + "&methods=oracle,fixed").json()["methods_requested"] == \
         ["oracle", "fixed"]
     assert client.get(base + "&methods=nope").status_code == 400
@@ -268,4 +283,35 @@ def test_walk_over_http_stops_where_the_live_search_does(demo_doc, config_file, 
     monkeypatch.setattr(W, "_core", Shifted())
     res = client.get(base)
     assert res.status_code == 422 and "differs from the checked search" in res.json()["error"]
+    from budget_beam import _core as core
+
+    class Unsorted:  # stage-end top-k in another order than the walk's own
+        def __getattr__(self, name):
+            return getattr(core, name)
+
+        @staticmethod
+        def search(*args, **kwargs):
+            out = core.search(*args, **kwargs)
+            return {**out, "ids": out["ids"][:, ::-1].copy()}
+
+    monkeypatch.setattr(W, "_core", Unsorted())
+    res = client.get(base)
+    assert res.status_code == 422 and "walk refused" in res.json()["error"]
     assert _snapshot(demo_data) == before and _snapshot(REPO / "results") == results
+
+
+def test_serves_curated_lists_read_only(tmp_path):
+    web, data = tmp_path / "dist", tmp_path / "data" / "demo"
+    (data / "curated").mkdir(parents=True)
+    web.mkdir()
+    (web / "index.html").write_text("<!doctype html>")
+    (data / "curated" / "msmarco1m.json").write_text('{"schema": "bb.curated/1"}')
+    client = TestClient(server.create_app(data, None, web=web))  # works with --no-live
+    assert client.get("/data/index.json").json()["curated"] == ["msmarco1m"]
+    assert client.get("/data/curated/msmarco1m.json").json() == {"schema": "bb.curated/1"}
+    res = client.get("/data/curated/gist1m.json")
+    assert res.status_code == 404
+    assert res.json()["generate"] == ("PYTHONPATH=python ./.venv/bin/python -m demo.curated "
+                                      "--exp gist1m")
+    assert client.get("/data/curated/..%2Fmsmarco1m.json").status_code == 404
+    assert client.post("/data/curated/msmarco1m.json").status_code in (404, 405)

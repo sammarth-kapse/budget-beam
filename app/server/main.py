@@ -12,6 +12,8 @@ Endpoints (JSON):
                                             an export queries[] entry plus meta); 400 for a
                                             non-numeric id, 404 with the command when missing
   GET  /data/replays/<exp>/index.json       the replay store's index (run count, commit)
+  GET  /data/curated/<exp>.json             the curated Live Search lists (demo/curated.py,
+                                            bb.curated/1); 404 with the command when missing
   GET  /api/overview                        headline numbers copied from records
   GET  /api/experiments                     the four experiments, the loaded one, the state
   POST /api/load {"experiment": <exp>}      load one experiment (read-only, in the background)
@@ -86,6 +88,7 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
                         if NAME.match(p.parent.name))
         return _json(200, {"exports": exports(data, order),
                            "groups": exports(data / "groups", order),
+                           "curated": exports(data / "curated", order),
                            "replays": [n for n in order if n in stores] +
                                       [n for n in stores if n not in order]})
 
@@ -111,6 +114,16 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
             return _json(404, {"error": "no groups file for this experiment",
                                "generate": f"PYTHONPATH=python ./.venv/bin/python -m demo.groups "
                                            f"--exp {name}" if NAME.match(name) else None})
+        return Response(file.read_bytes(), media_type="application/json", headers=NO_STORE)
+
+    @app.get("/data/curated/{name}.json")
+    def curated(name: str):
+        file = data / "curated" / f"{name}.json"
+        if not NAME.match(name) or not file.is_file():
+            return _json(404, {"error": "no curated lists for this experiment",
+                               "generate": f"PYTHONPATH=python ./.venv/bin/python -m "
+                                           f"demo.curated --exp {name}" if NAME.match(name)
+                               else None})
         return Response(file.read_bytes(), media_type="application/json", headers=NO_STORE)
 
     @app.get("/data/{name}.json")

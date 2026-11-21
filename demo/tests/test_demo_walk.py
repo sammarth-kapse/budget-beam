@@ -128,3 +128,80 @@ def test_capabilities_say_walk(live):
     assert live.capabilities()["walk"] is True
     for t in live.experiment_info()["targets"].values():
         assert t["matched_note"] == MATCHED_NOTE
+
+
+def test_snapshots_end_at_the_checked_stop_in_step_order(live, walker):
+    """For every policy: the final snapshot is the checked search's top-k at its stop, the
+    others close each completed stage in step order, and every id has coordinates."""
+    grid, seen_provisional, seen_finish = list(live.grid), False, False
+    for key in ("0.95", "0.99"):
+        for q in _queries(live):
+            got = walker.walk(key, list(METHODS), test_index=q)
+            answer = live.query(key, q)
+            xy = {n["id"]: (n["x"], n["y"]) for n in got["nodes"]}
+            assert "snapshots" in got["fields"]
+            for m in METHODS:
+                w = got["methods"][m]
+                if w["status"] != "run":
+                    assert w["snapshots"] is None
+                    continue
+                snaps, stop = w["snapshots"], w["stop"]
+                final = snaps[-1]
+                assert final["kind"] == "final"
+                assert [s["kind"] for s in snaps[:-1]] == ["provisional"] * (len(snaps) - 1)
+                assert [r["id"] for r in final["ranked"]] == \
+                    [r["id"] for r in answer["results"][m]["list"]]
+                assert final["ranked"] == w["topk"]["list"]
+                assert (final["after_step"], final["dist_so_far"], final["list_size"]) == \
+                    (stop["exp"], stop["dist"], stop["final_list"])
+                assert final["hits"] == w["topk"]["hits"]
+                steps = [s["after_step"] for s in snaps]
+                assert steps == sorted(steps) and steps[-1] == w["n_expanded"]
+                stages = w["stages"]
+                if w["finish"]:
+                    seen_finish = True
+                    assert final["stage"] is None and final["phase"] == "finish"
+                    assert len(snaps) == len(stages) + 1
+                else:
+                    assert final["stage"] == stop["stop_stage"] and final["phase"] == "stage"
+                    assert len(snaps) == len(stages)
+                for snap, st in zip(snaps, stages):
+                    assert (snap["stage"], snap["list_size"], snap["after_step"],
+                            snap["dist_so_far"], snap["hits"]) == \
+                        (st["stage"], st["list_size"], st["steps_end"], st["dist_end"],
+                         st["hits_end"])
+                    i = snap["after_step"]
+                    if i:
+                        assert w["expansions"][i - 1]["dist_so_far"] == snap["dist_so_far"]
+                        assert w["expansions"][i - 1]["hits_so_far"] == snap["hits"]
+                if len(w["rule"]["schedule"]) == 1:  # fixed ef and the oracle
+                    assert len(snaps) == 1
+                seen_provisional |= len(snaps) > 1
+                for snap in snaps:
+                    assert all(r["id"] in xy for r in snap["ranked"])
+                    assert [r["rank"] for r in snap["ranked"]] == \
+                        list(range(1, len(snap["ranked"]) + 1))
+                    if snap["phase"] == "stage" and snap["list_size"] in grid:
+                        s = grid.index(snap["list_size"])
+                        cached = live.ws.test.subset(np.array([q]))
+                        assert sorted(r["id"] for r in snap["ranked"]) == \
+                            sorted(int(i) for i in cached.ids[0, s] if i >= 0)
+            assert got["projection"]["fitted_on"] == len(got["nodes"])
+    assert seen_provisional and seen_finish
+
+
+def test_a_snapshot_that_disagrees_with_the_walk_is_refused(live, walker, monkeypatch):
+    q = _queries(live, 1)[0]
+
+    class Reversed:  # a plain search whose top-k comes back in another order
+        def __getattr__(self, name):
+            return getattr(_core, name)
+
+        @staticmethod
+        def search(*args, **kwargs):
+            out = _core.search(*args, **kwargs)
+            return {**out, "ids": out["ids"][:, ::-1].copy()}
+
+    monkeypatch.setattr(W, "_core", Reversed())
+    with pytest.raises(LiveMismatch, match="traces|final snapshot|hits"):
+        walker.walk("0.95", "fixed_matched", test_index=q)

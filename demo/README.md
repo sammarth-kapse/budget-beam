@@ -218,3 +218,15 @@ PYTHONPATH=python ./.venv/bin/python -m demo.fixtures
 - `demo/replays.py` writes `$BUDGET_BEAM_DATA/demo/replays/<exp>/<test_index>.json` for every test query (the export's `queries[]` entry, made by the export's own `query_entry`, plus `meta`) and `index.json`. Probe times are 30 instrumented rounds per query: warm cache, this laptop, not a recorded result. Counted fields must equal the export's stored queries. Served at `/data/replays/<exp>/<test_index>.json`.
 - `demo/at_target.py` and `demo/quiet_runs.py` give every group `at_target`: each method at the operating point its committed record uses for exactly the target mean recall over all test queries, the group's mean time and distances there, and the ratio over that record's fixed ef. Inputs are the saved quiet-run timings (`pareto_timings.npz`, `tuned_timings.npz`, `tuned_caps_timed_timings.npz`) and their records. The intervals are the record's draws restricted to the group. For all test queries every estimate and interval must equal the committed record (else no file).
 - Contract and real values: `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md` section R2.1.
+
+## Walk snapshots and curated Live Search lists (round 2, November 20)
+
+```
+PYTHONPATH=python ./.venv/bin/python -m demo.curated --exp msmarco1m msmarco1m_nsg msmarco1m_vamana gist1m
+PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --curated msmarco1m 0.95
+PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --walk msmarco1m 0.95 2193
+```
+
+- `demo/walk.py` adds `snapshots` to every method's walk: its top-k at the end of each stage it completed and at its stop. Each is a fresh plain search at that stage's list size (equal to the staged search's state there), checked against the walk's work and hits and the query's traces; the final one must equal the returned top-k.
+- `demo/curated.py` writes `$BUDGET_BEAM_DATA/demo/curated/<exp>.json` (`bb.curated/1`) from the groups file and the bundle's test vectors: up to 25 test queries per target and group, stratified by the group's outcome measure, near-duplicates rejected, #2193 first in Hard. Nothing is searched; served at `/data/curated/<exp>.json`.
+- Contract: `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md` section R2.3.
