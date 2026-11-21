@@ -1,5 +1,21 @@
 # Budget Beam UI handoff
 
+## November 21, 2026 · U5 closeout (Claude Code)
+
+**Sync.** The original checkout was on `main` at `4d0a41d`. Its 12 uncommitted edits, with nothing staged or untracked, were byte-identical to `bf435e6`, file for file. A backup patch was saved, those paths were restored, and `main` was fast-forwarded to `bf435e6`. No other local work existed.
+
+**Chrome, targeted** (regular macOS shell, not the Codex sandbox; `BUDGET_BEAM_DATA=~/bb-data PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR=/tmp/bb-u5-review-chrome`, `-g 'Load test: controls, legends and tables at presentation sizes' --trace retain-on-failure`): **1 passed** on the first run, with no fix needed. The radio locator (`group "Dataset"` › `radio "MS MARCO"`) resolves. The seven-minute wait for an "MS MARCO" button is gone. The test covers both datasets and both tabs at 1280×720, 1440×900 and 1920×1080. It checks the solid focus outline after Home/End on the tab, a 0s transition under reduced motion, that `.load-table` fits the viewport without inner scroll, and that no y-tick labels intersect. Inspected `/tmp/bb-u5-review-chrome/load-test-timetable-axis.png` (MS MARCO Timetable, 1440): the ticks 1 / 10 / 100 / 1,000 / 5,000 are separated, and the overload crosses and legend are clear.
+
+An extra check used no fixture routes and the real backend with `~/bb-data`: a temporary spec (not committed) captured full-page shots of the 12 combinations into `/tmp/bb-u5-review-chrome/pages/`. Results: no sideways page scroll; tables at scrollWidth = clientWidth; minimum vertical gap between y-tick labels 14 px (MS MARCO Timetable), 18 px (GIST1M Timetable), 28 px and 62 px (N users). Each dataset opened its default stored run. Observations for Codex, with no change made: the GIST1M N-users axis labels only 5 and 10, so the top half has no tick label. The first `GET /api/loadtest/recorded` after a server start takes about 3.3 s (provenance of 72 files, then cached), so the Recorded timetable shows "Loading records…" for that time.
+
+**For Claude items, resolved** (details in `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md` B3):
+
+- *Quiet run 2 gaps.* All three were **never collected**: nothing is missing from the artifacts, and the export dropped nothing. The Nov 15 `loaded` step (`run_loaded`, made at `cedd3e7`, committed in `047b8d3`, same code today) wrote only mean, p50, p99 and `p99_spread`. Per-request latencies stayed in memory, no npz or log exists, the step had no overload rule, and it ran only fixed ef, Budget Beam and Budget Beam + load control. `loadtest_recorded.json` equals a fresh export. The values stay unavailable with their current reasons, and the page's single note is accurate.
+- *Small live load run.* The backend is removed: the three `/api/loadtest/live*` routes now answer 404, along with `demo/loadlive.py`, the engine's job registry and busy guards (409 "busy: …"), `capabilities.loadtest_live`, `LOADTEST_LIVE`, the live-only view passthroughs and `loadtest_live_job_synthetic.json`. The real-load CLI `demo.realload` is kept. On a real msmarco1m engine, `/api/load`, `/api/query`, `/api/walk` and `/api/search` answer 200. The page tests' `**/api/loadtest/live**` abort route and the no-live-requests test remain as guards.
+- *Default stored run.* The existing contract is enough: `GET /api/loadtest/runs` marks at most one `default: true` per experiment (latest complete by `started`), and none when no run is complete. API unchanged.
+
+**Final verification on the committed tree.** `pytest app/tests demo/tests`: 129 passed. Production build passed. Full Chrome suite `npm --prefix app/web run e2e` (same environment): **46 passed, 0 failed, 0 skipped** in 2.8 min.
+
 ## November 21, 2026 · U5 review fixes
 
 - **Results.** The right-hand group comparison drops the document icon and record popovers. Status reasons and any supplied recall ranges appear once on their rows. The ranking, values, tuned info controls and matched replay reference stay in place.

@@ -25,12 +25,11 @@ LOADTEST_OPEN = ("requests arrive on a timetable whatever the server does (open 
                  "latency includes the time a request waits in the queue")
 LOADTEST_CLOSED = ("N users each waiting for their answer (closed loop: the users slow down "
                    "when the server does)")
-# Task B2: shown on every closed-loop block, beside load control's capacity, on live runs.
+# Task B2: shown on every closed-loop block and beside load control's capacity.
 LOADTEST_CLOSED_NOTE = ("N users each waiting; do not compare these milliseconds with the "
                         "timetable view")
 LOADTEST_NOT_COMPARABLE = ("load control shortens searches when the queue is long, so this is "
                            "not its capacity at equal recall")
-LOADTEST_LIVE = "live, this laptop, a few seconds, not a quiet machine"
 LOADTEST_KNOB_SOURCE = {
     "calibration": "set on the calibration queries (not the test queries)",
     "matched": "set on the calibration queries, then made more thorough until its recall on "

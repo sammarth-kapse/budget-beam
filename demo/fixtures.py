@@ -32,9 +32,7 @@ synthetic workspace (built in a temporary data folder, tiny loads, 2 workers, ev
 level and user count; not a measurement of anything). Task B2 adds
 loadtest_run_msmarco1m.json and loadtest_run_gist1m.json, the page views of the two
 quiet-machine runs in REAL_LOAD_RUNS (read from $BUDGET_BEAM_DATA/app/loadtest/, run.json
-only, nothing there written), and loadtest_live_job_synthetic.json, a complete live load
-job (demo/loadlive.py) on the same synthetic workspace, as GET /api/loadtest/live/<job>
-returns it.
+only, nothing there written).
 """
 from __future__ import annotations
 
@@ -215,20 +213,6 @@ def loadtest_fixtures() -> None:
                 "runs": list_runs(root, realload.NAME, realload.RUN_ID)}
         (OUT / "loadtest_runs_synthetic.json").write_text(json.dumps(runs, indent=1))
         written += ["loadtest_run_synthetic.json", "loadtest_runs_synthetic.json"]
-        from demo import loadlive
-        live_ws = open_workspace(ExperimentConfig(**{**CONFIG, "load": {
-            "target": 0.95, "workers": 2, "load_gain": 0.5}}))
-        jobs = loadlive.Jobs()
-        loadlive.WARMUP_S, loadlive.CAPACITY_S = 0.1, 0.3
-        job = jobs.new(CONFIG["name"], loadlive.parse({"seconds": 0.3}))
-        jobs.run(job, live_ws, quiet=quiet)
-        body = job.describe()
-        body["fixture"] = ("a live load job (demo/loadlive.py) on the tests' synthetic "
-                           "workspace, 2 workers, the default methods and levels with 0.3 s "
-                           "runs after 0.1 s warm-up (the app uses 3 s after 1 s), capacity "
-                           "sized to 0.3 s; shape only: not a measurement")
-        (OUT / "loadtest_live_job_synthetic.json").write_text(json.dumps(body, indent=1))
-        written.append("loadtest_live_job_synthetic.json")
     for name in written:
         print(f"{name}: {(OUT / name).stat().st_size:,} bytes")
 

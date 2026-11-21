@@ -8,8 +8,7 @@ load (x as `load`, the fraction of fixed ef's capacity, and `rate_per_s`) or by 
 `reasons`. A point's value is the median over its repeats. Task B2 adds, from run.json
 alone: the overloaded flag re-derived by the current rule (demo/loadrule.py), load
 control's capacity marked not comparable, and capacity ratios of the medians with their
-inputs named. The live run (demo/loadlive.py) builds the same document in memory and
-gets the same view.
+inputs named.
 """
 from __future__ import annotations
 
@@ -230,7 +229,7 @@ def run_view(folder: Path) -> dict:
 
 
 def doc_view(doc: dict) -> dict:
-    """The page view of one run document (a stored run.json, or a live run's in memory)."""
+    """The page view of one stored run document (run.json)."""
     return rounded(_run_view(doc))
 
 
@@ -261,8 +260,6 @@ def _run_view(doc: dict) -> dict:
     closed = {"label": how["closed_loop"], "note": LOADTEST_CLOSED_NOTE, "x": ["clients"],
               "clients": plan["clients"],
               "series": _series(doc, methods, "closed_loop", "clients", plan["clients"])}
-    if doc.get("closed_loop_reason"):
-        closed["reason"] = doc["closed_loop_reason"]
     return {"schema": SCHEMA, "kind": "real_load", "experiment": doc["experiment"],
             "graph": GRAPH_LABELS.get(doc["experiment"], doc["experiment"]),
             "run_id": doc["run_id"], "status": status, "status_reason": reason,
@@ -297,8 +294,7 @@ def _run_view(doc: dict) -> dict:
             "closed_loop": closed,
             "latency_quantile_probabilities": "0 to 1 in 101 steps (0, 0.01, ..., 1)",
             "runs": runs, "quiet_checks": [quiet_summary(c) for c in doc["quiet_checks"]],
-            "warm_up": doc.get("warm_up"),
-            **({"live": doc["live"]} if "live" in doc else {})}
+            "warm_up": doc.get("warm_up")}
 
 
 def list_runs(root: Path, name, run_id) -> list[dict]:

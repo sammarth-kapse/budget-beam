@@ -6,6 +6,47 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## B3 · U5 closeout: quiet run 2's gaps traced, live load run removed, default run kept (November 21, 2026)
+
+Backend only, on `main` at `bf435e6`. Schema stays `bb.loadtest/1`. `GET /api/loadtest/recorded`, `GET /api/loadtest/runs` and `GET /api/loadtest/runs/<exp>/<run_id>` are unchanged.
+
+### B3.1 Quiet run 2 (Nov 15): where the gaps come from
+
+The 72 rows are `results/{msmarco1m,msmarco1m_nsg,msmarco1m_vamana,gist1m}/loaded/<load>_<policy>.json`: 18 per graph, all made at `cedd3e7` on a clean tree on Nov 15 and committed in `047b8d3`. They were written by `python/budget_beam/experiments/loaded.py::run_loaded`. That file and `python/budget_beam/server/load.py` are the same at `cedd3e7` and at `bf435e6`.
+
+| Gap | Finding | Recoverable? |
+| --- | --- | --- |
+| `latency_ms_p95` (null on all 72) | **Never collected.** `run_loaded` held each seed's per-request latencies in memory only and wrote the mean, p50 and p99 (median over 3 seeds) plus `p99_spread`. No p95 was computed, and the per-request arrays were never saved. Quiet run 2 committed only the JSON records and `table.txt`. `$BUDGET_BEAM_DATA` has no npz or log from that run. The only load artifacts there are the Nov 21 real-load runs. | No |
+| `overloaded` (null on all 72) | **Never collected.** The `loaded` step has no overload rule. It records no throughput, completion times or queue-wait thirds, and rule version 2 needs all of these. Inferring an overload flag from mean against service time would be a new statistic, so the value stays null. | No |
+| one_shot and one_shot_chosen (empty series on all four graphs) | **Never collected.** `run_loaded` ran only `fixed`, `budget_beam` and `budget_beam+load_control` (when `load_gain > 0`). No one-shot policy was served under load that night. | No |
+
+Exporter check: every non-provenance key of the 72 records is in `demo/loadrec.py::ROW_FIELDS`. The uncopied keys are config, machine, git, date and query split, plus `knob_calibrated_on_a`. `demo/fixtures/loadtest_recorded.json` equals a fresh `recorded(REPO)` byte for byte after `sort_keys`. Nothing was dropped during export. The exporter, fixture and "not recorded" / "not run" reasons stay as they are. Filling these gaps would need a new timed run with its own record and label. None was made.
+
+Note: the first `GET /api/loadtest/recorded` after a server start takes about 3.3 s on this laptop: it builds the provenance of 72 files, then caches the result (about 5 ms afterwards). The page shows "Loading records…" for that time.
+
+### B3.2 Small live load run removed
+
+The page's live panel was removed in `bf435e6`. The live-job backend was used only by that panel, so it is gone too:
+
+- `POST /api/loadtest/live`, `GET /api/loadtest/live/<job>` and `POST /api/loadtest/live/<job>/stop` are removed. They now fall through to `404 {"error": "no such endpoint"}`.
+- `demo/loadlive.py` (job registry, runner and limits) and `demo/fixtures/loadtest_live_job_synthetic.json` (with its generator in `demo/fixtures.py`) are removed.
+- `Engine` (`app/server/engine.py`) no longer has jobs, `busy()`, `Busy` or the 409 "busy: a live load run is in progress". `/api/query`, `/api/search` and `/api/walk` still take the one-query-at-a-time search lock.
+- `capabilities.loadtest_live` is removed (no frontend reader). `wording.LOADTEST_LIVE` and the run view's live-only `live` and `closed_loop.reason` passthroughs are removed. Stored `run.json` files never had them.
+- Kept: the real-load CLI `demo.realload` and everything it uses (`loadplan`, `loadmeasure`, `loadrule`, `quiet`, `loadview`, including its own stop flag).
+
+### B3.3 Default stored run: contract kept
+
+`list_runs` (`demo/loadview.py`) marks exactly one row per experiment `default: true`: the latest complete run by `started`. Running or incomplete runs are never the default, and an experiment with no complete run has none. Today: `msmarco1m/20261121-104315` and `gist1m/20261121-121844`. The selector-free page needs nothing more. It opens the default row, shows "No default run yet" when there is none, and shows the 404 reason when the default's file is missing. Covered by `test_default_run_is_the_latest_complete_per_experiment` and the Chrome test "no default and unavailable default files preserve the recorded timetable". No API change.
+
+### B3.4 Checks
+
+| Check | Outcome |
+| --- | --- |
+| `pytest app/tests demo/tests` (`BUDGET_BEAM_DATA=~/bb-data`) | 129 passed, 0 skipped. The live-job tests were replaced by one test that the three retired routes answer 404, with and without the live engine. |
+| Live engine on msmarco1m (`--load ''`, port 18795) | `POST /api/load` 202 then loaded; `GET /api/query` 200; `GET /api/walk` 200 (`bb.walk/1`); `POST /api/search` 200 (typed text); `POST /api/loadtest/live` 404 |
+| Production build and full Chrome suite (`PW_CHANNEL=chrome APP_PORT=18772`) | built; 46 passed, 0 failed, 0 skipped (2.8 min) |
+| `ruff check --select F` on the changed Python | clean |
+
 ## B2 · Load Test page data, part 2: page-view fixes, two real runs, a small live run (November 21, 2026)
 
 Backend only (`demo/loadview.py`, `demo/loadrule.py`, `demo/loadlive.py`, `demo/realload.py`, `app/server/engine.py`, `app/server/main.py`). Schema stays `bb.loadtest/1`: every B1 field, label and wording is unchanged; B2 only adds fields. Nothing here repeats or rewrites a run: stored runs are re-read from their `run.json`.
@@ -44,11 +85,13 @@ Where Budget Beam is weaker in these runs: on MS MARCO the tuned one-shot (at it
 | `ratios: {note, capacity_vs_fixed: {m: ratio}, budget_beam_capacity_vs: {m: ratio}}` | The only ratios the page may show, from the capacity medians: `ratio = {value, reason, numerator: {method, field, value}, denominator: {method, field, value}}`, `field` like `capacity.budget_beam.median_per_s`. Any ratio with load control, a skipped method or a missing median has `value: null` and its `reason`; none is dropped. `note`: knobs matched on the open-loop requests; the capacity requests are a separate draw. |
 | `closed_loop.note` | **"N users each waiting; do not compare these milliseconds with the timetable view"**: show it on every closed-loop block. |
 | `closed_loop.reason` | live runs only: "not run: the live run is open loop only" (`clients: []`, every series `[]`). |
-| `live` | live runs only (B2.4). |
+| `live` | live runs only (B2.3; removed in B3). |
 
 `GET /api/loadtest/runs`: every row has `default` (bool). Per experiment, the latest complete run (by `started`) is `default: true`; a `running` or `incomplete` run is listed with its `status` and `status_reason` and is never default. Open the default run of the selected experiment; offer the others by `run_id`.
 
 ### B2.3 Small live run (only with the live engine; `capabilities.loadtest_live: true`)
+
+**Removed in B3 (November 21): the routes, `demo/loadlive.py`, the busy guards and the fixture are gone. Kept as history.**
 
 ```
 POST /api/loadtest/live {"experiment", "methods"?, "levels"?, "seconds"?}
