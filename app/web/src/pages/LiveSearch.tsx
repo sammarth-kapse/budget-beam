@@ -296,7 +296,7 @@ function LiveExperiment() {
               <CardHeader title={mode === "time" ? "Search path · time, live on this laptop" : "Search path · distances, counted live"}
                 description={mode === "time" ? "Checkpoint times measured on this laptop" : "Distance counts from the checked live search."} actions={updating} />
               <div className="flex min-h-7 flex-wrap items-center gap-x-5 px-6 pt-3 text-sm">
-                <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb}
+                <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} live
                   time={{fixed: answer.probe.methods[reference]?.total_us, bb: answer.probe.methods.budget_beam?.total_us}} />
               </div>
               <div className="mx-4 mb-4 mt-1 rounded-lg bg-chrome pt-1">
@@ -320,7 +320,8 @@ function LiveExperiment() {
                 description={<>Search work and recall for each method on this query.<br />Timing measured on this laptop · {answer.runs} runs.</>} />
               <div className="pt-3">
                 <MethodTable groups={[{ name: "q", label: "", stops: view.stops, time: view.timeCell }]} target={doc?.targets[answerTarget] ?? ({ knobs: {} } as never)} targetKey={answerTarget}
-                  matchedNote={answer.methods.fixed_matched?.note} mode={mode} methods={methods} onToggle={toggle} times live />
+                  matchedNote={answer.methods.fixed_matched?.note} mode={mode} methods={methods} onToggle={toggle} times live
+                  pairs={groups?.targets[answerTarget]?.groups.all?.at_target} />
               </div>
             </Card>
           </>}

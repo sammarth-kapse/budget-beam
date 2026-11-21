@@ -1,7 +1,7 @@
 // Every method's stop on the shown query (or queries): one value per column, numbers
 // right-aligned in tabular figures, aligned across rows; a row without a stop says why.
 // The method cell toggles that method's stop marker in the path chart.
-import type { LiveTime, Method, Stop, Target } from "@/lib/types";
+import type { GroupRecord, LiveTime, Method, Stop, Target } from "@/lib/types";
 import { METHODS } from "@/lib/types";
 import { int, lossVsMatched, STYLE, tunedDetail, type Mode } from "@/lib/data";
 import { Swatch } from "@/components/Glyph";
@@ -39,8 +39,10 @@ function TimeCells({ cell }: { cell: TimeCell }) {
   return <td colSpan={3} className="text-right text-sm text-muted">{text}</td>;
 }
 
-export function MethodTable({ groups, target, targetKey, mode, methods, onToggle, times, matchedNote, live }: {
+export function MethodTable({ groups, target, targetKey, mode, methods, onToggle, times, matchedNote, live, pairs }: {
   groups: Group[]; target: Target; targetKey?: string; mode: Mode; methods: Set<Method>; onToggle: (m: Method) => void; times: boolean; matchedNote?: string; live?: boolean;
+  /** Group all's at_target records at this target (the tuned one-shots' same-night pairs). */
+  pairs?: Partial<Record<Method, GroupRecord>> | null;
 }) {
   const single = groups.length === 1;
   const timeCols = times && mode === "time";
@@ -60,7 +62,7 @@ export function MethodTable({ groups, target, targetKey, mode, methods, onToggle
           </span>
           {style.tuned && <Badge tone="tuned">tuned</Badge>}
         </button>{m === "fixed_matched" && <MatchInfo note={matchedNote ?? target.fixed_matched?.note} />}
-        {live && style.tuned && <TuningInfo method={m} record={target} target={targetKey} />}
+        {live && style.tuned && <TuningInfo method={m} pair={pairs?.[m]} target={targetKey} mode={mode} />}
       </td>
     );
   };

@@ -1,5 +1,28 @@
 # Budget Beam UI handoff
 
+## November 21, 2026 · Every method kept, same-night tuned pairs, live time label (Claude Code)
+
+Sammarth assigned this task to Claude Code, backend and UI. It starts from `41ba92c`, which equalled `origin/main` on a clean tree. The backend part is in `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md` (R2.4): the groups files now list every method at every target, group all carries `pair_vs_budget_beam` for the two tuned one-shots, and every representative is a member of its group.
+
+**Results.**
+- **Group comparison status rows.** A tuned rule with no timed row, or no rule, now appears after the numeric rows with its plain reason on the row, in the same list as the other status rows. Examples: MS MARCO HNSW 0.97 "One-shot, best tuned variant · tuned · Not timed (rule on the at32 grid)"; NSG 0.99 and Vamana 0.90 "Unavailable · no rule chosen at this target"; GIST1M 0.95 and 0.97 "Not timed (rule on the at48 grid)". Fixed ef (matched) without a match shows "Unavailable · " and the match's reason. A measure that an otherwise available record lacks (the oracle's time) keeps its short status word, and out-of-range rows keep their heading and come last. Every row keeps its Details control.
+- **Tuning notes.** The notes of the best tuned one-shot and the one-shot at its per-target cap quote `groups.all.at_target[method].pair_vs_budget_beam` at every graph and target, in the active Time / Distances mode, from Budget Beam's side, with the verdict and direction from the record. Examples at MS MARCO HNSW: 0.95 Time "Timed on the same night as Budget Beam, the two are level: 1.00× (0.97–1.03)."; 0.95 Distances "Budget Beam needs 1.05× fewer distances (1.01–1.08) on the same night."; 0.90 Time "Budget Beam is slower on the same night: 0.98× (0.96–0.99), the one-shot’s time over Budget Beam’s." A win reads "Budget Beam is 1.05× faster (1.01–1.13) on the same night." The ratio is shown as recorded (the one-shot's cost over Budget Beam's) and never inverted. Where the pair is null the note gives its reason, for example "No same-night pair with Budget Beam at this target: not timed (rule on the at32 grid)." Notes on other groups read the same all-queries pair. The hard-coded 0.95 sentence (`lib/tuning.ts` LEVEL) and the "ratio isn't in the app's data" fallback are gone. The Details popover names the pair record of the active mode with its `made_at`, `committed_in` and date. The one-shot at cap 256 has no same-night pair record and keeps only "Settings chosen per target on calibration queries."
+- **Default query.** A representative is used whenever the group has one, since it is always a member now. The first-member fallback is only for groups without one (All at NSG 0.99, Vamana 0.90, GIST1M 0.98 and 0.99), and its note gives `representative_reason` when the file has one. MS MARCO HNSW Easy at 0.99 opens on its representative #3853, with "How the representative was chosen".
+
+**Live Search.**
+- **Band note.** The time part now reads "76% more time (live, this laptop)" instead of "on this laptop", and an info button "About the live time" explains it is the live probe made just now, that live timings vary with machine load, and that the saved timing on Results is measured the same way when its replay was made, so the two can differ. No number changed. Results keeps "on this laptop" for its saved timing.
+- **Method table.** The tuned notes use the same pair sentences as Results, for the shown graph and target, in the active mode.
+
+**Tests.** Updated: tuned notes (both modes, best and chosen at 0.95, 0.90 loss and tie, 0.97 and 0.98 reasons, Details record), status rows (inline reasons at msmarco1m 0.98, GIST1M 0.95 and 0.99, Vamana 0.90, NSG 0.99, msmarco1m 0.97, every method listed), the default query (Easy at 0.99 opens on #3853), the Live band note (label and info note in both modes), the Live tuning note in Distances, and the absent-record row.
+
+**Checks.**
+- `make test` 525 passed, 1 skipped. `pytest tests app/tests demo/tests` 630 passed, 1 skipped. The production build passed (`tsc` clean).
+- First full Chrome run: 39 passed and 2 failed. One test matched lowercase "unavailable" against the new inline "Unavailable · …" reason. The other hovered the cap-256 tuning note right after another tooltip and none opened within 5 s; it now uses keyboard focus, like the best-note check. Both passed on a rerun.
+- The inline reason first used `<small>`, about 10 px, below the app's three text sizes. It now uses the row's 13 px size.
+- Final full run: **41 of 41 passed** in 3.5 min on regular Chrome from Claude Code's shell: `BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR="$HOME/bb-data/app/shots/r2-final" npm --prefix app/web run e2e -- --trace retain-on-failure`. The overlap tests cover 1280×720, 1440×900 and 1920×1080. The tuned-notes test runs at all three sizes under reduced motion and checks for no running animations. Tooltips and Details popovers are opened and dismissed by keyboard with visible focus.
+- Screenshots are in `~/bb-data/app/shots/r2-final/`.
+- Not changed: the Results "Method stops" legend and the published comparison still read the export (`/data/<exp>.json`). At MS MARCO HNSW 0.97 they show "unavailable: not run live (grid at32)" and "Not timed (grid at32)" in the export's own words, and the export was not regenerated.
+
 ## November 21, 2026 · Overview records, default replay query, band note (Claude Code)
 
 - **Overview.** At Sammarth's request, the headline table no longer has record popovers: no ⓘ, file paths or commits. The values are unchanged.

@@ -442,6 +442,12 @@ test("Live search: Hard ranked lists, any test query by index, others refused, t
   await expect(page.getByRole("tooltip")).toHaveText(tuningText);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
+  // The same note follows the Time / Distances switch, from the groups file's pair record.
+  await page.getByTestId("mode-dist").click();
+  await tuningNote.hover();
+  await expect(page.getByRole("tooltip")).toContainText("Budget Beam needs 1.05× fewer distances (1.01–1.08) on the same night.");
+  await page.mouse.move(0, 0);
+  await page.getByTestId("mode-time").click();
   const passage = ranked.getByRole("row").nth(1).locator("td").last();
   const {title, text} = liveFixture.results.budget_beam.list[0].passage;
   await expect(passage.locator(".line-clamp-2")).toContainText(text);
@@ -821,7 +827,8 @@ test("Results: group eligibility, missing interval, oracle and absent records", 
   await expect(row.locator('[aria-label="dot"]')).toHaveCount(1);
   expect((await methodIds(page.getByTestId("group-plot").locator('[data-method="one_shot_best"], [data-method="one_shot_chosen"]'))).slice(0, 2))
     .toEqual(["one_shot_best", "one_shot_chosen"]);
-  await expect(page.getByTestId("group-row-patience")).toContainText("unavailable");
+  await expect(page.getByTestId("group-row-patience").getByTestId("status-reason"))
+    .toHaveText("Unavailable · This group record has no estimate for this measure");
   const oracle = page.getByTestId("group-row-oracle");
   await expect(oracle).not.toContainText("never timed");
   const why = oracle.getByRole("button");
@@ -1016,10 +1023,18 @@ test("Results: one ranked list per group with tuned notes and record details at 
   const records = fixture("groups_at_target_msmarco1m_0.95").groups;
   const methods: string[] = fixture("groups_msmarco1m_0.95").targets["0.95"].methods;
   const tuned = ["one_shot_best", "one_shot_chosen", "one_shot_cap256"];
-  const exportDoc = await doc(page, "msmarco1m");
-  const pair = exportDoc.targets["0.95"].recorded.rows.find((r: {method: string}) => r.method === "one_shot_best").sources
-    .find((source: {kind: string}) => source.kind === "tuned_caps_timed_best");
-  expect(pair.path).toBe("results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json");
+  // The same-night pairs come from the groups file (copied from tuned/caps_timed's records).
+  const pairs = fixture("groups_msmarco1m_0.95").targets["0.95"].groups.all.at_target;
+  const pair = pairs.one_shot_best.pair_vs_budget_beam;
+  expect(pair.time.record).toBe("results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json");
+  expect([pair.time.ratio, pair.time.verdict, pair.dist.verdict]).toEqual([0.9996810689651038, "tie", "win"]);
+  // Budget Beam's side, the record's verdict and the active mode (values from the records).
+  const pairText: Record<string, Record<string, string>> = {
+    one_shot_best: {time: "Timed on the same night as Budget Beam, the two are level: 1.00× (0.97–1.03).",
+      dist: "Budget Beam needs 1.05× fewer distances (1.01–1.08) on the same night."},
+    one_shot_chosen: {time: "Timed on the same night as Budget Beam, the two are level: 1.01× (0.98–1.05).",
+      dist: "Budget Beam needs 1.06× fewer distances (1.03–1.10) on the same night."},
+  };
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("/results");
   const card = page.getByTestId("group-ratios");
@@ -1055,15 +1070,20 @@ test("Results: one ranked list per group with tuned notes and record details at 
         const best = plot.getByTestId("group-row-one_shot_best");
         const note = best.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
         await note.focus();
-        await expect(page.getByRole("tooltip")).toContainText("Settings chosen per target on calibration queries.");
-        await expect(page.getByRole("tooltip")).toContainText("Timed on the same night as Budget Beam, the two are level: 1.00× (0.97–1.03).");
+        const scope = " All 2,500 test queries at exactly 0.95 mean recall, quiet-machine records.";
+        await expect(page.getByRole("tooltip")).toHaveText(`Settings chosen per target on calibration queries. ${pairText.one_shot_best[mode]}${scope}`);
         await note.press("Escape");
         await expect(page.getByRole("tooltip")).toHaveCount(0);
         await expect(best).toContainText(" · tuned");
         const chosen = plot.getByTestId("group-row-one_shot_chosen").getByRole("button", {name: /^Tuning note for /});
         await chosen.hover();
-        await expect(page.getByRole("tooltip")).toHaveText("Settings chosen per target on calibration queries.");
+        await expect(page.getByRole("tooltip")).toHaveText(`Settings chosen per target on calibration queries. ${pairText.one_shot_chosen[mode]}${scope}`);
         await page.mouse.move(0, 0);
+        const cap256 = plot.getByTestId("group-row-one_shot_cap256").getByRole("button", {name: /^Tuning note for /});
+        await cap256.focus();
+        await expect(page.getByRole("tooltip")).toHaveText("Settings chosen per target on calibration queries.");
+        await cap256.press("Escape");
+        await expect(page.getByRole("tooltip")).toHaveCount(0);
         await expect(card.getByTestId("group-statuses").locator("[data-method]")).toHaveCount(methods.length - available.length - 1);
         expect((await methodIds(card.locator("[data-method]"))).sort()).toEqual([...methods].sort());
         await expect(plot.getByTestId("group-row-fixed")).toContainText("fixed ef (plain search)");
@@ -1099,19 +1119,26 @@ test("Results: one ranked list per group with tuned notes and record details at 
   const source = records.hard.at_target.one_shot_best.source;
   await expect(dialog).toContainText(source.record);
   await expect(dialog).toContainText(`Made at ${source.made_at}`);
-  await expect(dialog).toContainText(pair.path);
-  await expect(dialog).toContainText(`Made at ${pair.git_sha}, committed in ${pair.committed_in}`);
+  // The loop ends in Distances: the details name the distance pair record.
+  await expect(dialog).toContainText(pair.dist.record);
+  await expect(dialog).toContainText(`Made at ${pair.dist.made_at}, committed in ${pair.dist.committed_in}`);
+  await expect(dialog).not.toContainText("its ratio is not in the app");
   await dismissNote(page, details);
-  for (const [target, text] of [["0.98", "No same-night pair with Budget Beam at this target."],
-    ["0.90", "its ratio is not in the app’s data"]]) {
+  for (const [target, mode, text] of [
+    ["0.98", "time", "No same-night pair with Budget Beam at this target: not timed (the tuned rules were timed at 0.90 to 0.97 only)."],
+    ["0.97", "time", "No same-night pair with Budget Beam at this target: not timed (rule on the at32 grid)."],
+    ["0.90", "time", "Budget Beam is slower on the same night: 0.98× (0.96–0.99), the one-shot’s time over Budget Beam’s."],
+    ["0.90", "dist", "Counted on the same night as Budget Beam, the two are level in distances: 1.01× (0.99–1.02)."]]) {
+    await page.getByTestId(`mode-${mode}`).click();
     await page.getByTestId(`target-${target === "0.90" ? "0.9" : target}`).click();
     await page.getByTestId("group-all").press("Enter");
     const tip = card.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
     await tip.focus();
     await expect(page.getByRole("tooltip")).toContainText(text);
-    await expect(page.getByRole("tooltip")).not.toContainText("1.00×");
+    await expect(page.getByRole("tooltip")).not.toContainText(/1\.00×|not in the app/);
     await tip.press("Escape");
   }
+  await page.getByTestId("mode-time").click();
   await page.getByTestId("target-0.95").click();
   const reference = card.getByTestId("group-reference").getByRole("button");
   await reference.press("Enter");
@@ -1147,6 +1174,12 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
       expect(await methodIds(rows)).toEqual(["one_shot_best", "one_shot_chosen", "oracle", ...outOfRange]);
       await expect(list.getByTestId("group-row-one_shot_best")).toContainText("One-shot, best tuned variant · tuned");
       await expect(list.getByTestId("group-row-one_shot_cap256")).toContainText(" · tuned");
+      // Untimed rows carry their plain reason on the row; a measure the oracle lacks keeps its status word.
+      await expect(list.getByTestId("group-row-one_shot_best").getByTestId("status-reason"))
+        .toHaveText("Not timed (the tuned rules were timed at 0.90 to 0.97 only)");
+      await expect(list.getByTestId("group-row-one_shot_chosen").getByTestId("status-reason")).toHaveText("Not timed (cap 512)");
+      await expect(list.getByTestId("group-row-oracle").getByTestId("status-reason")).toHaveCount(0);
+      await expect(list.getByTestId("group-row-oracle")).toContainText(" · unavailable");
     } else {
       await expect(card.getByTestId("group-plot")).toHaveCount(0);
       await expect(list.getByTestId("group-row-fixed")).toHaveText("fixed ef (plain search)");
@@ -1154,14 +1187,38 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
     }
     for (const method of await methodIds(rows)) {
       const record = records[method!];
-      const reason = record.reason ?? record.time.reason;
+      const reason: string = record.reason ?? record.time.reason;
       const row = list.getByTestId(`group-row-${method}`);
       await expect(row.locator(".plot")).toHaveCount(0);
       const button = row.getByRole("button", {name: /^Details for /});
       await button.press("Space");
-      await expect(page.getByRole("dialog")).toContainText(reason.replace("all test queries (recall range", `all ${population} (recall range`));
+      // The match's reason is screen text (its "half-A knob" becomes the calibration wording).
+      await expect(page.getByRole("dialog")).toContainText(method === "fixed_matched" ? "does not reach this target inside its calibrated range"
+        : reason.replace("all test queries (recall range", `all ${population} (recall range`));
       await dismissNote(page, button);
     }
+  }
+  // Every method stays listed where a tuned rule has no timed row or no rule at all.
+  for (const [exp, target, method, status, text] of [
+    ["gist1m", "0.95", "one_shot_best", "not_timed", "Not timed (rule on the at48 grid)"],
+    ["gist1m", "0.99", "one_shot_chosen", "unavailable", "Unavailable · no cap chosen at this target (none reaches it on the calibration queries)"],
+    ["gist1m", "0.99", "fixed_matched", "unavailable", /^Unavailable · Budget Beam.s knob chosen on calibration queries does not reach this target/],
+    ["msmarco1m_vamana", "0.9", "one_shot_best", "unavailable", "Unavailable · no rule chosen at this target"],
+    ["msmarco1m_nsg", "0.99", "one_shot_best", "unavailable", "Unavailable · no rule chosen at this target"],
+    ["msmarco1m", "0.97", "one_shot_best", "not_timed", "Not timed (rule on the at32 grid)"]] as const) {
+    if (await page.getByTestId("page-results").getAttribute("data-exp") !== exp) {
+      await page.getByTestId("graph").click();
+      await page.getByTestId(`graph-${exp}`).click();
+      await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", exp);
+    }
+    await page.getByTestId(`target-${target}`).click();
+    await page.getByTestId("group-all").press("Enter");
+    await expect(card).toContainText(`at exactly ${target === "0.9" ? "0.90" : target} mean recall`);
+    const row = card.getByTestId("group-statuses").getByTestId(`group-row-${method}`);
+    await expect(row).toHaveAttribute("data-status", status);
+    await expect(row.getByTestId("status-reason")).toHaveText(text);
+    const data = (await (await page.request.get(`/data/groups/${exp}.json`)).json()).targets[target];
+    expect((await methodIds(card.locator("[data-method]"))).sort()).toEqual([...data.methods].sort());
   }
   mkdirSync(SHOTS, {recursive: true});
   await page.evaluate(() => document.fonts.ready);
@@ -1791,7 +1848,16 @@ test("Live search: ranked and exact passages start at one position with one visi
   }
   for (const mode of ["time", "dist"]) {
     await page.getByTestId(`mode-${mode}`).click();
-    await expect(page.getByTestId("band-note")).toContainText(/\d+% (less|more) time on this laptop · \d+% (fewer|more) distances · recall 1\.0 vs 0\.5 \(0\.5 higher\)/);
+    const band = page.getByTestId("band-note");
+    // The live value is kept, labelled as live; its note says why it can differ from Results.
+    await expect(band).toContainText(/\d+% (less|more) time \(live, this laptop\) · \d+% (fewer|more) distances · recall 1\.0 vs 0\.5 \(0\.5 higher\)/);
+    await expect(band).not.toContainText("on this laptop");
+    const about = band.getByRole("button", {name: "About the live time"});
+    await about.press("Enter");
+    const note = page.getByRole("dialog");
+    await expect(note).toContainText("Live timings vary with machine load.");
+    await expect(note).toContainText("The saved timing on Results is measured the same way");
+    await dismissNote(page, about);
   }
   const long = ranked.locator("table").first().locator("tbody tr td:last-child button").first();
   await long.focus();
@@ -1802,11 +1868,21 @@ test("Live search: ranked and exact passages start at one position with one visi
   await expect(long).toHaveAttribute("aria-expanded", "false");
 });
 
-test("Results: every available group opens on a query, falling back to its first member", async ({page}) => {
+test("Results: every available group opens on its representative, or its first member when it has none", async ({page}) => {
   await page.goto("/results");
   const card = page.getByTestId("query-card");
-  for (const [exp, target, group, key] of [["msmarco1m", "0.99", "easy", "easy"], ["msmarco1m_nsg", "0.99", "all", "all"],
-    ["gist1m", "0.98", "all", "all"]]) {
+  // Representatives are always members now: Easy at MS MARCO HNSW 0.99 opens on its own.
+  const hnsw = await (await page.request.get("/data/groups/msmarco1m.json")).json();
+  const easy = hnsw.targets["0.99"].groups.easy;
+  expect(easy.representative.test_index).toBe(3853);
+  expect(easy.members).toContain(3853);
+  await page.getByTestId("target-0.99").click();
+  await page.getByTestId("group-easy").click();
+  await expect(card).toHaveAttribute("data-query", "3853");
+  await expect(card.getByTestId("default-member")).toHaveCount(0);
+  await expect(card).toContainText("How the representative was chosen");
+  await expect(page.getByTestId("path-chart").locator("svg")).toBeVisible();
+  for (const [exp, target, group, key] of [["msmarco1m_nsg", "0.99", "all", "all"], ["gist1m", "0.98", "all", "all"]]) {
     const groups = await (await page.request.get(`/data/groups/${exp}.json`)).json();
     const members: number[] = groups.targets[target].groups[key].members;
     if (exp !== "msmarco1m") {

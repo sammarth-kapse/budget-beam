@@ -251,6 +251,28 @@ export interface GroupMetric {
   verdict?: string;
   interval_note?: string;
 }
+/** One measure of a same-night pair record: the rival's cost over Budget Beam's. */
+export interface PairMeasure {
+  ratio: number | null;
+  low: number | null;
+  high: number | null;
+  verdict: string | null;
+  record: string;
+  made_at?: string | null;
+  committed_in?: string | null;
+  date?: string | null;
+}
+export interface SameNightPair {
+  direction: string;
+  rival_row: string;
+  n_queries?: number | null;
+  time: PairMeasure;
+  dist: PairMeasure;
+  record: string;
+  made_at?: string | null;
+  committed_in?: string | null;
+  date?: string | null;
+}
 export interface GroupRecord {
   status: string;
   reason?: string;
@@ -258,6 +280,9 @@ export interface GroupRecord {
   denominator?: {method: string; record: string; what: string};
   time?: GroupMetric;
   dist?: GroupMetric;
+  /** Group all, tuned one-shots only: the committed same-night pair with Budget Beam. */
+  pair_vs_budget_beam?: SameNightPair | null;
+  pair_vs_budget_beam_reason?: string;
 }
 export interface GroupStats {
   label: string;
@@ -269,6 +294,7 @@ export interface GroupStats {
   replay_members: number[] | null;
   at_target?: Partial<Record<Method, GroupRecord>> | null;
   representative?: {test_index: number; in_group: boolean; rule?: string} | null;
+  representative_reason?: string;
 }
 export interface GroupTarget {
   methods: Method[];

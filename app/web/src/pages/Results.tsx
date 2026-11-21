@@ -94,7 +94,7 @@ export function ResultsPage() {
           : <QueryGroups file={groups} doc={doc} target={target} group={group} onChange={setGroup} />}
         {groups && groups.targets[target]?.groups[groupId[group]] && <div className="query-group-panels grid items-start gap-4">
           <QueryReplay key={`${exp}/${target}/${group}`} doc={doc} file={groups} target={target} id={groupId[group]} mode={mode} />
-          <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode} record={doc.targets[target]} />
+          <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode} />
         </div>}
         {groups && !groups.targets[target]?.groups[groupId[group]] && <p className="px-6">Unavailable. The groups file has no record for this selection.</p>}
         <div className={groups === null ? "results-panels grid items-start gap-4" : undefined}>
@@ -112,9 +112,9 @@ function QueryReplay({doc, file, target, id, mode}: {doc: Doc; file: GroupsDoc; 
   const group = block.groups[id];
   const members = group.status === "available" ? group.members ?? [] : [];
   const pick = id === "all" && !("representative" in group) ? doc.targets[target].picks.typical : group.representative;
-  const picked = group.representative?.in_group === false ? undefined : pick?.test_index;
-  const representative = picked != null && members.includes(picked) ? picked : undefined;
-  // Every available group opens on a query: its representative, else its first member.
+  // A representative is always a member of its group (bb.groups/1); one that is not is no representative.
+  const representative = pick?.test_index != null && members.includes(pick.test_index) ? pick.test_index : undefined;
+  // Every available group opens on a query: its representative, else (only without one) its first member.
   const fallback = representative == null ? [...members].sort((a, b) => a - b)[0] : undefined;
   const [selected, select] = useState(representative ?? fallback);
   const refMethod = block.matched.status === "available" ? "fixed_matched" : "fixed";
@@ -136,7 +136,7 @@ function QueryReplay({doc, file, target, id, mode}: {doc: Doc; file: GroupsDoc; 
             return next;
           })} />}
     {selected != null && selected === fallback && <p className="mx-6 mt-3 text-sm text-muted" data-testid="default-member">
-      This group has no representative query at this target, so it opens on its first member by test index.</p>}
+      This group has no representative query at this target{group.representative_reason ? ` (${screenText(group.representative_reason)})` : ""}, so it opens on its first member by test index.</p>}
     {selected != null && selected === representative && pick?.rule && <details className="mx-6 mt-3 text-sm text-muted">
       <summary className="cursor-pointer">How the representative was chosen</summary><p>{ruleText(pick.rule, note)}</p>
     </details>}
