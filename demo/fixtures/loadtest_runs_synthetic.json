@@ -7,9 +7,9 @@
    "graph": "demo_unit",
    "run_id": "synthetic",
    "date": "2026-11-21",
-   "started": "2026-11-21T03:06:06",
-   "commit": "ef7bd01",
-   "dirty": false,
+   "started": "2026-11-21T14:23:10",
+   "commit": "d660119",
+   "dirty": true,
    "status": "complete",
    "status_reason": null,
    "quiet": false,
@@ -44,7 +44,8 @@
     14,
     28
    ],
-   "n_runs": 180
+   "n_runs": 180,
+   "default": true
   }
  ]
 }
