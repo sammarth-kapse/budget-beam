@@ -37,6 +37,73 @@ export function prepareWalk(walk: Walk) {
   return {points, query: project(walk.query), base};
 }
 
+type Scene = ReturnType<typeof prepareWalk>;
+
+export function paintWalk(canvas: HTMLCanvasElement, scene: Scene, run: WalkRun, count: number, color: string) {
+  const ctx = canvas.getContext("2d"), expansions = run.expansions;
+  if (!ctx || !expansions) return;
+  const current = expansions[count - 1], stopped = count === expansions.length;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(scene.base, 0, 0);
+  ctx.scale(2, 2);
+  ctx.strokeStyle = ctx.fillStyle = color;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.42;
+  ctx.beginPath();
+  for (let i = 0; i < count; i++) {
+    const e = expansions[i], p = scene.points.get(e.node);
+    const parent = e.discovered_by === null ? null : scene.points.get(e.discovered_by);
+    if (p && parent) {ctx.moveTo(parent.x, parent.y); ctx.lineTo(p.x, p.y);}
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  for (let i = 0; i < count; i++) {
+    const p = scene.points.get(expansions[i].node);
+    if (p) {ctx.moveTo(p.x + 2.5, p.y); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);}
+  }
+  ctx.fill();
+  // Offset colliding glyphs and lead back to their projected nodes.
+  if (stopped) {
+    const occupied = [scene.query];
+    const stop = scene.points.get(current?.node ?? run.start.entry);
+    if (stop) occupied.push(stop);
+    for (const hit of run.topk.list) {
+      const anchor = scene.points.get(hit.id);
+      if (!anchor) continue;
+      let p = anchor;
+      for (let i = 1; occupied.some(other => Math.hypot(other.x - p.x, other.y - p.y) < 16); i++) {
+        const angle = i * 2.4, radius = 6 * Math.sqrt(i);
+        p = {x: Math.max(9, Math.min(WIDTH - 9, anchor.x + Math.cos(angle) * radius)),
+          y: Math.max(9, Math.min(HEIGHT - 9, anchor.y + Math.sin(angle) * radius))};
+      }
+      occupied.push(p);
+      if (p !== anchor) {
+        ctx.beginPath(); ctx.moveTo(anchor.x, anchor.y); ctx.lineTo(p.x, p.y);
+        ctx.strokeStyle = "#bbc2c9"; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ctx.fillStyle = hit.within_kth ? "#a8edc0" : "#fff1cb";
+      ctx.strokeStyle = "#101519";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (hit.within_kth) {ctx.moveTo(p.x, p.y - 7); ctx.lineTo(p.x + 6, p.y + 5); ctx.lineTo(p.x - 6, p.y + 5);}
+      else ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2;
+  const p = scene.points.get(current?.node ?? run.start.entry);
+  if (p) {
+    if (stopped) ctx.strokeRect(p.x - 9, p.y - 9, 18, 18);
+    else if (current) {ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.stroke();}
+  }
+  const {x, y} = scene.query;
+  ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y);
+  ctx.moveTo(x, y - 6); ctx.lineTo(x, y + 6); ctx.stroke();
+}
+
 export function WalkPlot({scene, run, step, k}: {
   scene: ReturnType<typeof prepareWalk>; run: WalkRun; step: number; k: number;
 }) {
@@ -47,51 +114,8 @@ export function WalkPlot({scene, run, step, k}: {
   const stopped = count === expansions?.length;
   const label = STYLE[run.method].label;
   useLayoutEffect(() => {
-    const canvas = ref.current, ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx || !expansions) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(scene.base, 0, 0);
-    ctx.scale(2, 2);
-    const color = getComputedStyle(canvas).color;
-    ctx.strokeStyle = ctx.fillStyle = color;
-    ctx.globalAlpha = 0.42;
-    ctx.beginPath();
-    for (let i = 0; i < count; i++) {
-      const e = expansions[i], p = scene.points.get(e.node);
-      const parent = e.discovered_by === null ? null : scene.points.get(e.discovered_by);
-      if (p && parent) {ctx.moveTo(parent.x, parent.y); ctx.lineTo(p.x, p.y);}
-    }
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.beginPath();
-    for (let i = 0; i < count; i++) {
-      const p = scene.points.get(expansions[i].node);
-      if (p) {ctx.moveTo(p.x + 2.5, p.y); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);}
-    }
-    ctx.fill();
-    // Individual returned hits are known only at the stop.
-    if (stopped) {
-      ctx.fillStyle = "#a8edc0";
-      for (const hit of run.topk.list) {
-        const p = scene.points.get(hit.id);
-        if (!p || !hit.within_kth) continue;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y - 5); ctx.lineTo(p.x + 5, p.y + 4); ctx.lineTo(p.x - 5, p.y + 4);
-        ctx.closePath(); ctx.fill();
-      }
-    }
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 2;
-    const p = scene.points.get(current?.node ?? run.start.entry);
-    if (p) {
-      if (stopped) ctx.strokeRect(p.x - 7, p.y - 7, 14, 14);
-      else if (current) {ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.stroke();}
-    }
-    const {x, y} = scene.query;
-    ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y);
-    ctx.moveTo(x, y - 6); ctx.lineTo(x, y + 6); ctx.stroke();
-  }, [scene, run, expansions, current, count, stopped]);
+    if (ref.current) paintWalk(ref.current, scene, run, count, getComputedStyle(ref.current).color);
+  }, [scene, run, count]);
   return <figure className="min-w-0" data-testid={`walk-${run.method}`}>
     <figcaption className="mb-2 flex items-center gap-2 font-medium"><Swatch {...STYLE[run.method]} />{label}{STYLE[run.method].tuned && " · tuned"}</figcaption>
     {expansions ? <>
@@ -99,6 +123,8 @@ export function WalkPlot({scene, run, step, k}: {
         style={{color: STYLE[run.method].color}} className="block h-auto w-full rounded-lg bg-chrome" />
       <p className="mt-2 tabular-nums">{expansions.length ? stopped ? "Stopped" : "Searching" : "No expansions"} · step {current?.step ?? 0}
         {" · "}{int(current?.dist_so_far ?? run.start.dist)} distances · {current?.hits_so_far ?? run.start.hits}/{k} hits</p>
+      <p className="text-sm text-muted">{stopped ? `Final top ${k} · ${run.topk.hits} true neighbours of ${run.topk.list.length} returned` : "Checkpoint results unavailable · only hit counts were saved."}</p>
+      {stopped && <span className="sr-only">Returned IDs: {run.topk.list.map(hit => `${hit.id} (${hit.within_kth ? "true neighbour" : "miss"})`).join(", ")}</span>}
     </> : <p>Unavailable. {walkReason(run.status)}</p>}
   </figure>;
 }

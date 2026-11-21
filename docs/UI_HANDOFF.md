@@ -1,5 +1,29 @@
 # Budget Beam UI handoff
 
+## November 20, 2026 · Final Step 5 polish
+
+Live opens with an empty draft. Choose the graph, target and category, select a sample or enter a query, then submit with Search or Enter. Sample IDs remain distinct when their texts match. Ranked and exact passages expand in place. The walk loads on disclosure. At each stop it marks the complete returned list, using triangles for true neighbours and circles for misses. Closely projected symbols have leader lines.
+
+All queries ranks every numeric group row by the raw active ratio, preserving source order for ties. Stars identify tuned methods. Other groups retain their ordering and cost/recall descriptions. The category tooltips and Info guide share definitions. The shared decision strip marks the reached decision checkpoints on the original path scale. Overview keeps the headline table and its short comparison explanation. The four-page rail retains Load Test. Old Lab links open Overview.
+
+**Checks.** The production build passed. The app and demo Python suites passed 80 tests. Fixture-backed production DOM checks covered explicit Live submission, ranked results, walk requests and failures, saved and unavailable GIST replays, and 288 Results views with 2,076 numeric rows and 246 paths. An isolated empty replay store returned a real 404 for GIST descriptor #2. The complete local GIST store has every test member. The browser test uses a group fixture with an absent member filename to exercise a real server 404 without changing saved records.
+
+The Canvas painter rendered MS MARCO HNSW #2193 at expansions 108 and 194. The checked marker fills agree with all ten returned IDs and their tie-aware flags on both methods. The offscreen renderings are `/private/tmp/bb-canvas-check/searching.png` and `/private/tmp/bb-canvas-check/finished.png`.
+
+Playwright discovered 33 cases. The full suite stopped at the macOS seatbelt guard before any browser launched. Chrome layout, keyboard and tooltip interaction, reduced motion, live network assertions and page captures remain pending in regular macOS Terminal.
+
+```sh
+cd /Users/sammarth/Code/budget-beam
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR="$HOME/bb-data/app/shots/final-polish" npm --prefix app/web run e2e -- --trace retain-on-failure
+```
+
+That run writes `live.png`, `live_walk_searching.png`, `live_walk_2193.png`, `results.png` and `overview.png` in the selected screenshots directory.
+
+### For Claude
+
+- **MS MARCO HNSW, target 0.95, test query #2193, Budget Beam and fixed ef (matched).** The walk needs the returned candidate IDs at each converged stage, linked to the supplied expansion boundary, and their projected positions. The current fixture contains stage-end counts and final identities only. The UI shows “Checkpoint results unavailable” during search.
+- **Same graph, target and query, Results and Live decision strips.** Stage boundaries are available through the per-checkpoint decisions and measured coordinates. The Budget Beam stop reports 15 model calls. The records supply best scores and per-horizon scores, but lack the mapping of executed model calls to horizons within each stage. Only the checkpoint boundaries are marked.
+
 ## November 20, 2026 · Round 2 Step 5 · Live Search
 
 On Live Search, choose MS MARCO HNSW, target 0.95 and Hard. The sample text “define seasickness” fills the search box for test query #2193. Editing the box hides the previous answer until submission. The ranked list, walk comparison and path markers have independent method controls. The walk loads on opening and starts at the last expansion. The slider moves both searches on the projection supplied for that pair. Final hit symbols use the returned tie-aware flags. Intermediate hit counts come directly from the expansions.

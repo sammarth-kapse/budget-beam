@@ -1,4 +1,5 @@
-import { MATCHED, POPULATION, ruleText, screenText } from "@/lib/wording";
+import { MATCHED, POPULATION, screenText } from "@/lib/wording";
+import { Tip, TooltipProvider } from "@/components/ui/tooltip";
 import { MatchInfo } from "./NoteInfo";
 import { int } from "@/lib/data";
 import type { Doc, GroupsDoc, GroupId, PickName, Target } from "@/lib/types";
@@ -10,13 +11,19 @@ export const groupId: Record<ResultsGroup, GroupId> = {later_stop: "later_stop",
 
 export const GROUPS = [
   { id: "all", label: "All queries", key: "a", definition: `All ${POPULATION} for this graph.` },
-  { id: "hard", label: "Hard", key: "h", definition: "Budget Beam searched with a larger list than matched fixed ef and retrieved more true neighbors." },
-  { id: "loss", label: "More work or lower recall", key: "l", definition: "Budget Beam computed more distances, retrieved fewer true neighbors, or did both compared with matched fixed ef. Some Hard queries also qualify." },
-  { id: "easy", label: "Easy", key: "e", definition: "The export saves the query where Budget Beam computed the fewest distances." },
-  { id: "typical", label: "Typical savings", key: "t", definition: "The export saves a query with the median distance saving against matched fixed ef." },
+  { id: "hard", label: "Hard", key: "h", definition: "Budget Beam searched longer and found more true neighbours than fixed ef (matched)." },
+  { id: "loss", label: "More work or lower recall", key: "l", definition: "Budget Beam computed more distances, retrieved fewer true neighbours, or did both compared with fixed ef (matched). Each query counts once." },
+  { id: "easy", label: "Easy", key: "e", definition: "The quarter of queries needing the fewest plain-search distances to reach their best recorded recall. Ties are ordered by test index." },
+  { id: "typical", label: "Typical savings", key: "t", definition: "The middle half of queries by distances saved against fixed ef (matched)." },
 ] as const;
 
-export const RESULTS_GROUPS = [...GROUPS.slice(0, 2), { id: "later_stop", label: "Later stop", key: "s", definition: "Budget Beam stops at a larger list size than matched fixed ef." }, ...GROUPS.slice(2)] as const;
+export const LEGACY_GROUPS = GROUPS.map(item => ({
+  ...item,
+  definition: item.id === "easy" ? "The saved example with the fewest Budget Beam distances."
+    : item.id === "typical" ? "The saved example with the median distances saved against fixed ef (matched)." : item.definition,
+}));
+
+export const RESULTS_GROUPS = [...GROUPS.slice(0, 2), { id: "later_stop", label: "Later stop", key: "s", definition: "Budget Beam stops at a larger list size than fixed ef (matched), regardless of recall." }, ...GROUPS.slice(2)] as const;
 
 export function hasMatch(record: Target) {
   return record.fixed_matched?.budget_beam_in_range && record.fixed_matched.list_size != null;
@@ -52,7 +59,7 @@ export function QueryGroups({ doc, target, group, onChange, file }: {
   file?: GroupsDoc | null; doc: Doc; target: string; group: ResultsGroup; onChange: (group: ResultsGroup) => void;
 }) {
   const record = doc.targets[target];
-  const choices = file ? RESULTS_GROUPS : GROUPS;
+  const choices = file ? RESULTS_GROUPS : LEGACY_GROUPS;
   const selected = choices.find(item => item.id === group)!;
   const all = group === "all";
   const stats = file?.targets[target]?.groups[groupId[group]];
@@ -61,10 +68,10 @@ export function QueryGroups({ doc, target, group, onChange, file }: {
   const title = stats ? selected.label : representative ? (group === "easy" ? "Easy example" : "Typical example") : selected.label;
   return <header className="border-b border-line px-6 pb-3" aria-label="Query group results">
     <div role="group" aria-label="Query group" className="flex max-w-full flex-wrap gap-1">
-      {choices.map(item => <button key={item.id} aria-pressed={group === item.id}
+      <TooltipProvider skipDelayDuration={0}>{choices.map(item => <Tip key={item.id} content={item.definition} side="bottom" delay={2000}><button aria-pressed={group === item.id}
         data-testid={`group-${item.id}`} aria-keyshortcuts={item.key.toUpperCase()}
         className="choice rounded-lg px-3 py-1.5 font-medium motion-reduce:transition-none"
-        onClick={() => onChange(item.id)}>{item.label}</button>)}
+        onClick={() => onChange(item.id)}>{item.label}</button></Tip>)}</TooltipProvider>
     </div>
     <div className="mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
       <div aria-live="polite" aria-atomic="true">
@@ -74,7 +81,7 @@ export function QueryGroups({ doc, target, group, onChange, file }: {
             {int(count)}{all ? " test queries" : ` of ${int(doc.meta.n)} queries`}
           </span>}
         </h2>
-        <p className="max-w-[85ch] text-sm text-muted">{ruleText(file?.meta.groups[groupId[group]]?.rule ?? selected.definition, file?.targets[target]?.matched.note ?? record.fixed_matched?.note)}</p>
+        <p className="max-w-[85ch] text-sm text-muted">{selected.definition}</p>
         <div className="text-sm text-muted" data-testid="group-availability">
           {count === 0 && <p>No queries in this group.</p>}
           {stats?.reason && <p>{screenText(stats.reason)}</p>}

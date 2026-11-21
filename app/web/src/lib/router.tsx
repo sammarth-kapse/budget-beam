@@ -1,7 +1,7 @@
-// A small client-side router: five pages, history API, no dependency.
+// A small client-side router: four pages, history API, no dependency.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
-export const PAGES = ["/", "/results", "/live", "/load-test", "/lab"] as const;
+export const PAGES = ["/", "/results", "/live", "/load-test"] as const;
 export type PagePath = (typeof PAGES)[number];
 
 const Ctx = createContext<{ path: PagePath; go: (p: PagePath) => void }>({ path: "/", go: () => {} });

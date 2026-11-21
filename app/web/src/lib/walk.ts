@@ -49,10 +49,14 @@ export async function readWalk(identity: Identity, submitted: string | number, r
   if (!pointAvailable(walk.query) || !Array.isArray(walk.nodes) || !walk.nodes.every(pointAvailable) || !walk.projection?.label) {
     throw new Error("The shared projection is missing or incomplete.");
   }
+  const projected = new Set(walk.nodes.map(node => node.id));
   for (const m of walk.methods_requested) {
     const run = walk.methods[m]!;
     if (run.status === "run" && (!Array.isArray(run.expansions) || !run.start || !Array.isArray(run.topk?.list))) {
       throw new Error(`The walk for ${STYLE[m].label} is incomplete.`);
+    }
+    if (run.status === "run" && run.topk.list.some(hit => !projected.has(hit.id) || typeof hit.within_kth !== "boolean")) {
+      throw new Error(`A returned result for ${STYLE[m].label} lacks its position or true-neighbour flag.`);
     }
   }
   return walk;

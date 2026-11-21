@@ -127,8 +127,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     asked.current.add(key);
     const custom = typeof q === "string";
     const url = custom ? "/api/search" : `/api/query?exp=${exp}&target=${t}&query=${q}`;
+    setLive((m) => new Map(m).set(key, { kind: "pending" }));
     queue.current = queue.current.then(async () => {
-      setLive((m) => new Map(m).set(key, { kind: "pending" }));
       let value: Live;
       try {
         const res = await fetch(url, custom ? {
@@ -149,12 +149,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (!matches) throw new Error("The server answered a different query or target.");
         }
         value = res.ok ? { kind: "ok", answer: body as LiveAnswer } : { kind: "error", error: body.error ?? String(res.status) };
-        if (!res.ok) asked.current.delete(key);
         if (res.status === 409) await poll();
       } catch (e) {
-        asked.current.delete(key);
         value = { kind: "error", error: String(e) };
       }
+      asked.current.delete(key);
       setLive((m) => new Map(m).set(key, value));
     });
   }, [exp, poll]);

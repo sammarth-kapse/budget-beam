@@ -19,7 +19,6 @@ import { BandNote, Loading } from "@/features/bits";
 
 import { readReplay, type Replay } from "@/lib/replay";
 import { MATCH_NOTE, ruleText, screenText } from "@/lib/wording";
-import { NoteInfo } from "@/features/NoteInfo";
 import { MemberPicker } from "@/features/MemberPicker";
 import { MethodStops } from "@/features/MethodStops";
 
@@ -162,7 +161,7 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
   const cost = time ? us : int;
   return <>
     <div className="space-y-1 px-6 pb-2 text-sm">
-      {time && <p className="text-muted">this laptop, warm cache <NoteInfo label="Saved replay timing">{result.meta?.label ?? doc.meta.probe?.note ?? "Saved instrumented pass"}</NoteInfo></p>}
+      {time && <p className="text-muted">Saved timing for this query · this laptop, warm cache.</p>}
       <BandNote fixed={view.fixed} bb={view.bb} reference={reference} note={note} extra={view.band?.loss} />
     </div>
     <div className="mx-4 rounded-lg bg-chrome pt-1">
@@ -183,8 +182,8 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
 function PublishedBenchmark({ doc, target, mode }: { doc: Doc; target: string; mode: Mode }) {
   const population = benchmarkPopulation(doc.targets[target]);
   return <Card data-testid="recorded-card" id="published-benchmark" className="scroll-mt-24 rounded-2xl pb-5">
-    <CardHeader className="[&_h2]:text-lg [&_h2]:tracking-tight" title="Published whole-benchmark comparison"
-      description={`Speedup at exactly ${targetLabel(target)} mean recall${population != null ? ` across ${int(population)} test queries` : " across the whole benchmark"}. ${mode === "time" ? "Time relative to the fastest plain search" : "Distances relative to fixed ef"}. From quiet-machine records.`} />
+    <CardHeader className="[&_h2]:text-lg [&_h2]:tracking-tight [&>div]:max-w-none" title="Published whole-benchmark comparison"
+      description={`Speedup vs. ${mode === "time" ? "fastest plain search" : "fixed ef"} at exactly ${targetLabel(target)} mean recall${population != null ? ` across ${int(population)} test queries` : ""} · quiet-machine records`} />
     <div className="overflow-x-auto pt-4" data-box="table-scroll"><SpeedupChart doc={doc} target={target} mode={mode} /></div>
   </Card>;
 }

@@ -1,6 +1,6 @@
 # Budget Beam app (task U1)
 
-The demo grown into an app: a left navigation drawer and five pages. It replaces the one
+The demo grown into an app: a left navigation drawer and four pages. It replaces the one
 screen of `demo/web` and `demo/serve.py`; the export, the live search and their checks
 stay in `demo/` (`export.py`, `live.py`, ...), imported by the server.
 
@@ -9,7 +9,7 @@ stay in `demo/` (`export.py`, `live.py`, ...), imported by the server.
 | Overview | What Budget Beam is; headline time speedups at 0.95 and 0.97 on every graph with the paired ratio over the best other rule | copied from `results/<exp>/pareto/` by the server (`app/server/overview.py`) |
 | Results | A selected test query’s replay and a group comparison at exactly the target. The published benchmark follows below | replay files, group records and the export’s published comparison |
 | Live search | A test query or supported typed text, with ranked results, a paired search walk, path chart, decision strip and method table | the server's live answer only (`demo/live.py`), labelled "live, this laptop" |
-| Load test, Lab | "Coming soon" | nothing |
+| Load test | "Coming soon" | nothing |
 
 ## Commands
 
@@ -85,7 +85,7 @@ Playwright serves Results and Overview tests with `--no-live` on `APP_PORT + 1`.
 at 1280 x 720, 1440 x 900 and 1920 x 1080 with the drawer open and closed (no overlapping
 boxes, no sideways page scroll), and saves screenshots at 1440 x 900 to
 `$BUDGET_BEAM_DATA/app/shots/` (`overview.png`, `results.png`, `results_full.png`, `results_hard.png`, `results_out_of_range.png`,
-`live.png`, `live_full.png`, `load-test.png`, `lab.png`). Set `APP_SHOTS_DIR` to keep
+`live.png`, `live_full.png`, `load-test.png`). Set `APP_SHOTS_DIR` to keep
 a run's screenshots in a separate directory. The suite loads msmarco1m and msmarco1m_nsg's
 live engines in turn (a few minutes in all).
 
@@ -127,7 +127,7 @@ React + TypeScript + Vite, Tailwind CSS, shadcn/ui-style components on Radix (se
 segmented control, popover, tooltip), lucide icons, charts with Observable Plot (no
 hand-drawn SVG charts; the small method swatches in tables are icons). IBM Plex Sans and
 Mono bundled into the build. Three text sizes (13, 15 and 22 px), tabular figures, numbers
-right-aligned in their own columns. All five pages use a dark graphite theme with inset chart
+right-aligned in their own columns. All four pages use a dark graphite theme with inset chart
 backgrounds and dark selected controls. Shared CSS tokens style the controls, tables and Plot
 marks. Budget Beam and primary actions use warm orange, fixed ef uses blue,
 the one-shot family uses green (tuned variants are hollow), recall target uses pink,
@@ -135,7 +135,7 @@ patience uses slate, the oracle uses a light dashed mark, and the authors' rows 
 Every fresh page load starts with a 64 px icon rail. The orange diamond toggles a 232 px
 drawer with labels. Below 1100 px the drawer opens over the page. Results opens on All queries. Search the group’s members by text or ID, or draw one with Random. The left card shows its path and decisions. The right card compares the group’s methods with each record’s plain-search reference. Time / Distances changes both cards and the published whole-benchmark comparison below. A 404 for the groups export enables the legacy saved-replay view.
 
-On Results, A, T, H, S (Later stop), L and E select groups and I opens the records popover. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph. Live Search accepts a test query ID or supported custom text. Its optional difficulty filter limits the sample list and random draw. Ranked results and Search walk start collapsed. The walk opens at the final expansion. Use the slider or Previous and Next to see the two searches advance and stop. The path chart and method table follow.
+On Results, A, T, H, S (Later stop), L and E select groups and I opens the group and sampling guide. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph. Live Search opens empty. Choose a sample, enter a test query ID, or type supported custom text, then press Search or Enter. Its optional difficulty filter limits the sample list and random draw. Ranked results and Search walk start collapsed. The walk opens at the final expansion. Use the slider or Previous and Next to see the two searches advance and stop. The path chart and method table follow.
 
 ## Honesty rules (as in `demo/README.md`)
 

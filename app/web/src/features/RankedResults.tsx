@@ -12,10 +12,10 @@ function Passage({hit}: {hit: RankedHit}) {
   if (!hit.passage) return <>Unavailable</>;
   const {title, text} = hit.passage;
   if (text.length <= 220) return <>{title && <strong>{title} </strong>}{text}</>;
-  const preview = text.slice(0, 220).replace(/\s+\S*$/, "");
-  return <details onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary className="cursor-pointer">{title && <strong>{title} </strong>}{open ? text : preview + "…"}</summary>
-  </details>;
+  return <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-start gap-2 text-left">
+    <ChevronDown size={16} aria-hidden className={open ? "shrink-0" : "shrink-0 -rotate-90"} />
+    <span className={open ? "" : "line-clamp-2"}>{title && <strong>{title} </strong>}{text}</span>
+  </button>;
 }
 
 function Hits({rows, exact = false}: {rows: RankedHit[]; exact?: boolean}) {

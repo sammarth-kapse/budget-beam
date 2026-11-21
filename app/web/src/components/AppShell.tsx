@@ -1,7 +1,7 @@
 // The app shell: a left navigation drawer (an icon rail when closed, labels when open;
 // over the page on narrow windows) and the page beside it. The page scrolls.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChartColumnBig, FlaskConical, Gauge, LayoutGrid, Radar, type LucideIcon } from "lucide-react";
+import { ChartColumnBig, Gauge, LayoutGrid, Radar, type LucideIcon } from "lucide-react";
 import { useRoute, type PagePath } from "@/lib/router";
 import { useStore } from "@/lib/store";
 import { labelOf } from "@/lib/data";
@@ -14,7 +14,6 @@ export const NAV: { path: PagePath; label: string; icon: LucideIcon; soon?: bool
   { path: "/results", label: "Results", icon: ChartColumnBig, testId: "nav-results" },
   { path: "/live", label: "Live search", icon: Radar, testId: "nav-live" },
   { path: "/load-test", label: "Load test", icon: Gauge, soon: true, testId: "nav-load-test" },
-  { path: "/lab", label: "Lab", icon: FlaskConical, soon: true, testId: "nav-lab" },
 ];
 
 const RAIL = 64;

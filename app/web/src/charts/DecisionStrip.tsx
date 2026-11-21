@@ -35,6 +35,9 @@ export function DecisionStrip({ points, codes, price, out, domain, height = 92 }
       x: { type: "log", domain, axis: null },
       y: { type: "log", domain: [lo, hi], axis: null },
       marks: [
+        Plot.ruleX(shown.filter(p => !out && p.i <= stopIndex && (codes[p.i] === "1" || codes[p.i] === "0")), {
+          ariaLabel: "Evaluated checkpoints", x: "x", stroke: COLORS.muted, strokeOpacity: 0.22, strokeWidth: 1,
+        }),
         Plot.ruleY([lo], { stroke: COLORS.grid }),
         bar(before, COLORS.ink, 0.7),
         bar(after, COLORS.ink, 0.4),
@@ -46,7 +49,7 @@ export function DecisionStrip({ points, codes, price, out, domain, height = 92 }
     });
   }, [points, codes, price, out, domain, height]);
   return (
-    <div>
+    <div className="mt-3 border-t border-line pt-4">
       <p className="px-0 text-sm text-muted" style={{ paddingLeft: MARGIN.left }}>
         {out ? "Budget Beam is out of range at this target (its price chosen on calibration queries misses it): no price or stop drawn."
           : "Budget Beam at each checkpoint: predicted gain per distance (bars) against its price λ (dashed). It stops at the first bar below."}

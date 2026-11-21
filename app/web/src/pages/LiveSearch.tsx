@@ -25,7 +25,6 @@ import { cn } from "@/lib/utils";
 
 import { screenText } from "@/lib/wording";
 
-const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 
 
@@ -50,11 +49,10 @@ export function LiveSearchPage() {
 }
 
 function LiveExperiment() {
-  const { doc, docError, exp, groups, groupsError, target, mode, engine, server, ensureLoaded, live, ask, liveKey } = useStore();
+  const { doc, exp, groups, groupsError, target, mode, engine, server, ensureLoaded, live, ask, liveKey } = useStore();
   const [difficulty, setDifficulty] = useState<QueryGroup>("all");
   const [selection, setSelection] = useState<number | string | null>(null);
   const [flipped, setFlipped] = useState<Set<Method>>(new Set());
-  const [notice, setNotice] = useState("");
   const [draft, setDraft] = useState<string | null>(null);
   const shared = useSharedKeys();
   useKeys(shared);
@@ -63,10 +61,9 @@ function LiveExperiment() {
   const stats = groups?.targets[target]?.groups[groupId[difficulty]];
   const legacySamples = (groups === null || groupsError) && difficulty === "all" ? info?.half_b_indices : null;
   const members = stats?.members ?? legacySamples ?? [];
-  const preferred = stats?.representative?.in_group ? stats.representative.test_index : doc?.targets[target].picks.typical?.test_index;
-  const fallback = preferred != null && members.includes(preferred) ? preferred : members[0];
-  const chosen = typeof selection === "string" || (selection != null && members.includes(selection)) ? selection : fallback;
-
+  const [submitted, setSubmitted] = useState<string | null>(null);
+  const chosen = typeof selection === "string" || (selection != null && members.includes(selection)) ? selection : null;
+  useEffect(() => { setSubmitted(null); }, [target]);
   const descriptor = exp === "gist1m";
   const sampleOptions = useMemo(() => members.map(id => <option key={id} value={id}>
     {descriptor ? `Image descriptor #${id}` : groups?.query_text?.[String(id)] ?? `Test query #${id} · text unavailable`}
@@ -75,35 +72,30 @@ function LiveExperiment() {
   const sampleText = descriptor ? queryLabel : groups?.query_text?.[String(chosen)];
   const typed = draft ?? (typeof chosen === "number" ? sampleText ?? String(chosen) : chosen ?? "");
   function selectSample(id: number | null) {
+    setSubmitted(null);
     setDraft(null);
     setSelection(id);
-    setNotice("");
   }
 
   useEffect(() => { ensureLoaded(); }, [ensureLoaded]);
-  useEffect(() => {
-    if (draft === null && engine === "ready" && (doc || docError) && chosen != null) ask(target, chosen);
-  }, [engine, doc, docError, chosen, target, draft, ask]);
+  const text = typed.trim().replace(/\s+/gu, " ");
+  const index = /^#?\d+$/.test(text) ? Number(text.replace("#", "")) : null;
+  const candidate = draft === null && chosen !== null ? chosen
+    : index !== null ? (info?.half_b_indices.includes(index) ? index : null)
+    : text && custom?.status === "available" ? text : null;
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (draft === null && typeof chosen === "number") return;
-    const text = typed.trim().replace(/\s+/gu, " ");
-    if (!text) { setNotice("Enter a query."); return; }
-    if (/^#?\d+$/.test(text)) {
-      const id = Number(text.replace("#", ""));
-      if (!info?.half_b_indices.includes(id)) { setDraft(null); setNotice(`Query #${id} is not a test query.`); return; }
-      setSelection(id);
-    } else {
-      if (custom?.status !== "available") { setNotice(custom?.reason ?? "Enter a test query ID."); return; }
-      setSelection(text);
-    }
+    if (engine !== "ready" || candidate === null) return;
+    if (typeof candidate === "number" && !members.includes(candidate)) setDifficulty("all");
+    setSelection(candidate);
     setDraft(null);
-    setDifficulty("all");
-    setNotice("");
+    setSubmitted(liveKey(target, candidate));
+    ask(target, candidate);
   }
 
-  const state = chosen != null ? live.get(liveKey(target, chosen)) : undefined;
+  const active = chosen !== null && submitted === liveKey(target, chosen);
+  const state = active ? live.get(submitted!) : undefined;
   const answer: LiveAnswer | null = state?.kind === "ok" ? state.answer : null;
   const k = info?.k ?? doc?.meta.k ?? 10;
 
@@ -168,20 +160,25 @@ function LiveExperiment() {
             <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
               <label htmlFor="query-index" className="sr-only">Query text or test query ID</label>
               <input id="query-index" data-testid="query-index" className="query-control min-w-0 grow"
-                maxLength={1000} value={typed} onChange={e => {setDraft(e.target.value); setNotice("");}}
+                maxLength={1000} value={typed} onChange={e => {setSubmitted(null); setSelection(null); setDraft(e.target.value);}}
                 placeholder={custom?.status === "available" ? "Enter query text or a test query ID" : "Enter a test query ID"} />
-              <Button type="submit" data-testid="query-go" disabled={engine !== "ready" || !typed.trim()}><Play />Search</Button>
+              <Button type="submit" data-testid="query-go" disabled={engine !== "ready" || candidate === null}><Play />Search</Button>
             </form>
             <p aria-live="polite" className="text-sm text-muted" data-testid="query-line">
               {draft === null && chosen != null && (typeof chosen === "number" ? queryLabel : "Custom query · outside the benchmark")}
-              {notice && <span className="ml-2" data-testid="notice">{screenText(notice)}</span>}
+              {index !== null && info && candidate === null && <span data-testid="notice">Query #{index} is not a test query.</span>}
               {groupsError && <span> Group data unavailable. {groupsError}</span>}
             </p>
             {info?.capabilities?.text?.status === "unavailable" && <p className="text-sm text-muted">{screenText(info.capabilities.text.reason ?? "Query text unavailable.")}</p>}
             {custom?.status === "unavailable" && <p className="text-sm text-muted">{screenText(custom.reason ?? "")}</p>}
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <label>Difficulty <select className="query-control" value={difficulty} disabled={!groups}
-                onChange={e => {setDifficulty(e.target.value as QueryGroup); selectSample(null);}}>
+                onChange={e => {
+                  const next = e.target.value as QueryGroup;
+                  setDifficulty(next);
+                  setSubmitted(null);
+                  if (typeof chosen === "number" && !groups?.targets[target]?.groups[groupId[next]]?.members?.includes(chosen)) selectSample(null);
+                }}>
                 {GROUPS.map(g => <option key={g.id} value={g.id}>{g.id === "all" ? "No filter" : g.label}</option>)}
               </select></label>
               <div className="flex min-w-0 max-w-full items-center gap-1">
@@ -195,6 +192,7 @@ function LiveExperiment() {
               <Button variant="ghost" size="sm" disabled={!members.length} onClick={() => {
                 selectSample(members[Math.floor(Math.random() * members.length)]);
               }}>Random sample</Button>
+              {!members.length && <span>{stats?.reason ?? "No sample queries available in this category."}</span>}
             </div>
 
           </div>
@@ -202,8 +200,8 @@ function LiveExperiment() {
 
         {offline ? <Loading error text="The live search is off: the server was started with --no-live. Start it without that flag to search queries live." />
           : engine === "error" ? <Loading error text={`The live engine failed to load: ${server?.error ?? "unknown error"}.`} />
-          : engine !== "ready" ? <Loading text={`Loading ${labelOf(server?.loading ?? exp)} read-only${server?.progress ? `: ${server.progress}` : "…"} (about 15 to 25 s; one experiment is held at a time).`} />
-          : draft !== null ? <p className="px-6 text-sm text-muted">Submit your query to see its results.</p>
+          : engine !== "ready" ? <Loading text={`Loading ${labelOf(server?.loading ?? exp)}${server?.progress ? `: ${server.progress}` : "…"} (about 15 to 25 s; one experiment is held at a time).`} />
+          : !active ? <p className="px-6 text-sm text-muted">Submit your query to see its results.</p>
           : state?.kind === "error" ? <Loading error text={screenText(state.error)}><p className="text-sm text-muted" data-testid="live-error">No verified result for this request.</p>
               {chosen != null && <Button variant="outline" onClick={() => ask(target, chosen)}>Retry query</Button>}</Loading>
           : chosen == null ? <p className="px-6">{screenText(stats?.reason ?? "No sample queries in this group.")}</p>
@@ -213,7 +211,7 @@ function LiveExperiment() {
             <SearchWalk key={`walk-${liveKey(target, chosen)}`} answer={answer} supported={!!info?.capabilities?.walk} submitted={chosen} />
             <Card data-testid="path-card" className="pb-4">
               <CardHeader title={mode === "time" ? "Search path · time, live on this laptop" : "Search path · distances, counted live"}
-                description={mode === "time" ? sentence(answer.probe.note) : "Distance counts from the checked live search."} />
+                description={mode === "time" ? "Checkpoint times measured on this laptop" : "Distance counts from the checked live search."} />
               <div className="flex min-h-7 flex-wrap items-center gap-x-5 px-6 pt-3 text-sm">
                 <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} />
               </div>
@@ -235,7 +233,7 @@ function LiveExperiment() {
             </Card>
             <Card data-testid="table-card" className="pb-2">
               <CardHeader title="Every method on this query"
-                description={mode === "time" ? `${sentence(answer.timing_note)}. Shown in µs.` : "Counted by the live search; equal to the replay, or the server refuses."} />
+                description={<>Search work and recall for each method on this query.<br />Timing measured on this laptop · {answer.runs} runs.</>} />
               <div className="pt-3">
                 <MethodTable groups={[{ name: "q", label: "", stops: view.stops, time: view.timeCell }]} target={doc?.targets[target] ?? ({ knobs: {} } as never)}
                   matchedNote={answer.methods.fixed_matched?.note} mode={mode} methods={methods} onToggle={toggle} times />

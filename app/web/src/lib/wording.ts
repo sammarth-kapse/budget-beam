@@ -1,5 +1,5 @@
 // Apply only to explanatory copy from the export. IDs, passages and query text are data.
-export const POPULATION = "test queries (not used to train the model or choose its settings)";
+export const POPULATION = "test queries";
 export const MATCHED = "fixed ef (matched)";
 export const MATCH_NOTE = "Fixed ef is matched to Budget Beam's recall on these same test queries.";
 
@@ -18,9 +18,6 @@ export function screenText(value: string): string {
 }
 
 export function ruleText(rule: string, note = MATCH_NOTE) {
-  let text = screenText(rule);
-  if (!text.includes(POPULATION)) {
-    text = text.replace(/\ball test queries\b/i, `all ${POPULATION}`);
-  }
+  const text = screenText(rule);
   return text.includes(MATCHED) && !text.includes(note) ? `${text}${/[.!?]$/.test(text) ? "" : "."} ${note}` : text;
 }
