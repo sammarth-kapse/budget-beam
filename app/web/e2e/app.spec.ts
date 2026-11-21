@@ -429,6 +429,19 @@ test("Live search: Hard ranked lists, any test query by index, others refused, t
   await expect(ranked.getByRole("row").nth(1)).toContainText("480322");
   await expect(ranked.getByLabel("Method").locator('option[value="one_shot_best"]')).toHaveText("One-shot, best tuned variant");
   const liveFixture = fixture("live_msmarco1m_0.95_2193");
+  const tuned = page.getByTestId("table-card").getByTestId("row-one_shot_best");
+  const tuningNote = tuned.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
+  const tuningText = /MS MARCO HNSW at exactly 0.95 mean recall across all 2,500 test queries.*same-night timed comparison with Budget Beam is a tie, 1.00× \(0.97–1.03\)/;
+  await expect(tuned.getByTestId("legend-one_shot_best")).toContainText("tuned");
+  await tuningNote.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(tuningText);
+  await page.mouse.move(0, 0);
+  await tuned.getByTestId("legend-one_shot_best").focus();
+  await page.keyboard.press("Tab");
+  await expect(tuningNote).toBeFocused();
+  await expect(page.getByRole("tooltip")).toHaveText(tuningText);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
   const passage = ranked.getByRole("row").nth(1).locator("td").last();
   const {title, text} = liveFixture.results.budget_beam.list[0].passage;
   await expect(passage.locator(".line-clamp-2")).toContainText(text);
@@ -654,13 +667,21 @@ test("Results: source fields, path stops, marker defaults and group members", as
   await page.getByTestId("mode-time").press("Enter");
   for (const mode of ["dist", "time"]) {
     await page.getByTestId(`mode-${mode}`).click();
-    const bars = page.getByTestId("decision-strip").locator('line[aria-label="Evaluated checkpoint"]');
-    await expect(bars).toHaveCount(replay.decisions["0.95"].indexOf("0") + 1);
-    await expect(page.getByTestId("decision-strip").locator("svg")).toContainText("Checkpoint");
-    const positions = await bars.evaluateAll(lines => lines.map(line => Number(line.getAttribute("x1"))));
-    const interval = positions[1] - positions[0];
-    expect(interval).toBeGreaterThan(0);
-    positions.slice(1).forEach((position, i) => expect(position - positions[i]).toBeCloseTo(interval, 5));
+    for (const size of SIZES) {
+      await page.setViewportSize(size);
+      const strip = page.getByTestId("decision-strip").locator("svg");
+      const bars = strip.locator('line[aria-label="Evaluated checkpoint"]');
+      await expect(bars).toHaveCount(12);
+      await expect(strip.locator('line[aria-label="Checkpoint after stop"]')).toHaveCount(0);
+      await expect(strip.locator("text")).toHaveText([/^λ /, "stop"]);
+      const stopX = await bars.last().getAttribute("x1");
+      await expect(strip.getByText("stop", {exact: true})).toHaveAttribute("transform", new RegExp(`^translate\\(${stopX},`));
+      expect(Number(await bars.last().getAttribute("y2"))).toBeLessThan(Number(await bars.last().getAttribute("y1")));
+      const positions = await bars.evaluateAll(lines => lines.map(line => Number(line.getAttribute("x1"))));
+      const interval = positions[1] - positions[0];
+      expect(interval).toBeGreaterThan(0);
+      positions.slice(1).forEach((position, i) => expect(position - positions[i]).toBeCloseTo(interval, 5));
+    }
   }
   const hard = records.groups.hard.at_target.budget_beam.time;
   const row = group.getByTestId("group-row-budget_beam");
@@ -684,6 +705,30 @@ test("Results: source fields, path stops, marker defaults and group members", as
   await page.reload();
   await page.getByTestId("group-hard").click();
   await expect(path).toHaveAttribute("data-markers", "fixed_matched,budget_beam");
+});
+
+test("Results: the terminal checkpoint marks the stop without a decision bar", async ({page}) => {
+  const replay = fixture("replay_msmarco1m_2193");
+  const target = "0.95";
+  const evaluated = replay.checkpoints.best.length - 1;
+  replay.decisions[target] = "1".repeat(evaluated) + "-";
+  const exportDoc = await doc(page, "msmarco1m");
+  replay.rules[target].budget_beam.stop = exportDoc.meta.grid.at(-1);
+  await page.route("**/data/replays/msmarco1m/2193.json", route => route.fulfill({json: replay}));
+  await page.goto("/results");
+  await page.getByTestId("group-hard").click();
+  const strip = page.getByTestId("decision-strip");
+  await expect(strip).toHaveAttribute("data-stop", String(evaluated));
+  const bars = strip.locator('line[aria-label="Evaluated checkpoint"]');
+  await expect(bars).toHaveCount(evaluated);
+  const stop = strip.locator("svg").getByText("stop", {exact: true});
+  await expect(stop).toBeVisible();
+  const lastBarX = Number(await bars.last().getAttribute("x1"));
+  const stopX = await stop.evaluate(node => {
+    const transform = node.getAttribute("transform");
+    return Number(transform?.match(/translate\(([^, ]+)/)?.[1] ?? node.getAttribute("x"));
+  });
+  expect(stopX).toBeGreaterThan(lastBarX);
 });
 
 test("Results: GIST saved examples and missing replays leave the group intact", async ({page}) => {
@@ -951,14 +996,15 @@ test("Results: tuned rows, All ranking and Hard source order at presentation siz
         const tunedRows = available.filter(m => tuned.has(m));
         if (id === "all") {
           expect(await methodIds(plot.locator("[data-method]"))).toEqual(available);
-          const star = plot.getByTestId("group-row-one_shot_best").getByLabel("Tuned per target on calibration queries");
-          await star.hover();
-          await expect(page.getByRole("tooltip")).toHaveText("Tuned per target on calibration queries");
+          const row = plot.getByTestId("group-row-one_shot_best");
+          const note = row.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
+          await note.hover();
+          await expect(page.getByRole("tooltip")).toContainText("Settings chosen on calibration queries.");
           await page.mouse.move(0, 0);
-          await star.focus();
-          await expect(page.getByRole("tooltip")).toHaveText("Tuned per target on calibration queries");
-          await star.press("Escape");
-          await expect(card).toContainText("★ Tuned per target on calibration queries");
+          await note.focus();
+          await expect(page.getByRole("tooltip")).toContainText("1.00× (0.97–1.03)");
+          await note.press("Escape");
+          await expect(row).toContainText(" · tuned");
         } else {
           expect(await methodIds(untunedPlot.locator("[data-method]"))).toEqual(untunedRows);
           expect(await methodIds(tunedPlot.locator("[data-method]"))).toEqual(tunedRows);
@@ -1028,8 +1074,8 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
     await expect(card).not.toContainText(/recall range|never timed|vs_fixed_matched|not a curve/i);
     if (exp === "msmarco1m") {
       expect(await methodIds(rows)).toEqual(["one_shot_best", "one_shot_chosen", "oracle", ...outOfRange]);
-      await expect(list.getByTestId("group-row-one_shot_best")).toContainText("One-shot, best tuned variant★");
-      await expect(list.getByTestId("group-row-one_shot_cap256")).toContainText("★");
+      await expect(list.getByTestId("group-row-one_shot_best")).toContainText("One-shot, best tuned variant · tuned");
+      await expect(list.getByTestId("group-row-one_shot_cap256")).toContainText(" · tuned");
     } else {
       await expect(card.getByTestId("group-plot")).toHaveCount(0);
       await expect(list.getByTestId("group-row-fixed")).toHaveText("fixed ef (plain search)");
@@ -1056,6 +1102,9 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
 test("Live search: Hard walk uses one lazy projection, independent controls and recorded steps", async ({page}) => {
   const walk = fixture("walk_msmarco1m_0.95_2193");
   const bb = walk.methods.budget_beam, fixed = walk.methods.fixed_matched;
+  type Hit = {id: number; within_kth: boolean};
+  const idsText = (hits: Hit[]) => "Returned IDs: " + hits.map(hit =>
+    `${hit.id} (${hit.within_kth ? "true neighbour" : "miss"})`).join(", ");
   const requests: string[] = [];
   await page.route("**/data/groups/msmarco1m.json", async route => {
     const data = await (await route.fetch()).json();
@@ -1068,23 +1117,28 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
     const clear = proto.clearRect, fill = proto.fill;
     proto.clearRect = function(...args) {
       this.canvas.dataset.finalShapes = "";
+      this.canvas.dataset.provisional = "[]";
       return clear.apply(this, args);
     };
     proto.fill = new Proxy(fill, {
       apply(target, ctx: CanvasRenderingContext2D, args) {
         if (ctx.fillStyle === "#a8edc0") ctx.canvas.dataset.finalShapes += "T";
-        if (ctx.fillStyle === "#fff1cb") ctx.canvas.dataset.finalShapes += "C";
         return Reflect.apply(target, ctx, args);
       },
     });
     const arc = proto.arc;
     CanvasRenderingContext2D.prototype.arc = function(...args) {
       if (args[2] === 7) this.canvas.dataset.ring = JSON.stringify(args.slice(0, 2));
+      if (args[2] === 4.5) {
+        const points = JSON.parse(this.canvas.dataset.provisional ?? "[]");
+        this.canvas.dataset.provisional = JSON.stringify([...points, args.slice(0, 2)]);
+      }
       return arc.apply(this, args);
     };
   });
   let release!: () => void;
   const delay = new Promise<void>(resolve => {release = resolve;});
+  let alternateWalk: typeof walk | undefined;
   await page.route("**/api/walk**", async route => {
     expect(route.request().method()).toBe("GET");
     const params = new URL(route.request().url()).searchParams;
@@ -1098,8 +1152,17 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
       await route.continue();
     } else if (methods === "budget_beam,fixed") {
       await route.fulfill({json: walk}); // Wrong method pair.
+    } else if (alternateWalk) {
+      await route.fulfill({json: alternateWalk});
     } else {
-      await route.fulfill({json: walk});
+      const reply = await route.fetch();
+      expect(reply.ok()).toBeTruthy();
+      const actual = await reply.json();
+      expect(actual.schema).toBe("bb.walk/1");
+      for (const method of ["budget_beam", "fixed_matched"]) {
+        expect(actual.methods[method].snapshots).toEqual(walk.methods[method].snapshots);
+      }
+      await route.fulfill({response: reply});
     }
   });
   await page.emulateMedia({reducedMotion: "reduce"});
@@ -1120,39 +1183,89 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
   expect(requests).toEqual([]);
   await open.press("Enter");
   const slider = card.getByRole("slider"), left = card.getByTestId("walk-budget_beam"), right = card.getByTestId("walk-fixed_matched");
+  const rankedIds = (figure: Locator) => figure.getByTestId("walk-ranked-ids");
+  const setStep = async (step: number) => {
+    const current = Number(await slider.inputValue());
+    for (let i = 0; i < Math.abs(step - current); i++) await slider.press(step > current ? "ArrowRight" : "ArrowLeft");
+    await expect(slider).toHaveValue(String(step));
+  };
   const summary = (method: typeof bb, step: number) => {
     const expansion = method.expansions[Math.min(step, method.expansions.length) - 1];
     return `step ${expansion?.step ?? 0} · ${(expansion?.dist_so_far ?? method.start.dist).toLocaleString("en-US")} distances · ${expansion?.hits_so_far ?? method.start.hits}/${walk.k} hits`;
   };
+  expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
   await expect(slider).toHaveValue(String(bb.n_expanded));
   for (const [figure, run] of [[left, bb], [right, fixed]] as const) {
-    const shapes = run.topk.list.filter((hit: {within_kth: boolean}) => hit.within_kth).map(() => "T").join("");
+    const shapes = run.topk.list.filter((hit: Hit) => hit.within_kth).map(() => "T").join("");
     await expect(figure.locator("canvas")).toHaveAttribute("data-final-shapes", shapes);
-    for (const hit of run.topk.list) await expect(figure).toContainText(`${hit.id} (${hit.within_kth ? "true neighbour" : "miss"})`);
+    await expect(figure.locator("canvas")).toHaveAttribute("data-provisional", "[]");
+    const final = run.snapshots.at(-1);
+    expect(final.ranked).toEqual(run.topk.list);
+    await expect(rankedIds(figure)).toHaveText(idsText(final.ranked));
   }
   await expect(left).toContainText(summary(bb, bb.n_expanded));
   await expect(right).toContainText(summary(fixed, fixed.n_expanded));
+  await expect(left).toContainText("Final top 10 · L 192 · 10/10 true neighbours");
+  await expect(right).toContainText("Final top 10 · L 100 · 5/10 true neighbours");
+  expect(await card.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
   expect(requests).toEqual(["budget_beam,fixed_matched"]);
   await slider.press("Home");
   await expect(left).toContainText(summary(bb, 0));
   await expect(left.locator("canvas")).toHaveAttribute("data-final-shapes", "");
+  await expect(rankedIds(left)).toHaveCount(0);
+  await expect(rankedIds(right)).toHaveCount(0);
   await slider.press("ArrowRight");
   await expect(left).toContainText(summary(bb, 1));
   await expect(right.locator("canvas")).toHaveAttribute("data-ring", /\[/);
   expect(await left.locator("canvas").getAttribute("data-ring")).toBe(await right.locator("canvas").getAttribute("data-ring"));
   expect(await left.locator("canvas").evaluate(el => el.clientWidth)).toBe(await right.locator("canvas").evaluate(el => el.clientWidth));
-  for (let step = 1; step < fixed.n_expanded; step++) await slider.press("ArrowRight");
+  const [first, second] = bb.snapshots;
+  await setStep(first.after_step - 1);
+  await expect(rankedIds(left)).toHaveCount(0);
+  await slider.press("ArrowRight");
+  await expect(rankedIds(left)).toHaveText(idsText(first.ranked));
+  const before = await left.locator("canvas").getAttribute("data-provisional");
+  const projected = [walk.query, ...walk.nodes] as {x: number; y: number; id?: number}[];
+  const xs = projected.map(p => p.x), ys = projected.map(p => p.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const scale = Math.min(604 / (maxX - minX), 264 / (maxY - minY));
+  const points: number[][] = JSON.parse(before!);
+  expect(points).toHaveLength(first.ranked.length);
+  first.ranked.forEach((hit: Hit, i: number) => {
+    const node = projected.find(p => p.id === hit.id)!;
+    expect(points[i][0]).toBeCloseTo(320 + (node.x - (minX + maxX) / 2) * scale);
+    expect(points[i][1]).toBeCloseTo(150 - (node.y - (minY + maxY) / 2) * scale);
+  });
+  await setStep(second.after_step);
+  expect(idsText(second.ranked)).not.toBe(idsText(first.ranked));
+  await expect(rankedIds(left)).toHaveText(idsText(second.ranked));
+  await expect(left.locator("canvas")).not.toHaveAttribute("data-provisional", before!);
+  await slider.press("ArrowLeft");
+  await expect(rankedIds(left)).toHaveText(idsText(first.ranked));
+  await expect(left.locator("canvas")).toHaveAttribute("data-provisional", before!);
+  await setStep(106);
+  await expect(rankedIds(right)).toHaveCount(0);
+  await expect(right.locator("canvas")).toHaveAttribute("data-final-shapes", "");
+  await expect(right.locator("canvas")).toHaveAttribute("data-provisional", "[]");
+  await slider.press("ArrowRight");
+  await expect(right).toContainText("Stopped · step 107");
+  await expect(right).toContainText("Final top 10 · L 100 · 5/10 true neighbours");
+  await expect(right.locator("canvas")).toHaveAttribute("data-final-shapes", "TTTTT");
+  const fixedAtStop = await right.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
   await card.getByRole("button", {name: "Next"}).click();
   await expect(left).toContainText(summary(bb, fixed.n_expanded + 1));
   await expect(right).toContainText("Stopped · " + summary(fixed, fixed.n_expanded));
   await expect(right).toContainText(`Final top ${walk.k}`);
   await expect(card.getByText("Other returned result")).toHaveCount(0);
-  await expect(left).toContainText("Checkpoint results unavailable");
+  await expect(left).toContainText("Provisional top 10");
+  expect(await right.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())).toBe(fixedAtStop);
   mkdirSync(SHOTS, {recursive: true});
   await card.screenshot({path: join(SHOTS, "live_walk_searching.png")});
   await card.getByRole("button", {name: "Previous"}).click();
   await expect(left).toContainText(summary(bb, fixed.n_expanded));
   await slider.press("End");
+  await expect(left).toContainText("Stopped · step 194");
+  await expect(left.locator("canvas")).toHaveAttribute("data-final-shapes", "TTTTTTTTTT");
   await expect(slider).toBeFocused();
   await expect(slider).toHaveCSS("outline-style", "solid");
   for (const size of SIZES) {
@@ -1183,11 +1296,29 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
   await picker.selectOption("fixed_matched");
   await expect(right).toContainText("Stopped");
   await expect(card).not.toContainText("Obsolete");
-  await page.getByTestId("ranked-results").getByRole("button", {name: "Ranked results"}).click();
-  await page.getByTestId("ranked-results").getByLabel("Method").selectOption("one_shot");
+  const ranked = page.getByTestId("ranked-results");
+  await ranked.getByRole("button", {name: "Ranked results"}).click();
+  for (const run of [bb, fixed]) {
+    await ranked.getByLabel("Method").selectOption(run.method);
+    const rows = ranked.getByRole("row").locator("td:nth-child(2)");
+    await expect(rows).toHaveText(run.snapshots.at(-1).ranked.map((hit: Hit) => String(hit.id)));
+  }
+  await ranked.getByLabel("Method").selectOption("one_shot");
   await page.getByTestId("path-card").getByTestId("legend-patience").click();
   await expect(picker).toHaveValue("fixed_matched");
   await expect(page.getByTestId("ranked-results").getByLabel("Method")).toHaveValue("one_shot");
+  alternateWalk = structuredClone(walk);
+  const snapshots = alternateWalk.methods.budget_beam.snapshots;
+  snapshots[1].after_step = snapshots[0].after_step;
+  delete alternateWalk.methods.fixed_matched.snapshots;
+  await open.click();
+  await open.click();
+  await expect(right).toContainText("Final top 10 · L 100 · 5/10 true neighbours");
+  await expect(rankedIds(right)).toHaveText(idsText(fixed.topk.list));
+  await slider.press("Home");
+  await setStep(first.after_step);
+  await expect(rankedIds(left)).toHaveText(idsText(second.ranked));
+  await expect(rankedIds(right)).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId("query-index")).toHaveValue("");
   await submitIndex(page, 2193);
@@ -1226,6 +1357,7 @@ test("Live search: missing match requests calibrated fixed ef and isolates a wro
 });
 
 test("Live search: draft changes make no query requests and late answers stay hidden", async ({page}) => {
+  await page.route("**/data/curated/msmarco1m.json", route => route.fulfill({status: 404, json: {error: "no curated lists"}}));
   await page.route("**/data/groups/msmarco1m.json", async route => {
     const data = await (await route.fetch()).json();
     data.targets["0.95"].groups.easy = {...data.targets["0.95"].groups.easy, status: "empty", count: 0, members: [], reason: "No eligible samples."};
@@ -1250,12 +1382,14 @@ test("Live search: draft changes make no query requests and late answers stay hi
   await expect(sample).toHaveValue("");
   await expect(page.getByTestId("query-go")).toBeDisabled();
   await page.getByLabel("Difficulty").selectOption("easy");
-  await expect(page.getByRole("button", {name: "Random sample"})).toBeDisabled();
+  await expect(sample).toBeDisabled();
+  await expect(page.getByRole("button", {name: "Random sample"})).toBeEnabled();
+  await expect(page.getByTestId("query-picker")).toContainText("Curated samples unavailable");
   await expect(page.getByTestId("query-picker")).toContainText("No eligible samples.");
   await page.getByLabel("Difficulty").selectOption("hard");
-  await page.getByRole("button", {name: "Random sample"}).click();
   const hard = fixture("groups_msmarco1m_0.95").targets["0.95"].groups.hard.members;
-  expect(hard).toContain(Number(await sample.inputValue()));
+  await expect.poll(() => sample.locator('option[value]:not([value=""])').evaluateAll(options =>
+    options.map(option => Number((option as HTMLOptionElement).value)))).toEqual(hard);
   await input.fill("custom draft");
   await sample.selectOption("2193");
   await sample.press("Enter");
@@ -1280,6 +1414,107 @@ test("Live search: draft changes make no query requests and late answers stay hi
   await page.getByRole("button", {name: "Random sample"}).click();
   await expect(input).toHaveValue(/^Image descriptor #\d+$/);
   expect(requests).toHaveLength(1);
+});
+
+test("Live search: curated order and a full-population random draw by test ID", async ({page}) => {
+  const curatedResponse = await page.request.get("/data/curated/msmarco1m.json");
+  expect(curatedResponse.ok()).toBeTruthy();
+  const served = await curatedResponse.json();
+  expect(served.schema).toBe("bb.curated/1");
+  const curated = fixture("curated_msmarco1m_0.95").targets["0.95"];
+  const groupFile = fixture("groups_msmarco1m_0.95");
+  const population: number[] = groupFile.targets["0.95"].groups.all.members;
+  expect(population).toHaveLength(2500);
+  const sample = page.getByLabel("Sample", {exact: true});
+  const difficulty = page.getByLabel("Difficulty");
+  const options = sample.locator('option[value]:not([value=""])');
+  const values = () => options.evaluateAll(nodes => nodes.map(option => Number((option as HTMLOptionElement).value)));
+  await page.goto("/live");
+  for (const [filter, key] of [["all", "all"], ["later_stop", "later_stop"], ["loss", "more_work_or_lower_recall"],
+    ["easy", "easy"], ["typical", "typical_savings"], ["hard", "hard"]]) {
+    const list = key === "all" ? curated.all : curated.groups[key];
+    const actual = key === "all" ? served.targets["0.95"].all : served.targets["0.95"].groups[key];
+    expect(actual.ids).toEqual(list.ids);
+    await difficulty.selectOption(filter);
+    await expect.poll(values).toEqual(list.ids);
+    expect(new Set(await values()).size).toBe(list.ids.length);
+    await expect(options).toHaveText(list.ids.map((id: number) => groupFile.query_text[id]));
+  }
+  expect((await values())[0]).toBe(2193);
+  await expect(options.first()).toHaveText("define seasickness");
+
+  const drawIndex = population.findIndex(id => id > 2500 && !curated.all.ids.includes(id) &&
+    !groupFile.targets["0.95"].groups.hard.members.includes(id));
+  expect(drawIndex).toBeGreaterThanOrEqual(0);
+  const draw = population[drawIndex];
+  const queryRequests: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/query") queryRequests.push(url.searchParams.get("query")!);
+  });
+  await ready(page, "/live");
+  await page.evaluate(value => { Math.random = () => value; }, (drawIndex + 0.5) / population.length);
+  await page.getByRole("button", {name: "Random sample"}).click();
+  await expect(sample).toHaveValue(String(draw));
+  await expect.poll(values).toEqual([...curated.groups.hard.ids, draw]);
+  await expect(difficulty).toHaveValue("hard");
+  await expect(page.getByTestId("query-index")).toHaveValue(groupFile.query_text[draw]);
+  expect(queryRequests).toHaveLength(0);
+  await page.getByTestId("query-go").click();
+  await liveOk(page);
+  expect(queryRequests).toEqual([String(draw)]);
+  await expect(difficulty).toHaveValue("hard");
+});
+
+test("Live search: delayed curated lists follow the active target and graph", async ({page}) => {
+  const ms = await (await page.request.get("/data/curated/msmarco1m.json")).json();
+  const gist = await (await page.request.get("/data/curated/gist1m.json")).json();
+  ms.targets["0.97"].groups.hard = {...ms.targets["0.97"].groups.hard, status: "empty", reason: "No eligible curated samples.", ids: []};
+  await page.route("**/api/experiments", route => route.fulfill({json: {loading: "msmarco1m"}}));
+  let deliverMs!: () => void, deliverGist!: () => void;
+  const msDelay = new Promise<void>(resolve => {deliverMs = resolve;});
+  const gistDelay = new Promise<void>(resolve => {deliverGist = resolve;});
+  let msCalls = 0;
+  await page.route("**/data/curated/msmarco1m.json", async route => {
+    if (++msCalls === 1) await msDelay;
+    await route.fulfill({json: ms});
+  });
+  await page.route("**/data/curated/gist1m.json", async route => {
+    await gistDelay;
+    await route.fulfill({json: gist}).catch(() => {});
+  });
+  await page.goto("/live");
+  const sample = page.getByLabel("Sample", {exact: true});
+  const difficulty = page.getByLabel("Difficulty");
+  await difficulty.selectOption("hard");
+  await page.getByTestId("target-0.97").click();
+  deliverMs();
+  await expect(page.getByTestId("query-picker")).toContainText("No eligible curated samples.");
+  await expect(sample).toBeDisabled();
+  await expect(page.getByText("Curated samples unavailable")).toHaveCount(0);
+
+  const chooseGraph = async (exp: string) => {
+    await page.getByTestId("graph").click();
+    await page.getByTestId(`graph-${exp}`).click();
+  };
+  const gistRequest = page.waitForRequest("**/data/curated/gist1m.json");
+  await chooseGraph("gist1m");
+  await gistRequest;
+  await chooseGraph("msmarco1m");
+  deliverGist();
+  await page.getByTestId("target-0.95").click();
+  await difficulty.selectOption("hard");
+  await expect(sample.locator('option[value="2193"]')).toHaveText("define seasickness");
+
+  await chooseGraph("gist1m");
+  await page.getByTestId("target-0.98").click();
+  await difficulty.selectOption("hard");
+  await expect(sample).toBeDisabled();
+  const reason = gist.targets["0.98"].groups.hard.reason;
+  await expect(page.getByTestId("query-picker")).toContainText(reason);
+  await difficulty.selectOption("easy");
+  const easy = gist.targets["0.98"].groups.easy.ids;
+  await expect(sample.locator('option[value]:not([value=""])')).toHaveText(easy.map((id: number) => `Image descriptor #${id}`));
 });
 
 test("Results: category tooltip delay, dismissal and published subtitle at presentation sizes", async ({page}) => {

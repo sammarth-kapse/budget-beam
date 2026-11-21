@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { walkReason, type Point, type Walk, type WalkRun } from "@/lib/walk";
+import { walkReason, walkResultAt, type Point, type Walk, type WalkRun } from "@/lib/walk";
 import { Swatch } from "@/components/Glyph";
 import { int, STYLE } from "@/lib/data";
 
@@ -64,26 +64,19 @@ export function paintWalk(canvas: HTMLCanvasElement, scene: Scene, run: WalkRun,
     if (p) {ctx.moveTo(p.x + 2.5, p.y); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);}
   }
   ctx.fill();
-  // Offset colliding glyphs and lead back to their projected nodes.
-  if (stopped) {
-    const occupied = [scene.query];
-    const stop = scene.points.get(current?.node ?? run.start.entry);
-    if (stop) occupied.push(stop);
-    for (const hit of run.topk.list) {
-      if (!hit.within_kth) continue;
-      const anchor = scene.points.get(hit.id);
-      if (!anchor) continue;
-      let p = anchor;
-      for (let i = 1; occupied.some(other => Math.hypot(other.x - p.x, other.y - p.y) < 16); i++) {
-        const angle = i * 2.4, radius = 6 * Math.sqrt(i);
-        p = {x: Math.max(9, Math.min(WIDTH - 9, anchor.x + Math.cos(angle) * radius)),
-          y: Math.max(9, Math.min(HEIGHT - 9, anchor.y + Math.sin(angle) * radius))};
-      }
-      occupied.push(p);
-      if (p !== anchor) {
-        ctx.beginPath(); ctx.moveTo(anchor.x, anchor.y); ctx.lineTo(p.x, p.y);
-        ctx.strokeStyle = "#bbc2c9"; ctx.lineWidth = 1; ctx.stroke();
-      }
+  const result = walkResultAt(run, count);
+  for (const hit of result?.ranked ?? []) {
+    const p = scene.points.get(hit.id);
+    if (!p) continue;
+    if (result?.kind === "provisional") {
+      ctx.fillStyle = "#101519";
+      ctx.strokeStyle = "#bbc2c9";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (hit.within_kth) {
       ctx.fillStyle = "#a8edc0";
       ctx.strokeStyle = "#101519";
       ctx.lineWidth = 2;
@@ -91,7 +84,9 @@ export function paintWalk(canvas: HTMLCanvasElement, scene: Scene, run: WalkRun,
       ctx.moveTo(p.x, p.y - 7);
       ctx.lineTo(p.x + 6, p.y + 5);
       ctx.lineTo(p.x - 6, p.y + 5);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
   }
   ctx.strokeStyle = "#fff";
@@ -114,6 +109,7 @@ export function WalkPlot({scene, run, step, k}: {
   const count = Math.min(step, expansions?.length ?? 0);
   const current = expansions?.[count - 1];
   const stopped = count === expansions?.length;
+  const result = walkResultAt(run, count);
   const label = STYLE[run.method].label;
   useLayoutEffect(() => {
     if (ref.current) paintWalk(ref.current, scene, run, count, getComputedStyle(ref.current).color);
@@ -125,8 +121,10 @@ export function WalkPlot({scene, run, step, k}: {
         style={{color: STYLE[run.method].color}} className="block h-auto w-full rounded-lg bg-chrome" />
       <p className="mt-2 tabular-nums">{expansions.length ? stopped ? "Stopped" : "Searching" : "No expansions"} · step {current?.step ?? 0}
         {" · "}{int(current?.dist_so_far ?? run.start.dist)} distances · {current?.hits_so_far ?? run.start.hits}/{k} hits</p>
-      <p className="text-sm text-muted">{stopped ? `Final top ${k} · ${run.topk.hits} true neighbours of ${run.topk.list.length} returned` : "Checkpoint results unavailable · only hit counts were saved."}</p>
-      {stopped && <span className="sr-only">Returned IDs: {run.topk.list.map(hit => `${hit.id} (${hit.within_kth ? "true neighbour" : "miss"})`).join(", ")}</span>}
+      <p className="text-sm text-muted">{result
+        ? `${result.kind === "final" ? "Final" : "Provisional"} top ${k}${result.list_size == null ? "" : ` · L ${result.list_size}`} · ${result.hits}/${result.ranked.length} true neighbours`
+        : "No checkpoint results at this step."}</p>
+      {result && <span className="sr-only" data-testid="walk-ranked-ids">Returned IDs: {result.ranked.map(hit => `${hit.id} (${hit.within_kth ? "true neighbour" : "miss"})`).join(", ")}</span>}
     </> : <p>Unavailable. {walkReason(run.status)}</p>}
   </figure>;
 }

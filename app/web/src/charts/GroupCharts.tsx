@@ -1,7 +1,6 @@
-import { Tip } from "@/components/ui/tooltip";
 import { memo } from "react";
 import { Card, CardHeader } from "@/components/ui/card";
-import { MatchInfo, NoteInfo } from "@/features/NoteInfo";
+import { MatchInfo, NoteInfo, TuningInfo } from "@/features/NoteInfo";
 import { int, STYLE, targetLabel, times, type Mode } from "@/lib/data";
 import type { GroupId, GroupMetric, GroupRecord, GroupTarget, Method, Ratio } from "@/lib/types";
 import { MATCHED, MATCH_NOTE, ruleText, screenText } from "@/lib/wording";
@@ -22,10 +21,6 @@ interface MissingRow {
 }
 
 const methodLabel = (method: Method) => method === "fixed" ? "fixed ef (plain search)" : STYLE[method].label;
-
-function TunedStar() {
-  return <Tip side="top" content="Tuned per target on calibration queries"><span tabIndex={0} aria-label="Tuned per target on calibration queries" className="ml-1 text-muted">★</span></Tip>;
-}
 
 function RecordDetails({record}: {record: GroupRecord}) {
   return <><p>{record.source?.record}</p><p className="mt-2">Reference · {record.denominator?.what ?? "Unavailable"}</p>
@@ -76,7 +71,8 @@ function RatioPlot({rows, mode, all, matchNote}: {rows: NumericRow[]; mode: Mode
           return <div key={method} data-method={method} data-testid={`group-row-${method}`} data-status="available"
             className={`group-record ${method === "budget_beam" ? "bg-accent/5" : ""}`}>
             <div className="min-w-0 leading-tight">
-              <span className={method === "budget_beam" ? "font-semibold text-accent" : ""}>{label}</span>{all && style.tuned && <TunedStar />}
+              <span className={method === "budget_beam" ? "font-semibold text-accent" : ""}>{label}</span>
+              {all && style.tuned && <><span className="text-sm text-muted"> · tuned</span><TuningInfo method={method} /></>}
               {method === "fixed_matched" && matchNote && <MatchInfo note={matchNote} />}
               {all && !sharedReference && record.denominator?.what && <small className="block text-muted">{record.denominator.what}</small>}
               {!all && record.source && <NoteInfo label={`Record for ${label}`}><RecordDetails record={record} /></NoteInfo>}
@@ -144,7 +140,7 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
           const detail = ruleText(reason.replace(/\s*\(vs_fixed_matched\)/g, ""), block.matched.note);
           return <li key={method} data-method={method} data-status={status} data-testid={`group-row-${method}`}
             className="flex items-center justify-between gap-2 text-sm">
-            <span>{label}{STYLE[method].tuned && (id === "all" ? <TunedStar /> : <span className="text-muted"> · tuned</span>)}
+            <span>{label}{STYLE[method].tuned && <><span className="text-muted"> · tuned</span>{id === "all" && <TuningInfo method={method} />}</>}
               {status !== "out_of_range" && <span className="text-muted"> · {status.replace(/_/g, " ")}</span>}</span>
             <NoteInfo label={`Details for ${label}`}>
               <p>{detail}</p>
@@ -155,7 +151,6 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
         })}</ul>
       </div>)}
     </div>}
-    {id === "all" && <p className="px-6 pt-2 text-sm">★ Tuned per target on calibration queries</p>}
     {replayReference && <footer data-method="fixed_matched" data-testid="group-reference" className="mx-6 mt-3 flex items-center border-t border-line pt-2 text-sm text-muted">
       Replay reference · {MATCHED} <NoteInfo label="How fixed ef is matched">
         <p>{matchNote}</p><p className="mt-2">The replay uses one matched list size. The group chart uses the fixed-ef reference from each method’s record.</p>

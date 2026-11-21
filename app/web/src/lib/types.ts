@@ -283,6 +283,18 @@ export interface GroupsDoc {
   targets: Record<string, GroupTarget>;
 }
 
+export interface CuratedList {
+  status: GroupStats["status"];
+  reason?: string | null;
+  ids: number[];
+  items?: {test_index: number; text?: string}[];
+}
+export interface CuratedDoc {
+  schema: "bb.curated/1";
+  experiment: string;
+  targets: Record<string, {groups: Record<Exclude<GroupId, "all">, CuratedList>; all: CuratedList}>;
+}
+
 export interface RankedHit {
   rank: number;
   id: number;

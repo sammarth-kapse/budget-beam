@@ -1,5 +1,24 @@
 # Budget Beam UI handoff
 
+## November 21, 2026 · Round 2 follow-up
+
+Live Search uses the ordered `bb.curated/1` IDs for the active graph, target and category, including Later stop. A 404 restores the category’s full member list and displays “Curated samples unavailable.” Random draws from the active target’s full test-query population. A draw outside the curated list appears as a temporary option and submits by test ID when Search is pressed. The selected category stays in place.
+
+Each Search walk panel shows the last applicable snapshot from its own run. Provisional IDs use hollow rings at the shared projected positions. Final triangles mark the returned true neighbours using `within_kth`. Each panel freezes at its own stop. Older payloads show the returned list at the stop. The walk opens at the final expansion, including under reduced motion.
+
+Tuned rows have method-specific info buttons in the Live table and in place of the stars in the Results All queries comparison. The best tuned one-shot note cites the same-night quiet-machine tie on MS MARCO HNSW at exactly 0.95 mean recall over all 2,500 test queries, 1.00× (0.97–1.03). The Results λ strip uses equally spaced bars through the first stop decision. A run that reaches the terminal checkpoint shows its stop there without a decision bar.
+
+**Follow-up checks.** The production build passed. The Python suite reported 614 passed and one skipped. The latest backend served the same R2.3 snapshots as the fixture. A built-UI DOM check against that backend verified curated order and unique IDs for all six lists, Hard starting with #2193, and a forced draw of #2502 outside the curated list that submitted successfully with Hard still selected. The DOM checks also exercised the 404 fallback and tuning-note focus. Canvas rendering verified provisional marker positions and rewind, fixed ef (matched) at step 107 with 5/10 at L 100, and Budget Beam at step 194 with 10/10 at L 192. Both methods’ full final rankings matched their live ranked lists. The Results SVG had 12 bars through the stop in both modes at widths representative of 1280×720, 1440×900 and 1920×1080. A terminal-stop fixture had 18 bars and a stop marker at checkpoint 19.
+
+**Chrome.** Sammarth’s prior regular-Terminal pass covered the earlier UI. This follow-up discovered 36 Playwright tests. The run stopped at the macOS seatbelt guard before launching Chrome. Native-browser assertions and layout at all three presentation sizes remain pending. Run this from regular macOS Terminal with ports 18774 and 18775 free so Playwright starts the current backend.
+
+```sh
+cd /Users/sammarth/Code/budget-beam
+BUDGET_BEAM_DATA="$HOME/bb-data" APP_PORT=18774 PW_CHANNEL=chrome APP_SHOTS_DIR=/private/tmp/bb-r23-shots npm --prefix app/web run e2e -- --trace retain-on-failure
+```
+
+**Git.** The session denied creation of `.git/index.lock`. The follow-up is in the working tree on `main`, pending commit and push.
+
 ## November 20, 2026 · UI review after 722c8ae
 
 Tuned stars now use muted grey. The Results replay decision strip uses an independent, evenly spaced Checkpoint axis. Its caption aligns with the card’s content, and the price line and stop marker remain visible. Each bar shows the supplied best score for one checkpoint. The payload still lacks the executed model-call grouping needed to show separate bars by horizon. The Live walk paints true-neighbour triangles and keeps the stop squares. Ranked results still include every returned item.

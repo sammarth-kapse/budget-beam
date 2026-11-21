@@ -8,7 +8,7 @@ import { Swatch } from "@/components/Glyph";
 import { Badge } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-import { MatchInfo } from "./NoteInfo";
+import { MatchInfo, TuningInfo } from "./NoteInfo";
 
 export interface Shown { stop: Stop | null; why: string }
 export type TimeCell = LiveTime | "pending" | "queued" | "refused" | "off" | null;
@@ -39,8 +39,8 @@ function TimeCells({ cell }: { cell: TimeCell }) {
   return <td colSpan={3} className="text-right text-sm text-muted">{text}</td>;
 }
 
-export function MethodTable({ groups, target, mode, methods, onToggle, times, matchedNote }: {
-  groups: Group[]; target: Target; mode: Mode; methods: Set<Method>; onToggle: (m: Method) => void; times: boolean; matchedNote?: string;
+export function MethodTable({ groups, target, mode, methods, onToggle, times, matchedNote, live }: {
+  groups: Group[]; target: Target; mode: Mode; methods: Set<Method>; onToggle: (m: Method) => void; times: boolean; matchedNote?: string; live?: boolean;
 }) {
   const single = groups.length === 1;
   const timeCols = times && mode === "time";
@@ -60,6 +60,7 @@ export function MethodTable({ groups, target, mode, methods, onToggle, times, ma
           </span>
           {style.tuned && <Badge tone="tuned">tuned</Badge>}
         </button>{m === "fixed_matched" && <MatchInfo note={matchedNote ?? target.fixed_matched?.note} />}
+        {live && style.tuned && <TuningInfo method={m} />}
       </td>
     );
   };

@@ -63,6 +63,7 @@ function Comparison({walk, right}: {walk: Walk; right: Method}) {
       <li className="inline-flex items-center gap-1"><Plus size={15} aria-hidden />Query</li>
       <li className="inline-flex items-center gap-1"><Circle size={14} aria-hidden />Current expansion</li>
       <li className="inline-flex items-center gap-1"><Square size={14} aria-hidden />Stop</li>
+      <li className="inline-flex items-center gap-1"><Circle size={10} aria-hidden />Provisional result</li>
       <li className="inline-flex items-center gap-1"><Triangle size={14} fill="currentColor" className="text-oneshot" aria-hidden />True neighbour returned at stop</li>
     </ul>
     <div className="flex flex-wrap items-center gap-3">

@@ -25,8 +25,8 @@ The resolved talk blueprint cites 1.33× the search speed of the fastest plain s
 | --- | --- | --- |
 | Overview, `/` | Method summary, headline 0.95 and 0.97 comparisons, links | Explain the idea in one picture and make the basis of the headline easy to see |
 | Results, `/results` | Any group member’s replay, the group’s at-target ratios with paired recalls, and the published whole-benchmark comparison. Legacy exports retain saved replays. | The larger U2 record explorer remains in the backlog. |
-| Live Search, `/live` | Direct ID or supported MS MARCO text search, optional difficulty filter and sample, ranked neighbors by method, exact vector reference, path and timings. GIST uses descriptor IDs. | Sample text comes from the groups file. |
-| Search walk | Paired Canvas plots share one on-demand projection and expansion slider. Both methods open at their final state. | Presentation review. |
+| Live Search, `/live` | Direct ID or supported MS MARCO text search, curated samples by difficulty, Random from all test queries, ranked neighbors by method, exact vector reference, path and timings. GIST uses descriptor IDs. | Presentation review. |
+| Search walk | Paired Canvas plots share one on-demand projection and expansion slider. Both methods open at their final state and show their own checkpoint rankings as the slider moves. | Presentation review. |
 | Load Test, `/load-test` | Placeholder | **U5** shows recorded open-loop latency against offered load, including queue wait. A small live run is optional and would be labeled as a laptop measurement. |
 
 U7 covers presentation polish, a video of the demo path, and documentation. Claude’s November 19 plan put U2 and U3 ahead of the November 25 talk freeze. The report’s publication figures are a separate deliverable. **U1 is implemented.** Follow-up fixes and browser verification are tracked in the handoff.

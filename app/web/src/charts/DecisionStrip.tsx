@@ -15,7 +15,9 @@ export function DecisionStrip({ points, codes, price, out, domain }: {
   const marginRight = domain ? MARGIN.right : 70;
   const firstStop = codes.indexOf("0");
   const stopIndex = firstStop >= 0 ? firstStop : points.length - 1;
-  const shown = points.map((p, i) => ({ ...p, i })).filter((p) => p.best !== null && (!domain || p.x <= domain[1]));
+  const indexed = points.map((p, i) => ({ ...p, i }));
+  const shown = indexed.filter(p => p.best !== null && (domain ? p.x <= domain[1]
+    : p.i <= stopIndex && (codes[p.i] === "1" || codes[p.i] === "0")));
   const positive = shown.map((p) => p.best as number).filter((v) => v > 0);
   const hi = Math.max(price, ...positive) * 2;
   const lo = Math.min(price, ...positive) / 3;
@@ -23,6 +25,7 @@ export function DecisionStrip({ points, codes, price, out, domain }: {
   const ref = usePlot((width) => {
     const before = shown.filter((p) => p.i < stopIndex || out);
     const stop = out ? [] : shown.filter((p) => p.i === stopIndex);
+    const stopLabel = !domain && !out ? indexed.slice(stopIndex, stopIndex + 1) : stop;
     const after = out ? [] : shown.filter((p) => p.i > stopIndex);
     const checkpoint = (p: typeof shown[number]) => p.i + 1;
     const x = domain ? (p: typeof shown[number]) => p.x : checkpoint;
@@ -37,12 +40,9 @@ export function DecisionStrip({ points, codes, price, out, domain }: {
     const barW = Math.max(3, Math.min(12, gap * 0.6));
     const bar = (data: typeof shown, stroke: string, opacity: number, label: string) =>
       Plot.ruleX(data, { x, y1: lo, y2: top, stroke, strokeOpacity: opacity, strokeWidth: barW, ariaLabel: () => label });
-    const tickEvery = Math.max(1, Math.ceil(points.length * 26 / Math.max(1, inner)));
-    const ticks = shown.filter(p => p.i % tickEvery === 0).map(checkpoint);
     return Plot.plot({
-      width, height, marginLeft, marginRight, marginTop: domain ? 8 : 16, marginBottom: domain ? 22 : 40, style: FONT,
-      x: domain ? { type: "log", domain, axis: null }
-        : { type: "linear", domain: xDomain, ticks, label: "Checkpoint", labelArrow: "none", labelAnchor: "center" },
+      width, height, marginLeft, marginRight, marginTop: domain ? 8 : 16, marginBottom: 22, style: FONT,
+      x: { type: domain ? "log" : "linear", domain: xDomain, axis: null },
       y: { type: "log", domain: [lo, hi], axis: null },
       marks: [
         Plot.ruleX(shown.filter(p => !out && p.i <= stopIndex && (codes[p.i] === "1" || codes[p.i] === "0")), {
@@ -54,7 +54,7 @@ export function DecisionStrip({ points, codes, price, out, domain }: {
         bar(stop, COLORS.bb, 1, "Evaluated checkpoint"),
         out ? null : Plot.ruleY([price], { stroke: COLORS.bb, strokeWidth: 2, strokeDasharray: "7 4" }),
         out ? null : Plot.text([price], { x: xDomain[1], y: price, text: () => `λ ${priceText(price)}`, dx: 10, textAnchor: "start", fill: COLORS.ink }),
-        Plot.text(stop, { x, y: domain ? lo : top, text: () => "stop", dy: domain ? 13 : -7, fill: COLORS.bb, fontWeight: 600 }),
+        Plot.text(stopLabel, { x, y: domain ? lo : top, text: () => "stop", dy: domain ? 13 : -7, fill: COLORS.bb, fontWeight: 600 }),
       ],
     });
   }, [points, codes, price, out, domain, height]);

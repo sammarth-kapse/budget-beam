@@ -99,6 +99,7 @@ at a time, loaded read-only in the background; the app shows the progress.
 - `GET /api/health`, `GET /api/overview`, `GET /data/index.json`, `GET /data/<exp>.json`
 - `GET /api/experiments` (the engine state; with an experiment loaded its half-B indices)
 - `GET /data/groups/<exp>.json` supplies membership, representatives, query text and per-method `at_target` records.
+- `GET /data/curated/<exp>.json` supplies the ordered Live Search sample lists by target and category.
 - `GET /data/replays/<exp>/<test_index>.json` serves one saved path, decisions and warm-cache timings. A 404 falls back to the same ID in the export.
 - Opening Search walk requests one shared projection from `/api/walk` for the selected pair. Test queries use GET and submitted custom text uses POST.
 - `POST /api/search` accepts experiment, target and custom text when the loaded engine advertises the capability.
@@ -135,7 +136,11 @@ patience uses slate, the oracle uses a light dashed mark, and the authors' rows 
 Every fresh page load starts with a 64 px icon rail. The orange diamond toggles a 232 px
 drawer with labels. Below 1100 px the drawer opens over the page. Results opens on All queries. Search the group’s members by text or ID, or draw one with Random. The left card shows its path and decisions. The right card compares the group’s methods with each record’s plain-search reference. Time / Distances changes both cards and the published whole-benchmark comparison below. A 404 for the groups export enables the legacy saved-replay view.
 
-On Results, A, T, H, S (Later stop), L and E select groups and I opens the group and sampling guide. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph. Live Search opens empty. Choose a sample, enter a test query ID, or type supported custom text, then press Search or Enter. Its optional difficulty filter limits the sample list and random draw. Ranked results and Search walk start collapsed. The walk opens at the final expansion. Use the slider or Previous and Next to see the two searches advance and stop. The path chart and method table follow.
+On Results, A, T, H, S (Later stop), L and E select groups and I opens the group and sampling guide. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph.
+
+Live Search opens empty. Choose a sample, enter a test query ID, or type supported custom text, then press Search or Enter. The optional difficulty filter selects the curated sample list. When the curated file is missing, the list shows the current category's members. Random sample draws from all test queries for the active graph and target. A draw outside the list appears as a temporary option.
+
+Ranked results and Search walk start collapsed. The walk opens at the final expansion. Use the slider or Previous and Next to step through provisional rankings and see each method stop. Hollow rings mark provisional results and triangles mark returned true neighbours at each method's stop. The path chart and method table follow.
 
 ## Honesty rules (as in `demo/README.md`)
 

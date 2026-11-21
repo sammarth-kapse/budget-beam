@@ -5,7 +5,7 @@
 // each checkpoint for the path chart's x axis.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Play } from "lucide-react";
-import type { LiveAnswer, Method } from "@/lib/types";
+import type { CuratedDoc, LiveAnswer, Method } from "@/lib/types";
 import { METHODS } from "@/lib/types";
 import { int, labelOf, liveStopOf, pathOf, us } from "@/lib/data";
 import { useKeys, useStore } from "@/lib/store";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { GraphSelect, ModeToggle, TargetButtons, useSharedKeys } from "@/features/controls";
 import { MethodTable, type Group, type TimeCell } from "@/features/MethodTable";
-import { GROUPS, groupId, type QueryGroup } from "@/features/QueryGroups";
+import { RESULTS_GROUPS, groupId, type ResultsGroup } from "@/features/QueryGroups";
 import { SearchWalk } from "@/features/SearchWalk";
 import { MethodStops } from "@/features/MethodStops";
 import { RankedResults } from "@/features/RankedResults";
@@ -25,9 +25,7 @@ import { cn } from "@/lib/utils";
 
 import { screenText } from "@/lib/wording";
 
-
-
-
+const NO_MEMBERS: number[] = [];
 function EngineChip() {
   const { engine, server, exp } = useStore();
   const tone = engine === "ready" ? "bg-oneshot" : engine === "loading" || engine === "idle" ? "bg-accent animate-pulse" : "bg-ink";
@@ -50,7 +48,8 @@ export function LiveSearchPage() {
 
 function LiveExperiment() {
   const { doc, exp, groups, groupsError, target, mode, engine, server, ensureLoaded, live, ask, liveKey } = useStore();
-  const [difficulty, setDifficulty] = useState<QueryGroup>("all");
+  const [difficulty, setDifficulty] = useState<ResultsGroup>("all");
+  const [curated, setCurated] = useState<CuratedDoc | "missing" | "error">();
   const [selection, setSelection] = useState<number | string | null>(null);
   const [flipped, setFlipped] = useState<Set<Method>>(new Set());
   const [draft, setDraft] = useState<string | null>(null);
@@ -58,18 +57,46 @@ function LiveExperiment() {
   useKeys(shared);
   const info = server?.info?.experiment === exp ? server.info : null;
   const custom = info?.capabilities?.custom_text;
-  const stats = groups?.targets[target]?.groups[groupId[difficulty]];
-  const legacySamples = (groups === null || groupsError) && difficulty === "all" ? info?.half_b_indices : null;
-  const members = stats?.members ?? legacySamples ?? [];
+  const group = groupId[difficulty];
+  const targetGroups = groups?.targets[target]?.groups;
+  const stats = targetGroups?.[group];
+  const legacyMembers = groups === null || groupsError ? info?.half_b_indices : null;
+  const allMembers = targetGroups?.all.members ?? legacyMembers ?? NO_MEMBERS;
+  const curatedTarget = typeof curated === "object" ? curated.targets[target] : undefined;
+  const list = group === "all" ? curatedTarget?.all : curatedTarget?.groups[group];
+  const ids = list?.status === "available" ? list.ids
+    : curated === "missing" ? stats?.members ?? (group === "all" ? allMembers : NO_MEMBERS) : NO_MEMBERS;
   const [submitted, setSubmitted] = useState<string | null>(null);
-  const chosen = typeof selection === "string" || (selection != null && members.includes(selection)) ? selection : null;
+  const chosen = selection;
   useEffect(() => { setSubmitted(null); }, [target]);
+  useEffect(() => {
+    const abort = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch(`/data/curated/${exp}.json`, {signal: abort.signal});
+        if (response.status === 404) {
+          if (!abort.signal.aborted) setCurated("missing");
+          return;
+        }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data: CuratedDoc = await response.json();
+        if (data.schema !== "bb.curated/1" || data.experiment !== exp) throw new Error("Unexpected curated export");
+        if (!abort.signal.aborted) setCurated(data);
+      } catch {
+        if (!abort.signal.aborted) setCurated("error");
+      }
+    }
+    void load();
+    return () => abort.abort();
+  }, [exp]);
   const descriptor = exp === "gist1m";
-  const sampleOptions = useMemo(() => members.map(id => <option key={id} value={id}>
-    {descriptor ? `Image descriptor #${id}` : groups?.query_text?.[String(id)] ?? `Test query #${id} · text unavailable`}
-  </option>), [members, descriptor, groups?.query_text]);
+  const curatedText = useMemo(() => new Map(Object.values(curatedTarget?.groups ?? {}).flatMap(group =>
+    (group.items ?? []).map(item => [item.test_index, item.text] as const))), [curatedTarget]);
+  const queryText = (id: number) => groups?.query_text?.[id] ?? curatedText.get(id);
+  const optionText = (id: number) => descriptor ? `Image descriptor #${id}` : queryText(id) ?? `Test query #${id} · text unavailable`;
+  const temporary = typeof chosen === "number" && !ids.includes(chosen) ? chosen : null;
   const queryLabel = typeof chosen === "number" ? `${descriptor ? "Image descriptor" : "Test query"} #${chosen}` : "";
-  const sampleText = descriptor ? queryLabel : groups?.query_text?.[String(chosen)];
+  const sampleText = descriptor ? queryLabel : typeof chosen === "number" ? queryText(chosen) : undefined;
   const typed = draft ?? (typeof chosen === "number" ? sampleText ?? String(chosen) : chosen ?? "");
   function selectSample(id: number | null) {
     setSubmitted(null);
@@ -87,7 +114,6 @@ function LiveExperiment() {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (engine !== "ready" || candidate === null) return;
-    if (typeof candidate === "number" && !members.includes(candidate)) setDifficulty("all");
     setSelection(candidate);
     setDraft(null);
     setSubmitted(liveKey(target, candidate));
@@ -172,27 +198,29 @@ function LiveExperiment() {
             {info?.capabilities?.text?.status === "unavailable" && <p className="text-sm text-muted">{screenText(info.capabilities.text.reason ?? "Query text unavailable.")}</p>}
             {custom?.status === "unavailable" && <p className="text-sm text-muted">{screenText(custom.reason ?? "")}</p>}
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <label>Difficulty <select className="query-control" value={difficulty} disabled={!groups}
+              <label>Difficulty <select className="query-control" value={difficulty} disabled={!groups && !curatedTarget}
                 onChange={e => {
-                  const next = e.target.value as QueryGroup;
-                  setDifficulty(next);
-                  setSubmitted(null);
-                  if (typeof chosen === "number" && !groups?.targets[target]?.groups[groupId[next]]?.members?.includes(chosen)) selectSample(null);
+                  setDifficulty(e.target.value as ResultsGroup);
+                  if (typeof chosen === "number") selectSample(null);
                 }}>
-                {GROUPS.map(g => <option key={g.id} value={g.id}>{g.id === "all" ? "No filter" : g.label}</option>)}
+                {RESULTS_GROUPS.map(g => <option key={g.id} value={g.id}>{g.id === "all" ? "No filter" : g.label}</option>)}
               </select></label>
               <div className="flex min-w-0 max-w-full items-center gap-1">
                 <label htmlFor="live-sample">Sample</label>
-                <select id="live-sample" className="query-control min-w-0 sm:max-w-[26rem]" value={draft === null && typeof chosen === "number" ? chosen : ""} disabled={!members.length}
+                <select id="live-sample" className="query-control min-w-0 sm:max-w-[26rem]" value={typeof chosen === "number" ? chosen : ""} disabled={!ids.length && temporary === null}
                   onChange={e => {selectSample(Number(e.target.value));}}>
-                  {(draft !== null || typeof chosen !== "number" || !members.length) && <option value="" disabled>Select a test query</option>}
-                  {sampleOptions}
+                  <option value="" disabled>Select a test query</option>
+                  {ids.map(id => <option key={id} value={id}>{optionText(id)}</option>)}
+                  {temporary !== null && <option value={temporary}>{optionText(temporary)}</option>}
                 </select>
               </div>
-              <Button variant="ghost" size="sm" disabled={!members.length} onClick={() => {
-                selectSample(members[Math.floor(Math.random() * members.length)]);
+              <Button variant="ghost" size="sm" disabled={!allMembers.length} onClick={() => {
+                selectSample(allMembers[Math.floor(Math.random() * allMembers.length)]);
               }}>Random sample</Button>
-              {!members.length && <span>{stats?.reason ?? "No sample queries available in this category."}</span>}
+              {(curated === "missing" || curated === "error") && <span className="text-muted">Curated samples unavailable</span>}
+              {curated && !ids.length && <span className="text-muted">
+                {screenText(list?.reason ?? stats?.reason ?? "No sample queries available in this category.")}
+              </span>}
             </div>
 
           </div>
@@ -236,7 +264,7 @@ function LiveExperiment() {
                 description={<>Search work and recall for each method on this query.<br />Timing measured on this laptop · {answer.runs} runs.</>} />
               <div className="pt-3">
                 <MethodTable groups={[{ name: "q", label: "", stops: view.stops, time: view.timeCell }]} target={doc?.targets[target] ?? ({ knobs: {} } as never)}
-                  matchedNote={answer.methods.fixed_matched?.note} mode={mode} methods={methods} onToggle={toggle} times />
+                  matchedNote={answer.methods.fixed_matched?.note} mode={mode} methods={methods} onToggle={toggle} times live />
               </div>
             </Card>
           </>}

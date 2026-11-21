@@ -6,10 +6,16 @@ export interface Point {x: number; y: number}
 export interface Expansion {
   step: number; node: number; discovered_by: number | null; dist_so_far: number; hits_so_far: number;
 }
+type WalkHit = {id: number; within_kth: boolean};
+interface WalkSnapshot {
+  after_step: number; kind: "provisional" | "final"; list_size: number; hits: number; ranked: WalkHit[];
+}
 export interface WalkRun {
   method: Method; status: string; expansions: Expansion[] | null;
   start: {entry: number; dist: number; hits: number};
-  topk: {hits: number; list: {id: number; within_kth: boolean}[]};
+  stop?: {final_list: number} | null;
+  topk: {hits: number; list: WalkHit[]};
+  snapshots?: WalkSnapshot[] | null;
 }
 export interface Walk {
   schema: string; experiment: string; target: number; identity: Identity; methods_requested: Method[];
@@ -19,6 +25,19 @@ export interface Walk {
 
 export function walkReason(reason: string) {
   return screenText(reason.replace(/\b\w+\b/g, word => METHODS.includes(word as Method) ? STYLE[word as Method].label : word));
+}
+
+export function walkResultAt(run: WalkRun, step: number) {
+  if (run.snapshots !== undefined) {
+    const snapshots = run.snapshots ?? [];
+    for (let i = snapshots.length - 1; i >= 0; i--) {
+      if (snapshots[i].after_step <= step) return snapshots[i];
+    }
+    return;
+  }
+  if (step === run.expansions?.length) return {
+    kind: "final" as const, list_size: run.stop?.final_list, hits: run.topk.hits, ranked: run.topk.list,
+  };
 }
 
 export async function readWalk(identity: Identity, submitted: string | number, right: Method, signal: AbortSignal) {
@@ -57,6 +76,11 @@ export async function readWalk(identity: Identity, submitted: string | number, r
     }
     if (run.status === "run" && run.topk.list.some(hit => !projected.has(hit.id) || typeof hit.within_kth !== "boolean")) {
       throw new Error(`A returned result for ${STYLE[m].label} lacks its position or true-neighbour flag.`);
+    }
+    if (run.status === "run" && run.snapshots !== undefined && (!Array.isArray(run.snapshots) ||
+        run.snapshots.some(snapshot => !Array.isArray(snapshot.ranked) ||
+          snapshot.ranked.some(hit => !projected.has(hit.id) || typeof hit.within_kth !== "boolean")))) {
+      throw new Error(`A checkpoint result for ${STYLE[m].label} lacks its position or true-neighbour flag.`);
     }
   }
   return walk;
