@@ -1,0 +1,386 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "storage": {
+    "kind": "ssd",
+    "file": "/Users/sammarth/bb-data/msmarco1m_vamana_ssd/nodes.bin",
+    "n_nodes": 1000000,
+    "dim": 384,
+    "degree": 64,
+    "block": 4096,
+    "record_bytes": 1796,
+    "sectors_per_node": 1,
+    "stride": 4096,
+    "file_bytes": 4096000000,
+    "adj_sha256": "5f425ce6de27b8978384ac36ca533ab356062ae1c964f6e707028d447c5a761a",
+    "vectors_sha256": "e16ac8ab2a98c2bdc4c1fdb46f539dba7aa0184c76d626303d49df145b483cb2",
+    "git_sha": "d97b756",
+    "date": "2026-11-21",
+    "t_read_ms": 0.06521845744999999,
+    "t_read_ms_p50": 0.065375,
+    "t_read_record": "results/ssd/read_4k.json",
+    "t_read_date": "2026-11-15",
+    "t_read_git_sha": "cedd3e7",
+    "cache_probe": {
+      "n_reads": 2000,
+      "read_bytes": 4096,
+      "read_ms_p50": 0.075792,
+      "read_ms_mean": 0.0773707025,
+      "repeat_ms_p50": 0.07370800000000001,
+      "cache_bypassed": true,
+      "device_bytes_per_read": 4096.0
+    },
+    "reused_from": "msmarco1m_vamana",
+    "reused_files": {
+      "train": {
+        "path": "/Users/sammarth/bb-data/msmarco1m_vamana/traces_train.npz",
+        "sha256": "dfe7c909e31f9d992a64fbf15706d7f399cf2c98043fae3df0c172022cbc90d2"
+      },
+      "test": {
+        "path": "/Users/sammarth/bb-data/msmarco1m_vamana/traces_test.npz",
+        "sha256": "8b0a533d873d4fa0501e915616354bff47f3c857bf02f5a47ce08ecb1b95c9ac"
+      },
+      "models": {
+        "path": "/Users/sammarth/bb-data/msmarco1m_vamana/models_distance.npz",
+        "sha256": "cb6aed2561c17df9eed0524c87b3f400e8f0a4bdc3e879ae0ba34869f09f37b5"
+      }
+    },
+    "trace_check": {
+      "queries_per_split": 32,
+      "train": {
+        "feats": true,
+        "ids": true,
+        "dists": true,
+        "work": true,
+        "recall": true
+      },
+      "test": {
+        "feats": true,
+        "ids": true,
+        "dists": true,
+        "work": true,
+        "recall": true,
+        "list_recall": true,
+        "list_work": true
+      },
+      "equal": true
+    },
+    "real": "every expansion reads its node's record (vector, neighbour count, neighbour ids; whole 4 KB blocks) from an SSD file with the page cache off (F_NOCACHE), at queue depth 1, inside the query's timed region, and the neighbour ids come from the bytes read",
+    "not_real": "the walk is steered by full-precision distances from vectors in RAM, not compressed codes, so this is not a DiskANN reproduction; one SSD, one laptop; queue depth 1, no read overlap (DiskANN's beam width W issues several reads at once); no node cache"
+  },
+  "experiment": "msmarco1m_vamana_ssd",
+  "kind": "disk_check",
+  "target": 0.92,
+  "policy": "patience",
+  "timed": true,
+  "counted_only": false,
+  "measured_ms": null,
+  "modelled_ms": null,
+  "modelled_cpu_ms": null,
+  "ratio": null,
+  "measured_reads": null,
+  "modelled_reads": null,
+  "reads_ratio": null,
+  "implied_read_ms": null,
+  "t_read_ms": 0.06521845744999999,
+  "modelled_t_read_ms": 0.06521845744999999,
+  "sectors_per_node": 1,
+  "target_in_range": false,
+  "modelled_target_in_range": false,
+  "bracket": null,
+  "modelled_bracket": null,
+  "same_ladder": true,
+  "points": [
+    {
+      "knob": 1.0,
+      "recall_mean": 0.9325600000000001,
+      "measured_ms_mean": 2.0566351927999995,
+      "modelled_ms_mean": 1.81604,
+      "modelled_cpu_ms_mean": 0.103868,
+      "ratio": 1.132483421510539,
+      "modelled_recall_mean": 0.93256
+    },
+    {
+      "knob": 1.18,
+      "recall_mean": 0.9360800000000001,
+      "measured_ms_mean": 2.1459056320000003,
+      "modelled_ms_mean": 1.88877,
+      "modelled_cpu_ms_mean": 0.107551,
+      "ratio": 1.1361391974671349,
+      "modelled_recall_mean": 0.93608
+    },
+    {
+      "knob": 1.3,
+      "recall_mean": 0.9427200000000001,
+      "measured_ms_mean": 2.3150867008000002,
+      "modelled_ms_mean": 2.03789,
+      "modelled_cpu_ms_mean": 0.115798,
+      "ratio": 1.1360214245126088,
+      "modelled_recall_mean": 0.94272
+    },
+    {
+      "knob": 2.23,
+      "recall_mean": 0.94876,
+      "measured_ms_mean": 2.6388832724,
+      "modelled_ms_mean": 2.32344,
+      "modelled_cpu_ms_mean": 0.129808,
+      "ratio": 1.135765620115002,
+      "modelled_recall_mean": 0.94876
+    },
+    {
+      "knob": 2.26,
+      "recall_mean": 0.94968,
+      "measured_ms_mean": 2.6755523292,
+      "modelled_ms_mean": 2.36192,
+      "modelled_cpu_ms_mean": 0.131996,
+      "ratio": 1.1327870246240346,
+      "modelled_recall_mean": 0.94968
+    },
+    {
+      "knob": 2.27,
+      "recall_mean": 0.9506,
+      "measured_ms_mean": 2.7006175559999996,
+      "modelled_ms_mean": 2.38984,
+      "modelled_cpu_ms_mean": 0.133616,
+      "ratio": 1.1300411558932815,
+      "modelled_recall_mean": 0.9506
+    },
+    {
+      "knob": 2.38,
+      "recall_mean": 0.9566400000000002,
+      "measured_ms_mean": 3.0808088376000002,
+      "modelled_ms_mean": 2.70926,
+      "modelled_cpu_ms_mean": 0.149776,
+      "ratio": 1.1371403400190458,
+      "modelled_recall_mean": 0.95664
+    },
+    {
+      "knob": 3.16,
+      "recall_mean": 0.96244,
+      "measured_ms_mean": 3.638234991599999,
+      "modelled_ms_mean": 3.2297,
+      "modelled_cpu_ms_mean": 0.174502,
+      "ratio": 1.1264931701396412,
+      "modelled_recall_mean": 0.96244
+    },
+    {
+      "knob": 3.53,
+      "recall_mean": 0.9694,
+      "measured_ms_mean": 4.6180132516,
+      "modelled_ms_mean": 4.09735,
+      "modelled_cpu_ms_mean": 0.21581,
+      "ratio": 1.127073169634032,
+      "modelled_recall_mean": 0.9694
+    },
+    {
+      "knob": 3.54,
+      "recall_mean": 0.9696,
+      "measured_ms_mean": 4.650652962,
+      "modelled_ms_mean": 4.12356,
+      "modelled_cpu_ms_mean": 0.217127,
+      "ratio": 1.1278247344527543,
+      "modelled_recall_mean": 0.9696
+    },
+    {
+      "knob": 3.55,
+      "recall_mean": 0.97036,
+      "measured_ms_mean": 4.6887874711999995,
+      "modelled_ms_mean": 4.16607,
+      "modelled_cpu_ms_mean": 0.218706,
+      "ratio": 1.1254701604149713,
+      "modelled_recall_mean": 0.97036
+    },
+    {
+      "knob": 4.57,
+      "recall_mean": 0.9756799999999999,
+      "measured_ms_mean": 6.0037017604,
+      "modelled_ms_mean": 5.35696,
+      "modelled_cpu_ms_mean": 0.272321,
+      "ratio": 1.1207292494997163,
+      "modelled_recall_mean": 0.97568
+    },
+    {
+      "knob": 5.59,
+      "recall_mean": 0.9799200000000001,
+      "measured_ms_mean": 7.2735533056,
+      "modelled_ms_mean": 6.50121,
+      "modelled_cpu_ms_mean": 0.320614,
+      "ratio": 1.118799931951129,
+      "modelled_recall_mean": 0.97992
+    },
+    {
+      "knob": 5.6,
+      "recall_mean": 0.98,
+      "measured_ms_mean": 7.405515986,
+      "modelled_ms_mean": 6.60498,
+      "modelled_cpu_ms_mean": 0.324707,
+      "ratio": 1.121201878885326,
+      "modelled_recall_mean": 0.98
+    },
+    {
+      "knob": 5.68,
+      "recall_mean": 0.9818,
+      "measured_ms_mean": 8.5469641628,
+      "modelled_ms_mean": 7.6004,
+      "modelled_cpu_ms_mean": 0.368221,
+      "ratio": 1.1245413613494026,
+      "modelled_recall_mean": 0.9818
+    },
+    {
+      "knob": 7.77,
+      "recall_mean": 0.9874799999999999,
+      "measured_ms_mean": 13.704247845200001,
+      "modelled_ms_mean": 12.1943,
+      "modelled_cpu_ms_mean": 0.554956,
+      "ratio": 1.123824069048654,
+      "modelled_recall_mean": 0.98748
+    },
+    {
+      "knob": 8.8,
+      "recall_mean": 0.9899600000000001,
+      "measured_ms_mean": 16.578578679200003,
+      "modelled_ms_mean": 15.0439,
+      "modelled_cpu_ms_mean": 0.660469,
+      "ratio": 1.1020133528672753,
+      "modelled_recall_mean": 0.98996
+    },
+    {
+      "knob": 8.81,
+      "recall_mean": 0.9900399999999999,
+      "measured_ms_mean": 17.012434263199996,
+      "modelled_ms_mean": 15.3387,
+      "modelled_cpu_ms_mean": 0.675165,
+      "ratio": 1.1091183909457774,
+      "modelled_recall_mean": 0.99004
+    },
+    {
+      "knob": 16.98,
+      "recall_mean": 0.9968400000000002,
+      "measured_ms_mean": 63.4106454136,
+      "modelled_ms_mean": 57.3874,
+      "modelled_cpu_ms_mean": 2.07109,
+      "ratio": 1.1049576285665494,
+      "modelled_recall_mean": 0.99684
+    }
+  ],
+  "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.92_patience.json",
+  "measured_git_sha": "d97b756",
+  "measured_git_dirty": false,
+  "measured_timings_id": "f2a37545ac0740579270a9d210dd966f",
+  "modelled_record": "results/msmarco1m_vamana/disk/0.92_patience.json",
+  "modelled_found": true,
+  "modelled_git_sha": "282d174",
+  "modelled_committed_in": "9a4cc28",
+  "note": "point estimates of two runs (not paired, no interval)",
+  "config": {
+    "name": "msmarco1m_vamana_ssd",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "vamana",
+      "r": 64,
+      "build_l": 100,
+      "alpha": 1.2
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null,
+    "graph_from": "msmarco1m_vamana",
+    "storage": "ssd"
+  },
+  "git_sha": "d97b756",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-22"
+}

@@ -1,0 +1,51 @@
+== disk_check (counted): SSD search measured (this experiment's pareto) over the source's modelled disk time (cpu + reads x t_read), at exactly the target; point estimates of two runs, not paired ==
+target  policy             measured_ms  modelled_ms  ratio  modelled_cpu_ms  measured_reads  modelled_reads  implied_read_ms  t_read_ms  same_ladder  target_in_range
+0.9     budget_beam                                                                                                           0.06522    True         False          
+0.9     fixed              1.471        1.295        1.136  0.07526          18.7            18.7            0.07466          0.06522    True         True           
+0.9     one_shot                                                                                                              0.06522    True         False          
+0.9     one_shot_staged                                                                                                       0.06522    True         False          
+0.9     oracle                                                                                                                0.06522    True         False          
+0.9     oracle_expansions                                                                                                     0.06522    True         False          
+0.9     patience                                                                                                              0.06522    True         False          
+0.9     recall_target                                                                                                         0.06522    True         False          
+0.92    budget_beam        1.75         1.538        1.138  0.08953          22.21           22.21           0.07475          0.06522    True         True           
+0.92    fixed              1.79         1.576        1.136  0.0899           22.78           22.78           0.07464          0.06522    True         True           
+0.92    one_shot                                                                                                              0.06522    True         False          
+0.92    one_shot_staged                                                                                                       0.06522    True         False          
+0.92    oracle                                                               22.02           22.02                            0.06522    True         True           
+0.92    oracle_expansions                                                    22.01           22.01                            0.06522    True         True           
+0.92    patience                                                                                                              0.06522    True         False          
+0.92    recall_target                                                                                                         0.06522    True         False          
+0.95    budget_beam        2.248        1.984        1.133  0.1148           28.66           28.66           0.07443          0.06522    True         True           
+0.95    fixed              2.878        2.558        1.125  0.1356           37.15           37.15           0.07382          0.06522    True         True           
+0.95    one_shot           2.348        2.053        1.144  0.1188           29.66           29.66           0.07517          0.06522    True         True           
+0.95    one_shot_staged    2.324        2.044        1.137  0.1195           29.51           29.51           0.0747           0.06522    True         True           
+0.95    oracle                                                               23.56           23.56                            0.06522    True         True           
+0.95    oracle_expansions                                                    23.52           23.52                            0.06522    True         True           
+0.95    patience           2.684        2.372        1.132  0.1326           34.33           34.33           0.07433          0.06522    True         True           
+0.95    recall_target      2.462        2.157        1.141  0.1252           31.16           31.16           0.075            0.06522    True         True           
+0.97    budget_beam        3.261        2.866        1.138  0.1604           41.49           41.49           0.07474          0.06522    True         True           
+0.97    fixed              5.529        4.952        1.117  0.2383           72.27           72.27           0.0732           0.06522    True         True           
+0.97    one_shot           3.595        3.144        1.144  0.1748           45.53           45.53           0.07513          0.06522    True         True           
+0.97    one_shot_staged    3.616        3.182        1.136  0.1799           46.03           46.03           0.07464          0.06522    True         True           
+0.97    oracle                                                               27.02           27.02                            0.06522    True         True           
+0.97    oracle_expansions                                                    26.8            26.8                             0.06522    True         True           
+0.97    patience           4.671        4.146        1.127  0.218            60.23           60.23           0.07393          0.06522    True         True           
+0.97    recall_target      4.39         3.873        1.133  0.2112           56.15           56.15           0.07442          0.06522    True         True           
+0.98    budget_beam        4.687        4.146        1.131  0.2223           60.16           60.16           0.07423          0.06522    True         True           
+0.98    fixed              9.055        8.1          1.118  0.3624           118.6           118.6           0.07327          0.06522    True         True           
+0.98    one_shot           5.604        4.928        1.137  0.2567           71.63           71.63           0.07466          0.06522    True         True           
+0.98    one_shot_staged    5.462        4.823        1.133  0.259            69.98           69.98           0.07435          0.06522    True         True           
+0.98    oracle                                                               30.89           30.89                            0.06522    True         True           
+0.98    oracle_expansions                                                    30.62           30.62                            0.06522    True         True           
+0.98    patience           7.406        6.605        1.121  0.3247           96.3            96.3            0.07353          0.06522    True         True           
+0.98    recall_target      7.389        6.508        1.135  0.3324           94.69           94.69           0.07452          0.06522    True         True           
+0.99    budget_beam        11.64        10.33        1.127  0.4896           150.9           150.9           0.0739           0.06522    True         True           
+0.99    fixed              18.73        16.83        1.113  0.6831           247.6           247.6           0.07288          0.06522    True         True           
+0.99    one_shot           11.29        9.999        1.129  0.4697           146.1           146.1           0.07402          0.06522    True         True           
+0.99    one_shot_staged    11.54        10.25        1.126  0.4941           149.6           149.6           0.07385          0.06522    True         True           
+0.99    oracle                                                               39.54           39.54                            0.06522    True         True           
+0.99    oracle_expansions                                                    39.05           39.05                            0.06522    True         True           
+0.99    patience           16.79        15.19        1.106  0.6678           222.7           222.7           0.07242          0.06522    True         True           
+0.99    recall_target      15.24        13.54        1.125  0.6174           198.2           198.2           0.07379          0.06522    True         True           
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws

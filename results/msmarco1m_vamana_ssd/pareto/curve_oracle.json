@@ -1,0 +1,445 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "storage": {
+    "kind": "ssd",
+    "file": "/Users/sammarth/bb-data/msmarco1m_vamana_ssd/nodes.bin",
+    "n_nodes": 1000000,
+    "dim": 384,
+    "degree": 64,
+    "block": 4096,
+    "record_bytes": 1796,
+    "sectors_per_node": 1,
+    "stride": 4096,
+    "file_bytes": 4096000000,
+    "adj_sha256": "5f425ce6de27b8978384ac36ca533ab356062ae1c964f6e707028d447c5a761a",
+    "vectors_sha256": "e16ac8ab2a98c2bdc4c1fdb46f539dba7aa0184c76d626303d49df145b483cb2",
+    "git_sha": "d97b756",
+    "date": "2026-11-21",
+    "t_read_ms": 0.06521845744999999,
+    "t_read_ms_p50": 0.065375,
+    "t_read_record": "results/ssd/read_4k.json",
+    "t_read_date": "2026-11-15",
+    "t_read_git_sha": "cedd3e7",
+    "cache_probe": {
+      "n_reads": 2000,
+      "read_bytes": 4096,
+      "read_ms_p50": 0.075792,
+      "read_ms_mean": 0.0773707025,
+      "repeat_ms_p50": 0.07370800000000001,
+      "cache_bypassed": true,
+      "device_bytes_per_read": 4096.0
+    },
+    "reused_from": "msmarco1m_vamana",
+    "reused_files": {
+      "train": {
+        "path": "/Users/sammarth/bb-data/msmarco1m_vamana/traces_train.npz",
+        "sha256": "dfe7c909e31f9d992a64fbf15706d7f399cf2c98043fae3df0c172022cbc90d2"
+      },
+      "test": {
+        "path": "/Users/sammarth/bb-data/msmarco1m_vamana/traces_test.npz",
+        "sha256": "8b0a533d873d4fa0501e915616354bff47f3c857bf02f5a47ce08ecb1b95c9ac"
+      },
+      "models": {
+        "path": "/Users/sammarth/bb-data/msmarco1m_vamana/models_distance.npz",
+        "sha256": "cb6aed2561c17df9eed0524c87b3f400e8f0a4bdc3e879ae0ba34869f09f37b5"
+      }
+    },
+    "trace_check": {
+      "queries_per_split": 32,
+      "train": {
+        "feats": true,
+        "ids": true,
+        "dists": true,
+        "work": true,
+        "recall": true
+      },
+      "test": {
+        "feats": true,
+        "ids": true,
+        "dists": true,
+        "work": true,
+        "recall": true,
+        "list_recall": true,
+        "list_work": true
+      },
+      "equal": true
+    },
+    "real": "every expansion reads its node's record (vector, neighbour count, neighbour ids; whole 4 KB blocks) from an SSD file with the page cache off (F_NOCACHE), at queue depth 1, inside the query's timed region, and the neighbour ids come from the bytes read",
+    "not_real": "the walk is steered by full-precision distances from vectors in RAM, not compressed codes, so this is not a DiskANN reproduction; one SSD, one laptop; queue depth 1, no read overlap (DiskANN's beam width W issues several reads at once); no node cache"
+  },
+  "experiment": "msmarco1m_vamana_ssd",
+  "kind": "pareto_curve",
+  "policy": "oracle",
+  "priced_in": "ndist",
+  "n_queries": 2500,
+  "recall_range": [
+    0.916719913482666,
+    0.9968400597572327
+  ],
+  "points": [
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.01,
+      "recall_mean": 0.916719913482666,
+      "recall_p1": 0.10000000149011612,
+      "recall_p5": 0.5,
+      "recall_p10": 0.699999988079071,
+      "below_80": 0.1156,
+      "dist_mean": 935.8964,
+      "expansions_mean": 21.9512
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.0012281206511503438,
+      "recall_mean": 0.9199599623680115,
+      "recall_p1": 0.20000000298023224,
+      "recall_p5": 0.5950000286102295,
+      "recall_p10": 0.699999988079071,
+      "below_80": 0.1104,
+      "dist_mean": 937.9108,
+      "expansions_mean": 22.022
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.0012140508128058297,
+      "recall_mean": 0.9204000234603882,
+      "recall_p1": 0.20000000298023224,
+      "recall_p5": 0.6000000238418579,
+      "recall_p10": 0.699999988079071,
+      "below_80": 0.1096,
+      "dist_mean": 938.2696,
+      "expansions_mean": 22.0328
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.0009531237491570872,
+      "recall_mean": 0.9226799607276917,
+      "recall_p1": 0.20000000298023224,
+      "recall_p5": 0.6000000238418579,
+      "recall_p10": 0.699999988079071,
+      "below_80": 0.1048,
+      "dist_mean": 940.4216,
+      "expansions_mean": 22.0872
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.0006222931147382768,
+      "recall_mean": 0.9300400614738464,
+      "recall_p1": 0.2990000247955322,
+      "recall_p5": 0.6000000238418579,
+      "recall_p10": 0.800000011920929,
+      "below_80": 0.0952,
+      "dist_mean": 950.172,
+      "expansions_mean": 22.3476
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.00047194882853477554,
+      "recall_mean": 0.9382801055908203,
+      "recall_p1": 0.30000001192092896,
+      "recall_p5": 0.6949999928474426,
+      "recall_p10": 0.800000011920929,
+      "below_80": 0.084,
+      "dist_mean": 965.5324,
+      "expansions_mean": 22.7312
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.00033788894149103883,
+      "recall_mean": 0.9452000856399536,
+      "recall_p1": 0.4000000059604645,
+      "recall_p5": 0.699999988079071,
+      "recall_p10": 0.800000011920929,
+      "below_80": 0.0744,
+      "dist_mean": 983.0056,
+      "expansions_mean": 23.172
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.00027778135107524565,
+      "recall_mean": 0.949999988079071,
+      "recall_p1": 0.4000000059604645,
+      "recall_p5": 0.699999988079071,
+      "recall_p10": 0.800000011920929,
+      "below_80": 0.068,
+      "dist_mean": 998.8132,
+      "expansions_mean": 23.5644
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.0002745989775021862,
+      "recall_mean": 0.9501200318336487,
+      "recall_p1": 0.4000000059604645,
+      "recall_p5": 0.699999988079071,
+      "recall_p10": 0.800000011920929,
+      "below_80": 0.0676,
+      "dist_mean": 999.25,
+      "expansions_mean": 23.5744
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.00022836639359869465,
+      "recall_mean": 0.9528800845146179,
+      "recall_p1": 0.4000000059604645,
+      "recall_p5": 0.699999988079071,
+      "recall_p10": 0.800000011920929,
+      "below_80": 0.0636,
+      "dist_mean": 1010.4072,
+      "expansions_mean": 23.9376
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.00017120953192923522,
+      "recall_mean": 0.9600799679756165,
+      "recall_p1": 0.5,
+      "recall_p5": 0.699999988079071,
+      "recall_p10": 0.8999999761581421,
+      "below_80": 0.0504,
+      "dist_mean": 1046.8472,
+      "expansions_mean": 24.91
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.0001211721561100025,
+      "recall_mean": 0.9677599668502808,
+      "recall_p1": 0.5,
+      "recall_p5": 0.800000011920929,
+      "recall_p10": 0.8999999761581421,
+      "below_80": 0.034,
+      "dist_mean": 1101.2808,
+      "expansions_mean": 26.4244
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.00010674731599535705,
+      "recall_mean": 0.9697600603103638,
+      "recall_p1": 0.5990000367164612,
+      "recall_p5": 0.800000011920929,
+      "recall_p10": 0.8999999761581421,
+      "below_80": 0.03,
+      "dist_mean": 1118.9236,
+      "expansions_mean": 26.9276
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 0.0001055243763123881,
+      "recall_mean": 0.9702000021934509,
+      "recall_p1": 0.6000000238418579,
+      "recall_p5": 0.800000011920929,
+      "recall_p10": 0.8999999761581421,
+      "below_80": 0.0296,
+      "dist_mean": 1123.068,
+      "expansions_mean": 27.098
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 8.002998041114448e-05,
+      "recall_mean": 0.9752799868583679,
+      "recall_p1": 0.6000000238418579,
+      "recall_p5": 0.800000011920929,
+      "recall_p10": 0.8999999761581421,
+      "below_80": 0.0216,
+      "dist_mean": 1178.5212,
+      "expansions_mean": 28.8896
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 5.729698588854034e-05,
+      "recall_mean": 0.9798799753189087,
+      "recall_p1": 0.699999988079071,
+      "recall_p5": 0.8999999761581421,
+      "recall_p10": 0.8999999761581421,
+      "below_80": 0.0152,
+      "dist_mean": 1247.5604,
+      "expansions_mean": 30.8344
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 5.664056884325692e-05,
+      "recall_mean": 0.9800000190734863,
+      "recall_p1": 0.699999988079071,
+      "recall_p5": 0.8999999761581421,
+      "recall_p10": 0.8999999761581421,
+      "below_80": 0.0152,
+      "dist_mean": 1249.67,
+      "expansions_mean": 30.886
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 4.4982563686336056e-05,
+      "recall_mean": 0.9825599789619446,
+      "recall_p1": 0.699999988079071,
+      "recall_p5": 0.8999999761581421,
+      "recall_p10": 0.8999999761581421,
+      "below_80": 0.0128,
+      "dist_mean": 1300.6856,
+      "expansions_mean": 32.4208
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 2.1516781735086757e-05,
+      "recall_mean": 0.9899599552154541,
+      "recall_p1": 0.800000011920929,
+      "recall_p5": 0.8999999761581421,
+      "recall_p10": 1.0,
+      "below_80": 0.0052,
+      "dist_mean": 1532.2496,
+      "expansions_mean": 39.486
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 2.127027693083703e-05,
+      "recall_mean": 0.9903599619865417,
+      "recall_p1": 0.800000011920929,
+      "recall_p5": 0.8999999761581421,
+      "recall_p10": 1.0,
+      "below_80": 0.0048,
+      "dist_mean": 1551.0012,
+      "expansions_mean": 40.0264
+    },
+    {
+      "policy": "oracle",
+      "priced_in": "ndist",
+      "knob": 2.7992339665283025e-06,
+      "recall_mean": 0.9968400597572327,
+      "recall_p1": 0.8999999761581421,
+      "recall_p5": 1.0,
+      "recall_p10": 1.0,
+      "below_80": 0.0012,
+      "dist_mean": 2214.3844,
+      "expansions_mean": 61.9668
+    }
+  ],
+  "config": {
+    "name": "msmarco1m_vamana_ssd",
+    "dataset": {
+      "name": "msmarco1m",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "vamana",
+      "r": 64,
+      "build_l": 100,
+      "alpha": 1.2
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null,
+    "graph_from": "msmarco1m_vamana",
+    "storage": "ssd"
+  },
+  "git_sha": "d97b756",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-22"
+}
