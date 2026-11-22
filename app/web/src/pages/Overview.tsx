@@ -75,6 +75,7 @@ export function OverviewPage() {
               </table>
             </div>
             <p className="px-6 pb-3 pt-3 text-sm text-muted">How much faster Budget Beam is than the fastest other untuned stopping rule at the same recall, on the same queries (1.21× = 21% faster).</p>
+            <p className="px-6 pb-3 text-sm text-muted">Against a one-shot rule tuned per target on calibration queries, Budget Beam is level in time (2–3% slower at 0.90–0.92) and still needs 5–9% fewer distances at 0.95 on MS MARCO HNSW and NSG; see Results.</p>
             <p className="px-6 pb-3 text-sm text-muted">Time is relative to the fastest plain search. Counted distances are relative to fixed ef.</p>
           </Card>
         )}

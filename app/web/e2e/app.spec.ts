@@ -986,6 +986,7 @@ test("Overview: no record popovers and full-width copy at presentation sizes", a
     await expect(headline.getByRole("columnheader", {name: "vs. best other rule", exact: true})).toBeVisible();
     await expect(headline.getByRole("columnheader", {name: /Record/})).toHaveCount(0);
     await expect(headline).toContainText("How much faster Budget Beam is than the fastest other untuned stopping rule at the same recall, on the same queries (1.21× = 21% faster).");
+    await expect(headline.locator(":scope > p").nth(1)).toHaveText("Against a one-shot rule tuned per target on calibration queries, Budget Beam is level in time (2–3% slower at 0.90–0.92) and still needs 5–9% fewer distances at 0.95 on MS MARCO HNSW and NSG; see Results.");
     await expect(headline.locator("header p")).toContainText("Search time compared with plain search at the same mean recall.");
     await expect(page.getByTestId("overview-intro")).toContainText("gradient-boosted decision tree (GBDT)");
     await expect(headline).not.toContainText(/small losses|interval holding 1|cheapest/i);
