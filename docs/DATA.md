@@ -140,6 +140,35 @@ then run the `disk` step on any experiment:
 ./.venv/bin/python -m budget_beam.ssd
 ./.venv/bin/python -m budget_beam.cli configs/msmarco1m_vamana.yaml --steps disk
 ```
+
+### Node file of the SSD experiment (task K1-a)
+
+`msmarco1m_vamana_ssd` (`storage: ssd`, DECISIONS 69) searches msmarco1m_vamana's graph
+with every expansion reading its node's record from
+`$BUDGET_BEAM_DATA/msmarco1m_vamana_ssd/nodes.bin`. The file holds one record per node in
+DiskANN's record layout (float32 vector, uint32 neighbour count, uint32 neighbour ids),
+padded to whole 4 KB blocks: 384 x 4 + 4 + 64 x 4 = 1,796 bytes, so one block per node and
+1,000,000 x 4,096 = 4,096,000,000 bytes (3.81 GiB). Node v starts at byte v x 4,096 (no
+header block, one node per block; DiskANN packs small records several to a block).
+`nodes.json` beside it holds the layout, sha256 digests of the graph's adjacency and
+vectors (checked whenever the experiment opens the file, which refuses a mismatch), and
+the writer's checks. It is written once with the page cache off (F_NOCACHE,
+block-aligned buffers, fsync), read back uncached and compared with the graph record by
+record (and 1,000 records through the search's own parser), then probed: re-reads must
+not come back at page-cache speed. The writer refuses to overwrite. Written on Nov 21 in
+6.1 s wall (1.5 s writing, 2.3 s checking); uncached reads p50 0.077 ms. It needs only the
+bundle and msmarco1m_vamana's graph:
+
+```bash
+./.venv/bin/python -m budget_beam.ssd_nodes configs/msmarco1m_vamana_ssd.yaml
+```
+
+To delete it (nothing else depends on it; the experiment refuses to open without it):
+`rm $BUDGET_BEAM_DATA/msmarco1m_vamana_ssd/nodes.bin $BUDGET_BEAM_DATA/msmarco1m_vamana_ssd/nodes.json`.
+The folder also receives the experiment's saved timings (`pareto_timings.npz`,
+`tuned_caps_timed_timings.npz`); its traces and models are msmarco1m_vamana's, read in
+place and never copied.
+
 Memory: 1M vectors at 384 dimensions is 1.5 GB, and hnswlib holds a second copy
 while building.
 

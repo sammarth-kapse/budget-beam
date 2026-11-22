@@ -1,0 +1,14 @@
+# Task K1-a (DECISIONS 69): msmarco1m_vamana with real SSD reads, beside it (never
+# replacing it). Same graph, traces, models and half-A knobs, reused read-only
+# from msmarco1m_vamana (graph_from); every expansion of a timed search reads its
+# node's record from $BUDGET_BEAM_DATA/msmarco1m_vamana_ssd/nodes.bin, uncached.
+# Write the node file once first: ./.venv/bin/python -m budget_beam.ssd_nodes <this file>
+# Everything else is msmarco1m_vamana's (the holdout key is a holdout-step input only).
+name: msmarco1m_vamana_ssd
+graph_from: msmarco1m_vamana
+storage: ssd
+dataset: {name: msmarco1m, source: bundle}
+graph: {kind: vamana, r: 64, build_l: 100, alpha: 1.2}
+targets: [0.95, 0.97]
+timing: {reps: 5, max_queries: 2500}
+load: {workers: 7, levels: [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], seconds: 15, seeds: 3, target: 0.97, load_gain: 0.5}

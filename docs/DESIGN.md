@@ -171,8 +171,9 @@ Consequences:
 
 - On a disk index in DiskANN's layout a node's vector and neighbour list sit
   together, so each expansion is one random read of
-  `ceil((4 d + 4 + 4 R) / 4096)` blocks: one for MS MARCO (384-d, R <= 64),
-  two for GIST1M (960-d).
+  `ceil((4 d + 4 + 4 R) / 4096)` blocks: one for MS MARCO (384-d, R <= 64: 1,796
+  bytes) and one for GIST1M (960-d, 32 base-layer slots: 3,972 bytes; the committed
+  gist1m disk records use 1). A 960-d graph with 64 slots would take two.
 - `t_read` is measured by `./.venv/bin/python -m budget_beam.ssd`: uncached random 4 KB
   `pread`s at queue depth 1 (C++, `SsdReader`) on a fresh 2 GB file in the data
   directory, with `F_NOCACHE` on macOS (`O_DIRECT` on Linux). Everything fits in
@@ -196,6 +197,52 @@ Consequences:
 - Assumptions, which tier 2 would remove: the distances that steer the search
   are computed in RAM (as from PQ codes in DiskANN), no node is cached, and
   reads are not overlapped (DiskANN's beam width W issues several at once).
+
+### Measured SSD reads (task K1-a: `storage: ssd`, `bb/ssd_searcher.h`, `experiments/storage.py`)
+
+- `msmarco1m_vamana_ssd` is msmarco1m_vamana's graph, traces, models and half-A knobs
+  (reused read-only through `graph_from`) with every expansion of a timed search reading
+  its node's record from an SSD file (`nodes.bin`, `docs/DATA.md`): one `pread` of the
+  record's whole blocks at queue depth 1 with the page cache off (`SsdReader::read`,
+  F_NOCACHE), inside the query's timed region, and the neighbour ids taken from the bytes
+  read. The search's graph view has `adj = nullptr`, so it cannot read the in-RAM
+  adjacency. Real: every node read from the SSD, uncached, on the search path. Not real:
+  the walk is steered by full-precision distances from the vectors in RAM, not by
+  compressed codes, so it is not a DiskANN reproduction (DiskANN would also rerank with
+  the full vectors it read); one SSD, one laptop; no read overlap (DiskANN's beam width);
+  no node cache.
+- New code only. `SsdSearcher` derives from `Searcher` (so `FeatureExtractor` reads it
+  unchanged, one feature code path) and hides `run_stage` / `finish` with copies whose only
+  change is the neighbour read; `bb/ssd_runner.h` copies `run_query` and
+  `run_query_probed` for it (one template; the timed instantiation has no clock);
+  `SsdTimedSearch` copies `TimedSearch`'s two passes. The in-RAM files are unchanged except
+  one `friend class SsdSearcher;` in `searcher.h`, which generates no code: every object
+  file of the in-RAM kernel builds byte for byte as before (checked on Nov 21 by comparing
+  the object files of `searcher`, `runner`, `features`, `timed_search*`, `probed_query` and
+  the rest before and after). `timing.time_runs` and `timing.instrumented_pass` pick the
+  SSD session for a graph with a node file (`ssd_nodes.SsdGraph`); library references and
+  per-query schedules are refused there. Untimed searches (traces, replays, ladder
+  placement) stay in RAM: they give the same stops and work, and the tests check it.
+- Tests (`tests/test_ssd.py`): for every policy and three knobs on Vamana and NSG the SSD
+  search returns the in-RAM search's ids, distances, stop stage, final list and work; the
+  instrumented SSD pass stops where the timed one does with the same work and model
+  calls; the bytes the device delivers during a pass (macOS `proc_pid_rusage`, counted by
+  the OS, not in the loop) equal one record read per expansion; and each expansion's extra
+  time stays well above a cached read on a second pass.
+- The workspace refuses to run unless the reused traces equal fresh in-RAM traces of
+  the first 32 queries of each split bit for bit, the node file matches the graph (layout,
+  size, digests), and re-reads of random records do not come back at page-cache speed.
+  Every record carries `storage` (file, block, sectors per node, `t_read` of
+  `results/ssd/read_4k.json`, the run's cache probe, the reused files' digests).
+- Only `pareto`, `tuned_caps_timed` (reading msmarco1m_vamana's committed choice records),
+  `timed` and the counted `disk_check` run there; counted steps would repeat
+  msmarco1m_vamana's records, and the other timed steps have no SSD path. `disk_check`
+  puts the measured ms at each target beside the committed modelled `disk` record at the
+  same knobs (ratio, reads, implied ms per read); the two are different runs, so the
+  ratios are point estimates with no interval.
+- Each query's time is the minimum over 5 passes, as everywhere. With reads in the time,
+  that minimum also takes the luckiest read latencies of 5, so it can sit a little below
+  `cpu + reads x mean t_read`.
 
 ## One code path for features and decisions
 

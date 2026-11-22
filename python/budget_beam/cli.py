@@ -19,6 +19,8 @@
     ./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps overhead [--provisional]  # IMP-O
     ./.venv/bin/python -m budget_beam.cli configs/msmarco1m.yaml --steps holdout  # F, counted, once
     ./.venv/bin/python -m budget_beam.cli configs/msmarco1m_k100.yaml --steps censored  # K-cens, counted
+    ./.venv/bin/python -m budget_beam.cli configs/msmarco1m_vamana_ssd.yaml --steps pareto --plan-only  # K1-a
+    ./.venv/bin/python -m budget_beam.cli configs/msmarco1m_vamana_ssd.yaml --steps disk_check  # K1-a, counted
 """
 from __future__ import annotations
 
@@ -33,6 +35,8 @@ from .experiments.censored import CensoredRefused, run_censored
 from .experiments.cost import run_cost
 from .experiments.counted import run_counted
 from .experiments.diagnose import run_diagnose
+from .experiments.disk_check import STEP as DISK_CHECK
+from .experiments.disk_check import DiskCheckRefused, run_disk_check
 from .experiments.disk import run_disk
 from .experiments.holdout import run_holdout
 from .experiments.holdout_inputs import STEP as HOLDOUT
@@ -43,9 +47,11 @@ from .experiments.offline import run_offline
 from .experiments.overhead import STEP as OVERHEAD
 from .experiments.overhead import PROVISIONAL, OverheadRefused, run_overhead
 from .experiments.ladders import BracketError
+from .experiments.estimate import plan_pareto
 from .experiments.pareto import run_pareto
 from .experiments.tail import run_jump, run_tail
 from .experiments.setup import load_config, open_bundle_workspace, open_workspace
+from .experiments.storage import SSD_STEPS, StorageRefused, refused_steps
 from .experiments.timed import run_timed
 from .experiments.tuned import run_tuned_disk, run_tuned_pareto
 from .experiments.tuned_caps import run_tuned_caps
@@ -66,7 +72,7 @@ STEPS = {"offline": run_offline, "timed": run_timed, "loaded": run_loaded,
          "tuned_pairs": run_tuned_pairs, "tuned_caps": run_tuned_caps,
          CAPS_TIMED: run_tuned_caps_timed, BEST: run_tuned_best, "ablate": run_ablate,
          "counted": run_counted, OVERHEAD: run_overhead, HOLDOUT: run_holdout,
-         CENSORED: run_censored}
+         CENSORED: run_censored, DISK_CHECK: run_disk_check}
 # Steps whose records (and table) live in a subfolder of results/<experiment>/.
 FOLDERS = {"tuned_pareto": "tuned/pareto", "tuned_disk": "tuned/disk",
            "tuned_pairs": "tuned/pairs", "tuned_caps": "tuned/caps",
@@ -415,6 +421,12 @@ TABLES[CENSORED] = [("censored: one_shot's need labels (training traces; a query
                       "recall 1 within the last list size is labelled twice it)", (
     "experiment", "k", "last_list_size", "n_train", "n_censored", "share_censored",
     "train_recall_at_last_mean"))]
+TABLES[DISK_CHECK] = [("disk_check (counted): SSD search measured (this experiment's pareto) "
+                        "over the source's modelled disk time (cpu + reads x t_read), at "
+                        "exactly the target; point estimates of two runs, not paired", (
+    "target", "policy", "measured_ms", "modelled_ms", "ratio", "modelled_cpu_ms",
+    "measured_reads", "modelled_reads", "implied_read_ms", "t_read_ms", "same_ladder",
+    "target_in_range"))]
 TABLES[f"{HOLDOUT}_runs"] = [("holdout: runs on this holdout file (read once; a later run "
                               "needs --again)", ("experiment", "holdout", "n_runs"))]
 NOTES = {
@@ -632,8 +644,8 @@ def main() -> None:
                         help=f"{CAPS_TIMED}: also time one_shot_best (the committed tuned/best "
                              "rules at 0.90 to 0.97, default grid only; T2b)")
     parser.add_argument("--plan-only", action="store_true",
-                        help=f"{CAPS_TIMED}: print the ladder plan and run-time estimate, "
-                             "then stop (times no ladder, writes nothing)")
+                        help=f"pareto and {CAPS_TIMED}: print the ladder plan and run-time "
+                             "estimate, then stop (times no ladder, writes nothing)")
     parser.add_argument("--again", action="store_true",
                         help=f"{BEST}: read half B again although the step has run on this "
                              f"experiment before; {HOLDOUT}: read the holdout file again "
@@ -654,10 +666,23 @@ def main() -> None:
                      f"{config.k}); see docs/BASELINES.md")
     if CAPS_TIMED in args.steps and not args.caps:
         parser.error(f"{CAPS_TIMED} needs --caps (for example --caps 48 64 128)")
+    if args.plan_only and set(args.steps) - {"pareto", CAPS_TIMED}:
+        parser.error(f"--plan-only is for pareto and {CAPS_TIMED} only")
+    if config.storage and refused_steps(args.steps):
+        parser.error(f"storage {config.storage} runs {', '.join(SSD_STEPS)} only, not "
+                     f"{', '.join(refused_steps(args.steps))}: counted steps would repeat "
+                     f"{config.graph_from}'s records, and the other timed steps have no SSD "
+                     "path (docs/DESIGN.md, Disk)")
     bundle_only = set(args.steps) <= BUNDLE_STEPS
-    workspace = open_bundle_workspace(config) if bundle_only else open_workspace(config)
+    try:
+        workspace = open_bundle_workspace(config) if bundle_only else open_workspace(config)
+    except StorageRefused as err:
+        raise SystemExit(f"refused: {err} (nothing written)") from err
     refused = []
     for step in args.steps:
+        if args.plan_only and step == "pareto":
+            plan_pareto(workspace)  # times nothing, writes nothing
+            continue
         try:
             options = ({"rows": args.rows, "memory_gb": args.memory_gb}
                        if step == "baselines" else
@@ -676,7 +701,7 @@ def main() -> None:
                 _save_table(workspace, step, err.records)
             raise SystemExit(f"{step} failed: {err}") from err
         except (TimingsRefused, CapsRefused, BestRefused, OverheadRefused,
-                HoldoutRefused, CensoredRefused) as err:  # nothing written; later steps run
+                HoldoutRefused, CensoredRefused, DiskCheckRefused) as err:  # nothing written; later steps run
             print(err)
             refused.append(step)
             continue

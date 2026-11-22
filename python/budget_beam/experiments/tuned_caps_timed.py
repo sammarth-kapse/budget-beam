@@ -74,16 +74,45 @@ def committed_in(path: Path) -> str | None:
     return (out.strip() or None) if out else None
 
 
+# Config fields in which a graph_from experiment may differ from its source and
+# still read the source's choice records (task K1-a): its name and source, how its
+# timed searches read the graph, and which curve targets it reads. Anything else
+# (k, grid, models, policies) changes what tuned_caps would choose.
+SOURCE_FREE = ("name", "graph_from", "storage", "curve_targets")
+
+
+def choices_folder(cfg) -> Path:
+    """The tuned_caps records to read: the experiment's own, or, when it has none and
+    searches another experiment's graph (graph_from), the source experiment's."""
+    own = cfg.results_dir / CAPS_FOLDER
+    if cfg.graph_from and not any(own.glob("choice_*_one_shot.json")):
+        return Path("results") / cfg.graph_from / CAPS_FOLDER
+    return own
+
+
+def same_choice_config(record_config: dict | None, cfg) -> bool:
+    """The record was made with this config, or with its source's (SOURCE_FREE aside)."""
+    mine = rec.resolved(cfg)
+    if record_config == mine:
+        return True
+    if not cfg.graph_from or not isinstance(record_config, dict):
+        return False
+    strip = lambda c: {k: v for k, v in c.items() if k not in SOURCE_FREE}  # noqa: E731
+    return record_config.get("name") == cfg.graph_from and strip(record_config) == strip(mine)
+
+
 def read_choices(ws: Workspace, refuse=CapsRefused) -> dict:
     """{target: one_shot's choice in the committed tuned_caps record}: the cap (an
     int, "none", or None when no cap reaches the target on half A) and the record.
-    `refuse(detail)` makes the exception raised when a record cannot be used."""
+    `refuse(detail)` makes the exception raised when a record cannot be used. An
+    experiment with graph_from and no records of its own reads its source's
+    (`choices_folder`; the record path names the source)."""
     cfg = ws.config
-    folder = cfg.results_dir / CAPS_FOLDER
+    folder = choices_folder(cfg)
     changed = uncommitted([folder])
     if changed:
         raise refuse(f"uncommitted changes in {folder}: {changed[:5]}")
-    config, caps = rec.resolved(cfg), [cap_name(c) for c in CAPS]
+    caps = [cap_name(c) for c in CAPS]
     choices = {}
     for t in cfg.curve_targets:
         path = folder / f"choice_{t}_one_shot.json"
@@ -92,7 +121,7 @@ def read_choices(ws: Workspace, refuse=CapsRefused) -> dict:
         record = json.loads(path.read_text())
         if record.get("git_dirty") is not False:
             raise refuse(f"{path} was made on a dirty tree")
-        if record.get("config") != config:
+        if not same_choice_config(record.get("config"), cfg):
             raise refuse(f"{path} was made with another config")
         if record.get("caps") != caps:
             raise refuse(f"{path} chose among other caps ({record.get('caps')})")
@@ -183,7 +212,7 @@ def run_tuned_caps_timed(ws: Workspace, caps=None, bracket_max: float = BRACKET_
     folder = cfg.results_dir / FOLDER
     print(f"{STEP}: one_shot at caps " + ", ".join(f"{cap} (chosen at {t})"
                                                    for cap, t in at.items()) +
-          f", from the choice records in {cfg.results_dir / CAPS_FOLDER} (made at "
+          f", from the choice records in {choices_folder(cfg)} (made at "
           f"{_one_or_all([c['git_sha'] for c in choices.values()])})")
     if rules:
         print(f"{STEP} --best: " + "; ".join(f"{t}: {r['row']} cap {r['cap']} ({r['status']})"

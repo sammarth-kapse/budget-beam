@@ -13,7 +13,7 @@ import numpy as np
 
 from ..policies import FixedEf
 from ..timing import time_runs
-from .ladders import LadderPlan
+from .ladders import LadderPlan, plan_ladders
 from .setup import Workspace
 
 PROBE_QUERIES = 200
@@ -69,3 +69,9 @@ def plan_summary(step: str, plan: LadderPlan, reps: int,
 def print_plan(ws: Workspace, step: str, plan: LadderPlan) -> None:
     print(plan_summary(step, plan, ws.config.timing["reps"], estimate_seconds(ws, plan)),
           flush=True)
+
+
+def plan_pareto(ws: Workspace) -> None:
+    """The plan and estimate `run_pareto` prints before it times (its first two
+    lines, references included), for `--plan-only`: nothing is timed or written."""
+    print_plan(ws, "pareto", plan_ladders(ws, True))

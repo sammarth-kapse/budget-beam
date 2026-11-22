@@ -23,6 +23,7 @@ from ..timing import DEFAULT_REPS
 from ..traces import Traces, collect, list_curves
 from .graph_import import load_imported_graph
 from .graph_source import check_cached_traces, load_source_graph, load_source_reference
+from .storage import open_ssd
 
 
 def _never_built(*args, **kwargs):
@@ -81,6 +82,10 @@ class ExperimentConfig:
     # into records' config (committed records keep comparing equal); the holdout
     # records name the file and its digest themselves.
     holdout: dict | None = field(default=None, metadata={"omit_from_config": True})
+    # "ssd": timed passes read every expansion's node record from an SSD file
+    # (task K1-a, experiments/storage.py); needs graph_from, whose traces and models
+    # are reused read-only. Left out of records while unset, like graph_from.
+    storage: str | None = field(default=None, metadata={"omit_if_none": True})
 
     def __post_init__(self):
         self.timing = {**DEFAULT_TIMING, **self.timing}
@@ -94,6 +99,10 @@ class ExperimentConfig:
                              "is read from that file and never built")
         if self.graph_import and self.graph_from:
             raise ValueError("graph_import and graph_from both name a graph; give one")
+        if self.storage not in (None, "ssd"):
+            raise ValueError(f"storage is ssd or unset, got {self.storage!r}")
+        if self.storage == "ssd" and not self.graph_from:
+            raise ValueError("storage: ssd searches another experiment's graph; give graph_from")
         if self.holdout is not None and (set(self.holdout) != {"name"} or
                                          not isinstance(self.holdout["name"], str)):
             raise ValueError(f"holdout takes {{name: <holdout file>}}, got {self.holdout}")
@@ -138,6 +147,7 @@ class Workspace:
     half_b: np.ndarray   # test-query indices used for reporting
     split_check: dict = field(default_factory=dict)  # train / A / B disjoint by content
     _references: list | None = field(default=None, repr=False)
+    storage: dict | None = None  # storage: ssd only (experiments/storage.py), in every record
 
     def specs(self) -> dict[str, PolicySpec]:
         s, m = self.config.search, self.models
@@ -178,6 +188,8 @@ class Workspace:
 
     def record(self, folder: Path, name: str, **fields) -> Path:
         """Writes a result record with this run's resolved config and data checks."""
+        if self.storage is not None:
+            fields = {"storage": self.storage, **fields}
         return write_record(folder, name, config=self.config, query_split=self.split_check,
                             **fields)
 
@@ -299,6 +311,11 @@ def open_workspace(cfg: ExperimentConfig) -> Workspace:
         _check_cached_graph(cfg, graph, folder)
     else:
         graph = _build_graph(cfg, bundle.base, folder)
+
+    if cfg.storage == "ssd":  # the source's traces and models, read-only (task K1-a)
+        graph, traces, models, storage = open_ssd(cfg, bundle, graph)
+        return Workspace(cfg, bundle, graph, traces["train"], traces["test"], models, half_a,
+                         half_b, split_check, storage=storage)
 
     traces = {}
     for split in ("train", "test"):

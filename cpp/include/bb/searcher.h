@@ -92,6 +92,11 @@ class Searcher {
   void record_steps(StepLog* log) { steps_ = log; }
 
  private:
+  // The same search with neighbour lists read from an SSD file (task K1-a).
+  // A friend declaration generates no code: every object file of the in-RAM
+  // kernel compiles byte for byte as before.
+  friend class SsdSearcher;
+
   NodeId descend();
   void widen(size_t list_size);
   void expand(NodeId u);

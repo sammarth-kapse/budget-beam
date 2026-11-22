@@ -63,6 +63,9 @@ add_library(bb_core STATIC
   cpp/src/hnsw_builder.cpp
   cpp/src/vamana_builder.cpp
   cpp/src/ssd_reader.cpp
+  cpp/src/ssd_searcher.cpp
+  cpp/src/ssd_query.cpp
+  cpp/src/ssd_timed_search.cpp
   cpp/src/list_curves.cpp
   cpp/src/timed_search.cpp
   cpp/src/timed_search_each.cpp

@@ -94,6 +94,18 @@ Run from the repository root. If the package is not installed in editable mode, 
   (builds nothing, refuses without them), `results/<exp>/censored/one_shot_label.json`,
   DECISIONS 68
 - `./.venv/bin/python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
+- `./.venv/bin/python -m budget_beam.ssd_nodes configs/msmarco1m_vamana_ssd.yaml`: task K1-a, writes
+  `$BUDGET_BEAM_DATA/msmarco1m_vamana_ssd/nodes.bin` once (one record per node in whole 4 KB
+  blocks, F_NOCACHE, checked record by record; 3.81 GiB; refuses to overwrite; `docs/DATA.md`)
+- `./.venv/bin/python -m budget_beam.cli configs/msmarco1m_vamana_ssd.yaml --steps pareto` (also
+  `tuned_caps_timed --caps 48 128` and `timed`; `--plan-only` for pareto and tuned_caps_timed):
+  task K1-a (`storage: ssd`, DECISIONS 69), msmarco1m_vamana's graph, traces, models and half-A
+  knobs (`graph_from`, read-only, traces checked bit for bit) timed with every expansion
+  reading its node's record from the SSD, uncached, inside the timed region; tuned_caps_timed
+  reads msmarco1m_vamana's committed `tuned/caps/choice_*` records; then `--steps disk_check`
+  (counted, times nothing): measured ms over msmarco1m_vamana's committed modelled `disk`
+  records at each target, `results/msmarco1m_vamana_ssd/disk_check/`; any other step is
+  refused under `storage: ssd`
 - `caffeinate -i env PYTHONPATH=python ./.venv/bin/python -m demo.realload --exp msmarco1m` (also
   gist1m; `--plan-only` writes nothing): the app's real-load test, concurrent searches on this
   laptop's engine (open loop at 0.5 to 1.8 of fixed ef's capacity, closed loop 1 to 28 users),
@@ -381,6 +393,14 @@ Run from the repository root. If the package is not installed in editable mode, 
   No row is a candidate for a timed row. Mean counts per half-A checkpoint at the 50% band:
   about 1,400 entries on MS MARCO HNSW and NSG, 2,200 on Vamana, 2,700 on GIST1M
   (`ext_count_means_half_a`).
+
+- Task K1-a (DECISIONS 69: `msmarco1m_vamana_ssd`, every expansion's node record read from
+  the SSD, uncached, on the timed search path) is configured and tested on synthetic data
+  (the SSD search equals the in-RAM one for every policy on Vamana and NSG); its node file
+  was written on Nov 21 (4,096,000,000 bytes, 6.1 s wall). No `pareto`, `tuned_caps_timed`
+  or `disk_check` records yet (`--plan-only` on Nov 21, not quiet: 2.9 h and 2.4 h of timed
+  passes). The walk is steered by distances from vectors in RAM, not compressed codes: not
+  a DiskANN reproduction; one SSD, queue depth 1, no read overlap.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

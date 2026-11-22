@@ -18,9 +18,13 @@ std::runtime_error io_error(const std::string& what) {
 }
 }  // namespace
 
-SsdReader::SsdReader(const std::string& path, size_t block) : block_(block) {
+SsdReader::SsdReader(const std::string& path, size_t block, size_t capacity)
+    : block_(block), capacity_(capacity == 0 ? block : capacity) {
   if (block == 0 || block % 512 != 0) {
     throw std::invalid_argument("block must be a positive multiple of 512");
+  }
+  if (capacity_ % block_ != 0) {
+    throw std::invalid_argument("capacity must be a multiple of the block");
   }
   int flags = O_RDONLY;
 #if defined(__linux__)
@@ -40,7 +44,7 @@ SsdReader::SsdReader(const std::string& path, size_t block) : block_(block) {
     throw io_error("cannot stat " + path);
   }
   file_bytes_ = static_cast<uint64_t>(st.st_size);
-  if (::posix_memalign(&buffer_, block_, block_) != 0) {
+  if (::posix_memalign(&buffer_, block_, capacity_) != 0) {
     ::close(fd_);
     throw std::bad_alloc();
   }
@@ -69,6 +73,18 @@ uint64_t SsdReader::timed_reads(const std::vector<uint64_t>& offsets, double* se
     checksum += bytes[0];
   }
   return checksum;
+}
+
+const void* SsdReader::read(uint64_t offset, size_t bytes) {
+  if (offset % block_ != 0 || bytes % block_ != 0 || bytes == 0 || bytes > capacity_ ||
+      offset + bytes > file_bytes_) {
+    throw std::invalid_argument("read of " + std::to_string(bytes) + " bytes at " +
+                                std::to_string(offset) +
+                                " is unaligned, too large or past the end of the file");
+  }
+  const ssize_t got = ::pread(fd_, buffer_, bytes, static_cast<off_t>(offset));
+  if (got != static_cast<ssize_t>(bytes)) throw io_error("short read");
+  return buffer_;
 }
 
 }  // namespace bb

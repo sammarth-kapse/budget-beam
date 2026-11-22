@@ -7,6 +7,11 @@ gets `reps` passes. Pass r visits the runs in an order rotated by r * len /
 reps, so no run always comes first or last, and the library references are
 timed in the same passes as our kernel, not in a separate call.
 
+On a graph with a node file (`ssd_nodes.SsdGraph`, an experiment with
+`storage: ssd`, task K1-a) the kernel runs on the SSD search: every expansion
+reads its node's record uncached inside the query's timed region. Library
+references and per-query schedules have no SSD path and are refused there.
+
 The reported statistic is unchanged: each query keeps its fastest pass, and
 the mean of those minima is the run's time. A reference timed per whole pass
 (Faiss) keeps its fastest pass instead. Each run also keeps every pass's
@@ -72,6 +77,17 @@ def _each_pass(session, queries, run: EachRun) -> dict:
             "nexp": out["work"][:, 1].astype(np.float64), "n_checks": out["n_checks"]}
 
 
+def _session(graph: GraphIndex, k: int, max_list: int, runs=()):
+    """The timed session: in RAM, or on the SSD search when the graph has a node file."""
+    nodes = getattr(graph, "nodes", None)
+    if nodes is None:
+        return _core.TimedSearch(graph.core, k, max_list)
+    other = sorted({type(r).__name__ for r in runs if not isinstance(r, KernelRun)})
+    if other:
+        raise ValueError(f"storage ssd times our kernel only; {other} have no SSD path")
+    return _core.SsdTimedSearch(graph.core, str(nodes.path), k, max_list, nodes.block)
+
+
 def _reference_pass(queries, k, run: ReferenceRun) -> dict:
     return run.reference.time_pass(queries, k, run.list_size)
 
@@ -91,7 +107,7 @@ def time_runs(graph: GraphIndex, queries: np.ndarray, kth_true: np.ndarray,
     widest = max([max(r.schedule) for r in runs.values() if isinstance(r, KernelRun)] +
                  [max(map(max, r.schedules)) for r in runs.values() if isinstance(r, EachRun)]
                  + [k])
-    session = _core.TimedSearch(graph.core, k, widest)
+    session = _session(graph, k, widest, runs.values())
 
     def one_pass(run, qs):
         if isinstance(run, KernelRun):
@@ -121,7 +137,7 @@ def instrumented_pass(graph: GraphIndex, queries: np.ndarray, run: KernelRun, k:
     "final_list", "ndist", "nexp", "n_checks".
     """
     queries = np.ascontiguousarray(queries, np.float32)
-    session = _core.TimedSearch(graph.core, k, max(max(run.schedule), k))
+    session = _session(graph, k, max(max(run.schedule), k))
     session.run_instrumented_pass(queries[:warmup], run.schedule, run.policy)
     out = session.run_instrumented_pass(queries, run.schedule, run.policy)
     out["ndist"] = out["work"][:, 0].astype(np.float64)
