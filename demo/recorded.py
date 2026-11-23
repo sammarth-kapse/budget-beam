@@ -11,7 +11,10 @@ search at exactly the target, read from:
   timed row; where it was not timed its status is kept, with the counted ratio of
   tuned/caps/ or tuned/best/ (Budget Beam over it, distances), labelled counted;
 - the authors' code (results/<exp>/baselines/<method>_<t>.json, HNSW experiments that
-  ran it): their methods over their own plain HNSW at the recall each reached.
+  ran it): their methods over their own plain HNSW at the recall each reached;
+- `vs_rule`: Budget Beam over the best other rule, paired, in time, from
+  pareto/vs_rule_<t>_seconds.json, at every curve target (task K1.5; the Overview's
+  `separate` rows carry the headline targets only).
 A ratio is [estimate, low, high]; NaN in a record is written as null. Verdicts apply
 `evaluate.verdict`, the records' own rule. Each source keeps its path, the commit it
 was made at, the commit it was committed in, and whether git sees it changed.
@@ -275,6 +278,36 @@ def authors(repo: Path, base: Path, t: float) -> dict | None:
                     "method reached (declared target t); ratios within their codebase only"}
 
 
+VS_RULE_WHAT = ("Budget Beam over the best other rule at this target, paired, in time: copied "
+               "from pareto/vs_rule_<t>_seconds.json (rival's time / Budget Beam's; above 1 "
+               "Budget Beam is faster); the verdict is the record's")
+
+
+def vs_rule(repo: Path, base: Path, t: float) -> dict:
+    """The best-other-rule pair at t, copied from pareto/vs_rule_<t>_seconds.json, never
+    computed. Where the record names no rival, the reason is copied from the pareto curve
+    records' target_in_range (Budget Beam's, then the other rules')."""
+    folder = base / "pareto"
+    record, prov = source(repo, folder / f"vs_rule_{t}_seconds.json")
+    head = {"what": VS_RULE_WHAT, "source": prov}
+    if record is None:
+        return {**head, "status": "no record", "rival": None, "ratio": None, "verdict": None,
+                "reason": f"no record at {prov['path']}"}
+    out = {**head, "rival": record.get("rival"), "ratio": _ratio(record.get("ratio")),
+           "verdict": record.get("verdict")}
+    if out["rival"] is not None:
+        return {**out, "status": "recorded"}
+    bb, _ = source(repo, folder / f"{t}_budget_beam.json")
+    if bb is not None and bb.get("target_in_range") is False:
+        why = (f"Budget Beam does not reach {t} on the test queries "
+               f"({folder / f'{t}_budget_beam.json'}: target_in_range false)")
+    else:
+        rivals = sorted(record.get("vs_each_rule") or {})
+        why = (f"no other rule reaches {t} on the test queries (vs_each_rule is null for "
+               f"{', '.join(rivals)})")
+    return {**out, "status": "out of range", "reason": why}
+
+
 def recorded(repo: Path, experiment: str, target: float, source_of: str | None = None) -> dict:
     """source_of: the source experiment of an SSD experiment (task K1-b), whose committed
     choices it reads; its sections with no records are "not run for this graph"."""
@@ -284,7 +317,8 @@ def recorded(repo: Path, experiment: str, target: float, source_of: str | None =
                         distances_only=m == "oracle") for m in PARETO]
     rows += [cap256_row(repo, base, target), chosen_row(repo, base, target, choice_base),
              best_row(repo, base, target, ssd=bool(source_of))]
-    out = {"rows": rows, "authors": authors(repo, base, target), "note": NOTE}
+    out = {"rows": rows, "authors": authors(repo, base, target), "note": NOTE,
+           "vs_rule": vs_rule(repo, base, target)}
     if source_of:
         from .ssd import section, sections
         from .wording import SSD_NOTE
