@@ -2237,27 +2237,23 @@ test("Results: K1-c SSD replay uses the separate endpoint and ignores a late res
 
 test("Results: K1-c SSD edge targets preserve out of range, missing interval and the supplied tie", async ({page}) => {
   const data = await doc(page, SSD);
-  const overview = await (await page.request.get("/api/overview")).json();
-  const separate = overview.separate.find((item: {id: string}) => item.id === SSD);
-  // K1.4 supplies the tie. The current Overview endpoint limits its rows to 0.95 and 0.97.
-  separate.rows.push({target: 0.99, status: "recorded", sources: [],
-    vs_rule: {rival: "one_shot", ratio: [0.97, 0.80, 1.16], verdict: "tie"}});
-  await ssdSources(page);
-  await page.route(`**/data/${SSD}.json`, r => r.fulfill({json: data}));
-  await page.route("**/api/overview", r => r.fulfill({json: overview}));
   await page.goto("/results");
   await chooseGraph(page, SSD);
   const published = page.getByTestId("recorded-card");
   const row = published.getByTestId("speedup-row-budget_beam");
+  const best = published.getByTestId("ssd-best-rule");
   await page.getByTestId("target-0.9").click();
   await expect(row).toContainText("Out of range");
   await expect(row).toHaveAttribute("data-value", "");
+  const reason = data.targets["0.9"].recorded.vs_rule.reason;
+  await expect(best).toContainText(`out of range · ${screenText(reason)}`);
   await page.getByTestId("target-0.92").click();
   await expect(row).toContainText("1.02×");
   await expect(row).toContainText("no interval");
   await expect(row).toContainText("unknown");
   await page.getByTestId("target-0.99").click();
-  await expect(published.getByTestId("ssd-best-rule")).toContainText("0.97× [0.80–1.16] · tie");
+  await expect(best.getByText("Best other rule · One-shot (LAET-style)", {exact: true})).toBeVisible();
+  await expect(best).toContainText("0.97× [0.80–1.16] · tie");
 });
 
 test("Overview: K1-c SSD stays separate with keyboard selection and fitted tables at presentation sizes", async ({page}) => {

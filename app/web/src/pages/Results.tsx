@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Doc, GroupsDoc, GroupId, LiveTime, Method, ProbeRun, Query } from "@/lib/types";
 import { METHODS, PICKS, type PickName, type Target } from "@/lib/types";
 import { COLORS, SSD_EXPERIMENT, STYLE, capText, defaultShown, int, interval, benchmarkPopulation, pathOf, stopOf, targetLabel, TARGET_KEYS, times, us, type Mode } from "@/lib/data";
-import { useOverview } from "@/lib/overview";
 import { useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -227,23 +226,21 @@ function PublishedBenchmark({ doc, file, target, mode }: { doc: Doc; file?: Grou
 }
 
 function SsdPairs({file, target, record}: {file?: GroupsDoc | null; target: string; record: Target}) {
-  const {doc, error} = useOverview();
-  const row = doc?.separate?.find(e => e.id === SSD_EXPERIMENT)?.rows.find(row => row.target === Number(target));
-  const best = row?.status === "recorded" ? row.vs_rule : undefined;
+  const best = record.recorded.vs_rule;
   const chosen = file?.targets[target]?.groups.all.at_target?.one_shot_chosen;
   const pair = chosen?.pair_vs_budget_beam;
   const timed = pair?.time;
   const cap = record.recorded.rows.find(r => r.method === "one_shot_chosen");
-  const bestLabel = best?.rival ? STYLE[best.rival as Method]?.label ?? best.rival : undefined;
+  const bestLabel = best?.status === "recorded" ? STYLE[best.rival]?.label ?? best.rival : undefined;
   return <div className="mx-6 mt-4 border-t border-line pt-3" data-testid="ssd-pairs">
     <h3 className="font-semibold">Budget Beam vs other rules</h3>
     <p className="text-sm text-muted">Paired time ratios from each comparison’s own quiet-machine run.</p>
     <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
       <div data-testid="ssd-best-rule">
         <dt className="font-medium">Best other rule{bestLabel && ` · ${bestLabel}`}</dt>
-        <dd>{best?.ratio ? <>{times(best.ratio[0])} <span className="text-muted">[{interval(best.ratio)}] · {best.verdict}</span></>
-          : <span className="text-muted">{row && row.status !== "recorded" ? row.status
-            : error || (doc ? "Unavailable. No paired best-other-rule record for this target." : "Reading paired record…")}</span>}</dd>
+        <dd>{best?.status === "recorded" ? <>{times(best.ratio[0])} <span className="text-muted">[{interval(best.ratio)}] · {best.verdict}</span></>
+          : <span className="text-muted">{best ? `${best.status} · ${screenText(best.reason)}`
+            : "Unavailable. No paired best-other-rule record for this target."}</span>}</dd>
       </div>
       <div data-testid="ssd-tuned-cap">
         <dt className="font-medium">Tuned one-shot{cap?.chosen_cap != null && ` · ${capText(cap.chosen_cap)}`}</dt>

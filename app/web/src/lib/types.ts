@@ -137,6 +137,9 @@ export interface Target {
     rows: RecordedRow[];
     authors: ({ rows: AuthorRow[]; what?: string } & Partial<SectionStatus>) | null;
     note: string;
+    vs_rule?:
+      | { status: "recorded"; rival: Method; ratio: NonNullable<Ratio>; verdict: string | null }
+      | { status: "out of range" | "no record"; reason: string };
     storage_note?: string;
     sections?: RecordedSections;
   };
