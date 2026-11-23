@@ -2053,9 +2053,11 @@ test("Load test: controls, legends and tables at presentation sizes", async ({pa
           return rect.left >= 0 && rect.right <= window.innerWidth && t.scrollWidth <= t.clientWidth + 1;
         }))).toBe(true);
         await expect(chart).toBeVisible();
-        await expect.poll(() => chart.evaluate(svg => Math.abs(
-          svg.getBoundingClientRect().width - svg.parentElement!.getBoundingClientRect().width,
-        ))).toBeLessThan(1);
+        await expect.poll(() => chart.evaluate(svg => {
+          const parent = svg.parentElement;
+          if (!svg.isConnected || !parent) return Infinity;
+          return Math.abs(svg.getBoundingClientRect().width - parent.getBoundingClientRect().width);
+        })).toBeLessThan(1);
         await expect.poll(() => labels.count()).toBeGreaterThan(1);
         const intersections = await labels.evaluateAll(elements => elements.flatMap((label, index) => {
           const a = label.getBoundingClientRect();
