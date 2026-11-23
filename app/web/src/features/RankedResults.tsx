@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { LiveMethodOptions } from "./LiveMethodOptions";
+import { StorageNote } from "./bits";
 import type { LiveAnswer, Method, RankedHit } from "@/lib/types";
 
 import { MatchInfo } from "./NoteInfo";
@@ -44,6 +45,7 @@ export function RankedResults({answer, updating, className}: {answer: LiveAnswer
         Ranked results
       </button>
     } description={answer.query_text.text ?? screenText(answer.query_text.reason ?? "")} />
+    <StorageNote note={answer.storage_note} className="mx-6 mb-4" />
     <div id="live-ranked-results" hidden={!expanded}>
       <div className="flex flex-wrap items-center gap-2 px-6">
         <label>Method <select className="query-control" value={method} onChange={e => setMethod(e.target.value as Method)}>

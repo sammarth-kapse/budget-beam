@@ -21,6 +21,7 @@ export interface Walk {
   schema: string; experiment: string; target: number; identity: Identity; methods_requested: Method[];
   methods: Partial<Record<Method, WalkRun>>; nodes: (Point & {id: number})[]; query: Point;
   projection: {label: string}; k: number;
+  storage_note?: string;
 }
 
 export function walkReason(reason: string) {

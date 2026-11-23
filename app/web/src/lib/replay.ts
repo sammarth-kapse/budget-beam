@@ -1,6 +1,6 @@
 import type { Doc, Query } from "./types";
 
-export type Replay = Query & {meta?: {experiment: string; test_index: number; label: string}};
+export type Replay = Query & {meta?: {experiment: string; test_index: number; label: string; note?: string; probe_note?: string}};
 
 export async function readReplay(doc: Doc, id: number, target: string, signal: AbortSignal): Promise<Replay> {
   const exp = doc.meta.experiment;
@@ -13,7 +13,7 @@ export async function readReplay(doc: Doc, id: number, target: string, signal: A
       throw new Error("The replay belongs to a different experiment or test query.");
     }
   } else {
-    if (res.status === 404) query = doc.queries.find(q => q.test_index === id);
+    if (res.status === 404) query = doc.queries?.find(q => q.test_index === id);
     if (!query) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.error ?? `Replay request returned HTTP ${res.status}.`);

@@ -2,8 +2,8 @@
 // one row per method, a Plot strip with its dot and interval on a shared log axis, and
 // the numbers in their own right-aligned columns. Rows without a dot say why.
 import * as Plot from "@observablehq/plot";
-import type { AuthorRow, Doc, Measure, Ratio, RecordedRow } from "@/lib/types";
-import { capText, COLORS, STYLE, times, type Mode } from "@/lib/data";
+import type { AuthorRow, Doc, Measure, Ratio, RecordedRow, RecordedSections } from "@/lib/types";
+import { capText, COLORS, interval, STYLE, times, type Mode } from "@/lib/data";
 import { Swatch } from "@/components/Glyph";
 import { Badge } from "@/components/ui/card";
 import { FONT, usePlot, useWidth } from "./usePlot";
@@ -37,8 +37,6 @@ export function domainOf(rows: Row[], mode: Mode): [number, number] {
   return [Math.max(0.3, lo / 1.08), hi * 1.08];
 }
 
-const ivl = (r: Ratio) => (!r ? "" : r[1] === null || r[2] === null ? "no interval" : `${r[1].toFixed(2)}–${r[2].toFixed(2)}`);
-
 function rowLabel(r: RecordedRow): string {
   if (r.method === "one_shot_chosen") return r.chosen_cap === undefined || r.chosen_cap === null ? "One-shot, cap per target" : `One-shot, ${capText(r.chosen_cap)}`;
   if (r.method === "one_shot_best") return `${STYLE[r.method].label}${r.best_cap !== undefined && r.best_cap !== null ? `, ${capText(r.best_cap)}` : ""}`;
@@ -55,11 +53,19 @@ function rowNote(r: RecordedRow, mode: Mode): { short: string; full: string } {
   if (r.method === "oracle" && mode === "time") return { short: "Distances only", full: "The oracle sees the true recall: a bound, not a rule, and it is not timed." };
   if (r.status === "no record") return { short: "No record", full: "No committed record for this row." };
   const m = measure(r, mode);
+  if (r.status.startsWith("not run for this graph")) {
+    const detail = screenText(r.status);
+    return {short: detail, full: detail};
+  }
+  if (mode === "dist" && !m && r.counted?.status) {
+    const detail = screenText([r.counted.status, r.counted.reason].filter(Boolean).join(" · "));
+    return {short: detail, full: detail};
+  }
   if (r.counted) {
     const c = r.counted.ratio;
     const counted = c ? `Distance ratio vs Budget Beam: ${times(c[0])}` : "";
     return { short: sentence(screenText(r.status)),
-      full: [sentence(screenText(r.status)), c ? `${counted} (${ivl(c)}), counted on test queries.` : ""].filter(Boolean).join(". ") };
+      full: [sentence(screenText(r.status)), c ? `${counted} (${interval(c)}), counted on test queries.` : ""].filter(Boolean).join(". ") };
   }
   if (!m || !m.in_range) return { short: "Out of range", full: "The recorded curve does not cover this recall target." };
   if (!m.ratio) return { short: "Unavailable", full: "The record contains no ratio for this measure." };
@@ -119,6 +125,8 @@ function useStripWidth() {
 export function SpeedupChart({ doc, target, mode }: { doc: Doc; target: string; mode: Mode }) {
   const rec = doc.targets[target].recorded;
   const authors = rec.authors?.rows ?? [];
+  const sections = {...rec.sections, ...doc.meta.sections};
+  const authorsStatus = sections.authors ?? rec.authors;
   const domain = domainOf([...rec.rows, ...authors], mode);
   const [ref, width] = useStripWidth();
   const rows = [...rec.rows].sort((a, b) => {
@@ -138,7 +146,7 @@ export function SpeedupChart({ doc, target, mode }: { doc: Doc; target: string; 
       {rows.map((r) => {
         const v = value(r, mode);
         const style = STYLE[r.method];
-        const note = rowNote(r, mode);
+        const note = v ? {short: "", full: ""} : rowNote(r, mode);
         const ours = r.method === "budget_beam";
         const m = measure(r, mode);
         return (
@@ -159,7 +167,7 @@ export function SpeedupChart({ doc, target, mode }: { doc: Doc; target: string; 
               )}
             </span>
             <span className={`num ${ours ? "font-semibold text-accent" : ""}`}>{v ? times(v[0]) : ""}</span>
-            <span className="num text-muted">{v ? ivl(v) : ""}</span>
+            <span className="num text-muted">{interval(v)}</span>
             <span className="text-right text-sm text-muted">{v ? m?.verdict ?? "" : ""}</span>
           </div>
         );
@@ -173,8 +181,37 @@ export function SpeedupChart({ doc, target, mode }: { doc: Doc; target: string; 
         <span /><span /><span />
       </div>
       {authors.length > 0 && <Authors target={target} mode={mode} rows={authors} domain={domain} width={width} />}
+      {authors.length === 0 && authorsStatus?.status && <div className="mx-6 mt-5 border-t border-line pt-4" data-testid="authors">
+        <h3 className="font-semibold">The authors' code</h3>
+        <p className="mt-1 text-sm text-muted" data-testid="recorded-section-authors">
+          {authorsStatus.status} · {screenText(authorsStatus.reason ?? "")}</p>
+      </div>}
+      <AdditionalRecords sections={sections} />
     </div>
   );
+}
+
+const ADDITIONAL_SECTIONS = [
+  ["tuned_pareto", "Tuned Pareto"],
+  ["one_shot_best", "Best tuned one-shot"],
+  ["tuned_counted", "Tuned counts"],
+  ["k", "Other values of k"],
+  ["holdout", "Holdout comparison"],
+  ["loaded", "Loaded benchmark"],
+] as const;
+
+function AdditionalRecords({sections}: {sections: RecordedSections}) {
+  const entries = ADDITIONAL_SECTIONS.flatMap(([id, name]) => sections[id] ? [{id, name, ...sections[id]}] : []);
+  if (!entries.length) return null;
+  return <div className="mx-6 mt-4 border-t border-line pt-4">
+    <h3 className="font-semibold">Additional benchmark records</h3>
+    <dl className="mt-2 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+      {entries.map(({id, name, status, reason}) => <div key={id} data-testid={`recorded-section-${id}`}>
+        <dt className="font-medium">{name}</dt>
+        <dd className="text-muted">{status} · {reason && screenText(reason)}</dd>
+      </div>)}
+    </dl>
+  </div>;
 }
 
 function authorNote(r: AuthorRow): string {

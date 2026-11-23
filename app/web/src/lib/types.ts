@@ -70,8 +70,10 @@ export interface Measure {
 
 export interface Counted {
   found: boolean;
-  source: Source;
+  source?: Source;
   what: string;
+  status?: string;
+  reason?: string;
   ratio?: Ratio;
   verdict?: string | null;
 }
@@ -103,6 +105,26 @@ export interface AuthorRow {
   sources: Source[];
 }
 
+export interface SectionStatus { status: string; reason: string }
+export type RecordedSections = Partial<Record<
+  "authors" | "tuned_pareto" | "one_shot_best" | "k" | "holdout" | "loaded" | "tuned_counted", SectionStatus
+>>;
+
+export interface CacheProbe {
+  cache_bypassed: boolean;
+  n_reads: number;
+  read_ms_p50: number;
+  read_ms_mean: number;
+  repeat_ms_p50: number;
+}
+
+export interface StorageInfo {
+  kind: string;
+  note: string;
+  time_label: string;
+  cache_probe?: CacheProbe;
+}
+
 export interface Target {
   knobs: Record<string, Knob>;
   price: number;
@@ -111,7 +133,13 @@ export interface Target {
   aggregates: Record<string, Aggregate>;
   fixed_matched: FixedMatched;
   picks: Record<string, Pick | null>;
-  recorded: { rows: RecordedRow[]; authors: { rows: AuthorRow[]; what: string } | null; note: string };
+  recorded: {
+    rows: RecordedRow[];
+    authors: ({ rows: AuthorRow[]; what?: string } & Partial<SectionStatus>) | null;
+    note: string;
+    storage_note?: string;
+    sections?: RecordedSections;
+  };
 }
 
 export interface Stop {
@@ -133,7 +161,7 @@ export interface Query {
   rules: Record<string, Record<Method, Stop | null>>;
   decisions: Record<string, string>;
   /** Instrumented-pass times stored when the export was made (absent in older exports). */
-  probe?: { path: ProbeRun; targets: Record<string, Partial<Record<Method, ProbeRun>>> };
+  probe?: { path: CheckpointProbe | null; path_reason?: string; targets: Record<string, Partial<Record<Method, ProbeRun>>> };
 }
 
 export interface Doc {
@@ -157,19 +185,26 @@ export interface Doc {
     random: { seed: number; rule: string; test_indices: number[] };
     chip?: string;
     probe?: { runs: number; note: string; units: string };
+    note?: string;
+    storage?: StorageInfo;
+    sections?: RecordedSections;
   };
   targets: Record<string, Target>;
-  queries: Query[];
+  queries?: Query[];
+  disk_check?: { what: string; summary: { text: string } };
 }
 
 export interface LiveTime { median_ms: number; p10_ms: number; p90_ms: number; runs: number }
 
-/** Cumulative times at checkpoints from the instrumented pass (demo/live.py `_probe`). */
-export interface ProbeRun { stage: number[]; list: number[]; stage_us: number[]; total_us: number; p10_us: number; p90_us: number; runs: number }
+/** Instrumented-pass timings. The SSD pass clocks whole queries only. */
+export interface ProbeRun { stage: number[] | null; list: number[] | null; stage_us: number[] | null; total_us: number; p10_us: number; p90_us: number; runs: number }
+export interface CheckpointProbe extends ProbeRun { stage_us: number[] }
 export interface Probe {
   runs: number;
   note: string;
-  path: ProbeRun & { dist: number[]; hits: number[] };
+  path: (CheckpointProbe & { dist: number[]; hits: number[] }) | null;
+  path_reason?: string;
+  storage_note?: string;
   methods: Partial<Record<Method, ProbeRun>>;
 }
 
@@ -188,6 +223,7 @@ export interface LiveAnswer {
   target: number;
   runs: number;
   timing_note: string;
+  storage_note?: string;
   matches_export: boolean | null;
   path: Path;
   checkpoints: Checkpoints & { ratio: (number | null)[][] | (number | null)[] };
@@ -198,7 +234,9 @@ export interface LiveAnswer {
 }
 
 export interface EngineInfo {
-  capabilities?: {walk?: boolean; text?: {status: string; reason?: string}; custom_text: {status: string; reason?: string}};
+  capabilities?: {walk?: boolean; text?: {status: string; reason?: string}; custom_text?: {status: string; reason?: string}; storage?: StorageInfo};
+  storage?: StorageInfo;
+  note?: string;
   experiment: string;
   half_b: number;
   half_b_indices: number[];
@@ -233,10 +271,20 @@ export interface OverviewRow {
   sources: Source[];
 }
 
+export interface OverviewExperiment {
+  id: string;
+  label: string;
+  rows: OverviewRow[];
+  in_headline?: boolean;
+  note?: string;
+}
+
 export interface Overview {
   note: string;
   targets: number[];
-  experiments: { id: string; label: string; rows: OverviewRow[] }[];
+  experiments: OverviewExperiment[];
+  separate?: OverviewExperiment[];
+  separate_note?: string;
 }
 
 export type GroupId = "all" | "hard" | "more_work_or_lower_recall" | "easy" | "typical_savings" | "later_stop";
@@ -305,7 +353,7 @@ export interface GroupTarget {
 export interface GroupsDoc {
   schema: "bb.groups/1";
   query_text?: Record<string, string>;
-  meta: {experiment: string; note?: string; method_notes?: {fixed_matched?: string}; groups: Record<GroupId, {rule: string}>};
+  meta: {experiment: string; note?: string; sections?: RecordedSections; method_notes?: {fixed_matched?: string}; groups: Record<GroupId, {rule: string}>};
   targets: Record<string, GroupTarget>;
 }
 
@@ -318,6 +366,7 @@ export interface CuratedList {
 export interface CuratedDoc {
   schema: "bb.curated/1";
   experiment: string;
+  meta?: {storage_note?: string};
   targets: Record<string, {groups: Record<Exclude<GroupId, "all">, CuratedList>; all: CuratedList}>;
 }
 

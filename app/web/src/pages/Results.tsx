@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Doc, GroupsDoc, GroupId, LiveTime, Method, ProbeRun, Query } from "@/lib/types";
 import { METHODS, PICKS, type PickName, type Target } from "@/lib/types";
-import { COLORS, defaultShown, int, benchmarkPopulation, pathOf, stopOf, targetLabel, TARGET_KEYS, us, type Mode } from "@/lib/data";
+import { COLORS, SSD_EXPERIMENT, STYLE, capText, defaultShown, int, interval, benchmarkPopulation, pathOf, stopOf, targetLabel, TARGET_KEYS, times, us, type Mode } from "@/lib/data";
+import { useOverview } from "@/lib/overview";
 import { useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import { ChevronDown } from "lucide-react";
 import { PathChart, type Band, type Marker, type Series } from "@/charts/PathChart";
 import { DecisionStrip } from "@/charts/DecisionStrip";
 import { SpeedupChart } from "@/charts/SpeedupChart";
-import { BandNote, Loading } from "@/features/bits";
+import { BandNote, Loading, StorageNote, WholeQueryTiming } from "@/features/bits";
 
 import { readReplay, type Replay } from "@/lib/replay";
 import { MATCH_NOTE, ruleText, screenText } from "@/lib/wording";
@@ -46,7 +47,7 @@ export function xDomainOf(doc: Doc, queries: Query[]): [number, number] {
 export function timeDomainOf(queries: Query[]): [number, number] {
   let lo = Infinity, hi = 0, end = 0;
   for (const q of queries) {
-    if (!q.probe) continue;
+    if (!q.probe?.path) continue;
     const p = q.probe.path.stage_us;
     lo = Math.min(lo, p[0]);
     end = Math.max(end, p[p.length - 1]);
@@ -72,6 +73,10 @@ export function ResultsPage() {
   const group = !groups && selection === "later_stop" ? "all" : selection;
   const [info, setInfo] = useState(false);
   const shared = useSharedKeys();
+  const record = doc?.targets[target];
+  const ssd = exp === SSD_EXPERIMENT;
+  const groupNote = groups?.meta.note;
+  const storageNote = ssd ? groupNote ?? doc?.meta.note : undefined;
 
   useKeys(useCallback((key: string) => {
     if (key === "escape") setInfo(false);
@@ -85,23 +90,36 @@ export function ResultsPage() {
   return <div data-testid="page-results" data-exp={doc?.meta.experiment ?? ""} data-target={target} data-group={group} data-mode={mode}>
     <TopBar title="Results">
       <GraphSelect /><TargetButtons /><ModeToggle />
-      {doc && <InfoPopover groups={groups} doc={doc} target={target} open={info} onOpenChange={setInfo} />}
+      {doc && record && <InfoPopover groups={groups} doc={doc} target={target} open={info} onOpenChange={setInfo} />}
     </TopBar>
     <PageBody className="results-body gap-4 pt-4">
       {!doc ? <Loading text={docError || `Loading the export of ${exp}…`} error={!!docError} /> : <>
-        {groups === undefined
-          ? <Loading error={!!groupsError} text={groupsError || "Loading group measurements…"} />
-          : <QueryGroups file={groups} doc={doc} target={target} group={group} onChange={setGroup} />}
-        {groups && groups.targets[target]?.groups[groupId[group]] && <div className="query-group-panels grid items-start gap-4">
-          <QueryReplay key={`${exp}/${target}/${group}`} doc={doc} file={groups} target={target} id={groupId[group]} mode={mode} />
-          <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode} />
-        </div>}
-        {groups && !groups.targets[target]?.groups[groupId[group]] && <p className="px-6">Unavailable. The groups file has no record for this selection.</p>}
-        <div className={groups === null ? "results-panels grid items-start gap-4" : undefined}>
-          {groups === null && <SavedExamples key={`${doc.meta.experiment}/${target}/${group}`}
-            doc={doc} target={target} group={group === "later_stop" ? "all" : group} mode={mode} />}
-          <PublishedBenchmark doc={doc} target={target} mode={mode} />
-        </div>
+        {!record ? <>
+          <StorageNote note={doc.meta.note} className="px-6" />
+          <Loading text="Unavailable. This export has no record for the selected target." />
+        </> : <>
+          {groups === undefined && <StorageNote note={doc.meta.note} className="px-6" />}
+          {groups === undefined
+            ? <Loading error={!!groupsError} text={groupsError || "Loading group measurements…"} />
+            : <QueryGroups file={groups} doc={doc} target={target} group={group} onChange={setGroup} storageNote={storageNote} />}
+          {groups && groups.targets[target]?.groups[groupId[group]] && <div className="query-group-panels grid items-start gap-4">
+            <QueryReplay key={`${exp}/${target}/${group}`} doc={doc} file={groups} target={target} id={groupId[group]} mode={mode} />
+            <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode}
+              storageNote={storageNote} groupNote={ssd ? undefined : groupNote} />
+          </div>}
+          {groups && !groups.targets[target]?.groups[groupId[group]] && <p className="px-6">Unavailable. The groups file has no record for this selection.</p>}
+          <div className={groups === null ? "results-panels grid items-start gap-4" : undefined}>
+            {groups === null && <SavedExamples key={`${doc.meta.experiment}/${target}/${group}`}
+              doc={doc} target={target} group={group === "later_stop" ? "all" : group} mode={mode} />}
+            <PublishedBenchmark doc={doc} file={groups} target={target} mode={mode} />
+          </div>
+        </>}
+        {doc.disk_check && <Card data-testid="disk-check" className="pb-5">
+          <CardHeader title="Measured vs modelled" />
+          <StorageNote note={doc.meta.note} className="mx-6 mt-2" />
+          <p className="mx-6 mt-2 max-w-[85ch] text-sm text-muted">{doc.disk_check.what}</p>
+          <p className="mx-6 mt-2 max-w-[85ch] text-sm">{doc.disk_check.summary.text}</p>
+        </Card>}
       </>}
     </PageBody>
   </div>;
@@ -126,9 +144,10 @@ function QueryReplay({doc, file, target, id, mode}: {doc: Doc; file: GroupsDoc; 
     <div className="px-6 py-3"><MemberPicker members={members} value={selected} label={label} onChange={select} /></div>
     {refMethod === "fixed" && <p className="px-6 pb-2 text-sm text-muted">Using fixed ef at its calibrated setting.
       {" "}{screenText(block.matched.reason ?? "The recall match is unavailable.")}</p>}
-    {selected == null ? <p role="status" className="px-6 text-sm text-muted">{group.status === "available"
+    {selected == null ? <><StorageNote note={doc.meta.note} className="mx-6 mb-2" />
+      <p role="status" className="px-6 text-sm text-muted">{group.status === "available"
       ? "Select a member to see its path and stopping decisions."
-      : `${group.status === "empty" ? "Empty group" : "Unavailable"}. ${screenText(group.reason ?? "No members are available.")}`}</p>
+      : `${group.status === "empty" ? "Empty group" : "Unavailable"}. ${screenText(group.reason ?? "No members are available.")}`}</p></>
       : <MemberPath key={selected} doc={doc} target={target} selected={selected} mode={mode}
           methods={methods} reference={refMethod} note={note} toggle={method => setMethods(current => {
             const next = new Set(current);
@@ -155,43 +174,85 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
     }).catch(error => {if (!abort.signal.aborted) setResult(String(error.message ?? error));});
     return () => abort.abort();
   }, [doc, target, selected]);
-  if (!result || typeof result === "string") return <p role="status" className="px-6 text-sm text-muted">
-    {result ? `Replay unavailable. ${screenText(result)}` : "Loading replay…"}</p>;
-  const time = mode === "time";
+  if (!result || typeof result === "string") return <>
+    <StorageNote note={doc.meta.note} className="mx-6 mb-2" />
+    <p role="status" className="px-6 text-sm text-muted">
+      {result ? `Replay unavailable. ${screenText(result)}` : "Loading replay…"}</p>
+  </>;
+  const showTime = mode === "time";
   const probe = result.probe;
-  if (time && (!probe?.path?.stage_us?.length || !probe.targets?.[target])) {
-    return <p role="status" className="px-6 text-sm text-muted">Time unavailable. This replay has no saved checkpoint or method timings for this target.</p>;
+  const wholeQuery = probe?.path === null;
+  const time = showTime && !wholeQuery;
+  const storageNote = result.meta?.note ?? doc.meta.note;
+  if (time && (!probe?.path?.stage_us.length || !probe.targets?.[target])) {
+    return <><StorageNote note={storageNote} className="mx-6 mb-2" />
+      <p role="status" className="px-6 text-sm text-muted">Time unavailable. This replay has no saved checkpoint or method timings for this target.</p></>;
   }
   const view = buildReplay(doc, target, [{name: "query", label: "", key: "", dash: "", query: result}], methods, time, true, reference, true);
   const cost = time ? us : int;
   return <>
+    <StorageNote note={storageNote} className="mx-6 mb-2" />
+    {showTime && wholeQuery && <WholeQueryTiming reason={probe.path_reason}
+      note={result.meta?.label ?? doc.meta.storage?.time_label ?? doc.meta.probe?.note} />}
     <div className="space-y-1 px-6 pb-2 text-sm">
       {time && <p className="text-muted">Saved timing for this query · this laptop, warm cache.</p>}
       <BandNote fixed={view.fixed} bb={view.bb} reference={reference} note={note} extra={view.band?.loss}
-        time={{fixed: probe?.targets[target]?.[reference]?.total_us, bb: probe?.targets[target]?.budget_beam?.total_us}} />
+        time={wholeQuery ? undefined : {fixed: probe?.targets[target]?.[reference]?.total_us, bb: probe?.targets[target]?.budget_beam?.total_us}} />
     </div>
     <div className="mx-4 rounded-lg bg-chrome pt-1">
       <PathChart series={view.series} markers={view.markers} checkpoints={view.checkpoints} band={view.band} domain={view.domain}
-        k={doc.meta.k} height={258} axis={mode} xLabel={time ? "cumulative time, µs (log scale)" : "distances computed (log scale)"} xFormat={cost} />
+        k={doc.meta.k} height={258} axis={time ? "time" : "dist"} xLabel={time ? "cumulative time, µs (log scale)" : "distances computed (log scale)"} xFormat={cost} />
       <DecisionStrip points={view.strip} codes={result.decisions[target]} price={doc.targets[target].price}
         out={!result.rules[target].budget_beam} />
     </div>
-    <MethodStops methods={methods} reference={reference} time={time} note={note} toggle={toggle} entry={m => {
+    <MethodStops methods={methods} reference={reference} time={showTime} wholeQuery={wholeQuery} note={note} toggle={toggle} entry={m => {
       const stop = result.rules[target][m];
-      const x = time ? probe?.targets[target]?.[m]?.total_us : stop?.dist;
+      const x = showTime ? probe?.targets[target]?.[m]?.total_us : stop?.dist;
       const eligibility = stopOf(doc, result, target, m).why;
       return {stop, x, eligibility, reason: !stop ? eligibility || "No saved stop." : x == null ? "No saved timing for this method." : ""};
     }} />
   </>;
 }
 
-function PublishedBenchmark({ doc, target, mode }: { doc: Doc; target: string; mode: Mode }) {
-  const population = benchmarkPopulation(doc.targets[target]);
+function PublishedBenchmark({ doc, file, target, mode }: { doc: Doc; file?: GroupsDoc | null; target: string; mode: Mode }) {
+  const record = doc.targets[target];
+  const population = benchmarkPopulation(record);
   return <Card data-testid="recorded-card" id="published-benchmark" className="scroll-mt-24 rounded-2xl pb-5">
     <CardHeader className="[&_h2]:text-lg [&_h2]:tracking-tight [&>div]:max-w-none" title="Published whole-benchmark comparison"
       description={`Speedup vs. ${mode === "time" ? "fastest plain search" : "fixed ef"} at exactly ${targetLabel(target)} mean recall${population != null ? ` across ${int(population)} test queries` : ""} · quiet-machine records`} />
+    <StorageNote note={record.recorded.storage_note ?? doc.meta.note} className="mx-6 mt-2" />
+    {doc.meta.experiment === SSD_EXPERIMENT && mode === "time" && <SsdPairs file={file} target={target} record={record} />}
     <div className="overflow-x-auto pt-4" data-box="table-scroll"><SpeedupChart doc={doc} target={target} mode={mode} /></div>
   </Card>;
+}
+
+function SsdPairs({file, target, record}: {file?: GroupsDoc | null; target: string; record: Target}) {
+  const {doc, error} = useOverview();
+  const row = doc?.separate?.find(e => e.id === SSD_EXPERIMENT)?.rows.find(row => row.target === Number(target));
+  const best = row?.status === "recorded" ? row.vs_rule : undefined;
+  const chosen = file?.targets[target]?.groups.all.at_target?.one_shot_chosen;
+  const pair = chosen?.pair_vs_budget_beam;
+  const timed = pair?.time;
+  const cap = record.recorded.rows.find(r => r.method === "one_shot_chosen");
+  const bestLabel = best?.rival ? STYLE[best.rival as Method]?.label ?? best.rival : undefined;
+  return <div className="mx-6 mt-4 border-t border-line pt-3" data-testid="ssd-pairs">
+    <h3 className="font-semibold">Budget Beam vs other rules</h3>
+    <p className="text-sm text-muted">Paired time ratios from each comparison’s own quiet-machine run.</p>
+    <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+      <div data-testid="ssd-best-rule">
+        <dt className="font-medium">Best other rule{bestLabel && ` · ${bestLabel}`}</dt>
+        <dd>{best?.ratio ? <>{times(best.ratio[0])} <span className="text-muted">[{interval(best.ratio)}] · {best.verdict}</span></>
+          : <span className="text-muted">{row && row.status !== "recorded" ? row.status
+            : error || (doc ? "Unavailable. No paired best-other-rule record for this target." : "Reading paired record…")}</span>}</dd>
+      </div>
+      <div data-testid="ssd-tuned-cap">
+        <dt className="font-medium">Tuned one-shot{cap?.chosen_cap != null && ` · ${capText(cap.chosen_cap)}`}</dt>
+        <dd>{timed?.ratio != null ? <>{times(timed.ratio, 3)} <span className="text-muted">[{interval([timed.ratio, timed.low, timed.high])}] · {timed.verdict}</span></>
+          : <span className="text-muted">{screenText(chosen?.pair_vs_budget_beam_reason ?? chosen?.reason
+            ?? (cap && cap.status !== "recorded" ? cap.status : "Unavailable. No paired tuned-cap record for this target."))}</span>}</dd>
+      </div>
+    </dl>
+  </div>;
 }
 
 function groupPick(doc: Doc, record: Target, group: PickName) {
@@ -201,7 +262,7 @@ function groupPick(doc: Doc, record: Target, group: PickName) {
 
 function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string; group: QueryGroup; mode: Mode }) {
   const record = doc.targets[target];
-  const byIndex = useMemo(() => new Map(doc.queries.map(q => [q.test_index, q])), [doc]);
+  const byIndex = useMemo(() => new Map(doc.queries?.map(q => [q.test_index, q])), [doc]);
   const picks = PICKS.flatMap(name => {
     const pick = groupPick(doc, record, name);
     if (!pick) return [];
@@ -209,7 +270,7 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
     return query ? [{ name, rule: pick.rule, query }] : [];
   });
   const [choice, setChoice] = useState<number | "overlay" | undefined>(
-    group === "all" ? picks[0]?.query.test_index ?? doc.queries[0]?.test_index : groupPick(doc, record, group)?.test_index
+    group === "all" ? picks[0]?.query.test_index ?? doc.queries?.[0]?.test_index : groupPick(doc, record, group)?.test_index
   );
   const [open, setOpen] = useState(true);
   const [draw, setDraw] = useState(-1);
@@ -241,8 +302,10 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
   }), []);
 
   const isSingle = !overlay && shown.length === 1;
-  const stored = !!doc.meta.probe && shown.length > 0 && shown.every((s) => s.query.probe);
-  const time = mode === "time" && stored;
+  const wholeQuery = shown.some(s => s.query.probe?.path === null);
+  const stored = !!doc.meta.probe && shown.length > 0 && shown.every(s => s.query.probe?.targets[target]);
+  const showTime = mode === "time" && stored;
+  const time = showTime && !wholeQuery && shown.every(s => s.query.probe?.path?.stage_us.length);
   const view = shown.length ? buildReplay(doc, target, shown, methods, time, isSingle) : null;
   const measured = `measured once when the export was made (${doc.meta.date}${doc.meta.chip ? `, ${doc.meta.chip}` : ""})`;
 
@@ -258,8 +321,9 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
         onClick={() => setOpen(v => !v)}>{open ? "Close replay" : "Open replay"}
         <ChevronDown aria-hidden="true" className={`motion-safe:transition-transform ${open ? "rotate-180" : ""}`} /></Button>}
     </div>
+    <StorageNote note={doc.meta.note} className="mx-6 mb-2" />
     <div id="saved-replay" hidden={!open}>
-      {open && group === "all" && doc.queries.length > 0 && <div className="flex flex-wrap items-center gap-3 px-6 pb-2">
+      {open && group === "all" && !!doc.queries?.length && <div className="flex flex-wrap items-center gap-3 px-6 pb-2">
         <label htmlFor="saved-replay-choice" className="text-sm text-muted">Saved replay</label>
         <select id="saved-replay-choice" className="rounded-lg border border-control bg-chrome px-2 py-1 text-ink" value={choice}
             onKeyDown={event => event.stopPropagation()}
@@ -273,10 +337,12 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
         {draws.length > 0 && <Button variant="ghost" size="sm" data-testid="next-draw" onClick={nextDraw}>Next saved random draw</Button>}
       </div>}
       {view && <>
+        {showTime && wholeQuery && <WholeQueryTiming reason={shown.find(s => s.query.probe?.path === null)?.query.probe?.path_reason}
+          note={doc.meta.storage?.time_label ?? doc.meta.probe?.note} table />}
         <div className="flex min-h-7 flex-wrap items-center gap-x-5 gap-y-1 px-6 pt-3 text-sm">
-          {mode === "time" && !stored && <span className="font-medium" data-testid="no-times">Stored replay times are unavailable. Showing counted distances.</span>}
+          {mode === "time" && !time && !wholeQuery && <span className="font-medium" data-testid="no-times">Stored replay times are unavailable. Showing counted distances.</span>}
           {isSingle ? <BandNote fixed={view.fixed} bb={view.bb} extra={view.band?.loss} note={record.fixed_matched?.note}
-              time={{fixed: shown[0].query.probe?.targets[target]?.fixed_matched?.total_us, bb: shown[0].query.probe?.targets[target]?.budget_beam?.total_us}} />
+              time={wholeQuery ? undefined : {fixed: shown[0].query.probe?.targets[target]?.fixed_matched?.total_us, bb: shown[0].query.probe?.targets[target]?.budget_beam?.total_us}} />
             : shown.map((s) => <LineKey key={s.name} label={s.label} dash={s.dash} testId={`label-${s.name}`} />)}
         </div>
         <div className="mx-4 mt-1 rounded-lg bg-chrome pt-1">
@@ -294,10 +360,10 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
           <p className="mt-1">{ruleText(rule, record.fixed_matched?.note)}</p>
         </details>}
         <div className="mt-4 border-t border-line pt-3">
-          <p className="px-6 pb-1 text-sm text-muted" data-testid="table-label">{time
+          <p className="px-6 pb-1 text-sm text-muted" data-testid="table-label">{showTime
             ? `Time: instrumented pass, median and p10 / p90 of ${doc.meta.probe?.runs ?? ""} runs, ${measured}. Distances, recall and Δ: counted.`
             : "Counted distances from the saved replay."} Δ is against fixed ef (matched). {record.fixed_matched?.note ?? MATCH_NOTE}</p>
-          <MethodTable groups={view.groups} target={doc.targets[target]} mode={time ? "time" : "dist"} methods={methods} onToggle={toggle} times={stored} />
+          <MethodTable groups={view.groups} target={doc.targets[target]} mode={showTime ? "time" : "dist"} methods={methods} onToggle={toggle} times={stored} />
         </div>
       </>}
     </div>
@@ -320,7 +386,7 @@ function buildReplay(doc: Doc, target: string, shown: ReplaySeries[], methods: S
     return time ? probeOf(q, m)?.total_us ?? null : st.dist;
   };
   const pathPoints = (q: Query) => time
-    ? q.probe!.path.stage_us.map((x, i) => ({ x, recall: q.checkpoints.hits[i] / k }))
+    ? q.probe!.path!.stage_us.map((x, i) => ({ x, recall: q.checkpoints.hits[i] / k }))
     : pathOf(q.path, k).map((p) => ({ x: p.dist, recall: p.recall }));
   const series: Series[] = shown.map((s) => ({ name: s.name, dash: s.dash, points: pathPoints(s.query) }));
   const markers: Marker[] = shown.flatMap((s) => [...methods].flatMap((m) => {
@@ -335,7 +401,7 @@ function buildReplay(doc: Doc, target: string, shown: ReplaySeries[], methods: S
   const band: Band | null = isSingle && fixed && bb && fx !== null && bx !== null
     ? { x1: Math.min(fx, bx), x2: Math.max(fx, bx), loss: bx > fx } : null;
   const checkpoints = isSingle
-    ? (time ? q0.probe!.path.stage_us : q0.checkpoints.dist).map((x, i) => ({ x, recall: q0.checkpoints.hits[i] / k })) : undefined;
+    ? (time ? q0.probe!.path!.stage_us : q0.checkpoints.dist).map((x, i) => ({ x, recall: q0.checkpoints.hits[i] / k })) : undefined;
   const strip = q0.checkpoints.dist.map((x, i) => ({ x, best: q0.checkpoints.best[i] }));
   const groups: Group[] = shown.map((s) => ({
     name: s.name, label: s.label,

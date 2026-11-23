@@ -32,6 +32,7 @@ interface Store {
   docError: string;
   server: ServerState | null;
   engine: EngineState;
+  engineError: string | null;
   ensureLoaded: () => void;
   live: Map<string, Live>;
   ask: (target: string, query: number | string, stillWanted?: () => boolean) => void;
@@ -49,6 +50,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [docError, setDocError] = useState("");
   const [server, setServer] = useState<ServerState | null>(null);
   const [serverOff, setServerOff] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState<{exp: string; httpError?: string} | null>(null);
+  const [loadRequestPending, setLoadRequestPending] = useState(false);
+  const posting = useRef(false);
+  const polled = useRef(0);
   const [live, setLive] = useState<Map<string, Live>>(new Map());
   const asked = useRef(new Set<string>());
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -90,13 +95,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [exp]);
 
   const poll = useCallback(async () => {
+    const seq = ++polled.current;
     try {
       const res = await fetch("/api/experiments");
       if (!res.ok) throw new Error(String(res.status));
-      setServer((await res.json()) as ServerState);
+      const state: ServerState = await res.json();
+      if (seq !== polled.current) return;
+      setServer(state);
       setServerOff(false);
     } catch {
-      setServerOff(true);
+      if (seq === polled.current) setServerOff(true);
     }
   }, []);
   useEffect(() => { poll(); }, [poll]);
@@ -106,16 +114,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(id);
   }, [server?.loading, poll]);
 
+  const engineError = loadAttempt?.exp === exp
+    ? loadAttempt.httpError ?? server?.error ?? null : null;
   const engine: EngineState = serverOff ? "off" : !server ? "idle"
+    : engineError ? "error"
     : server.loaded === exp ? "ready"
     : server.loading ? "loading"
-    : server.error ? "error" : "idle";
+    : loadAttempt?.exp === exp ? "loading" : "idle";
 
   const ensureLoaded = useCallback(() => {
-    if (serverOff || !server || server.loaded === exp || server.loading) return;
-    fetch("/api/load", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ experiment: exp }) })
-      .then(() => poll()).catch(() => setServerOff(true));
-  }, [exp, server, serverOff, poll]);
+    if (serverOff || !server || server.loaded === exp || server.loading || loadRequestPending || posting.current || loadAttempt?.exp === exp) return;
+    const attempt = {exp};
+    posting.current = true;
+    setLoadRequestPending(true);
+    ++polled.current;
+    // A previous load's error and cache probe may still be in the last snapshot.
+    setServer(state => state && {...state, loaded: null, info: null, error: null, progress: ""});
+    setLoadAttempt(attempt);
+    async function load() {
+      try {
+        const res = await fetch("/api/load", {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({experiment: exp})});
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+        if (body.loading && body.loading !== exp) {
+          setLoadAttempt(current => current === attempt ? null : current);
+        }
+      } catch (e) {
+        setLoadAttempt(current => current === attempt ? {...attempt, httpError: String((e as Error).message ?? e)} : current);
+      } finally {
+        await poll();
+        posting.current = false;
+        setLoadRequestPending(false);
+      }
+    }
+    void load();
+  }, [exp, server, serverOff, loadAttempt, loadRequestPending, poll]);
 
   const liveKey = useCallback((t: string, q: number | string) => JSON.stringify([exp, t, q]), [exp]);
 
@@ -164,13 +198,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, [exp, poll]);
 
-  const setExp = useCallback((id: string) => setExpState(id), []);
+  const setExp = useCallback((id: string) => {
+    setLoadAttempt(null);
+    setDocError("");
+    setExpState(id);
+  }, []);
 
   const value = useMemo<Store>(() => ({
     exports, exp, setExp, target, setTarget, mode, setMode, doc: doc?.meta.experiment === exp ? doc : null,
     groups: groupFile?.exp === exp ? groupFile.data : undefined, groupsError: groupFile?.exp === exp ? groupFile.error ?? "" : "",
-    docError, server, engine, ensureLoaded, live, ask, liveKey,
-  }), [exports, exp, setExp, target, mode, doc, groupFile, docError, server, engine, ensureLoaded, live, ask, liveKey]);
+    docError, server, engine, engineError, ensureLoaded, live, ask, liveKey,
+  }), [exports, exp, setExp, target, mode, doc, groupFile, docError, server, engine, engineError, ensureLoaded, live, ask, liveKey]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

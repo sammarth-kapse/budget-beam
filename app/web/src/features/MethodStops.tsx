@@ -3,11 +3,11 @@ import { STYLE, int, us } from "@/lib/data";
 import { MatchInfo } from "./NoteInfo";
 import { Swatch } from "@/components/Glyph";
 
-export function MethodStops({methods, reference, time, note, toggle, entry}: {
-  methods: Set<Method>; reference: Method; time: boolean; note?: string; toggle: (method: Method) => void;
+export function MethodStops({methods, reference, time, wholeQuery, note, toggle, entry}: {
+  methods: Set<Method>; reference: Method; time: boolean; wholeQuery?: boolean; note?: string; toggle: (method: Method) => void;
   entry: (method: Method) => {stop: Stop | null; x?: number | null; eligibility: string; reason: string};
 }) {
-  const cost = time ? us : int;
+  const cost = !time ? int : wholeQuery ? (value: number) => value.toLocaleString("en-US", {maximumFractionDigits: 3}) : us;
   return <fieldset className="mx-6 mt-3"><legend className="mb-1 text-sm font-medium">Method stops</legend>
       <div className="flex flex-wrap gap-1">{METHODS.filter(m => reference === "fixed_matched" || m !== "fixed_matched").map(m => {
         const style = STYLE[m];

@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { screenText } from "../src/lib/wording";
 
 const SHOTS = process.env.APP_SHOTS_DIR ?? join(process.env.BUDGET_BEAM_DATA ?? "data", "app", "shots");
 const LOAD = 240_000;  // loading an MS MARCO live engine takes 15 to 25 s, GIST1M about a minute
@@ -2091,4 +2093,319 @@ test("Load test: no default and unavailable default files preserve the recorded 
   await expect(stored.getByRole("table")).toHaveCount(0);
   await expect(recorded).toBeVisible();
   expect(requestedRuns).toEqual([`/api/loadtest/runs/gist1m/${defaults[1].run_id}`]);
+});
+
+const SSD = "msmarco1m_vamana_ssd";
+const SSD_LABEL = "MS MARCO 1M · Vamana · SSD, real reads";
+const SSD_RAM = "msmarco1m_vamana";
+const SSD_QUERY = 2193;
+
+async function ssdSources(page: Page) {
+  const saved = fixture(`export_${SSD}_0.95`);
+  const groups = fixture(`groups_${SSD}_0.95`);
+  const replay = fixture(`replay_${SSD}_${SSD_QUERY}`);
+  const live = fixture(`live_${SSD}_0.95_${SSD_QUERY}`);
+  const disk = fixture(`disk_check_${SSD}`);
+  await page.route("**/data/index.json", r => r.fulfill({json: {exports: ["msmarco1m", "msmarco1m_nsg", SSD_RAM, "gist1m", SSD]}}));
+  await page.route(`**/data/${SSD}.json`, r => r.fulfill({json: saved}));
+  await page.route(`**/data/groups/${SSD}.json`, r => r.fulfill({json: groups}));
+  await page.route(`**/data/replays/${SSD}/*.json`, r => new URL(r.request().url()).pathname.endsWith(`/${SSD_QUERY}.json`)
+    ? r.fulfill({json: replay}) : r.fulfill({status: 404, json: {error: "No replay for this test query in the fixture."}}));
+  return {saved, groups, replay, live, disk};
+}
+
+async function chooseGraph(page: Page, id: string) {
+  await page.getByTestId("graph").click();
+  await page.getByTestId(`graph-${id}`).click();
+}
+
+async function assertNoteWrap(scope: Locator, note: string) {
+  const text = scope.getByTestId("storage-note");
+  await expect(text).toBeVisible();
+  await expect(text).toHaveText(note);
+  expect(await text.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getClientRects().length > 1 && el.scrollWidth <= el.clientWidth + 1;
+  })).toBe(true);
+}
+
+test("Results: K1-c SSD records, sections, and measured vs modelled measurements", async ({page}) => {
+  const {saved, groups, disk} = await ssdSources(page);
+  // An absent counted record for a tuned method must leave its own Time result visible.
+  const chosen = saved.targets["0.95"].recorded.rows.find((r: {method: string}) => r.method === "one_shot_chosen");
+  chosen.dist = null;
+  chosen.counted = saved.targets["0.95"].recorded.rows.find((r: {method: string}) => r.method === "one_shot_best").counted;
+  await page.goto("/results");
+  await chooseGraph(page, SSD);
+  const benchmark = page.getByTestId("recorded-card");
+  const fixed = benchmark.getByTestId("speedup-row-budget_beam");
+  await expect(fixed).toContainText("1.28×");
+  await expect(fixed).toContainText("1.21–1.36");
+  const best = benchmark.getByTestId("ssd-best-rule");
+  await expect(best).toContainText("One-shot, staged");
+  await expect(best).toContainText("1.03× [1.003–1.17] · win");
+  const cap = benchmark.getByTestId("ssd-tuned-cap");
+  await expect(cap).toContainText("cap 48");
+  await expect(cap).toContainText("1.006× [0.98–1.03] · tie");
+  const absent = page.getByTestId("group-row-one_shot_best");
+  await expect(absent).toHaveAttribute("data-status", "not_run_for_this_graph");
+  await expect(absent).toContainText(groups.targets["0.95"].groups.all.at_target.one_shot_best.reason);
+  const capRow = benchmark.getByTestId("speedup-row-one_shot_chosen");
+  await expect(capRow).toHaveAttribute("data-value", chosen.time.ratio[0].toFixed(4));
+  for (const [name, status] of Object.entries<{status: string; reason: string}>(saved.meta.sections)) {
+    const entry = benchmark.getByTestId(`recorded-section-${name}`);
+    await expect(entry).toBeVisible();
+    await expect(entry).toContainText(status.status);
+    await expect(entry).toContainText(screenText(status.reason));
+  }
+  const check = page.getByTestId("disk-check");
+  await expect(check.getByText(disk.what, {exact: true})).toBeVisible();
+  await expect(check.getByText(disk.summary.text, {exact: true})).toBeVisible();
+  await expect(check.getByRole("table")).toHaveCount(0);
+  await expect(check.locator("svg")).toHaveCount(0);
+  await page.getByTestId("mode-dist").click();
+  await expect(capRow.getByTestId("note-one_shot_chosen")).toContainText(screenText(chosen.counted.reason));
+  await page.getByTestId("mode-time").click();
+  await expect(capRow).toHaveAttribute("data-value", chosen.time.ratio[0].toFixed(4));
+});
+
+test("Results: K1-c SSD replay uses the separate endpoint and ignores a late response after switching graphs", async ({page}) => {
+  const {saved, replay, groups} = await ssdSources(page);
+  const ramGroups = await (await page.request.get(`/data/groups/${SSD_RAM}.json`)).json();
+  await page.emulateMedia({reducedMotion: "reduce"});
+  expect(saved).not.toHaveProperty("queries");
+  let release!: () => void;
+  const delayed = new Promise<void>(resolve => {release = resolve;});
+  let replaySettled!: () => void;
+  const lateReplaySettled = new Promise<void>(resolve => {replaySettled = resolve;});
+  let requests = 0;
+  const url = `**/data/replays/${SSD}/${SSD_QUERY}.json`;
+  await page.route(url, async r => {
+    if (++requests === 1) {
+      await delayed;
+      await r.fulfill({json: replay}).catch(() => {}); // The previous selection may abort.
+      replaySettled();
+    } else {
+      await r.fulfill({json: replay});
+    }
+  });
+  await page.goto("/results");
+  await chooseGraph(page, SSD);
+  const groupComparison = page.getByTestId("group-ratios");
+  await expect(groupComparison.getByTestId("storage-note")).toHaveText(groups.meta.note);
+  const requested = page.waitForRequest(url);
+  await pickMember(page, SSD_QUERY);
+  await requested;
+  await chooseGraph(page, SSD_RAM);
+  await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", SSD_RAM);
+  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-axis", "time");
+  release();
+  await lateReplaySettled;
+  await expect(page.getByTestId("storage-note")).toHaveCount(0);
+  await expect(page.getByText(saved.meta.note, {exact: true})).toHaveCount(0);
+  await expect(groupComparison.getByTestId("group-note")).toBeVisible();
+  await expect(groupComparison.getByTestId("group-note")).toHaveText(screenText(ramGroups.meta.note));
+  await expect(page.getByTestId("disk-check")).toHaveCount(0);
+  await chooseGraph(page, SSD);
+  await expect(page.getByTestId("group-count")).toContainText(String(groups.targets["0.95"].groups.all.count.toLocaleString("en-US")));
+  await pickMember(page, SSD_QUERY);
+  const card = page.getByTestId("query-card");
+  await expect(card.getByTestId("storage-note")).toHaveText(replay.meta.note);
+  await expect(card.getByTestId("path-chart")).toHaveAttribute("data-axis", "dist");
+  const timing = card.getByTestId("whole-query-timing");
+  await expect(timing).toContainText(replay.probe.path_reason);
+  await expect(timing).toContainText(replay.meta.label);
+  const total = replay.probe.targets["0.95"].budget_beam.total_us;
+  await expect(card.getByTestId("legend-budget_beam")).toContainText(`${total.toLocaleString("en-US")} µs`);
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    for (const scope of [card, page.getByTestId("group-ratios"), page.getByTestId("recorded-card"), page.getByTestId("disk-check")]) {
+      await assertNoteWrap(scope, saved.meta.note);
+    }
+    const scroll = page.getByTestId("recorded-card").locator("[data-box=table-scroll]");
+    expect(await scroll.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await overlaps(page)).toEqual([]);
+    expect(await card.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
+  }
+  await page.getByTestId("mode-dist").click();
+  await expect(card.getByTestId("legend-budget_beam")).toContainText(`${replay.rules["0.95"].budget_beam.dist.toLocaleString("en-US")} distances`);
+  await expect(timing).toHaveCount(0);
+  expect(requests).toBe(2);
+});
+
+test("Results: K1-c SSD edge targets preserve out of range, missing interval and the supplied tie", async ({page}) => {
+  const data = await doc(page, SSD);
+  const overview = await (await page.request.get("/api/overview")).json();
+  const separate = overview.separate.find((item: {id: string}) => item.id === SSD);
+  // K1.4 supplies the tie. The current Overview endpoint limits its rows to 0.95 and 0.97.
+  separate.rows.push({target: 0.99, status: "recorded", sources: [],
+    vs_rule: {rival: "one_shot", ratio: [0.97, 0.80, 1.16], verdict: "tie"}});
+  await ssdSources(page);
+  await page.route(`**/data/${SSD}.json`, r => r.fulfill({json: data}));
+  await page.route("**/api/overview", r => r.fulfill({json: overview}));
+  await page.goto("/results");
+  await chooseGraph(page, SSD);
+  const published = page.getByTestId("recorded-card");
+  const row = published.getByTestId("speedup-row-budget_beam");
+  await page.getByTestId("target-0.9").click();
+  await expect(row).toContainText("Out of range");
+  await expect(row).toHaveAttribute("data-value", "");
+  await page.getByTestId("target-0.92").click();
+  await expect(row).toContainText("1.02×");
+  await expect(row).toContainText("no interval");
+  await expect(row).toContainText("unknown");
+  await page.getByTestId("target-0.99").click();
+  await expect(published.getByTestId("ssd-best-rule")).toContainText("0.97× [0.80–1.16] · tie");
+});
+
+test("Overview: K1-c SSD stays separate with keyboard selection and fitted tables at presentation sizes", async ({page}) => {
+  const overview = await (await page.request.get("/api/overview")).json();
+  const ssd = overview.separate.find((item: {id: string}) => item.id === SSD);
+  expect(overview.experiments).toHaveLength(4);
+  expect(ssd.in_headline).toBe(false);
+  await page.route("**/api/overview", route => route.fulfill({json: {...overview, experiments: [...overview.experiments, ssd]}}));
+  await ssdSources(page);
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.goto("/");
+  const graph = page.getByRole("combobox", {name: "Dataset and graph"});
+  const headline = page.getByTestId("headline");
+  const separate = page.getByTestId(`overview-separate-${SSD}`);
+  const row = separate.getByTestId(`separate-${SSD}-0.95`);
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await graph.press("Enter");
+    await expect(page.getByRole("option")).toHaveCount(5);
+    await page.keyboard.press("End");
+    await expect(page.getByRole("option", {name: SSD_LABEL, exact: true})).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(graph).toBeFocused();
+    await expect(graph).toHaveCSS("outline-style", "solid");
+    await expect(graph).toHaveText(SSD_LABEL);
+    await expect(row).toHaveAttribute("data-selected", "true");
+    await expect(separate).toContainText(overview.separate_note);
+    await assertNoteWrap(separate, ssd.note);
+    await expect(row).toContainText("1.28×");
+    await expect(row).toContainText("1.003–1.17");
+    await expect(row).toContainText("win");
+    await expect(headline).not.toContainText(SSD_LABEL);
+    await expect(headline.locator("tbody tr")).toHaveCount(overview.experiments.flatMap((e: {rows: unknown[]}) => e.rows).length);
+    expect(await page.locator("[data-box=table-scroll]").evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+    expect(await overlaps(page)).toEqual([]);
+    await chooseGraph(page, SSD_RAM);
+    await expect(row).toHaveAttribute("data-selected", "false");
+    await expect(separate.getByTestId("storage-note")).toBeVisible();
+  }
+  await page.getByTestId("nav-load-test").click();
+  const load = page.getByTestId("page-load-test");
+  await expect(load.getByRole("group", {name: "Dataset"}).getByRole("radio")).toHaveCount(2);
+  await expect(load.getByRole("option", {name: SSD_LABEL})).toHaveCount(0);
+});
+
+test("Live search: K1-c SSD uses the active cache check, whole-query timings and untimed walk", async ({page}) => {
+  const {saved, groups, live} = await ssdSources(page);
+  const experiments = [SSD_RAM, SSD].map(id => ({id, label: id === SSD ? SSD_LABEL : "MS MARCO 1M · Vamana"}));
+  const storage = groups.meta.storage; // A distinct probe for the simulated active load.
+  const cache = storage.cache_probe;
+  const failure = "RuntimeError: SSD re-reads came back at page-cache speed";
+  let loaded = SSD_RAM;
+  let error: string | null = null;
+  let ssdLoads = 0;
+  await page.route("**/api/experiments", r => r.fulfill({json: {
+    loaded: error ? null : loaded, error, experiments,
+    // Preserve stale info on failure to check that the UI relies on the active load state.
+    info: {experiment: loaded, k: 10, half_b_indices: [SSD_QUERY], capabilities: {
+      walk: true, custom_text: {status: "available"},
+      ...(loaded === SSD ? {storage} : {}),
+    }},
+  }}));
+  await page.route("**/api/load", r => {
+    loaded = r.request().postDataJSON().experiment;
+    error = loaded === SSD && ++ssdLoads === 2 ? failure : null;
+    return r.fulfill({status: 202, json: {}});
+  });
+  await page.route(`**/data/curated/${SSD}.json`, r => r.fulfill({status: 404, json: {}}));
+  await page.route("**/api/query?**", r => {
+    const params = new URL(r.request().url()).searchParams;
+    expect([params.get("exp"), params.get("target"), params.get("query")]).toEqual([SSD, "0.95", String(SSD_QUERY)]);
+    return r.fulfill({json: live});
+  });
+  const customText = `${live.query_text.text} symptoms`;
+  await page.route("**/api/search", r => {
+    expect(r.request().postDataJSON()).toEqual({experiment: SSD, target: "0.95", text: customText});
+    return r.fulfill({json: {...live, query_text: {...live.query_text, text: customText},
+      identity: {experiment: SSD, target: 0.95, kind: "custom",
+        text_sha256: createHash("sha256").update(customText).digest("hex")}}});
+  });
+  await page.route("**/api/walk?**", r => {
+    const params = new URL(r.request().url()).searchParams;
+    const methods = ["budget_beam", "fixed_matched"];
+    expect([params.get("exp"), params.get("target"), params.get("query"), params.get("methods")])
+      .toEqual([SSD, "0.95", String(SSD_QUERY), methods.join(",")]);
+    return r.fulfill({json: {
+      schema: "bb.walk/1", experiment: SSD, target: 0.95, identity: live.identity, k: 10,
+      storage_note: live.storage_note, methods_requested: methods, projection: {label: "Shared test projection"},
+      nodes: [{id: 1, x: 1, y: 1}], query: {x: 0, y: 0},
+      methods: Object.fromEntries(methods.map(method => [method, {
+        method, status: "run", start: {entry: 1, dist: 0, hits: 0}, topk: {hits: 0, list: []},
+        expansions: [{step: 1, node: 1, discovered_by: null, dist_so_far: 1, hits_so_far: 0}],
+      }])),
+    }});
+  });
+
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.goto("/live");
+  await chooseGraph(page, SSD);
+  const cacheCheck = page.getByTestId("ssd-cache-check");
+  await expect(cacheCheck).toContainText("cache bypassed");
+  await expect(cacheCheck).toContainText(`median read ${cache.read_ms_p50.toFixed(4)} ms`);
+  await expect(cacheCheck).toContainText(`mean read ${cache.read_ms_mean.toFixed(4)} ms`);
+  await expect(cacheCheck).toContainText(`median re-read ${cache.repeat_ms_p50.toFixed(4)} ms`);
+  await expect(cacheCheck).not.toContainText(saved.meta.storage.cache_probe.read_ms_p50.toFixed(4));
+  await page.getByLabel("Sample", {exact: true}).selectOption(String(SSD_QUERY));
+  await page.getByTestId("query-go").click();
+  await liveOk(page);
+  const table = page.getByTestId("table-card");
+  const path = page.getByTestId("path-card");
+  const walk = page.getByTestId("search-walk");
+  const ranked = page.getByTestId("ranked-results");
+  await expect(path.getByTestId("path-chart")).toHaveAttribute("data-axis", "dist");
+  await expect(path.getByTestId("whole-query-timing")).toContainText(live.probe.path_reason);
+  await expect(path.getByTestId("whole-query-timing")).toContainText(live.probe.note);
+  await expect(path.getByTestId("legend-budget_beam")).toContainText(`${live.probe.methods.budget_beam.total_us.toLocaleString("en-US")} µs`);
+  await expect(table).toContainText(live.timing_note);
+  await expect(walk.getByTestId("storage-note")).toHaveText(live.storage_note);
+  await walk.getByRole("button", {name: "Search walk"}).press("Enter");
+  await expect(walk).toContainText("Untimed search walk in RAM.");
+  await expect(walk.locator("canvas")).toHaveCount(2);
+  await page.getByLabel(/Expansion step/).press("Home");
+  await expect(page.getByLabel("Expansion step 0 of 1")).toBeFocused();
+
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    for (const card of [path, table, walk, ranked]) await assertNoteWrap(card, live.storage_note);
+    const scroll = table.locator("[data-box=table-scroll]");
+    expect(await scroll.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await overlaps(page)).toEqual([]);
+    expect(await walk.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
+  }
+  await page.getByTestId("query-index").fill(customText);
+  await page.getByTestId("query-go").click();
+  await liveOk(page);
+  await expect(page.getByTestId("query-line")).toContainText("Custom query");
+  await expect(path.getByTestId("path-chart")).toHaveAttribute("data-axis", "dist");
+
+  await chooseGraph(page, SSD_RAM);
+  await ready(page, "/live");
+  await expect(cacheCheck).toHaveCount(0);
+  await expect(page.getByTestId("storage-note")).toHaveCount(0);
+  await expect(path).toHaveCount(0);
+  await chooseGraph(page, SSD);
+  await expect(page.getByTestId("error")).toContainText(failure);
+  await expect(cacheCheck).toHaveCount(0);
+  await expect(path).toHaveCount(0);
+  expect(ssdLoads).toBe(2);
 });

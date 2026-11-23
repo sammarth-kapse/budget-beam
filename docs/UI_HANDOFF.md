@@ -1,5 +1,29 @@
 # Budget Beam UI handoff
 
+## November 22, 2026 · K1-c SSD frontend
+
+- **Results.** The shared graph picker includes “MS MARCO 1M · Vamana · SSD, real reads.” SSD group records, replays, and the published table follow the selected graph. Switching back to RAM clears the storage note and keeps the active groups response's note in the group comparison. The published table shows all seven unavailable sections with their reasons. The “Measured vs modelled” card copies both lines of the export's disk check, including the unpaired point-estimate description and the 20-of-21 result.
+- **Live Search.** The cache check reads the active load's storage payload and shows median read, mean read, and median re-read times in ms. Load failures show the backend reason and clear the cache check. Results and Live keep the counted-distance path and label whole-query probe totals at the method stops. Live shows the response's timing note with the timed method table and labels the SSD search walk as untimed and in RAM.
+- **Overview.** The shared picker highlights the active graph. The four headline graphs stay in their own table. The SSD rows appear below it with the separate-result note, even when SSD is selected. Load Test keeps its existing two choices.
+- **Comparisons.** At 0.95 the SSD fixed-ef time ratio is 1.28× [1.21, 1.36]. The staged one-shot pair in `/api/overview.separate` is a win at 1.03× [1.003, 1.17]. The cap-48 pair in `groups.all.at_target.one_shot_chosen.pair_vs_budget_beam` is a tie at 1.006× [0.98, 1.03]. Each estimate uses its own run. The full SSD export reports Budget Beam out of range at 0.90 and 1.02× with no interval at 0.92.
+
+**For Claude to investigate.** The SSD experiment's 0.99 best-other-rule pair is documented in K1.4 as Budget Beam vs one-shot, 0.97× [0.80, 1.16], tie. The current `/api/overview.separate` response supplies pairs at 0.95 and 0.97. Confirm where the frontend should read the 0.99 pair, including its rival, ratio, interval, and verdict. Results displays the API's availability state. The built bundle checked that the current response yields “Unavailable” at 0.99.
+
+**Fixture-backed 0.99 check.** A separate run supplied the documented K1.4 pair in an intercepted Overview response. The built bundle rendered 0.97× [0.80, 1.16] with the tie verdict. The Playwright edge-target case also supplies this response for coverage.
+
+**Verification.** The production build and `git diff --check` passed. The built-bundle DOM check passed for the delayed SSD replay, RAM group note and time axis, restored SSD note and totals, independent comparisons, seven unavailable sections, disk check, Overview separation, and Live's active-load probe. The prior Python suite (`./.venv/bin/python -m pytest tests app/tests demo/tests -q`) recorded 711 passed, 0 failed, 1 skipped.
+
+**Chrome.** Sammarth's regular-Terminal run found that the Live test refilled the query box with the selected sample's exact text, which kept the sample selected. The test now enters “define seasickness symptoms” and uses that text in the expected `/api/search` request and response identity. The built-bundle fixture check verified the POST and the “Custom query” result. The full Playwright command rebuilt successfully, then the macOS sandbox guard stopped it before browser launch. Zero cases ran in that attempt. Playwright discovers five K1-c tests and 51 tests overall. The corrected full suite still needs a regular-Terminal run.
+
+```sh
+cd /Users/sammarth/Code/budget-beam
+export BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR=/tmp/bb-k1-chrome
+npm --prefix app/web run e2e -- -g 'K1-c' --trace retain-on-failure
+npm --prefix app/web run e2e -- --trace retain-on-failure
+```
+
+**Checkout sync.** The managed checkout could not create `.git/index.lock`. The scoped commit uses temporary Git metadata. The original working files can be checked against the published commit before advancing the local branch from regular Terminal.
+
 ## November 21, 2026 · U5 closeout (Claude Code)
 
 **Sync.** The original checkout was on `main` at `4d0a41d`. Its 12 uncommitted edits, with nothing staged or untracked, were byte-identical to `bf435e6`, file for file. A backup patch was saved, those paths were restored, and `main` was fast-forwarded to `bf435e6`. No other local work existed.

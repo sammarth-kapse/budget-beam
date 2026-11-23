@@ -9,11 +9,13 @@ export const TARGET_KEYS = ["0.9", "0.92", "0.95", "0.97", "0.98", "0.99"] as co
 export type TargetKey = (typeof TARGET_KEYS)[number];
 export type Mode = "time" | "dist";
 
+export const SSD_EXPERIMENT = "msmarco1m_vamana_ssd";
 export const EXPERIMENTS: { id: string; label: string; dataset: string; graph: string }[] = [
   { id: "msmarco1m", label: "MS MARCO 1M · HNSW", dataset: "MS MARCO 1M", graph: "HNSW" },
   { id: "msmarco1m_nsg", label: "MS MARCO 1M · NSG", dataset: "MS MARCO 1M", graph: "NSG" },
   { id: "msmarco1m_vamana", label: "MS MARCO 1M · Vamana", dataset: "MS MARCO 1M", graph: "Vamana" },
   { id: "gist1m", label: "GIST1M · HNSW", dataset: "GIST1M", graph: "HNSW" },
+  { id: SSD_EXPERIMENT, label: "MS MARCO 1M · Vamana · SSD, real reads", dataset: "MS MARCO 1M", graph: "Vamana" },
 ];
 export const labelOf = (id: string) => EXPERIMENTS.find((e) => e.id === id)?.label ?? id;
 
@@ -127,7 +129,16 @@ export const targetLabel = (key: string | number) => Number(key).toFixed(2);
 export const int = (n: number) => Math.round(n).toLocaleString("en-US");
 export const times = (n: number, digits = 2) => `${n.toFixed(digits)}×`;
 export const interval = (r: Ratio | undefined | null) =>
-  !r ? "" : r[1] === null || r[2] === null ? "no interval" : `${r[1].toFixed(2)}–${r[2].toFixed(2)}`;
+  !r ? "" : r[1] === null || r[2] === null ? "no interval" : `${intervalBound(r[1])}–${intervalBound(r[2])}`;
+
+// Keep a bound close to parity on the recorded side of 1 after rounding.
+function intervalBound(value: number): string {
+  const rounded = value.toFixed(2);
+  if (value === 1 || Number(rounded) !== 1) return rounded;
+  let digits = 3;
+  while (digits < 10 && Number(value.toFixed(digits)) === 1) digits++;
+  return value.toFixed(digits);
+}
 export const us = (v: number) => (v < 10 ? String(Number(v.toFixed(1))) : int(v));
 
 export function priceText(p: number): string {

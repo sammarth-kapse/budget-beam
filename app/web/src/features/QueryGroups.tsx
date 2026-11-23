@@ -3,6 +3,7 @@ import { Tip, TooltipProvider } from "@/components/ui/tooltip";
 import { MatchInfo } from "./NoteInfo";
 import { int } from "@/lib/data";
 import type { Doc, GroupsDoc, GroupId, PickName, Target } from "@/lib/types";
+import { StorageNote } from "./bits";
 
 export type QueryGroup = "all" | PickName;
 
@@ -55,8 +56,8 @@ function PopulationMeans({ record, k }: { record: Target; k: number }) {
   </div>;
 }
 
-export function QueryGroups({ doc, target, group, onChange, file }: {
-  file?: GroupsDoc | null; doc: Doc; target: string; group: ResultsGroup; onChange: (group: ResultsGroup) => void;
+export function QueryGroups({ doc, target, group, onChange, file, storageNote }: {
+  file?: GroupsDoc | null; doc: Doc; target: string; group: ResultsGroup; onChange: (group: ResultsGroup) => void; storageNote?: string;
 }) {
   const record = doc.targets[target];
   const choices = file ? RESULTS_GROUPS : LEGACY_GROUPS;
@@ -67,6 +68,7 @@ export function QueryGroups({ doc, target, group, onChange, file }: {
   const representative = group === "easy" || group === "typical";
   const title = stats ? selected.label : representative ? (group === "easy" ? "Easy example" : "Typical example") : selected.label;
   return <header className="border-b border-line px-6 pb-3" aria-label="Query group results">
+    <StorageNote note={storageNote} className="mb-3" />
     <div role="group" aria-label="Query group" className="flex max-w-full flex-wrap gap-1">
       <TooltipProvider skipDelayDuration={0}>{choices.map(item => <Tip key={item.id} content={item.definition} side="bottom" delay={2000}><button aria-pressed={group === item.id}
         data-testid={`group-${item.id}`} aria-keyshortcuts={item.key.toUpperCase()}

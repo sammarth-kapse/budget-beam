@@ -6,6 +6,7 @@ import type { GroupId, GroupMetric, GroupRecord, GroupTarget, Method, Ratio } fr
 import { MATCHED, MATCH_NOTE, ruleText, screenText } from "@/lib/wording";
 import { Axis, Strip } from "./SpeedupChart";
 import { useWidth } from "./usePlot";
+import { StorageNote } from "@/features/bits";
 
 interface NumericRow {
   method: Method;
@@ -85,12 +86,13 @@ function RatioPlot({rows, mode, all, matchNote, pairs, target}: {
 /** "Not timed (…)" or "Unavailable · …": the status in words, then the record's plain reason. */
 function reasonLine(status: string, detail: string) {
   const text = detail.replace(/\.$/, "");
+  if (status === "not_run_for_this_graph") return /^not run for this graph/i.test(text) ? text : `not run for this graph · ${text}`;
   if (status === "not_timed") return /^not timed/i.test(text) ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : `Not timed · ${text}`;
   return status === "unavailable" ? `Unavailable · ${text}` : text;
 }
 
-export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
-  block: GroupTarget; id: GroupId; target: string; mode: Mode;
+export const GroupChart = memo(function GroupChart({block, id, target, mode, storageNote, groupNote}: {
+  block: GroupTarget; id: GroupId; target: string; mode: Mode; storageNote?: string; groupNote?: string;
 }) {
   const group = block.groups[id];
   // The same-night pairs are recorded for all test queries; every group's tuned note reads them.
@@ -125,8 +127,13 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
   return <Card data-testid="group-ratios" data-mode={mode} className="pb-4">
     <CardHeader title={`${group.label}${group.count == null ? "" : ` · ${int(group.count)} test queries`}`}
       description={`at exactly ${targetLabel(target)} mean recall on all test queries, quiet-machine records`} />
-    <p className="px-6 py-3 text-sm text-muted">The target is set on all test queries. Each method is compared with the plain-search baseline in its own benchmark record.
-      {id !== "all" && " For groups selected by outcome, the ratios describe those particular queries."}</p>
+    <StorageNote note={storageNote} className="mx-6 mt-2" />
+    <p className="px-6 py-3 text-sm text-muted" data-testid="group-note">
+      {groupNote ? screenText(groupNote) : <>
+        The target is set on all test queries. Each method is compared with the plain-search baseline in its own benchmark record.
+        {id !== "all" && " For groups selected by outcome, the ratios describe those particular queries."}
+      </>}
+    </p>
     {numeric.length > 0 && <RatioPlot rows={numeric} mode={mode} all={id === "all"} matchNote={matchNote} pairs={pairs} target={target} />}
     {statusGroups.length > 0 && <div data-testid="group-statuses" className="mx-6 mt-3 space-y-2 border-t border-line pt-2">
       {statusGroups.map(([status, rows]) => <div key={status}>

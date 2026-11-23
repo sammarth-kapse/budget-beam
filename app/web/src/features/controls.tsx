@@ -4,11 +4,12 @@ import { EXPERIMENTS, TARGET_KEYS, targetLabel, type Mode } from "@/lib/data";
 import { Select } from "@/components/ui/select";
 import { Segmented } from "@/components/ui/toggle-group";
 
-export function GraphSelect() {
+export function GraphSelect({ available }: { available?: string[] } = {}) {
   const { exp, setExp, exports } = useStore();
+  const ids = available ?? exports;
   return (
-    <Select label="Dataset and graph" value={exp} onChange={setExp} testId="graph" className="w-[220px]"
-      options={EXPERIMENTS.map((e) => ({ value: e.id, label: e.label, disabled: exports !== null && !exports.includes(e.id) }))} />
+    <Select label="Dataset and graph" value={exp} onChange={setExp} testId="graph" className="min-w-[220px]"
+      options={EXPERIMENTS.map((e) => ({ value: e.id, label: e.label, disabled: ids !== null && !ids.includes(e.id) }))} />
   );
 }
 
@@ -29,14 +30,15 @@ export function ModeToggle() {
 }
 
 /** Keys shared by the Results and Live search pages: 1 to 6 targets, M the switch, G the graph. */
-export function useSharedKeys() {
+export function useSharedKeys(available?: string[]) {
   const { setTarget, setMode, exp, setExp, exports } = useStore();
   return (key: string): boolean => {
     if (key >= "1" && key <= "6") { setTarget(TARGET_KEYS[Number(key) - 1]); return true; }
     if (key === "m") { setMode((v) => (v === "time" ? "dist" : "time")); return true; }
     if (key === "g") {
-      const ids = EXPERIMENTS.map((e) => e.id).filter((id) => !exports || exports.includes(id));
-      setExp(ids[(ids.indexOf(exp) + 1) % ids.length]);
+      const enabled = available ?? exports;
+      const ids = EXPERIMENTS.map((e) => e.id).filter((id) => !enabled || enabled.includes(id));
+      if (ids.length) setExp(ids[(ids.indexOf(exp) + 1) % ids.length]);
       return true;
     }
     return false;

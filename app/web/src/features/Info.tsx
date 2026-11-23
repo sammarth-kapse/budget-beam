@@ -7,6 +7,7 @@ import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/compone
 import { POPULATION } from "@/lib/wording";
 
 import { RESULTS_GROUPS, LEGACY_GROUPS } from "./QueryGroups";
+import { StorageNote } from "./bits";
 
 export function InfoPopover({ doc, groups, target, open, onOpenChange }: { doc: Doc; groups?: GroupsDoc | null; target: string; open: boolean; onOpenChange: (v: boolean) => void }) {
   const population = benchmarkPopulation(doc.targets[target]);
@@ -21,7 +22,10 @@ export function InfoPopover({ doc, groups, target, open, onOpenChange }: { doc: 
         <div className="space-y-4">
           <section>
             <h3 className="font-semibold">Query replay and group records</h3>
-            <p className="mt-1 text-muted">The query path uses saved stops and counted distances. Its times were measured on this laptop, warm cache.
+            <StorageNote note={doc.meta.note} className="mt-1" />
+            <p className="mt-1 text-muted">The query path uses saved stops and counted distances. {doc.meta.storage?.time_label
+              ? `Whole-query probe timings use ${doc.meta.storage.time_label}.`
+              : "Its times were measured on this laptop, warm cache."}
               Group ratios use quiet-machine records for the selected members.</p>
           </section>
           <section>
