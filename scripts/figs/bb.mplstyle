@@ -1,0 +1,26 @@
+# Budget Beam report figures (task W1): the one style file.
+font.family: sans-serif
+font.sans-serif: IBM Plex Sans, Helvetica, Arial, DejaVu Sans
+font.size: 9
+axes.labelsize: 9
+axes.titlesize: 9
+axes.titleweight: normal
+axes.spines.top: False
+axes.spines.right: False
+axes.grid: True
+axes.axisbelow: True
+grid.color: e6e6e6
+grid.linewidth: 0.6
+xtick.labelsize: 8
+ytick.labelsize: 8
+legend.fontsize: 7.5
+legend.frameon: False
+lines.linewidth: 1.5
+lines.markersize: 5
+figure.figsize: 7, 4.2
+figure.dpi: 100
+figure.constrained_layout.use: True
+savefig.bbox: tight
+savefig.pad_inches: 0.05
+pdf.fonttype: 42
+svg.hashsalt: budget-beam

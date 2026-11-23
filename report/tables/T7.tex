@@ -1,0 +1,39 @@
+\begin{tabular}{llllll}
+\hline
+step & row & HNSW at 0.95 / 0.97 & NSG at 0.95 / 0.97 & Vamana at 0.95 / 0.97 & GIST1M at 0.95 / 0.97 \\
+\hline
+variants & E1 horizon to the last checkpoint & 1.00x [0.98, 1.01] tie / 0.99x [0.97, 1.02] tie & 0.98x [0.96, 1.00] tie / 1.02x [0.98, 1.05] tie & 1.00x [0.98, 1.01] tie / 1.00x [0.98, 1.02] tie & 1.01x [0.99, 1.01] tie / 1.01x [0.98, 1.02] tie \\
+variants & E2 monotone map & 0.97x [0.95, 0.99] loss / 0.98x [0.95, 1.01] tie & 0.99x [0.97, 1.02] tie / 1.01x [0.97, 1.05] tie & 1.01x [0.99, 1.02] tie / 1.01x [0.99, 1.04] tie & 1.01x [0.99, 1.02] tie / 1.00x [0.98, 1.02] tie \\
+variants & E3 scale-free distance features & 0.99x [0.97, 1.01] tie / 0.99x [0.96, 1.02] tie & 0.98x [0.96, 1.02] tie / 1.00x [0.95, 1.04] tie & 1.01x [0.99, 1.02] tie / 1.00x [0.97, 1.03] tie & 1.01x [0.99, 1.01] tie / 1.00x [0.98, 1.01] tie \\
+variants & E4 checkpoints from L = 10 & 0.99x [0.96, 1.01] tie / 1.01x [0.98, 1.05] tie & 0.99x [0.96, 1.02] tie / 0.98x [0.95, 1.03] tie & 1.01x [1.00, 1.03] tie / 1.03x [1.00, 1.05] marginal win & 1.01x [0.99, 1.02] tie / 1.00x [0.97, 1.01] tie \\
+variants & E5 100 x 31 gain model & 0.99x [0.97, 1.02] tie / 0.97x [0.94, 1.01] tie & 0.98x [0.95, 1.02] tie / 1.01x [0.96, 1.04] tie & 0.99x [0.98, 1.01] tie / 1.00x [0.98, 1.03] tie & 1.01x [0.99, 1.02] tie / 1.01x [0.99, 1.03] tie \\
+ablate & horizons (1) & 0.99x [0.97, 1.01] tie / 1.00x [0.97, 1.03] tie & 0.98x [0.96, 1.01] tie / 1.04x [0.99, 1.07] tie & 1.00x [0.99, 1.02] tie / 1.00x [0.98, 1.03] tie & 1.01x [1.00, 1.02] tie / 1.02x [0.99, 1.03] tie \\
+ablate & horizons (1, 2) & 0.99x [0.98, 1.01] tie / 1.00x [0.97, 1.02] tie & 0.98x [0.97, 1.01] tie / 1.03x [0.98, 1.06] tie & 1.01x [0.99, 1.02] tie / 1.00x [0.98, 1.02] tie & 1.01x [0.99, 1.02] tie / 1.00x [0.98, 1.01] tie \\
+ablate & horizons (1, 2, 4) & 0.98x [0.97, 1.00] tie / 1.00x [0.97, 1.02] tie & 0.99x [0.97, 1.02] tie / 1.01x [0.98, 1.06] tie & 1.01x [0.99, 1.02] tie / 1.00x [0.98, 1.03] tie & 1.01x [0.99, 1.01] tie / 1.00x [0.98, 1.02] tie \\
+ablate & horizons (8) & 0.96x [0.93, 1.00] loss / 0.93x [0.89, 0.97] loss & 0.96x [0.92, 1.00] tie / 1.00x [0.95, 1.05] tie & 1.00x [0.98, 1.02] tie / 1.02x [1.00, 1.05] tie & 0.93x [0.90, 0.95] loss / 0.95x [0.92, 0.98] loss \\
+ablate & no distance features & 0.99x [0.96, 1.01] tie / 0.96x [0.93, 0.99] loss & 0.93x [0.87, 0.97] loss / 0.99x [0.92, 1.03] tie & 0.98x [0.95, 0.99] loss / 0.97x [0.94, 1.01] tie & 1.00x [0.99, 1.01] tie / 0.99x [0.97, 1.01] tie \\
+ablate & no change features & 1.00x [0.99, 1.02] tie / 1.01x [0.99, 1.03] tie & 1.00x [0.98, 1.03] tie / 1.00x [0.98, 1.04] tie & 1.00x [0.99, 1.01] tie / 1.00x [0.99, 1.01] tie & 1.01x [0.99, 1.02] tie / 0.99x [0.97, 1.01] tie \\
+ablate & no frontier features & 0.95x [0.92, 0.98] loss / 0.91x [0.87, 0.95] loss & 0.94x [0.90, 0.97] loss / 0.95x [0.91, 1.00] loss & 0.98x [0.95, 0.99] loss / 0.94x [0.93, 0.98] loss & 0.94x [0.92, 0.96] loss / 0.91x [0.89, 0.94] loss \\
+ablate & no progress features & 1.00x [0.99, 1.02] tie / 1.01x [0.98, 1.03] tie & 1.01x [0.99, 1.03] tie / 0.99x [0.96, 1.03] tie & 1.00x [0.99, 1.01] tie / 1.01x [1.00, 1.02] tie & 1.00x [0.99, 1.01] tie / 1.00x [0.98, 1.01] tie \\
+ablate & only progress features & 0.74x [0.70, 0.79] loss / 0.65x [0.59, 0.70] loss & 0.71x [0.67, 0.74] loss / 0.59x [0.55, 0.66] loss & 0.86x [0.84, 0.89] loss / 0.74x [0.67, 0.80] loss & 0.88x [0.83, 0.89] loss / 0.78x [0.75, 0.81] loss \\
+ablate & features frozen at the first checkpoint & 0.92x [0.90, 0.95] loss / 0.93x [0.89, 0.97] loss & 0.95x [0.90, 0.98] loss / 0.97x [0.93, 1.02] tie & 0.98x [0.97, 1.00] tie / 0.98x [0.96, 1.01] tie & 0.95x [0.92, 0.97] loss / 0.90x [0.87, 0.92] loss \\
+ablate & 500 training queries & 0.91x [0.88, 0.95] loss / 0.87x [0.81, 0.93] loss & 0.91x [0.87, 0.95] loss / 0.94x [0.88, 0.99] loss & 0.95x [0.92, 0.98] loss / 0.86x [0.82, 0.93] loss & 1.01x [0.99, 1.02] tie / 0.97x [0.94, 1.00] loss \\
+ablate & 1,000 training queries & 0.97x [0.95, 1.00] loss / 0.96x [0.92, 1.00] loss & 0.94x [0.91, 0.97] loss / 1.00x [0.96, 1.05] tie & 0.97x [0.95, 1.00] loss / 0.99x [0.96, 1.03] tie & 1.00x [0.98, 1.00] tie / 0.99x [0.97, 1.01] tie \\
+ablate & 2,000 training queries & 0.98x [0.94, 1.00] loss / 0.97x [0.94, 1.01] tie & 0.94x [0.91, 0.98] loss / 1.01x [0.96, 1.05] tie & 0.99x [0.97, 1.01] tie / 0.96x [0.93, 1.00] tie & 1.01x [0.99, 1.02] tie / 0.99x [0.97, 1.01] tie \\
+ablate & 5,000 training queries & 1.01x [0.98, 1.03] tie / 0.99x [0.95, 1.01] tie & 0.97x [0.95, 1.00] tie / 1.00x [0.97, 1.05] tie & 1.00x [0.98, 1.01] tie / 0.98x [0.95, 1.01] tie & 1.01x [0.99, 1.01] tie / 0.99x [0.97, 1.01] tie \\
+ablate & 10,000 training queries & 0.98x [0.96, 1.00] loss / 0.98x [0.95, 1.02] tie & 0.98x [0.96, 1.01] tie / 1.00x [0.98, 1.05] tie & 0.99x [0.97, 1.00] tie / 1.00x [0.97, 1.03] tie & 1.00x [0.99, 1.01] tie / 0.99x [0.98, 1.01] tie \\
+ablate & model 10 x 7 & 0.95x [0.93, 0.97] loss / 0.87x [0.82, 0.93] loss & 0.90x [0.85, 0.94] loss / 0.84x [0.79, 0.91] loss & 0.98x [0.96, 1.00] tie / 0.97x [0.94, 0.99] loss & 0.89x [0.87, 0.91] loss / 0.83x [0.80, 0.85] loss \\
+ablate & model 30 x 7 & 0.99x [0.97, 1.01] tie / 0.99x [0.96, 1.03] tie & 0.99x [0.97, 1.02] tie / 0.99x [0.94, 1.03] tie & 1.00x [0.98, 1.01] tie / 1.00x [0.98, 1.02] tie & 1.00x [0.98, 1.02] tie / 0.99x [0.96, 1.02] tie \\
+ablate & model 60 x 15 & 1.00x [0.99, 1.02] tie / 0.99x [0.97, 1.01] tie & 1.00x [0.97, 1.02] tie / 1.02x [0.98, 1.07] tie & 1.00x [0.99, 1.01] tie / 1.01x [0.99, 1.04] tie & 1.00x [0.99, 1.01] tie / 1.02x [1.00, 1.03] tie \\
+ablate & coarse grid & 0.98x [0.96, 1.01] tie / 1.02x [0.98, 1.04] tie & 0.99x [0.97, 1.01] tie / 1.02x [0.98, 1.07] tie & 1.00x [0.99, 1.02] tie / 1.00x [0.98, 1.03] tie & 1.01x [0.99, 1.02] tie / 0.99x [0.97, 1.02] tie \\
+ablate & fine grid & 1.00x [0.98, 1.02] tie / 1.00x [0.97, 1.03] tie & 1.00x [0.97, 1.02] tie / 0.98x [0.95, 1.03] tie & 1.00x [0.98, 1.01] tie / 1.01x [0.98, 1.03] tie & 1.01x [0.99, 1.02] tie / 1.01x [0.99, 1.02] tie \\
+ablate & recall floor 0.5 & 1.00x [1.00, 1.00] tie / 1.00x [1.00, 1.00] tie & 1.00x [1.00, 1.00] tie / 1.00x [1.00, 1.00] tie & 1.00x [1.00, 1.01] tie / 1.00x [1.00, 1.00] tie & 1.00x [1.00, 1.00] tie / 1.00x [1.00, 1.00] tie \\
+ablate & recall floor 0.7 & 1.00x [0.99, 1.02] tie / 1.00x [1.00, 1.00] tie & 0.99x [0.98, 1.01] tie / 1.00x [1.00, 1.00] tie & 1.00x [0.99, 1.02] tie / 1.00x [1.00, 1.00] tie & 1.00x [1.00, 1.00] tie / 1.00x [1.00, 1.00] tie \\
+ablate & recall floor 0.9 & 0.76x [0.72, 0.81] loss / 0.96x [0.92, 0.99] loss & 0.69x [no interval] unknown / 0.99x [0.92, 1.03] tie & out of range / 0.91x [0.87, 0.95] loss & 1.01x [0.99, 1.02] tie / 1.00x [1.00, 1.01] tie \\
+ablate & seed 1 & 0.97x [0.96, 1.00] loss / 0.99x [0.95, 1.01] tie & 1.00x [0.97, 1.02] tie / 1.02x [0.98, 1.06] tie & 1.01x [0.99, 1.02] tie / 1.00x [0.99, 1.03] tie & 1.01x [0.99, 1.01] tie / 1.00x [0.99, 1.02] tie \\
+ablate & seed 2 & 1.00x [0.99, 1.02] tie / 1.01x [0.97, 1.03] tie & 0.98x [0.96, 1.01] tie / 1.02x [0.98, 1.05] tie & 1.00x [0.99, 1.02] tie / 1.00x [0.98, 1.03] tie & 1.01x [0.99, 1.01] tie / 1.00x [0.99, 1.02] tie \\
+ablate & seed 3 & 1.00x [0.98, 1.02] tie / 1.00x [0.97, 1.02] tie & 0.99x [0.97, 1.01] tie / 1.02x [0.98, 1.06] tie & 1.00x [0.99, 1.02] tie / 0.99x [0.98, 1.02] tie & 1.01x [0.99, 1.01] tie / 1.00x [0.99, 1.02] tie \\
+ablate & seed 4 & 0.99x [0.97, 1.01] tie / 1.00x [0.97, 1.02] tie & 0.98x [0.96, 1.01] tie / 1.02x [0.97, 1.05] tie & 1.00x [0.99, 1.01] tie / 1.00x [0.98, 1.02] tie & 1.00x [0.99, 1.01] tie / 1.00x [0.98, 1.02] tie \\
+\hline
+\end{tabular}
+% The five V2a changes and the E8 ablations against v1, on the calibration queries (half A), counted distances, paired: v1's distances over the row's (above 1: the row needs fewer distances). One seed except the seed rows; nothing timed.

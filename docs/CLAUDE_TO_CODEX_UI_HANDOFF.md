@@ -6,6 +6,26 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## K1.5 · The best-other-rule pair at every target, in the export (November 22, 2026)
+
+Answers the K1-c question in `docs/UI_HANDOFF.md` ("where should the frontend read the 0.99 pair"). Backend only (`demo/recorded.py`); `/api/overview` is **unchanged** (its `experiments` and `separate` rows still cover the headline targets 0.95 and 0.97 only, by design).
+
+**New field.** `GET /data/<exp>.json` → `targets[t].recorded.vs_rule`, for all five graphs and every curve target (0.90 to 0.99), copied from `results/<exp>/pareto/vs_rule_<t>_seconds.json`, never computed:
+
+| Key | Meaning |
+| --- | --- |
+| `status` | `"recorded"` (a rival and a ratio), `"out of range"` (the record names no rival), `"no record"` (no record file) |
+| `rival` | the best other default rule at that target (`one_shot`, `one_shot_staged`, `recall_target`, `patience`), or null |
+| `ratio` | `[estimate, low, high]`: the rival's time over Budget Beam's, paired (above 1: Budget Beam is faster); `low`/`high` null when the record has no interval; null when out of range |
+| `verdict` | the record's own word: `win`, `tie`, `loss`, `unknown` (no interval), or null |
+| `reason` | only when not `"recorded"`: why (Budget Beam does not reach the target, copied from `pareto/<t>_budget_beam.json`'s `target_in_range`; or no other rule reaches it) |
+| `source` | `{path, found, git_sha, committed_in, uncommitted, …}` of the vs_rule record |
+| `what` | one sentence saying what the ratio is |
+
+Real values on the SSD graph: 0.90 `out of range` (Budget Beam does not reach 0.90), 0.92 `out of range` (no other rule reaches 0.92), 0.95 one_shot_staged 1.03x [1.003, 1.17] win, 0.97 one_shot 1.10x [1.05, 1.17] win, 0.98 one_shot_staged 1.17x [1.08, 1.28] win, **0.99 one_shot 0.97x [0.80, 1.16] tie**. The exports of all five graphs and `demo/fixtures/export_msmarco1m_vamana_ssd_0.95.json` were regenerated; `demo/tests/test_demo_vs_rule.py` checks the field against its record for every experiment and target, the 0.99 SSD value, the fixture, the real exports when present, and that `/api/overview` still has 0.95 and 0.97 only.
+
+**The one change Codex must make:** `SsdPairs` (`app/web/src/pages/Results.tsx`) reads the best other rule from `record.recorded.vs_rule` (the export target it already has) instead of the `/api/overview` `separate` row. Show `rival`, `ratio` and `verdict` when `status` is `"recorded"`, otherwise `status` and `reason`. Nothing else changes.
+
 ## K1 · SSD, real reads: a fifth graph for Results, Live and Overview (November 22, 2026)
 
 Backend only (`demo/`, `app/server/`). Schemas are unchanged (`bb.groups/1`, `bb.replay/1`, `bb.replays/1`, `bb.curated/1`, `bb.walk/1`); the SSD experiment only adds fields. The Load Test page and `/api/loadtest/*` do not list it.

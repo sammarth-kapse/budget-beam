@@ -90,33 +90,9 @@
   ],
   "best_tuned_rule": "the strongest tuned one-shot run at this target: one_shot_best where its rule is on the default grid, else one_shot at its half-A cap, else one_shot_cap256",
   "rivals_error": null,
-  "git_sha": "eed55e1",
-  "git_dirty": true,
-  "git_dirty_paths": [
-   "CLAUDE.md",
-   "app/server/main.py",
-   "app/server/overview.py",
-   "app/tests/test_server.py",
-   "demo/curated.py",
-   "demo/export.py",
-   "demo/fixtures.py",
-   "demo/groups.py",
-   "demo/live.py",
-   "demo/load.py",
-   "demo/methods.py",
-   "demo/probe.py",
-   "demo/quiet_runs.py",
-   "demo/recorded.py",
-   "demo/replays.py",
-   "demo/walk.py",
-   "demo/wording.py",
-   "docs/CLAUDE_TO_CODEX_UI_HANDOFF.md",
-   "docs/DECISIONS.md",
-   "demo/realload_record.py",
-   "demo/ssd.py",
-   "demo/tests/test_demo_realload_record.py",
-   "demo/tests/test_demo_ssd.py"
-  ],
+  "git_sha": "1a3e28e",
+  "git_dirty": false,
+  "git_dirty_paths": [],
   "chip": "Apple M1 Pro",
   "config_digest": "1984e06cabc080313973e53377123f981a47c126011fe40bcc8777dbfaf9cd1e",
   "config": {
@@ -323,9 +299,9 @@
    "cache_probe": {
     "n_reads": 2000,
     "read_bytes": 4096,
-    "read_ms_p50": 0.08270799999999999,
-    "read_ms_mean": 0.0858712395,
-    "repeat_ms_p50": 0.088917,
+    "read_ms_p50": 0.08425,
+    "read_ms_mean": 0.0874496485,
+    "repeat_ms_p50": 0.08258399999999999,
     "cache_bypassed": true,
     "device_bytes_per_read": 4096.0
    },
@@ -368,8 +344,8 @@
   "source_check": {
    "status": "equal",
    "source": "msmarco1m_vamana",
-   "source_git_sha": "b2a88b9",
-   "source_date": "2026-11-19",
+   "source_git_sha": "1a3e28e",
+   "source_date": "2026-11-22",
    "fields": "meta.random, targets[t].knobs, price, oracle, best_tuned, aggregates, fixed_matched, picks, queries[].test_index, path, checkpoints, rules, decisions",
    "compared": "numbers, booleans, ids and lists compared exactly; strings inside target and group blocks (labels, rules, notes, reasons) are wording, which changed after the source files were made (Nov 20), and are not compared; queries' paths and decision codes are compared exactly"
   },
@@ -3149,6 +3125,29 @@
      "rows": []
     },
     "note": "copied from committed records (all 2,500 test queries, not used to train the model or choose its settings; timed on a quiet machine, five passes); NaN is written as null; verdicts apply evaluate.verdict (tie when the interval holds 1, unknown without an interval)",
+    "vs_rule": {
+     "what": "Budget Beam over the best other rule at this target, paired, in time: copied from pareto/vs_rule_<t>_seconds.json (rival's time / Budget Beam's; above 1 Budget Beam is faster); the verdict is the record's",
+     "source": {
+      "path": "results/msmarco1m_vamana_ssd/pareto/vs_rule_0.95_seconds.json",
+      "found": true,
+      "kind": "pareto_vs_rule",
+      "n_queries": 2500,
+      "git_sha": "d97b756",
+      "git_dirty": false,
+      "chip": "Apple M1 Pro",
+      "date": "2026-11-22",
+      "committed_in": "eed55e1",
+      "uncommitted": false
+     },
+     "rival": "one_shot_staged",
+     "ratio": [
+      1.0338860792005042,
+      1.0026609981623749,
+      1.1708306066423622
+     ],
+     "verdict": "win",
+     "status": "recorded"
+    },
     "sections": {
      "authors": {
       "status": "not run for this graph",

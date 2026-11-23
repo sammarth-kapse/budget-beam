@@ -2,6 +2,8 @@
 
 ## November 22, 2026 · K1-c SSD frontend
 
+November 22, 2026: K1-c is on main at 87f1614; after syncing, the full Chrome suite was run from regular macOS Terminal on Nov 22 and every test passed.
+
 - **Results.** The shared graph picker includes “MS MARCO 1M · Vamana · SSD, real reads.” SSD group records, replays, and the published table follow the selected graph. Switching back to RAM clears the storage note and keeps the active groups response's note in the group comparison. The published table shows all seven unavailable sections with their reasons. The “Measured vs modelled” card copies both lines of the export's disk check, including the unpaired point-estimate description and the 20-of-21 result.
 - **Live Search.** The cache check reads the active load's storage payload and shows median read, mean read, and median re-read times in ms. Load failures show the backend reason and clear the cache check. Results and Live keep the counted-distance path and label whole-query probe totals at the method stops. Live shows the response's timing note with the timed method table and labels the SSD search walk as untimed and in RAM.
 - **Overview.** The shared picker highlights the active graph. The four headline graphs stay in their own table. The SSD rows appear below it with the separate-result note, even when SSD is selected. Load Test keeps its existing two choices.

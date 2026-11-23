@@ -1,0 +1,85 @@
+\begin{tabular}{lllllllll}
+\hline
+data & row & declared target & recall reached & (b) distances: plain / row & (b) time: plain / row & (c) row distances & (c) plain distances & (a) on their graph: row distances over ours \\
+\hline
+HNSW & darth & 0.90 & 0.9344 & 0.87x [0.82, 0.93] & 0.66x [0.61, 0.72] & 1169 & 1020 & not run (their MS MARCO index not imported) \\
+HNSW & darth & 0.92 & 0.9531 & 1.01x [0.94, 1.08] & 0.82x [0.75, 0.89] & 1394 & 1413 & not run (their MS MARCO index not imported) \\
+HNSW & darth & 0.95 & 0.9660 & 1.08x [1.01, 1.19] & 0.87x [0.80, 0.99] & 1756 & 1898 & not run (their MS MARCO index not imported) \\
+HNSW & darth & 0.97 & 0.9745 & 1.18x [1.05, 1.32] & 0.96x [0.84, 1.11] & 2202 & 2601 & not run (their MS MARCO index not imported) \\
+HNSW & darth & 0.98 & 0.9792 & 1.25x [1.11, 1.43] & 1.03x [0.90, 1.21] & 2612 & 3268 & not run (their MS MARCO index not imported) \\
+HNSW & darth & 0.99 & 0.9847 & 1.32x [1.19, 1.49] & 1.12x [0.98, 1.27] & 3399 & 4492 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus & 0.90 & 0.9554 & 0.71x [0.65, 0.75] & 0.50x [0.44, 0.53] & 2093 & 1479 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus & 0.92 & 0.9810 & 0.96x [0.82, 1.09] & 0.76x [0.63, 0.88] & 3822 & 3664 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus & 0.95 & 0.9905 & 1.11x [1.06, 1.13] & 0.96x [0.91, 0.97] & 6591 & 7339 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus & 0.97 & 0.9906 & 1.01x [1.00, 1.01] & 0.87x [0.86, 0.87] & 7386 & 7441 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus & 0.98 & 0.9906 & 1.00x [0.99, 1.00] & 0.86x [0.86, 0.86] & 7465 & 7441 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus & 0.99 & 0.9906 & 1.00x [0.99, 1.00] & 0.86x [0.86, 0.86] & 7466 & 7441 & not run (their MS MARCO index not imported) \\
+HNSW & laet & 0.90 & 0.9168 & 0.83x [0.79, 0.86] & 0.69x [0.65, 0.73] & 1008 & 834 & not run (their MS MARCO index not imported) \\
+HNSW & laet & 0.92 & 0.9287 & 0.85x [0.81, 0.89] & 0.71x [0.67, 0.76] & 1111 & 941 & not run (their MS MARCO index not imported) \\
+HNSW & laet & 0.95 & 0.9530 & 0.96x [0.89, 1.02] & 0.82x [0.76, 0.89] & 1472 & 1412 & not run (their MS MARCO index not imported) \\
+HNSW & laet & 0.97 & 0.9723 & 1.10x [1.02, 1.21] & 0.98x [0.89, 1.08] & 2141 & 2365 & not run (their MS MARCO index not imported) \\
+HNSW & laet & 0.98 & 0.9803 & 1.26x [1.12, 1.35] & 1.15x [1.01, 1.24] & 2837 & 3581 & not run (their MS MARCO index not imported) \\
+HNSW & laet & 0.99 & out of range (no multiplier reached the validation criterion) &  &  &  &  &  \\
+HNSW & darth\_ef1024 (not the authors' setting) & 0.90 & 0.9365 & 0.85x [0.80, 0.91] & 0.62x [0.57, 0.67] & 1244 & 1056 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_ef1024 (not the authors' setting) & 0.92 & 0.9582 & 0.97x [0.92, 1.04] & 0.74x [0.70, 0.82] & 1587 & 1538 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_ef1024 (not the authors' setting) & 0.95 & 0.9704 & 1.03x [0.94, 1.16] & 0.78x [0.69, 0.91] & 2123 & 2192 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_ef1024 (not the authors' setting) & 0.97 & 0.9784 & 1.11x [1.00, 1.28] & 0.84x [0.75, 1.01] & 2817 & 3117 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_ef1024 (not the authors' setting) & 0.98 & 0.9822 & 1.17x [1.03, 1.34] & 0.91x [0.77, 1.07] & 3375 & 3965 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_ef1024 (not the authors' setting) & 0.99 & 0.9879 & 1.21x [1.10, 1.40] & 0.96x [0.86, 1.15] & 4660 & 5636 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus\_ef1024 (not the authors' setting) & 0.90 & 0.9620 & 0.63x [0.57, 0.70] & 0.42x [0.37, 0.48] & 2683 & 1690 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus\_ef1024 (not the authors' setting) & 0.92 & 0.9866 & 0.89x [0.77, 1.02] & 0.68x [0.57, 0.80] & 5941 & 5303 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus\_ef1024 (not the authors' setting) & 0.95 & 0.9942 & 1.07x [1.05, 1.11] & 0.96x [0.94, 1.00] & 12427 & 13310 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus\_ef1024 (not the authors' setting) & 0.97 & 0.9942 & 0.99x [0.98, 0.99] & 0.89x [0.88, 0.89] & 13743 & 13630 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus\_ef1024 (not the authors' setting) & 0.98 & 0.9942 & 0.99x [0.98, 0.99] & 0.90x [0.88, 0.90] & 13743 & 13630 & not run (their MS MARCO index not imported) \\
+HNSW & darth\_plus\_ef1024 (not the authors' setting) & 0.99 & 0.9942 & 0.99x [0.98, 0.99] & 0.90x [0.88, 0.90] & 13743 & 13630 & not run (their MS MARCO index not imported) \\
+HNSW & laet\_ef1024 (not the authors' setting) & 0.90 & 0.9110 & 0.67x [0.63, 0.71] & 0.52x [0.48, 0.56] & 1174 & 783 & not run (their MS MARCO index not imported) \\
+HNSW & laet\_ef1024 (not the authors' setting) & 0.92 & 0.9260 & 0.70x [0.67, 0.75] & 0.54x [0.51, 0.59] & 1304 & 910 & not run (their MS MARCO index not imported) \\
+HNSW & laet\_ef1024 (not the authors' setting) & 0.95 & 0.9531 & 0.80x [0.74, 0.86] & 0.63x [0.57, 0.67] & 1760 & 1413 & not run (their MS MARCO index not imported) \\
+HNSW & laet\_ef1024 (not the authors' setting) & 0.97 & 0.9680 & 0.84x [0.76, 0.93] & 0.66x [0.59, 0.74] & 2412 & 2027 & not run (their MS MARCO index not imported) \\
+HNSW & laet\_ef1024 (not the authors' setting) & 0.98 & 0.9790 & 0.99x [0.88, 1.15] & 0.79x [0.69, 0.95] & 3256 & 3229 & not run (their MS MARCO index not imported) \\
+HNSW & laet\_ef1024 (not the authors' setting) & 0.99 & 0.9884 & 1.11x [0.98, 1.24] & 0.95x [0.82, 1.08] & 5419 & 6009 & not run (their MS MARCO index not imported) \\
+GIST1M & darth & 0.90 & 0.9164 & 0.99x [0.96, 1.01] & 0.87x [0.84, 0.90] & 4062 & 4016 & fixed ef: 1.01x [0.99, 1.04]; Budget Beam: 1.12x [1.09, 1.15] \\
+GIST1M & darth & 0.92 & 0.9320 & 1.01x [0.98, 1.04] & 0.91x [0.88, 0.95] & 4673 & 4717 & fixed ef: 0.99x [0.96, 1.02]; Budget Beam: 1.09x [1.07, 1.12] \\
+GIST1M & darth & 0.95 & 0.9495 & 1.07x [1.04, 1.10] & 0.99x [0.96, 1.03] & 5669 & 6073 & fixed ef: 0.93x [0.91, 0.96]; Budget Beam: 1.06x [1.04, 1.08] \\
+GIST1M & darth & 0.97 & 0.9571 & 1.05x [1.03, 1.08] & 0.99x [0.96, 1.01] & 6504 & 6854 & fixed ef: 0.94x [0.92, 0.96]; Budget Beam: 1.08x [1.05, 1.10] \\
+GIST1M & darth & 0.98 & 0.9599 & 1.04x [1.02, 1.07] & 0.98x [0.96, 1.01] & 6935 & 7227 & fixed ef: 0.95x [0.93, 0.97]; Budget Beam: 1.09x [1.07, 1.12] \\
+GIST1M & darth & 0.99 & 0.9622 & 1.04x [1.02, 1.05] & 0.98x [0.96, 1.00] & 7350 & 7632 & fixed ef: 0.96x [0.95, 0.97]; Budget Beam: 1.11x [1.08, 1.14] \\
+GIST1M & darth\_plus & 0.90 & 0.9420 & 1.04x [1.00, 1.07] & 0.93x [0.89, 0.97] & 5230 & 5418 & fixed ef: 0.97x [0.94, 1.00]; Budget Beam: 1.08x [1.05, 1.11] \\
+GIST1M & darth\_plus & 0.92 & 0.9592 & 1.04x [1.02, 1.07] & 0.98x [0.96, 1.00] & 6820 & 7117 & fixed ef: 0.95x [0.93, 0.96]; Budget Beam: 1.09x [1.06, 1.12] \\
+GIST1M & darth\_plus & 0.95 & 0.9631 & 1.01x [1.01, 1.02] & 0.96x [0.96, 0.97] & 7744 & 7856 & fixed ef: 0.99x [0.98, 1.00]; Budget Beam: 1.15x [1.11, 1.18] \\
+GIST1M & darth\_plus & 0.97 & 0.9632 & 1.00x [1.00, 1.01] & 0.95x [0.95, 0.96] & 7829 & 7860 & fixed ef: 1.00x [0.99, 1.01]; Budget Beam: 1.16x [1.12, 1.20] \\
+GIST1M & darth\_plus & 0.98 & 0.9632 & 1.00x [1.00, 1.00] & 0.95x [0.95, 0.96] & 7845 & 7860 & fixed ef: 1.00x [0.99, 1.01]; Budget Beam: 1.16x [1.12, 1.20] \\
+GIST1M & darth\_plus & 0.99 & 0.9632 & 1.00x [1.00, 1.00] & 0.95x [0.95, 0.96] & 7852 & 7860 & fixed ef: 1.00x [0.99, 1.01]; Budget Beam: 1.16x [1.13, 1.20] \\
+GIST1M & laet & 0.90 & 0.9032 & 1.00x [0.97, 1.03] & 0.92x [0.89, 0.96] & 3535 & 3539 & fixed ef: 1.00x [0.97, 1.03]; Budget Beam: 1.10x [1.07, 1.13] \\
+GIST1M & laet & 0.92 & 0.9239 & 0.99x [0.96, 1.02] & 0.93x [0.90, 0.96] & 4348 & 4308 & fixed ef: 1.01x [0.98, 1.04]; Budget Beam: 1.11x [1.08, 1.14] \\
+GIST1M & laet & 0.95 & 0.9530 & 1.00x [0.96, 1.03] & 0.98x [0.94, 1.02] & 6432 & 6440 & fixed ef: 1.00x [0.96, 1.04]; Budget Beam: 1.14x [1.10, 1.19] \\
+GIST1M & laet & 0.97 & out of range (no multiplier reached the validation criterion) &  &  &  &  &  \\
+GIST1M & laet & 0.98 & out of range (no multiplier reached the validation criterion) &  &  &  &  &  \\
+GIST1M & laet & 0.99 & out of range (no multiplier reached the validation criterion) &  &  &  &  &  \\
+GIST1M & darth\_ef1024 (not the authors' setting) & 0.90 & refused: needs about 14.7 GiB, above the budget of 13.00 GiB (physical memory minus 3 GiB) &  &  &  &  &  \\
+GIST1M & darth\_ef1024 (not the authors' setting) & 0.92 & refused: needs about 14.7 GiB, above the budget of 13.00 GiB (physical memory minus 3 GiB) &  &  &  &  &  \\
+GIST1M & darth\_ef1024 (not the authors' setting) & 0.95 & refused: needs about 14.7 GiB, above the budget of 13.00 GiB (physical memory minus 3 GiB) &  &  &  &  &  \\
+GIST1M & darth\_ef1024 (not the authors' setting) & 0.97 & refused: needs about 14.7 GiB, above the budget of 13.00 GiB (physical memory minus 3 GiB) &  &  &  &  &  \\
+GIST1M & darth\_ef1024 (not the authors' setting) & 0.98 & refused: needs about 14.7 GiB, above the budget of 13.00 GiB (physical memory minus 3 GiB) &  &  &  &  &  \\
+GIST1M & darth\_ef1024 (not the authors' setting) & 0.99 & refused: needs about 14.7 GiB, above the budget of 13.00 GiB (physical memory minus 3 GiB) &  &  &  &  &  \\
+GIST1M & darth\_plus\_ef1024 (not the authors' setting) & 0.90 & 0.9527 & 0.97x [0.93, 1.00] & 0.81x [0.77, 0.85] & 6623 & 6404 & fixed ef: 1.03x [0.99, 1.08]; Budget Beam: 1.18x [1.15, 1.22] \\
+GIST1M & darth\_plus\_ef1024 (not the authors' setting) & 0.92 & 0.9771 & 1.12x [1.08, 1.16] & 1.04x [1.00, 1.09] & 10149 & 11328 & fixed ef: 0.89x [0.86, 0.92]; Budget Beam: 1.03x [0.99, 1.07] \\
+GIST1M & darth\_plus\_ef1024 (not the authors' setting) & 0.95 & 0.9829 & 1.01x [1.01, 1.01] & 0.97x [0.97, 0.97] & 13689 & 13812 & fixed: beyond our curves; budget\_beam: beyond our curves \\
+GIST1M & darth\_plus\_ef1024 (not the authors' setting) & 0.97 & 0.9829 & 1.00x [1.00, 1.00] & 0.96x [0.96, 0.97] & 13812 & 13812 & fixed: beyond our curves; budget\_beam: beyond our curves \\
+GIST1M & darth\_plus\_ef1024 (not the authors' setting) & 0.98 & 0.9829 & 1.00x [1.00, 1.00] & 0.96x [0.96, 0.96] & 13831 & 13812 & fixed: beyond our curves; budget\_beam: beyond our curves \\
+GIST1M & darth\_plus\_ef1024 (not the authors' setting) & 0.99 & 0.9829 & 1.00x [1.00, 1.00] & 0.96x [0.96, 0.97] & 13838 & 13812 & fixed: beyond our curves; budget\_beam: beyond our curves \\
+GIST1M & laet\_ef1024 (not the authors' setting) & 0.90 & 0.9078 & 0.98x [0.95, 1.00] & 0.83x [0.79, 0.86] & 3789 & 3702 & fixed ef: 1.02x [0.99, 1.06]; Budget Beam: 1.13x [1.10, 1.16] \\
+GIST1M & laet\_ef1024 (not the authors' setting) & 0.92 & 0.9238 & 0.97x [0.94, 1.00] & 0.83x [0.80, 0.87] & 4437 & 4305 & fixed ef: 1.03x [1.00, 1.07]; Budget Beam: 1.14x [1.10, 1.17] \\
+GIST1M & laet\_ef1024 (not the authors' setting) & 0.95 & 0.9553 & 0.98x [0.94, 1.02] & 0.87x [0.83, 0.92] & 6810 & 6660 & fixed ef: 1.02x [0.97, 1.06]; Budget Beam: 1.17x [1.11, 1.22] \\
+GIST1M & laet\_ef1024 (not the authors' setting) & 0.97 & 0.9731 & 0.98x [0.93, 1.04] & 0.93x [0.86, 1.00] & 10324 & 10159 & fixed ef: 1.01x [0.96, 1.08]; Budget Beam: 1.20x [1.12, 1.30] \\
+GIST1M & laet\_ef1024 (not the authors' setting) & 0.98 & out of range (no multiplier reached the validation criterion) &  &  &  &  &  \\
+GIST1M & laet\_ef1024 (not the authors' setting) & 0.99 & out of range (no multiplier reached the validation criterion) &  &  &  &  &  \\
+GIST1M, their graph & Budget Beam (counted) & 0.90 &  &  &  &  &  & fixed ef: 1.10x [1.08, 1.12], win; best other rule (one-shot): 1.16x [1.14, 1.19], win \\
+GIST1M, their graph & Budget Beam (counted) & 0.92 &  &  &  &  &  & fixed ef: 1.10x [1.08, 1.12], win; best other rule (one-shot (staged)): 1.14x [1.12, 1.17], win \\
+GIST1M, their graph & Budget Beam (counted) & 0.95 &  &  &  &  &  & fixed ef: 1.14x [1.11, 1.17], win; best other rule (one-shot (staged)): 1.12x [1.10, 1.15], win \\
+GIST1M, their graph & Budget Beam (counted) & 0.97 &  &  &  &  &  & fixed ef: 1.21x [1.16, 1.24], win; best other rule (recall-target): 1.09x [1.05, 1.11], win \\
+GIST1M, their graph & Budget Beam (counted) & 0.98 &  &  &  &  &  & fixed ef: 1.12x [1.04, 1.16], win; best other rule (recall-target): 1.00x [0.97, 1.03], tie \\
+GIST1M, their graph & Budget Beam (counted) & 0.99 &  &  &  &  &  & fixed ef: out of range; best other rule: out of range \\
+\hline
+\end{tabular}
+% The authors' code (quiet runs 4 and 6, test queries). (b) Each row over the authors' own plain HNSW at exactly the mean recall it reached, in distances and in time (against the faster of their plain searches), within their codebase. (c) Distances per query. (a) On GIST1M only, on the authors' own graph imported read-only (task G, counted): their distances over our fixed ef's and Budget Beam's at the same recall ("beyond our curves" where ours does not reach it). efSearch 1024 rows are not the authors' setting. Then Budget Beam on their graph.

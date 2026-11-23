@@ -1,0 +1,23 @@
+\begin{tabular}{lllll}
+\hline
+graph & target & one-shot cap 256 & one-shot per-target cap & best one-shot found \\
+\hline
+HNSW & 0.90 & 1.11x [1.07, 1.15], win & 1.00x [0.98, 1.02], tie (cap 48) & 0.98x [0.96, 0.99], loss \\
+HNSW & 0.92 & 1.14x [1.11, 1.18], win & 1.00x [0.98, 1.03], tie (cap 64) & 0.97x [0.95, 0.99], loss \\
+HNSW & 0.95 & 1.09x [1.05, 1.14], win & 1.01x [0.98, 1.05], tie (cap 128) & 1.00x [0.97, 1.03], tie \\
+HNSW & 0.97 & 1.03x [0.99, 1.11], tie & 1.03x [0.99, 1.11], tie (cap 256) & 1.10x [1.07, 1.15], win (counted) \\
+NSG & 0.90 & 1.07x [1.04, 1.12], win & 1.00x [0.98, 1.02], tie (cap 48) & 0.97x [0.96, 0.99], loss \\
+NSG & 0.92 & 1.16x [1.11, 1.21], win & 1.01x [0.98, 1.03], tie (cap 64) & 0.98x [0.96, 1.00], tie \\
+NSG & 0.95 & 1.11x [1.07, 1.17], win & 1.05x [1.01, 1.13], win (cap 128) & 1.04x [0.99, 1.12], tie \\
+NSG & 0.97 & 1.02x [0.92, 1.53], tie & not timed (cap 384) & 1.00x [0.93, 1.07], tie \\
+Vamana & 0.90 & out of range & no cap reaches the target on half A & no rule (rival\_choice reached nothing on half A) \\
+Vamana & 0.92 & out of range & out of range (the rival on the test queries) & 0.99x [no interval], unknown \\
+Vamana & 0.95 & 1.03x [1.00, 1.07], marginal win & 0.99x [0.97, 1.02], tie (cap 48) & 0.98x [0.96, 1.02], tie \\
+Vamana & 0.97 & 1.06x [1.01, 1.10], win & 1.04x [1.00, 1.09], tie (cap 128) & 1.01x [0.97, 1.05], tie \\
+GIST1M & 0.90 & 1.02x [1.00, 1.04], marginal win & 1.02x [1.01, 1.04], win (cap 256) & 0.99x [0.97, 1.00], tie \\
+GIST1M & 0.92 & 1.02x [no interval], unknown & 1.05x [1.03, 1.07], win (cap 384) & 0.99x [0.98, 1.01], tie \\
+GIST1M & 0.95 & out of range & 1.05x [1.02, 1.07], win (cap 512) & 1.04x [1.02, 1.06], win (counted) \\
+GIST1M & 0.97 & out of range & 1.06x [1.03, 1.11], win (cap 768) & 1.04x [1.02, 1.08], win (counted) \\
+\hline
+\end{tabular}
+% Budget Beam against tuned one-shot rows (rival's time / Budget Beam's, paired within each run; above 1 Budget Beam is faster). Cap 256: quiet run 5. Per-target cap and best one-shot found: quiet runs 7 and 8; "counted" cells are distances where the best rule uses another grid and was not timed. Over the 21 cells where the best default rule has a pair (0.90 to 0.99): 14 wins, 2 marginal wins, 3 ties, 0 losses, 2 unknown over 21. Against the strongest rival found at each graph and target (the lowest point estimate among the best default rule, the per-target cap and the best one-shot, each paired in its own run), over 22 cells: 3 wins, 1 marginal win, 12 ties, 3 losses, 3 unknown over 22.

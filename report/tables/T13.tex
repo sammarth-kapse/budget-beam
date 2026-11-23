@@ -1,0 +1,17 @@
+\begin{tabular}{lllll}
+\hline
+graph & method & capacity, requests/s & over fixed ef & p99 ms at load 0.5 (repeats) \\
+\hline
+HNSW & Budget Beam & 22,510 & 1.59x & 1.06, 1.05, 1.05 \\
+HNSW & Budget Beam + load control & 89,917 & not comparable & 1.07, 1.05, 1.05 \\
+HNSW & one-shot, per-target cap (tuned) & 20,672 & 1.46x & 0.74, 0.71, 0.71 \\
+HNSW & one-shot & 18,480 & 1.30x & 2.17, 2.14, 2.14 \\
+HNSW & fixed ef & 14,176 & 1.00x & 0.69, 0.69, 0.69 \\
+GIST1M & Budget Beam & 2,100 & 1.16x & 6.69, 6.43, 6.46 \\
+GIST1M & Budget Beam + load control & 34,302 & not comparable & 6.56, 6.62, 6.42 \\
+GIST1M & one-shot, per-target cap (tuned) & not run (skipped: no one\_shot knob reaches fixed ef's recall on the served requests) &  &  \\
+GIST1M & one-shot & 1,988 & 1.09x & 6.99, 6.76, 6.83 \\
+GIST1M & fixed ef & 1,816 & 1.00x & 6.82, 6.37, 6.34 \\
+\hline
+\end{tabular}
+% Real-load records (this laptop, engine only, quiet machine, Nov 21; target 0.97). Capacity with all requests released at once, median of 3 repeats, and over fixed ef's; load control searches less when the queue is long, so its capacity is not comparable. p99 latency at light load (0.5 of fixed ef's capacity, open loop), one value per repeat: the tuned one-shot's p99 is below Budget Beam's on MS MARCO there.

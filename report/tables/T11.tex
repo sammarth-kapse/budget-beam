@@ -1,0 +1,43 @@
+\begin{tabular}{llllll}
+\hline
+graph & k & target & time over fastest plain & over the best other rule & one-shot labels censored \\
+\hline
+HNSW & 1 & 0.90 & 1.21x [no interval] & one-shot: 1.02x [no interval], unknown & 0.6\% \\
+HNSW & 1 & 0.92 & 1.38x [1.26, 1.49] & one-shot (staged): 1.06x [1.02, 1.14], win & 0.6\% \\
+HNSW & 1 & 0.95 & 1.74x [1.58, 2.03] & recall-target: 1.21x [1.10, 1.36], win & 0.6\% \\
+HNSW & 1 & 0.97 & 1.95x [1.76, 2.29] & one-shot: 1.34x [1.24, 1.52], win & 0.6\% \\
+HNSW & 1 & 0.98 & 2.27x [1.67, 2.80] & one-shot (staged): 1.35x [1.10, 1.60], win & 0.6\% \\
+HNSW & 1 & 0.99 & 2.45x [no interval] & one-shot: 1.32x [no interval], unknown & 0.6\% \\
+HNSW & 10 & 0.90 & 1.13x [1.09, 1.16] & one-shot: 1.11x [1.07, 1.14], win & 5.0\% \\
+HNSW & 10 & 0.92 & 1.19x [1.14, 1.21] & one-shot: 1.15x [1.11, 1.20], win & 5.0\% \\
+HNSW & 10 & 0.95 & 1.33x [1.25, 1.40] & one-shot: 1.21x [1.15, 1.26], win & 5.0\% \\
+HNSW & 10 & 0.97 & 1.53x [1.44, 1.65] & one-shot: 1.16x [1.11, 1.24], win & 5.0\% \\
+HNSW & 10 & 0.98 & 1.63x [1.45, 1.77] & one-shot: 1.09x [1.00, 1.16], marginal win & 5.0\% \\
+HNSW & 10 & 0.99 & 1.53x [1.19, 1.73] & one-shot: 0.93x [0.82, 1.11], tie & 5.0\% \\
+HNSW & 100 & 0.90 & 0.99x [0.98, 0.99] & recall-target: 1.02x [1.00, 1.03], marginal win & 31.6\% \\
+HNSW & 100 & 0.92 & 0.99x [0.99, 1.01] & recall-target: 1.06x [1.05, 1.08], win & 31.6\% \\
+HNSW & 100 & 0.95 & 1.03x [1.01, 1.05] & one-shot: 1.00x [0.98, 1.01], tie & 31.6\% \\
+HNSW & 100 & 0.97 & 1.12x [1.10, 1.15] & one-shot: 1.02x [1.01, 1.04], win & 31.6\% \\
+HNSW & 100 & 0.98 & 1.23x [1.20, 1.27] & one-shot: 1.03x [1.02, 1.05], win & 31.6\% \\
+HNSW & 100 & 0.99 & out of range & out of range & 31.6\% \\
+GIST1M & 1 & 0.90 & 1.25x [no interval] & one-shot: 1.12x [no interval], unknown & 1.6\% \\
+GIST1M & 1 & 0.92 & 1.30x [1.22, 1.38] & one-shot: 1.12x [1.05, 1.18], win & 1.6\% \\
+GIST1M & 1 & 0.95 & 1.21x [1.15, 1.40] & one-shot: 1.01x [0.95, 1.16], tie & 1.6\% \\
+GIST1M & 1 & 0.97 & 1.31x [1.16, 1.51] & one-shot (staged): 1.16x [1.06, 1.30], win & 1.6\% \\
+GIST1M & 1 & 0.98 & 1.41x [no interval] & recall-target: 1.09x [no interval], unknown & 1.6\% \\
+GIST1M & 1 & 0.99 & out of range & out of range & 1.6\% \\
+GIST1M & 10 & 0.90 & 1.07x [1.05, 1.08] & one-shot: 1.10x [1.07, 1.12], win & 13.1\% \\
+GIST1M & 10 & 0.92 & 1.08x [1.06, 1.11] & one-shot: 1.10x [1.08, 1.13], win & 13.1\% \\
+GIST1M & 10 & 0.95 & 1.12x [1.10, 1.15] & one-shot: 1.07x [1.04, 1.10], win & 13.1\% \\
+GIST1M & 10 & 0.97 & 1.17x [1.13, 1.21] & one-shot: 1.06x [1.02, 1.09], win & 13.1\% \\
+GIST1M & 10 & 0.98 & 1.11x [no interval] & one-shot: 0.98x [no interval], unknown & 13.1\% \\
+GIST1M & 10 & 0.99 & out of range & out of range & 13.1\% \\
+GIST1M & 100 & 0.90 & 1.01x [1.00, 1.01] & one-shot: 0.99x [0.98, 1.00], loss & 68.3\% \\
+GIST1M & 100 & 0.92 & 1.02x [1.02, 1.03] & one-shot: 0.99x [0.99, 1.00], tie & 68.3\% \\
+GIST1M & 100 & 0.95 & 1.06x [1.05, 1.07] & one-shot: 1.00x [0.99, 1.01], tie & 68.3\% \\
+GIST1M & 100 & 0.97 & out of range & out of range & 68.3\% \\
+GIST1M & 100 & 0.98 & out of range & out of range & 68.3\% \\
+GIST1M & 100 & 0.99 & out of range & out of range & 68.3\% \\
+\hline
+\end{tabular}
+% k = 1, 10 and 100 on the HNSW graphs (the k = 10 graph searched at each k; k = 1 and 100 in quiet run 7, k = 10 in quiet run 3). Budget Beam's time speedup over the fastest plain search at exactly equal mean recall; its paired ratio over the best other rule; and the share of training queries whose one-shot need label is censored (no perfect recall@k within L = 1024), which may weaken one-shot at k = 100.

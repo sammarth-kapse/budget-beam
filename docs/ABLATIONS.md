@@ -14,8 +14,8 @@ IMP-B added the `signal` family (new inputs in the change columns, `ablate_signa
 `scripts/ablate_table.py --verdicts`; DECISIONS 63). Task IMP-C2 added the signal row
 `frontier_plus` (a wider frontier profile from a separate C++ trace of the results and
 pile, `cpp/include/bb/frontier_ext.h`, `ablate_frontier.py`), its `_h1` and its one-shot
-twins (DECISIONS 64). This file says what each row is and how the table is printed. It holds no numbers; those live in the
-records.
+twins (DECISIONS 64). This file says what each row is and how the table is printed; its Results section (task W1)
+quotes the committed records, each with its path.
 
 ## Rules
 
@@ -385,6 +385,106 @@ PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py msmarco1m
 Experiments: `gist1m`, `msmarco1m`, `msmarco1m_nsg`, `msmarco1m_vamana`. The first run
 on each traces the grid rows (training queries and half A, twice); later runs reuse those
 traces.
+
+## Results (written Nov 22, 2026, task W1)
+
+From the committed E8, IMP-A, IMP-B, IMP-C2 and R1 records only; the same numbers the
+report prints (`report/tables/T7.md`, `report/figs/F8.pdf`, `F9.pdf`, keys in
+`report/numbers.json`). All of it is half A (the 2,500 calibration queries), counted
+distances, nothing timed, one seed except the seed rows. A ratio is `vs_v1` from
+`results/<exp>/ablate/<row>/<t>.json` (v1's distances over the row's: below 1 the change
+needs more distances than v1) at 0.95 and 0.97 on the four experiments (MS MARCO HNSW,
+NSG, Vamana, GIST1M), with its 95% interval over half-A queries; "tie" means the interval
+holds 1. A tie here means no effect larger than a few percent was found on these queries,
+not that the part cannot help.
+
+### What mattered
+
+- **The frontier features.** Without them (`no_frontier`) Budget Beam needs more
+  distances in 7 of 8 cells: 0.95x [0.92, 0.98] / 0.91x [0.87, 0.95] on HNSW, 0.94x
+  [0.90, 0.97] / 0.95x [0.91, 1.00] on NSG, 0.98x [0.95, 0.99] / 0.94x [0.93, 0.98] on
+  Vamana, 0.94x [0.92, 0.96] / 0.91x [0.89, 0.94] on GIST1M (0.95 / 0.97).
+- **Re-deciding at every checkpoint.** Holding every feature but the progress group at
+  its first-checkpoint value (`frozen_first`) costs 0.92x [0.90, 0.95] / 0.93x
+  [0.89, 0.97] on HNSW, 0.95x [0.90, 0.98] / 0.97x [0.93, 1.02] on NSG, 0.98x
+  [0.97, 1.00] / 0.98x [0.96, 1.01] on Vamana and 0.95x [0.92, 0.97] / 0.90x [0.87, 0.92]
+  on GIST1M; keeping only the progress features (`only_progress`) costs 0.59x to 0.88x
+  everywhere. A one-shot decision at the first checkpoint with the richer signals of
+  IMP-B and IMP-C2 (the one-shot twins below) is worse still.
+- **A model of at least 30 trees x 7 leaves.** `m10x7` needs more distances in 7 of 8
+  cells (0.83x to 0.98x; a tie only on Vamana at 0.95).
+- **Short horizons.** The longest horizon alone (`h8`) loses on HNSW (0.96x [0.93, 1.00]
+  at 0.95, 0.93x [0.89, 0.97] at 0.97) and GIST1M (0.93x [0.90, 0.95], 0.95x
+  [0.92, 0.98]) and ties on NSG and Vamana.
+- **Enough training queries.** 500 training queries lose in 7 of 8 cells (0.86x to
+  0.95x; a tie on GIST1M at 0.95). 1,000 lose at 0.95 on HNSW (0.97x [0.95, 1.00]), NSG
+  (0.94x [0.91, 0.97]) and Vamana (0.97x [0.95, 1.00]) and at 0.97 on HNSW; 2,000 lose at
+  0.95 on HNSW (0.98x [0.94, 1.00]) and NSG (0.94x [0.91, 0.98]); 5,000 tie everywhere;
+  10,000 tie except on HNSW at 0.95 (0.98x [0.96, 1.00], `ablate/n10000/0.95.json`).
+- Distance features (`no_distance`) lose in 3 of 8 cells (0.96x on HNSW at 0.97, 0.93x
+  on NSG and 0.98x on Vamana at 0.95), tie elsewhere.
+
+### What did not matter (no effect larger than a few percent)
+
+- Horizons beyond the shortest: (1), (1, 2) and (1, 2, 4) tie v1's (1, 2, 4, 8) in every
+  cell (`h1` 0.98x to 1.04x, `h12` 0.98x to 1.03x, `h124` 0.98x to 1.01x).
+- The change features (`no_change`, 0.99x to 1.01x) and the progress features
+  (`no_progress`, 0.99x to 1.01x): ties in every cell.
+- Model size above 10 x 7: `m30x7` 0.99x to 1.01x and `m60x15` 0.99x to 1.02x, ties in
+  every cell.
+- Training size above about 5,000 queries (above): `n5000` ties everywhere, `n10000`
+  ties except one cell.
+- The checkpoint grid (`coarse` 0.98x to 1.02x, `fine` 0.99x to 1.01x), recall floors of
+  0.5 and 0.7 (1.00x to 1.00x and 0.99x to 1.01x), and the model's seed (`seed1` to
+  `seed4`, 0.97x to 1.02x; one loss, `seed1` on HNSW at 0.95, 0.97x [0.96, 1.00]): ties.
+  A floor of 0.9 costs up to 0.76x [0.72, 0.81] (HNSW at 0.95) and is out of range on
+  Vamana at 0.95.
+- The five V2a changes (`results/<exp>/variants/<row>/<t>.json`, `docs/V2.md`): E1 to E5
+  lie between 0.97x and 1.03x of v1 at 0.95 and 0.97, ties except a loss for E2 on HNSW
+  at 0.95 and a marginal win for E4 on Vamana at 0.97.
+
+### Bounds (IMP-A; they see the true recall, never results)
+
+A rule that also stops a query once it is exact (`bb_exact`) or once its recall never
+rises again (`bb_done`) needs 1.06x to 1.53x and 1.06x to 1.71x fewer distances than v1 at
+0.95 and 0.97 (`bb_exact` 1.19x / 1.36x on HNSW, 1.20x / 1.40x on NSG, 1.06x / 1.19x on
+Vamana, 1.32x / 1.53x on GIST1M; `bb_done` 1.20x / 1.41x, 1.22x / 1.52x, 1.06x / 1.20x,
+1.40x / 1.71x). On half A they capture 0.68 to 0.89 of the oracle's saving against v1's 0.25 to
+0.61 (`oracle_share_dist` of `ablate/{bb_exact,bb_done,v1}/<t>.json`; `report/figs/F8.pdf`
+draws them beside the half-B shares): telling a finished query from an
+unfinished one is where most of the remaining gap lies. Per-query prices from the need
+model lose or tie everywhere (`price_need_m50` 0.86x to 0.97x, `price_need_p50` 0.83x to
+0.93x at 0.95 and 0.97).
+
+### Verdicts of IMP-B and IMP-C2 (`scripts/ablate_table.py --verdicts`)
+
+- Every Budget Beam signal row is **DROP**: `mem_first`, `need_feat`, `mem_need`,
+  `profile`, `cohesion`, `frontier_plus` and their `_h1`. `vs_no_change` lies between
+  0.96x and 1.04x and every interval holds 1, except needing more distances than
+  no_change in three cells (`mem_first` on HNSW at 0.95, 0.98x [0.96, 0.9999];
+  `frontier_plus` on HNSW at 0.95, 0.979x [0.959, 0.996], and against v1 on NSG at 0.95,
+  0.963x [0.949, 0.995]). The one cell above 1 (`frontier_plus_h1` on Vamana at 0.97,
+  1.030x [1.001, 1.055]) is on one experiment and below the 1.03 threshold.
+- The one-shot twins (`one_shot_profile`, `one_shot_cohesion`,
+  `one_shot_frontier_plus` and their `cap256` versions) and the `p_final_w1` and
+  `p_final_w8` classifiers are **EFFECT (-)**: they need more distances (twins 0.77x to
+  0.94x against no_change; p_final 0.79x to 0.89x against v1 on the MS MARCO graphs,
+  0.975x to 0.989x on GIST1M).
+- No row is a candidate for a timed row.
+
+### Stronger one-shot rivals (R1, `ablate/rival/rival_choice_<t>.json`)
+
+The cheapest of 15 one-shot rivals and the default one_shot, each at every tuned_caps cap,
+chosen and read on the same half-A queries (an upper estimate of the rival), needs fewer
+distances than one_shot at its tuned cap by 1.00x to 1.03x on the MS MARCO graphs and
+1.02x to 1.06x on GIST1M (`one_shot_tuned_over_chosen`). v1 needs fewer distances than it
+at most targets but not all: `vs_v1` is 0.93x to 1.01x (0.94x [0.91, 0.97] on HNSW at
+0.95, 0.94x [0.79, 0.99] on NSG at 0.95, 0.97x [0.95, 0.99] on Vamana at 0.95, 0.98x
+[0.95, 0.99] on GIST1M at 0.95), with ties at 0.90 and 0.99 on HNSW, at 0.90, 0.92, 0.97 and 0.98
+on NSG, and at 0.92, 0.97 and 0.99 on Vamana, and no interval on GIST1M at 0.98, so v1's counted margin over the strongest
+one-shot found is 0.99x to 1.07x (point estimates), against 1.03x to 1.30x over the
+default one_shot. Read once on half B and timed, this rival is level with v1 in time
+(`report/tables/T5.md`).
 
 ## Where these rows are weaker
 
