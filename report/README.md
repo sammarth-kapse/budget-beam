@@ -78,7 +78,7 @@ Outputs: `figs/<ID>.pdf` and `.png` (200 dpi), slide versions `slides/<ID>.png` 
 
 **T6.** Cost of the method (quiet run 2, this machine): ground truth, traces and training in wall-clock seconds and the gain model's size; model calls per query and the share of service time in features and policy at 0.95 / 0.97 (instrumented pass); and, on the calibration queries in counted distances, Budget Beam fitted on the first N training queries against v1 (20,000), paired (above 1: fewer distances than v1).
 
-**T7.** The five V2a changes and the E8 ablations against v1, on the calibration queries (half A), counted distances, paired: v1's distances over the row's (above 1: the row needs fewer distances). One seed except the seed rows; nothing timed.
+**T7.** The five V2a changes and the E8 ablations against v1, on the calibration queries (half A), counted distances, paired: v1's distances over the row's (above 1: the row needs fewer distances). One seed except the seed rows; nothing timed. Intervals are rounded to two decimals; a loss whose upper end is shown as 1.00 has an upper end just below 1.
 
 **T8.** Promised at the mid-term and delivered, with the records that show it.
 

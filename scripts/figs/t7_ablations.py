@@ -8,7 +8,9 @@ from .f9_ablations import E8, VARIANTS
 ID = "T7"
 CAPTION = ("The five V2a changes and the E8 ablations against v1, on the calibration queries "
            "(half A), counted distances, paired: v1's distances over the row's (above 1: the "
-           "row needs fewer distances). One seed except the seed rows; nothing timed.")
+           "row needs fewer distances). One seed except the seed rows; nothing timed. "
+           "Intervals are rounded to two decimals; a loss whose upper end is shown as 1.00 "
+           "has an upper end just below 1.")
 
 
 def make():

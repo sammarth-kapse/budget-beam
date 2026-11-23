@@ -307,7 +307,7 @@ Run from the repository root. If the package is not installed in editable mode, 
   made at f9adb72 (msmarco1m), 2a6847e (msmarco1m_nsg), 6a234ee (msmarco1m_vamana) and
   5e888ea (gist1m), committed in 2a6847e, 6a234ee, 5fc9350 and f9adb72. On each, v1 and
   one_shot equal the variants records at the 10 rows both read
-  (`ablate/checks/variants_match.json`). `docs/ABLATIONS.md` has no results section yet.
+  (`ablate/checks/variants_match.json`). Results: `docs/ABLATIONS.md`, section "Results" (task W1).
 - IMP-A (DECISIONS 58: `bound`, `price` and `depth` in `ablate`, `--ablate-rows`) has
   records from Nov 17 (half A, counted, nothing timed), all made at 5883483 and committed
   in 9ca99e3 (msmarco1m), a2eb210 (msmarco1m_nsg), 44ed6b4 (msmarco1m_vamana) and
