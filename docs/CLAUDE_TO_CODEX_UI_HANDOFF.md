@@ -6,6 +6,77 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## K1 · SSD, real reads: a fifth graph for Results, Live and Overview (November 22, 2026)
+
+Backend only (`demo/`, `app/server/`). Schemas are unchanged (`bb.groups/1`, `bb.replay/1`, `bb.replays/1`, `bb.curated/1`, `bb.walk/1`); the SSD experiment only adds fields. The Load Test page and `/api/loadtest/*` do not list it.
+
+### K1.1 Identity and words
+
+| | |
+| --- | --- |
+| id | `msmarco1m_vamana_ssd` |
+| label | **MS MARCO 1M · Vamana · SSD, real reads** (`demo/wording.py: GRAPH_LABELS`) |
+| note (show on every block of this graph) | **"Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself."** (`wording.SSD_NOTE`) |
+| time label (probes and live timings) | **"warm cache except the node file, which is read uncached from SSD, this laptop"** (`wording.SSD_TIME_LABEL`) |
+| where | Results (`/data/msmarco1m_vamana_ssd.json`, `/data/groups/…`, `/data/replays/…`, `/data/curated/…`), Live (`/api/experiments` lists it fifth; `/api/load`, `/api/query`, `/api/search`, `/api/walk`), Overview (`/api/overview.separate`, below the four) |
+
+It is the Vamana graph beside it, not a new graph: same graph, models, half-A knobs and tuned rules. Every counted field (groups, members, distances, recall, stops, decisions, paths, picks, matched fixed ef) **equals msmarco1m_vamana's exactly**; the backend checks this and writes nothing otherwise (`meta.source_check`, `meta.checks.source`, replays' `meta.source_check`). Only time differs: it comes from the SSD search.
+
+### K1.2 Fields
+
+| Where | Field | Meaning |
+| --- | --- | --- |
+| export, groups, replays index, every replay `meta` | `meta.note` (replays index: `note`) | the note above |
+| export, groups, replays index | `meta.storage` (index: `storage`) | `{note, time_label, kind: "ssd", file, block, sectors_per_node, stride, file_bytes, t_read_ms (Nov 15), reused_from, real, not_real, cache_probe: {n_reads, read_ms_p50, read_ms_mean, repeat_ms_p50, cache_bypassed, device_bytes_per_read}, cache_probe_what, trace_check_equal}`; the cache probe is the one made when the file was generated |
+| export, groups | `meta.rules_from` | `"msmarco1m_vamana"`: the tuned one-shot rules (caps, one_shot_best) are its committed ones, as the SSD quiet run read them |
+| export, groups | `meta.sections` | `{authors, tuned_pareto, one_shot_best, k, holdout, loaded, tuned_counted}`, each `{status: "not run for this graph", reason}`. Show these sections as present and not run, with the reason; **never show Vamana's numbers there** |
+| export `targets[t].recorded` | `authors` | `{status: "not run for this graph", reason, rows: []}` (the four graphs: the authors' block or null) |
+| | `rows[one_shot_best]` | `status: "not run for this graph (T2b … was not run with SSD reads …)"`, `time: null`, `dist: null`, `counted: {found: false, status, reason}` |
+| | `rows[one_shot_chosen]` | timed at 0.95 (cap 48) and 0.97 (cap 128) from this graph's `tuned/caps_timed`; its first source is msmarco1m_vamana's choice record (the input the SSD run used); elsewhere `status` "not timed (cap N)" or "no cap reaches the target on half A", and `counted` is "not run for this graph" (the counted half-B ratio is Vamana's record, not copied) |
+| | `sections`, `storage_note` | as above |
+| export probe | `queries[].probe.path` | **null**, with `path_reason` ("not probed on the SSD: the plain search over the whole grid would need a clock at every checkpoint, which the SSD session does not have") |
+| | `queries[].probe.targets[t][m]` | `{stage: null, list: null, stage_us: null, stage_us_reason, total_us, p10_us, p90_us, runs, final_list, feature_us, policy_us, clock: "SsdTimedSearch.run_instrumented_pass, whole query"}`: **whole-query time only**. Show the total at the stop; draw no time axis for this graph (no per-checkpoint time exists) |
+| | `meta.probe.note` | the SSD probe wording (warm cache except the node file …) |
+| export | `disk_check` | the block of K1.3 |
+| groups `at_target[m]` | `status: "not_run_for_this_graph"` | new status value (one_shot_best here), with `reason`; `time` and `dist` from this graph's own pareto / caps_timed timings (ratios within one run; the all-queries row equals the committed records to 1e-9, `meta.checks.at_target`) |
+| live `capabilities.storage`, `experiment_info.storage`, `experiment_info.note` | | the storage block with **this load's** cache probe (made when the experiment was loaded; the load refuses with the reason if `nodes.bin` is missing, does not match the graph, or re-reads come back at page-cache speed) |
+| live `/api/query`, `/api/search` | `storage_note`, `timing_note`, `probe.storage_note`, `probe.path: null`, `probe.path_reason` | timings are `SsdTimedSearch.run_pass` (the records' SSD timed loop) on this laptop; the probe is whole-query as above |
+| `/api/walk` | `storage_note` | the walk itself is untimed and in RAM, identical to Vamana's |
+| curated | `meta.storage_note` | the note |
+| `/api/overview` | `separate: [{id, label, in_headline: false, note, rows}]`, `separate_note` | the SSD row; `experiments` stays the four graphs. **Never put it inside the headline range** |
+
+### K1.3 disk_check block (`export.disk_check`, `demo/fixtures/disk_check_msmarco1m_vamana_ssd.json`)
+
+Copied from `results/msmarco1m_vamana_ssd/disk_check/` (48 records, made at d97b756): `rows[]` = `{target, policy, target_in_range, measured_ms, modelled_ms, ratio (measured / modelled), modelled_cpu_ms, measured_reads, modelled_reads, implied_read_ms, t_read_ms, same_ladder, measured_record, modelled_record, modelled_git_sha, modelled_committed_in, note, source}`; `what`; `summary = {measured_over_modelled: {min, max, rows}, implied_read_ms: {min, max}, t_read_ms_nov15, speedup_difference_max_abs, speedup_difference_max_abs_budget_beam, speedup_pairs[], text}`. Real values: measured over modelled **1.106 to 1.144** (1.11 to 1.14 rounded); a read costs **0.073 to 0.075 ms** in this run against **0.065 ms** measured on Nov 15; measured speedups over fixed ef sit **0.001 to 0.037 below** the modelled ones (Budget Beam within 0.032; one row, patience at 0.99, is 0.007 above). Show `summary.text`. These are point estimates of two runs, not paired, no interval.
+
+### K1.4 Real numbers (quiet machine, Nov 22, `results/msmarco1m_vamana_ssd/`)
+
+| Target | Budget Beam over fixed ef (time, pareto) | over the best other rule (paired, pareto/vs_rule) | over one-shot at its tuned cap (paired, tuned/caps_timed) |
+| --- | --- | --- | --- |
+| 0.90 | out of range | — | no cap chosen |
+| 0.92 | 1.02x, no interval | — | not timed (cap 24) |
+| 0.95 | **1.28x** [1.21, 1.36] | **1.03x** [1.003, 1.17] vs one_shot_staged (verdict: win, barely) | **tie** 1.006x [0.98, 1.03] (cap 48) |
+| 0.97 | **1.70x** [1.59, 1.83] | **1.10x** [1.05, 1.17] vs one_shot | **1.06x** [1.01, 1.13] (cap 128) |
+| 0.98 | **1.93x** [1.75, 2.09] | **1.17x** [1.08, 1.28] vs one_shot_staged | not timed (cap 192) |
+| 0.99 | **1.61x** [1.15, 2.10] | **tie** 0.97x [0.80, 1.16] vs one_shot | not timed (cap 512) |
+
+Where it is weaker: a tie with the tuned one-shot at 0.95, a tie with the best other rule at 0.99 (one-shot cheaper in point estimate), out of range at 0.90, no interval at 0.92.
+
+### K1.5 What the page must not claim
+
+- Not a DiskANN reproduction (distances from full vectors in RAM, not compressed codes; one SSD, queue depth 1, no read overlap, no node cache).
+- No absolute milliseconds compared between runs: fixed ef took **2.88 ms** at 0.95 in `pareto` and **3.43 ms** in the later `tuned_caps_timed` run. Only ratios within one run are compared; never put this graph's ms beside Vamana's (in-RAM) ms, nor beside another run's.
+- Probes and live times are warm-cache, this laptop, never records.
+- No time at each checkpoint for this graph (no time axis); never borrow Vamana's in-RAM probe for it.
+
+### K1.6 Fixtures (`demo/fixtures/`)
+
+`export_msmarco1m_vamana_ssd_0.95.json` (meta, disk_check, target 0.95; queries left out), `groups_msmarco1m_vamana_ssd_0.95.json`, `replay_msmarco1m_vamana_ssd_2193.json`, `live_msmarco1m_vamana_ssd_0.95_2193.json`, `disk_check_msmarco1m_vamana_ssd.json`.
+
+### K1.7 Real-load runs as records (task R1, DECISIONS 70)
+
+`results/msmarco1m/realload/` and `results/gist1m/realload/` hold copies of the two Nov 21 runs (run.json without the per-request npz files, and table.txt), label "this laptop, real load, engine only; quiet machine, Nov 21". **The Load Test page does not change**: it keeps reading `$BUDGET_BEAM_DATA/app/loadtest/`.
+
 ## B3 · U5 closeout: quiet run 2's gaps traced, live load run removed, default run kept (November 21, 2026)
 
 Backend only, on `main` at `bf435e6`. Schema stays `bb.loadtest/1`. `GET /api/loadtest/recorded`, `GET /api/loadtest/runs` and `GET /api/loadtest/runs/<exp>/<run_id>` are unchanged.

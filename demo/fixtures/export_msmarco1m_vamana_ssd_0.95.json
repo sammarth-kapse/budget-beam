@@ -1,0 +1,3186 @@
+{
+ "meta": {
+  "experiment": "msmarco1m_vamana_ssd",
+  "dataset": {
+   "name": "msmarco1m",
+   "source": "bundle"
+  },
+  "graph": {
+   "kind": "vamana",
+   "r": 64,
+   "build_l": 100,
+   "alpha": 1.2,
+   "build_c": 750,
+   "seed": 100,
+   "build_seconds": 174.4,
+   "mean_degree": 54.39,
+   "unreachable": 0
+  },
+  "n_base": 1000000,
+  "dim": 384,
+  "k": 10,
+  "grid": [
+   16,
+   20,
+   24,
+   32,
+   40,
+   48,
+   64,
+   80,
+   96,
+   128,
+   160,
+   192,
+   256,
+   320,
+   384,
+   512,
+   640,
+   768,
+   1024
+  ],
+  "horizons": [
+   1,
+   2,
+   4,
+   8
+  ],
+  "targets": [
+   0.9,
+   0.92,
+   0.95,
+   0.97,
+   0.98,
+   0.99
+  ],
+  "methods": [
+   "fixed_matched",
+   "budget_beam",
+   "one_shot_best",
+   "one_shot_chosen",
+   "one_shot_cap256",
+   "one_shot",
+   "one_shot_staged",
+   "recall_target",
+   "patience",
+   "fixed",
+   "oracle"
+  ],
+  "method_labels": {
+   "fixed_matched": "fixed ef matched to Budget Beam's recall on all test queries",
+   "fixed": "fixed ef at its half-A knob",
+   "budget_beam": "Budget Beam (default configuration)",
+   "one_shot": "one-shot (LAET-style)",
+   "one_shot_staged": "one-shot, staged",
+   "recall_target": "recall target (DARTH-style)",
+   "patience": "patience",
+   "one_shot_cap256": "one-shot, cap 256 (tuned)",
+   "one_shot_chosen": "one-shot at its half-A cap for this target (tuned, tuned_caps)",
+   "one_shot_best": "one_shot_best: R1's strongest one-shot (tuned, tuned/best)",
+   "oracle": "oracle: sees the true recall (a bound, not a rule)"
+  },
+  "method_notes": {
+   "fixed_matched": "Fixed ef is matched to Budget Beam's recall on these same test queries."
+  },
+  "tuned": [
+   "one_shot_cap256",
+   "one_shot_chosen",
+   "one_shot_best"
+  ],
+  "best_tuned_rule": "the strongest tuned one-shot run at this target: one_shot_best where its rule is on the default grid, else one_shot at its half-A cap, else one_shot_cap256",
+  "rivals_error": null,
+  "git_sha": "eed55e1",
+  "git_dirty": true,
+  "git_dirty_paths": [
+   "CLAUDE.md",
+   "app/server/main.py",
+   "app/server/overview.py",
+   "app/tests/test_server.py",
+   "demo/curated.py",
+   "demo/export.py",
+   "demo/fixtures.py",
+   "demo/groups.py",
+   "demo/live.py",
+   "demo/load.py",
+   "demo/methods.py",
+   "demo/probe.py",
+   "demo/quiet_runs.py",
+   "demo/recorded.py",
+   "demo/replays.py",
+   "demo/walk.py",
+   "demo/wording.py",
+   "docs/CLAUDE_TO_CODEX_UI_HANDOFF.md",
+   "docs/DECISIONS.md",
+   "demo/realload_record.py",
+   "demo/ssd.py",
+   "demo/tests/test_demo_realload_record.py",
+   "demo/tests/test_demo_ssd.py"
+  ],
+  "chip": "Apple M1 Pro",
+  "config_digest": "1984e06cabc080313973e53377123f981a47c126011fe40bcc8777dbfaf9cd1e",
+  "config": {
+   "name": "msmarco1m_vamana_ssd",
+   "dataset": {
+    "name": "msmarco1m",
+    "source": "bundle"
+   },
+   "graph": {
+    "kind": "vamana",
+    "r": 64,
+    "build_l": 100,
+    "alpha": 1.2
+   },
+   "k": 10,
+   "grid": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    80,
+    96,
+    128,
+    160,
+    192,
+    256,
+    320,
+    384,
+    512,
+    640,
+    768,
+    1024
+   ],
+   "horizons": [
+    1,
+    2,
+    4,
+    8
+   ],
+   "targets": [
+    0.95,
+    0.97
+   ],
+   "curve_targets": [
+    0.9,
+    0.92,
+    0.95,
+    0.97,
+    0.98,
+    0.99
+   ],
+   "policies": [
+    "fixed",
+    "one_shot",
+    "one_shot_staged",
+    "recall_target",
+    "patience",
+    "budget_beam"
+   ],
+   "backend": "auto",
+   "model": {},
+   "cost": "distance",
+   "budget_beam": {},
+   "threads": 0,
+   "timing": {
+    "reps": 5,
+    "max_queries": 2500
+   },
+   "load": {
+    "workers": 7,
+    "levels": [
+     0.5,
+     0.8,
+     0.95,
+     1.2,
+     1.5,
+     1.8
+    ],
+    "seconds": 15,
+    "seeds": 3,
+    "target": 0.97,
+    "load_gain": 0.5
+   },
+   "references": null,
+   "graph_from": "msmarco1m_vamana",
+   "storage": "ssd"
+  },
+  "queries_from": "half_b",
+  "n": 2500,
+  "half_sizes": {
+   "train": 20000,
+   "half_a": 2500,
+   "half_b": 2500
+  },
+  "split_check": {
+   "shared_rows": {
+    "train_vs_demo": 0,
+    "half_a_vs_demo": 0
+   },
+   "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)",
+   "rows": {
+    "train": 20000,
+    "half_a": 2500,
+    "demo": 2500
+   }
+  },
+  "statement": "left: counted replays at half-A knobs, live search on request; right: copied from committed records",
+  "path_encoding": "path from L = `from` to `to`: hits as [[L, hits]] change points (recall = hits / k); ndist and nexp as [value at `from`, then the increase at each next L] (cumulative sum decodes)",
+  "decision_codes": "per checkpoint: 1 = Budget Beam's best score >= its price (continue), 0 = below it (stop), - = the last checkpoint (the policy is not asked)",
+  "recorded_note": "copied from committed records (all 2,500 test queries, not used to train the model or choose its settings; timed on a quiet machine, five passes); NaN is written as null; verdicts apply evaluate.verdict (tie when the interval holds 1, unknown without an interval)",
+  "random": {
+   "seed": 0,
+   "rule": "uniform draws without replacement over all test queries (numpy default_rng(seed).choice), in draw order",
+   "test_indices": [
+    4240,
+    80,
+    2559,
+    3215,
+    1544,
+    865,
+    1342,
+    204,
+    3298,
+    4086,
+    4576,
+    387
+   ]
+  },
+  "units": {
+   "dist": "distance computations",
+   "exp": "node expansions",
+   "recall": "tie-aware recall@k (metrics.py)",
+   "ratio": "Budget Beam's predicted recall gain per extra distance"
+  },
+  "caches": {
+   "bundle": {
+    "path": "msmarco1m.npz",
+    "bytes": 1575501736
+   },
+   "bundle_meta": {
+    "path": "msmarco1m.json",
+    "bytes": 234
+   },
+   "graph": {
+    "path": "msmarco1m_vamana/graph.npz",
+    "bytes": 256000758
+   },
+   "graph_meta": {
+    "path": "msmarco1m_vamana/graph.json",
+    "bytes": 220
+   },
+   "traces_train": {
+    "path": "msmarco1m_vamana/traces_train.npz",
+    "bytes": 68401468
+   },
+   "traces_test": {
+    "path": "msmarco1m_vamana/traces_test.npz",
+    "bytes": 78601972
+   },
+   "models": {
+    "path": "msmarco1m_vamana/models_distance.npz",
+    "bytes": 82772
+   },
+   "nodes": {
+    "path": "msmarco1m_vamana_ssd/nodes.bin",
+    "bytes": 4096000000
+   },
+   "nodes_meta": {
+    "path": "msmarco1m_vamana_ssd/nodes.json",
+    "bytes": 1131
+   }
+  },
+  "date": "2026-11-22",
+  "picks": [
+   "typical",
+   "hard",
+   "hard_median",
+   "loss",
+   "easy"
+  ],
+  "probe": {
+   "runs": 30,
+   "note": "each rule's whole-query time from the SSD search's instrumented pass (SsdTimedSearch.run_instrumented_pass: every expanded node read from the SSD file, uncached; no clock at each checkpoint, so stage_us is null and the plain path is not probed), median of 30 runs per stored query in rotated order, measured once when this export was made: warm cache except the node file, which is read uncached from SSD, this laptop; not a quiet run; not a recorded result",
+   "units": "microseconds"
+  },
+  "storage": {
+   "note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself.",
+   "time_label": "warm cache except the node file, which is read uncached from SSD, this laptop",
+   "kind": "ssd",
+   "file": "/Users/sammarth/bb-data/msmarco1m_vamana_ssd/nodes.bin",
+   "block": 4096,
+   "sectors_per_node": 1,
+   "stride": 4096,
+   "file_bytes": 4096000000,
+   "t_read_ms": 0.06521845744999999,
+   "t_read_record": "results/ssd/read_4k.json",
+   "t_read_date": "2026-11-15",
+   "reused_from": "msmarco1m_vamana",
+   "real": "every expansion reads its node's record (vector, neighbour count, neighbour ids; whole 4 KB blocks) from an SSD file with the page cache off (F_NOCACHE), at queue depth 1, inside the query's timed region, and the neighbour ids come from the bytes read",
+   "not_real": "the walk is steered by full-precision distances from vectors in RAM, not compressed codes, so this is not a DiskANN reproduction; one SSD, one laptop; queue depth 1, no read overlap (DiskANN's beam width W issues several reads at once); no node cache",
+   "cache_probe": {
+    "n_reads": 2000,
+    "read_bytes": 4096,
+    "read_ms_p50": 0.08270799999999999,
+    "read_ms_mean": 0.0858712395,
+    "repeat_ms_p50": 0.088917,
+    "cache_bypassed": true,
+    "device_bytes_per_read": 4096.0
+   },
+   "cache_probe_what": "random node records read twice, uncached, when this experiment was opened; the second reads must not come back at page-cache speed (ssd_nodes.cache_probe), else it refuses",
+   "trace_check_equal": true
+  },
+  "note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself.",
+  "time_label": "warm cache except the node file, which is read uncached from SSD, this laptop",
+  "rules_from": "msmarco1m_vamana",
+  "sections": {
+   "authors": {
+    "status": "not run for this graph",
+    "reason": "the authors' DARTH and LAET search HNSW only; their code was not run on Vamana or with SSD reads"
+   },
+   "tuned_pareto": {
+    "status": "not run for this graph",
+    "reason": "the V3 tuned rows (tuned/pareto: grid10 and cap256) were not timed with SSD reads; this graph's one_shot_cap256 row is from tuned/caps_timed"
+   },
+   "one_shot_best": {
+    "status": "not run for this graph",
+    "reason": "T2b (tuned_caps_timed --best) was not run with SSD reads, so one_shot_best has no timed row on this graph"
+   },
+   "k": {
+    "status": "not run for this graph",
+    "reason": "task K (k = 1 and 100) ran on the two HNSW experiments only"
+   },
+   "holdout": {
+    "status": "not run for this graph",
+    "reason": "the holdout step is counted and would repeat msmarco1m_vamana's records exactly; steps other than pareto, tuned_caps_timed, timed and disk_check are refused under storage: ssd (DECISIONS 69)"
+   },
+   "loaded": {
+    "status": "not run for this graph",
+    "reason": "the loaded step serves through the in-RAM server, which has no SSD path (DECISIONS 69)"
+   },
+   "tuned_counted": {
+    "status": "not run for this graph",
+    "reason": "the counted half-B ratios of tuned/caps and tuned/best are msmarco1m_vamana's records (identical counted work); not copied here"
+   }
+  },
+  "source_check": {
+   "status": "equal",
+   "source": "msmarco1m_vamana",
+   "source_git_sha": "b2a88b9",
+   "source_date": "2026-11-19",
+   "fields": "meta.random, targets[t].knobs, price, oracle, best_tuned, aggregates, fixed_matched, picks, queries[].test_index, path, checkpoints, rules, decisions",
+   "compared": "numbers, booleans, ids and lists compared exactly; strings inside target and group blocks (labels, rules, notes, reasons) are wording, which changed after the source files were made (Nov 20), and are not compared; queries' paths and decision codes are compared exactly"
+  },
+  "fixture": "meta, disk_check and target 0.95 of msmarco1m_vamana_ssd.json; queries[] left out (34 stored: [2, 80, 166, 204, 387, 424, 865, 1342, 1452, 1503, 1540, 1544, 2129, 2258, 2559, 2565, 2865, 3215, 3256, 3270, 3298, 3721, 3915, 3984, 4076, 4086, 4240, 4576, 4604, 4659, 4660, 4670, 4672, 4728])"
+ },
+ "disk_check": {
+  "status": "available",
+  "folder": "results/msmarco1m_vamana_ssd/disk_check",
+  "made_at": [
+   "d97b756"
+  ],
+  "what": "measured: this experiment's pareto time at exactly the target (every node read from the SSD, uncached); modelled: msmarco1m_vamana's committed disk record at the same knobs (in-RAM CPU time plus counted reads times one read measured on Nov 15, results/ssd/read_4k.json); ratio = measured / modelled; point estimates of two runs, not paired, no interval",
+  "note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself.",
+  "summary": {
+   "measured_over_modelled": {
+    "min": 1.1055599539969418,
+    "max": 1.1437026127677272,
+    "rows": 27
+   },
+   "implied_read_ms": {
+    "min": 0.0724194737030243,
+    "max": 0.07516615021378187
+   },
+   "t_read_ms_nov15": 0.06521845744999999,
+   "speedup_difference_max_abs": 0.03717480252148864,
+   "speedup_difference_max_abs_budget_beam": 0.032178791646637395,
+   "speedup_pairs": [
+    {
+     "target": 0.92,
+     "policy": "budget_beam",
+     "measured_time_speedup": 1.023160339089984,
+     "modelled_disk_speedup": 1.0243638570123506,
+     "difference": -0.0012035179223666148
+    },
+    {
+     "target": 0.95,
+     "policy": "budget_beam",
+     "measured_time_speedup": 1.2802794884044593,
+     "modelled_disk_speedup": 1.2896736620791964,
+     "difference": -0.00939417367473716
+    },
+    {
+     "target": 0.95,
+     "policy": "one_shot",
+     "measured_time_speedup": 1.225673115856905,
+     "modelled_disk_speedup": 1.246183755609349,
+     "difference": -0.020510639752443938
+    },
+    {
+     "target": 0.95,
+     "policy": "one_shot_staged",
+     "measured_time_speedup": 1.2383177548869688,
+     "modelled_disk_speedup": 1.2515220631311628,
+     "difference": -0.01320430824419394
+    },
+    {
+     "target": 0.95,
+     "policy": "patience",
+     "measured_time_speedup": 1.0721162645113198,
+     "modelled_disk_speedup": 1.0787434952278683,
+     "difference": -0.006627230716548471
+    },
+    {
+     "target": 0.95,
+     "policy": "recall_target",
+     "measured_time_speedup": 1.1688093760506852,
+     "modelled_disk_speedup": 1.1858796379184051,
+     "difference": -0.01707026186771987
+    },
+    {
+     "target": 0.97,
+     "policy": "budget_beam",
+     "measured_time_speedup": 1.6955064110135893,
+     "modelled_disk_speedup": 1.7276852026602267,
+     "difference": -0.032178791646637395
+    },
+    {
+     "target": 0.97,
+     "policy": "one_shot",
+     "measured_time_speedup": 1.5377629777274653,
+     "modelled_disk_speedup": 1.574937780248954,
+     "difference": -0.03717480252148864
+    },
+    {
+     "target": 0.97,
+     "policy": "one_shot_staged",
+     "measured_time_speedup": 1.529220147864811,
+     "modelled_disk_speedup": 1.556181435690384,
+     "difference": -0.026961287825572944
+    },
+    {
+     "target": 0.97,
+     "policy": "patience",
+     "measured_time_speedup": 1.183760931391951,
+     "modelled_disk_speedup": 1.194385683543793,
+     "difference": -0.010624752151841887
+    },
+    {
+     "target": 0.97,
+     "policy": "recall_target",
+     "measured_time_speedup": 1.2593638400966574,
+     "modelled_disk_speedup": 1.2784042107126237,
+     "difference": -0.019040370615966307
+    },
+    {
+     "target": 0.98,
+     "policy": "budget_beam",
+     "measured_time_speedup": 1.9318401681445194,
+     "modelled_disk_speedup": 1.9539614130485525,
+     "difference": -0.02212124490403311
+    },
+    {
+     "target": 0.98,
+     "policy": "one_shot",
+     "measured_time_speedup": 1.61576725205116,
+     "modelled_disk_speedup": 1.6436329513394123,
+     "difference": -0.027865699288252443
+    },
+    {
+     "target": 0.98,
+     "policy": "one_shot_staged",
+     "measured_time_speedup": 1.6577315651866893,
+     "modelled_disk_speedup": 1.6794418684487264,
+     "difference": -0.021710303262037156
+    },
+    {
+     "target": 0.98,
+     "policy": "patience",
+     "measured_time_speedup": 1.2227805947893815,
+     "modelled_disk_speedup": 1.226392448198458,
+     "difference": -0.0036118534090765486
+    },
+    {
+     "target": 0.98,
+     "policy": "recall_target",
+     "measured_time_speedup": 1.2255566626708225,
+     "modelled_disk_speedup": 1.2446287301824115,
+     "difference": -0.019072067511588964
+    },
+    {
+     "target": 0.99,
+     "policy": "budget_beam",
+     "measured_time_speedup": 1.6089334624922305,
+     "modelled_disk_speedup": 1.6293006487291772,
+     "difference": -0.020367186236946777
+    },
+    {
+     "target": 0.99,
+     "policy": "one_shot",
+     "measured_time_speedup": 1.6595112831038348,
+     "modelled_disk_speedup": 1.6833133057374265,
+     "difference": -0.02380202263359177
+    },
+    {
+     "target": 0.99,
+     "policy": "one_shot_staged",
+     "measured_time_speedup": 1.6229047484539927,
+     "modelled_disk_speedup": 1.642324275834022,
+     "difference": -0.019419527380029278
+    },
+    {
+     "target": 0.99,
+     "policy": "patience",
+     "measured_time_speedup": 1.1151659659665794,
+     "modelled_disk_speedup": 1.1080209329966793,
+     "difference": 0.0071450329699001
+    },
+    {
+     "target": 0.99,
+     "policy": "recall_target",
+     "measured_time_speedup": 1.2289255741885754,
+     "modelled_disk_speedup": 1.2430042703898525,
+     "difference": -0.014078696201277108
+    }
+   ],
+   "speedup_what": "time speedup over fixed ef at exactly the target: measured (this experiment's pareto/<t>_<policy>.time_speedup) against modelled (msmarco1m_vamana's disk/<t>_<policy>.disk_speedup_vs_fixed); difference = measured - modelled",
+   "text": "Measured over modelled time: 1.11 to 1.14. A read costs about 0.074 ms in this run (0.0724 to 0.0752), against 0.065 ms measured on Nov 15. Speedups over fixed ef agree with the modelled ones within 0.037 (Budget Beam within 0.032); 20 of 21 measured speedups are below the modelled ones."
+  },
+  "rows": [
+   {
+    "target": 0.92,
+    "policy": "budget_beam",
+    "target_in_range": true,
+    "measured_ms": 1.7498499848224771,
+    "modelled_ms": 1.5381763032699003,
+    "ratio": 1.1376134069303985,
+    "modelled_cpu_ms": 0.08952828489380428,
+    "measured_reads": 22.21223983058559,
+    "modelled_reads": 22.21223983058559,
+    "implied_read_ms": 0.07474805389245164,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.92_budget_beam.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.92_budget_beam.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.92_budget_beam.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.92,
+    "policy": "fixed",
+    "target_in_range": true,
+    "measured_ms": 1.7903771038275689,
+    "modelled_ms": 1.5756522107825541,
+    "ratio": 1.1362768329048774,
+    "modelled_cpu_ms": 0.08989806134103265,
+    "measured_reads": 22.78119019810685,
+    "modelled_reads": 22.78119019810685,
+    "implied_read_ms": 0.07464399479127515,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.92_fixed.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.92_fixed.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.92_fixed.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.92,
+    "policy": "one_shot",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.92_one_shot.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.92_one_shot.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.92_one_shot.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.92,
+    "policy": "one_shot_staged",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.92_one_shot_staged.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.92_one_shot_staged.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.92_one_shot_staged.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.92,
+    "policy": "oracle",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 22.022982386490806,
+    "modelled_reads": 22.022982386490806,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.92_oracle.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.92_oracle.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.92_oracle.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.92,
+    "policy": "oracle_expansions",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 22.014749847122857,
+    "modelled_reads": 22.014749847122857,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.92_oracle_expansions.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.92_oracle_expansions.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.92_oracle_expansions.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.92,
+    "policy": "patience",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.92_patience.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.92_patience.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.92_patience.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.92,
+    "policy": "recall_target",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.92_recall_target.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.92_recall_target.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.92_recall_target.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.95,
+    "policy": "budget_beam",
+    "target_in_range": true,
+    "measured_ms": 2.247807499059386,
+    "modelled_ms": 1.9837109240525872,
+    "ratio": 1.1331325909458962,
+    "modelled_cpu_ms": 0.11477371693629011,
+    "measured_reads": 28.656567135649617,
+    "modelled_reads": 28.656567135649617,
+    "implied_read_ms": 0.07443437910849898,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.95_budget_beam.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.95_budget_beam.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.95_budget_beam.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.95,
+    "policy": "fixed",
+    "target_in_range": true,
+    "measured_ms": 2.8778218349274582,
+    "modelled_ms": 2.5583397319294066,
+    "ratio": 1.1248786855829775,
+    "modelled_cpu_ms": 0.13557041562892874,
+    "measured_reads": 37.14852152711691,
+    "modelled_reads": 37.14852152711691,
+    "implied_read_ms": 0.07381858837361259,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.95_fixed.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.95_fixed.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.95_fixed.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.95,
+    "policy": "one_shot",
+    "target_in_range": true,
+    "measured_ms": 2.3479521560000007,
+    "modelled_ms": 2.05293940032018,
+    "ratio": 1.1437026127677272,
+    "modelled_cpu_ms": 0.11879473880000008,
+    "measured_reads": 29.656399999999998,
+    "modelled_reads": 29.656399999999998,
+    "implied_read_ms": 0.07516615021378187,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.95_one_shot.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.95_one_shot.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.95_one_shot.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.95,
+    "policy": "one_shot_staged",
+    "target_in_range": true,
+    "measured_ms": 2.323976882,
+    "modelled_ms": 2.0441826854644,
+    "ratio": 1.1368733814864673,
+    "modelled_cpu_ms": 0.11945556919999997,
+    "measured_reads": 29.511999999999997,
+    "modelled_reads": 29.511999999999997,
+    "implied_read_ms": 0.07469914993223098,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.95_one_shot_staged.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.95_one_shot_staged.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.95_one_shot_staged.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.95,
+    "policy": "oracle",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 23.564400992838017,
+    "modelled_reads": 23.564400992838017,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.95_oracle.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.95_oracle.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.95_oracle.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.95,
+    "policy": "oracle_expansions",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 23.523571025685925,
+    "modelled_reads": 23.523571025685925,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.95_oracle_expansions.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.95_oracle_expansions.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.95_oracle_expansions.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.95,
+    "policy": "patience",
+    "target_in_range": true,
+    "measured_ms": 2.6842441721926447,
+    "modelled_ms": 2.371592267528803,
+    "ratio": 1.1318320644507855,
+    "modelled_cpu_ms": 0.13255733594531569,
+    "measured_reads": 34.331307669821456,
+    "modelled_reads": 34.331307669821456,
+    "implied_read_ms": 0.0743253610024986,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.95_patience.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.95_patience.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.95_patience.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.95,
+    "policy": "recall_target",
+    "target_in_range": true,
+    "measured_ms": 2.4621823659999986,
+    "modelled_ms": 2.1573350702100798,
+    "ratio": 1.1413073471986126,
+    "modelled_cpu_ms": 0.1252322856,
+    "measured_reads": 31.158400000000007,
+    "modelled_reads": 31.158400000000007,
+    "implied_read_ms": 0.07500224916555401,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.95_recall_target.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.95_recall_target.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.95_recall_target.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.97,
+    "policy": "budget_beam",
+    "target_in_range": true,
+    "measured_ms": 3.2609575001052797,
+    "modelled_ms": 2.866132062901005,
+    "ratio": 1.1377554936546244,
+    "modelled_cpu_ms": 0.16043121941866917,
+    "measured_reads": 41.486734714604765,
+    "modelled_reads": 41.486734714604765,
+    "implied_read_ms": 0.07473536546117036,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.97_budget_beam.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.97_budget_beam.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.97_budget_beam.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.97,
+    "policy": "fixed",
+    "target_in_range": true,
+    "measured_ms": 5.528974347471349,
+    "modelled_ms": 4.951773953944097,
+    "ratio": 1.116564366406005,
+    "modelled_cpu_ms": 0.2382894160490936,
+    "measured_reads": 72.2722480386155,
+    "modelled_reads": 72.2722480386155,
+    "implied_read_ms": 0.07320493100747898,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.97_fixed.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.97_fixed.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.97_fixed.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.97,
+    "policy": "one_shot",
+    "target_in_range": true,
+    "measured_ms": 3.5954658991999993,
+    "modelled_ms": 3.144107669549561,
+    "ratio": 1.1435568616246217,
+    "modelled_cpu_ms": 0.174789564,
+    "measured_reads": 45.5288,
+    "modelled_reads": 45.5288,
+    "implied_read_ms": 0.0751321435047706,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.97_one_shot.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.97_one_shot.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.97_one_shot.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.97,
+    "policy": "one_shot_staged",
+    "target_in_range": true,
+    "measured_ms": 3.6155515968,
+    "modelled_ms": 3.1820029723894585,
+    "ratio": 1.1362502260910765,
+    "modelled_cpu_ms": 0.17994520120000007,
+    "measured_reads": 46.0308,
+    "modelled_reads": 46.0308,
+    "implied_read_ms": 0.07463712113628267,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.97_one_shot_staged.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.97_one_shot_staged.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.97_one_shot_staged.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.97,
+    "policy": "oracle",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 27.0204011043637,
+    "modelled_reads": 27.0204011043637,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.97_oracle.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.97_oracle.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.97_oracle.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.97,
+    "policy": "oracle_expansions",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 26.79997240122342,
+    "modelled_reads": 26.79997240122342,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.97_oracle_expansions.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.97_oracle_expansions.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.97_oracle_expansions.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.97,
+    "policy": "patience",
+    "target_in_range": true,
+    "measured_ms": 4.670684933798233,
+    "modelled_ms": 4.1458751743004605,
+    "ratio": 1.1265860011297433,
+    "modelled_cpu_ms": 0.2179563384548761,
+    "measured_reads": 60.22710026853678,
+    "modelled_reads": 60.22710026853678,
+    "implied_read_ms": 0.07393230913475517,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.97_patience.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.97_patience.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.97_patience.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.97,
+    "policy": "recall_target",
+    "target_in_range": true,
+    "measured_ms": 4.390291488000001,
+    "modelled_ms": 3.87340241251538,
+    "ratio": 1.133445746255152,
+    "modelled_cpu_ms": 0.2112295023999998,
+    "measured_reads": 56.1524,
+    "modelled_reads": 56.1524,
+    "implied_read_ms": 0.07442356846011926,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.97_recall_target.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.97_recall_target.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.97_recall_target.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.98,
+    "policy": "budget_beam",
+    "target_in_range": true,
+    "measured_ms": 4.687407059550244,
+    "modelled_ms": 4.145579182873834,
+    "ratio": 1.1307001634210252,
+    "modelled_cpu_ms": 0.22232676858887596,
+    "measured_reads": 60.15554332428492,
+    "modelled_reads": 60.15554332428492,
+    "implied_read_ms": 0.07422558328317527,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.98_budget_beam.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.98_budget_beam.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.98_budget_beam.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.98,
+    "policy": "fixed",
+    "target_in_range": true,
+    "measured_ms": 9.055321242083352,
+    "modelled_ms": 8.10030175807282,
+    "ratio": 1.1178992477729304,
+    "modelled_cpu_ms": 0.36238027706220816,
+    "measured_reads": 118.64618853320279,
+    "modelled_reads": 118.64618853320279,
+    "implied_read_ms": 0.07326776420287998,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.98_fixed.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.98_fixed.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.98_fixed.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.98,
+    "policy": "one_shot",
+    "target_in_range": true,
+    "measured_ms": 5.6043475510398775,
+    "modelled_ms": 4.928291168336463,
+    "ratio": 1.137178660840288,
+    "modelled_cpu_ms": 0.256671691441831,
+    "measured_reads": 71.63032623351621,
+    "modelled_reads": 71.63032623351621,
+    "implied_read_ms": 0.07465658947530858,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.98_one_shot.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.98_one_shot.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.98_one_shot.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.98,
+    "policy": "one_shot_staged",
+    "target_in_range": true,
+    "measured_ms": 5.462477419294097,
+    "modelled_ms": 4.8232105619439745,
+    "ratio": 1.1325396951138846,
+    "modelled_cpu_ms": 0.2590018065661223,
+    "measured_reads": 69.98338926387613,
+    "modelled_reads": 69.98338926387613,
+    "implied_read_ms": 0.07435300958500296,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.98_one_shot_staged.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.98_one_shot_staged.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.98_one_shot_staged.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.98,
+    "policy": "oracle",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 30.88599179453517,
+    "modelled_reads": 30.88599179453517,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.98_oracle.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.98_oracle.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.98_oracle.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.98,
+    "policy": "oracle_expansions",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 30.622458654827415,
+    "modelled_reads": 30.622458654827415,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.98_oracle_expansions.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.98_oracle_expansions.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.98_oracle_expansions.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.98,
+    "policy": "patience",
+    "target_in_range": true,
+    "measured_ms": 7.405515985999998,
+    "modelled_ms": 6.604983396605202,
+    "ratio": 1.1212013023085343,
+    "modelled_cpu_ms": 0.3247068180000003,
+    "measured_reads": 96.29600000000003,
+    "modelled_reads": 96.29600000000003,
+    "implied_read_ms": 0.07353170607294172,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.98_patience.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.98_patience.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.98_patience.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.98,
+    "policy": "recall_target",
+    "target_in_range": true,
+    "measured_ms": 7.388741392298692,
+    "modelled_ms": 6.5082072763061225,
+    "ratio": 1.1352959545708163,
+    "modelled_cpu_ms": 0.33243151989248737,
+    "measured_reads": 94.69367275087698,
+    "modelled_reads": 94.69367275087698,
+    "implied_read_ms": 0.07451722662579749,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.98_recall_target.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.98_recall_target.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.98_recall_target.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.99,
+    "policy": "budget_beam",
+    "target_in_range": true,
+    "measured_ms": 11.6401425744,
+    "modelled_ms": 10.33049931139646,
+    "ratio": 1.1267744397948665,
+    "modelled_cpu_ms": 0.4896340919999998,
+    "measured_reads": 150.8908,
+    "modelled_reads": 150.8908,
+    "implied_read_ms": 0.07389786840814681,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.99_budget_beam.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.99_budget_beam.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.99_budget_beam.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.99,
+    "policy": "fixed",
+    "target_in_range": true,
+    "measured_ms": 18.72821489613262,
+    "modelled_ms": 16.83148922975457,
+    "ratio": 1.1126891174326412,
+    "modelled_cpu_ms": 0.6830981164109986,
+    "measured_reads": 247.604613969382,
+    "modelled_reads": 247.604613969382,
+    "implied_read_ms": 0.07287875815574674,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.99_fixed.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.99_fixed.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.99_fixed.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.99,
+    "policy": "one_shot",
+    "target_in_range": true,
+    "measured_ms": 11.285379669793306,
+    "modelled_ms": 9.999023457122277,
+    "ratio": 1.1286481843139153,
+    "modelled_cpu_ms": 0.4696627446173376,
+    "measured_reads": 146.11447561351756,
+    "modelled_reads": 146.11447561351756,
+    "implied_read_ms": 0.07402221360862461,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.99_one_shot.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.99_one_shot.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.99_one_shot.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.99,
+    "policy": "one_shot_staged",
+    "target_in_range": true,
+    "measured_ms": 11.539934746,
+    "modelled_ms": 10.24857847954968,
+    "ratio": 1.1260034519935747,
+    "modelled_cpu_ms": 0.49408858519999993,
+    "measured_reads": 149.5664,
+    "modelled_reads": 149.5664,
+    "implied_read_ms": 0.07385245724173345,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.99_one_shot_staged.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.99_one_shot_staged.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.99_one_shot_staged.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.99,
+    "policy": "oracle",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 39.53976930819281,
+    "modelled_reads": 39.53976930819281,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.99_oracle.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.99_oracle.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.99_oracle.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.99,
+    "policy": "oracle_expansions",
+    "target_in_range": true,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": 39.05327441025858,
+    "modelled_reads": 39.05327441025858,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.99_oracle_expansions.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.99_oracle_expansions.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.99_oracle_expansions.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.99,
+    "policy": "patience",
+    "target_in_range": true,
+    "measured_ms": 16.79410551226766,
+    "modelled_ms": 15.190587766454241,
+    "ratio": 1.1055599539969418,
+    "modelled_cpu_ms": 0.667776944847972,
+    "measured_reads": 222.6794499163315,
+    "modelled_reads": 222.6794499163315,
+    "implied_read_ms": 0.0724194737030243,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.99_patience.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.99_patience.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.99_patience.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.99,
+    "policy": "recall_target",
+    "target_in_range": true,
+    "measured_ms": 15.239502936130473,
+    "modelled_ms": 13.540974581266394,
+    "ratio": 1.125436196979053,
+    "modelled_cpu_ms": 0.6174475142241338,
+    "measured_reads": 198.15743571156233,
+    "modelled_reads": 198.15743571156233,
+    "implied_read_ms": 0.07379009205180764,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.99_recall_target.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.99_recall_target.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.99_recall_target.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.9,
+    "policy": "budget_beam",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.9_budget_beam.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.9_budget_beam.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.9_budget_beam.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.9,
+    "policy": "fixed",
+    "target_in_range": true,
+    "measured_ms": 1.4713248986107355,
+    "modelled_ms": 1.2947821051680082,
+    "ratio": 1.1363494233802525,
+    "modelled_cpu_ms": 0.07526161098836552,
+    "measured_reads": 18.698996612889935,
+    "modelled_reads": 18.698996612889935,
+    "implied_read_ms": 0.0746597968074934,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.9_fixed.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.9_fixed.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.9_fixed.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.9,
+    "policy": "one_shot",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.9_one_shot.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.9_one_shot.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.9_one_shot.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.9,
+    "policy": "one_shot_staged",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.9_one_shot_staged.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.9_one_shot_staged.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.9_one_shot_staged.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.9,
+    "policy": "oracle",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.9_oracle.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.9_oracle.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.9_oracle.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.9,
+    "policy": "oracle_expansions",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.9_oracle_expansions.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.9_oracle_expansions.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.9_oracle_expansions.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.9,
+    "policy": "patience",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.9_patience.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.9_patience.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.9_patience.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   },
+   {
+    "target": 0.9,
+    "policy": "recall_target",
+    "target_in_range": false,
+    "measured_ms": null,
+    "modelled_ms": null,
+    "ratio": null,
+    "modelled_cpu_ms": null,
+    "measured_reads": null,
+    "modelled_reads": null,
+    "implied_read_ms": null,
+    "t_read_ms": 0.06521845744999999,
+    "same_ladder": true,
+    "measured_record": "results/msmarco1m_vamana_ssd/pareto/0.9_recall_target.json",
+    "modelled_record": "results/msmarco1m_vamana/disk/0.9_recall_target.json",
+    "modelled_git_sha": "282d174",
+    "modelled_committed_in": "9a4cc28",
+    "note": "point estimates of two runs (not paired, no interval)",
+    "source": {
+     "path": "results/msmarco1m_vamana_ssd/disk_check/0.9_recall_target.json",
+     "found": true,
+     "kind": "disk_check",
+     "git_sha": "d97b756",
+     "git_dirty": false,
+     "chip": "Apple M1 Pro",
+     "date": "2026-11-22",
+     "committed_in": "eed55e1",
+     "uncommitted": false
+    }
+   }
+  ]
+ },
+ "targets": {
+  "0.95": {
+   "knobs": {
+    "budget_beam": {
+     "curve": "budget_beam",
+     "status": "run",
+     "facts": {},
+     "knob": 7.815856707684091e-05,
+     "margin": 0.002,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9052799940109253,
+      0.9970400333404541
+     ]
+    },
+    "one_shot_best": {
+     "curve": "one_shot_best_label_final_cap48",
+     "status": "run",
+     "facts": {
+      "row": "label_final",
+      "cap": 48,
+      "grid": "default",
+      "read_status": "read",
+      "choice_record": "results/msmarco1m_vamana/tuned/best/choice_0.95_one_shot_best.json",
+      "source_record": "results/msmarco1m_vamana/ablate/rival/rival_choice_0.95.json"
+     },
+     "knob": -0.03999999999999737,
+     "margin": 0.002,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9120799899101257,
+      0.9605200290679932
+     ]
+    },
+    "one_shot_chosen": {
+     "curve": "one_shot_cap48",
+     "status": "run",
+     "facts": {
+      "cap": 48,
+      "choice_record": "results/msmarco1m_vamana/tuned/caps/choice_0.95_one_shot.json",
+      "read_status": "read"
+     },
+     "knob": -0.05999999999999739,
+     "margin": 0.002,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9165199398994446,
+      0.9605200290679932
+     ]
+    },
+    "one_shot_cap256": {
+     "curve": "one_shot_cap256",
+     "status": "run",
+     "facts": {
+      "cap": 256
+     },
+     "knob": -0.799999999999998,
+     "margin": 0.003,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9165599346160889,
+      0.9886800050735474
+     ]
+    },
+    "one_shot": {
+     "curve": "one_shot",
+     "status": "run",
+     "facts": {},
+     "knob": -0.799999999999998,
+     "margin": 0.003,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9165599346160889,
+      0.9970400333404541
+     ]
+    },
+    "one_shot_staged": {
+     "curve": "one_shot_staged",
+     "status": "run",
+     "facts": {},
+     "knob": -0.9199999999999982,
+     "margin": 0.004,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.91839998960495,
+      0.9971599578857422
+     ]
+    },
+    "recall_target": {
+     "curve": "recall_target",
+     "status": "run",
+     "facts": {},
+     "knob": 0.8674999999999999,
+     "margin": 0.001,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9149599671363831,
+      0.9972000122070312
+     ]
+    },
+    "patience": {
+     "curve": "patience",
+     "status": "run",
+     "facts": {},
+     "knob": 2.54,
+     "margin": 0.008,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.924720048904419,
+      0.9972000122070312
+     ]
+    },
+    "fixed": {
+     "curve": "fixed",
+     "status": "run",
+     "facts": {},
+     "knob": 45.0,
+     "margin": 0.007,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.8691999912261963,
+      0.9972000122070312
+     ]
+    }
+   },
+   "price": 7.815856707684091e-05,
+   "oracle": {
+    "price": 0.00020796566148655822,
+    "reached_half_a": true,
+    "priced_in": "ndist"
+   },
+   "best_tuned": "one_shot_best",
+   "aggregates": {
+    "budget_beam": {
+     "recall_mean": 0.955039918422699,
+     "recall_p1": 0.5,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.0504,
+     "below_target": 0.234,
+     "dist_mean": 1256.6712,
+     "dist_p99": 3705.119999999997,
+     "expansions_mean": 31.0476,
+     "model_calls_mean": 5.5836
+    },
+    "one_shot_best": {
+     "recall_mean": 0.9547200202941895,
+     "recall_p1": 0.5,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.052,
+     "below_target": 0.2288,
+     "dist_mean": 1273.096,
+     "dist_p99": 3062.299999999993,
+     "expansions_mean": 30.898,
+     "model_calls_mean": 1.0
+    },
+    "one_shot_chosen": {
+     "recall_mean": 0.9553600549697876,
+     "recall_p1": 0.5,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.8899999856948853,
+     "below_80": 0.052,
+     "below_target": 0.2248,
+     "dist_mean": 1292.4424,
+     "dist_p99": 3092.0099999999998,
+     "expansions_mean": 31.4184,
+     "model_calls_mean": 1.0
+    },
+    "one_shot_cap256": {
+     "recall_mean": 0.9571200013160706,
+     "recall_p1": 0.5,
+     "recall_p5": 0.800000011920929,
+     "recall_p10": 0.8999999761581421,
+     "below_80": 0.0392,
+     "below_target": 0.2464,
+     "dist_mean": 1387.9276,
+     "dist_p99": 8779.989999999952,
+     "expansions_mean": 33.358,
+     "model_calls_mean": 1.0
+    },
+    "one_shot": {
+     "recall_mean": 0.9571599364280701,
+     "recall_p1": 0.5,
+     "recall_p5": 0.800000011920929,
+     "recall_p10": 0.8999999761581421,
+     "below_80": 0.0392,
+     "below_target": 0.2464,
+     "dist_mean": 1391.4744,
+     "dist_p99": 8779.989999999952,
+     "expansions_mean": 33.4532,
+     "model_calls_mean": 1.0
+    },
+    "one_shot_staged": {
+     "recall_mean": 0.9576801061630249,
+     "recall_p1": 0.5,
+     "recall_p5": 0.800000011920929,
+     "recall_p10": 0.8999999761581421,
+     "below_80": 0.0388,
+     "below_target": 0.2424,
+     "dist_mean": 1408.3428,
+     "dist_p99": 9154.719999999983,
+     "expansions_mean": 33.926,
+     "model_calls_mean": 1.0
+    },
+    "recall_target": {
+     "recall_mean": 0.9536800980567932,
+     "recall_p1": 0.5,
+     "recall_p5": 0.800000011920929,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.0452,
+     "below_target": 0.264,
+     "dist_mean": 1381.482,
+     "dist_p99": 10058.659999999985,
+     "expansions_mean": 33.5896,
+     "model_calls_mean": 1.9976
+    },
+    "patience": {
+     "recall_mean": 0.9616000056266785,
+     "recall_p1": 0.5,
+     "recall_p5": 0.800000011920929,
+     "recall_p10": 0.8999999761581421,
+     "below_80": 0.046,
+     "below_target": 0.1948,
+     "dist_mean": 1676.5812,
+     "dist_p99": 8947.339999999967,
+     "expansions_mean": 44.472,
+     "model_calls_mean": 0.0
+    },
+    "fixed": {
+     "recall_mean": 0.9607200026512146,
+     "recall_p1": 0.5,
+     "recall_p5": 0.7950000166893005,
+     "recall_p10": 0.8999999761581421,
+     "below_80": 0.05,
+     "below_target": 0.1864,
+     "dist_mean": 1793.4844,
+     "dist_p99": 2996.389999999991,
+     "expansions_mean": 50.3052,
+     "model_calls_mean": 0.0
+    },
+    "fixed_matched": {
+     "recall_mean": 0.955359935760498,
+     "recall_p1": 0.4000000059604645,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.0584,
+     "below_target": 0.206,
+     "dist_mean": 1565.3384,
+     "dist_p99": 2636.079999999998,
+     "expansions_mean": 42.4592,
+     "model_calls_mean": 0.0
+    },
+    "oracle": {
+     "recall_mean": 0.9552798867225647,
+     "recall_p1": 0.5,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.0584,
+     "below_target": 0.2176,
+     "dist_mean": 1021.37,
+     "dist_p99": 2690.1799999999957,
+     "expansions_mean": 24.2284,
+     "model_calls_mean": 0.0
+    }
+   },
+   "fixed_matched": {
+    "label": "fixed ef matched to Budget Beam's recall on these queries (sampling only, as pareto places ladder points by the test queries' recall)",
+    "note": "Fixed ef is matched to Budget Beam's recall on these same test queries.",
+    "rule": "the smallest integer list size L (k to the last grid size) whose mean tie-aware recall over the exported queries is at least Budget Beam's mean recall over the same queries, compared as total hits (recall x k)",
+    "list_size": 37,
+    "status": "matched",
+    "budget_beam_in_range": true,
+    "budget_beam_recall_mean": 0.95504,
+    "max_recall_mean": 0.99684,
+    "max_at_list": 964,
+    "recall_mean": 0.95536,
+    "recall_mean_one_smaller": 0.95464,
+    "aggregates": {
+     "recall_mean": 0.955359935760498,
+     "recall_p1": 0.4000000059604645,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.0584,
+     "below_target": 0.206,
+     "dist_mean": 1565.3384,
+     "dist_p99": 2636.079999999998,
+     "expansions_mean": 42.4592,
+     "model_calls_mean": 0.0
+    },
+    "dist_ratio_over": {
+     "budget_beam": [
+      1.2456228805116247,
+      1.2261056523295968,
+      1.2640530969486081
+     ],
+     "one_shot_best": [
+      1.2295525239259255,
+      1.2147213977184836,
+      1.2445186890757067
+     ],
+     "one_shot_chosen": [
+      1.21114751419483,
+      1.1966944133452362,
+      1.2263192209037328
+     ],
+     "one_shot_cap256": [
+      1.127824246740248,
+      1.0908749181014317,
+      1.16681472451342
+     ],
+     "one_shot": [
+      1.1249494780500453,
+      1.0873568664265276,
+      1.1647368279364796
+     ],
+     "one_shot_staged": [
+      1.111475416354598,
+      1.0737825714712188,
+      1.1524636683384157
+     ],
+     "recall_target": [
+      1.13308635219279,
+      1.0793023467624985,
+      1.1855878456852118
+     ],
+     "patience": [
+      0.9336490233816293,
+      0.8946437210928887,
+      0.972061336247837
+     ]
+    },
+    "losses": 579
+   },
+   "picks": {
+    "typical": {
+     "test_index": 424,
+     "position": 208,
+     "rule": "median distance saving (matched fixed ef's distances minus Budget Beam's) over all test queries; lower median, ties by test index",
+     "pool": 2500,
+     "budget_beam_ndist": 1393,
+     "budget_beam_recall": 1.0,
+     "matched_ndist": 1810,
+     "matched_recall": 1.0,
+     "extra_ndist": -417
+    },
+    "hard": {
+     "test_index": 2129,
+     "position": 1050,
+     "rule": "recall gained: of the queries where Budget Beam stops after matched fixed ef (a larger list size) and reaches higher recall, the median by extra distances (Budget Beam's minus matched fixed ef's); lower median, ties by test index; null if there is none",
+     "pool": 87,
+     "budget_beam_ndist": 2645,
+     "budget_beam_recall": 0.9,
+     "matched_ndist": 1966,
+     "matched_recall": 0.7,
+     "extra_ndist": 679
+    },
+    "hard_median": {
+     "test_index": 4672,
+     "position": 2332,
+     "rule": "median, by extra distances, of the queries where Budget Beam stops at a larger list size than matched fixed ef (whatever its recall); lower median, ties by test index; null if there is none",
+     "pool": 459,
+     "budget_beam_ndist": 2402,
+     "budget_beam_recall": 0.9,
+     "matched_ndist": 2056,
+     "matched_recall": 0.9,
+     "extra_ndist": 346
+    },
+    "loss": {
+     "test_index": 3915,
+     "position": 1948,
+     "rule": "median, by extra distances (Budget Beam's minus matched fixed ef's), of the queries where Budget Beam needs more distances than matched fixed ef or reaches lower recall; lower median, ties by test index; null if there is none",
+     "pool": 579,
+     "budget_beam_ndist": 1527,
+     "budget_beam_recall": 1.0,
+     "matched_ndist": 1263,
+     "matched_recall": 1.0,
+     "extra_ndist": 264
+    },
+    "easy": {
+     "test_index": 1540,
+     "position": 763,
+     "rule": "smallest Budget Beam distances; ties by test index",
+     "pool": 2500,
+     "budget_beam_ndist": 472,
+     "budget_beam_recall": 1.0,
+     "matched_ndist": 793,
+     "matched_recall": 1.0,
+     "extra_ndist": -321
+    }
+   },
+   "recorded": {
+    "rows": [
+     {
+      "method": "budget_beam",
+      "sources": [
+       {
+        "path": "results/msmarco1m_vamana_ssd/pareto/0.95_budget_beam.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.2802794884044593,
+        1.2132824610767152,
+        1.35918614256249
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.2802794884044593,
+        1.2132824610767152,
+        1.35918614256249
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.2802794884044593,
+         1.2132824610767152,
+         1.35918614256249
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.193965259607709,
+        1.1512736795758205,
+        1.248618507775082
+       ],
+       "exp_speedup_vs_fixed": [
+        1.2963353688273098,
+        1.2357102173769072,
+        1.37331417381151
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.916719913482666,
+        0.9968400597572327
+       ],
+       "dist_at_target": 1179.0808956357114,
+       "ms_at_target": 2.247807499059386
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.193965259607709,
+        1.1512736795758205,
+        1.248618507775082
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.2802794884044593,
+        1.2132824610767152,
+        1.35918614256249
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "one_shot",
+      "sources": [
+       {
+        "path": "results/msmarco1m_vamana_ssd/pareto/0.95_one_shot.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.225673115856905,
+        1.083844799624204,
+        1.3141232440977215
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.225673115856905,
+        1.083844799624204,
+        1.3141232440977215
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.225673115856905,
+         1.083844799624204,
+         1.3141232440977215
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.1260566638789629,
+        1.0789927496441056,
+        1.1826345919771233
+       ],
+       "exp_speedup_vs_fixed": [
+        1.2526308495676115,
+        1.1824762745158277,
+        1.3364470620422015
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.925000011920929,
+        0.9968400597572327
+       ],
+       "dist_at_target": 1250.1872000000005,
+       "ms_at_target": 2.3479521560000007
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.1260566638789629,
+        1.0789927496441056,
+        1.1826345919771233
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.225673115856905,
+        1.083844799624204,
+        1.3141232440977215
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "one_shot_staged",
+      "sources": [
+       {
+        "path": "results/msmarco1m_vamana_ssd/pareto/0.95_one_shot_staged.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.2383177548869688,
+        1.0769070150147104,
+        1.3180023565326482
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.2383177548869688,
+        1.0769070150147104,
+        1.3180023565326482
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.2383177548869688,
+         1.0769070150147104,
+         1.3180023565326482
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.1316434298038978,
+        1.0813818503049417,
+        1.1887655276916405
+       ],
+       "exp_speedup_vs_fixed": [
+        1.2587598782568756,
+        1.1866486345023464,
+        1.3428467120737488
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.9259599447250366,
+        0.9968400597572327
+       ],
+       "dist_at_target": 1244.0152000000005,
+       "ms_at_target": 2.323976882
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.1316434298038978,
+        1.0813818503049417,
+        1.1887655276916405
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.2383177548869688,
+        1.0769070150147104,
+        1.3180023565326482
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "recall_target",
+      "sources": [
+       {
+        "path": "results/msmarco1m_vamana_ssd/pareto/0.95_recall_target.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.1688093760506852,
+        1.0186636630438906,
+        1.2605693446254433
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.1688093760506852,
+        1.0186636630438906,
+        1.2605693446254433
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.1688093760506852,
+         1.0186636630438906,
+         1.2605693446254433
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.0877025330836347,
+        1.0329792487844651,
+        1.152086818802005
+       ],
+       "exp_speedup_vs_fixed": [
+        1.1922474044596931,
+        1.1188820857881985,
+        1.2846284537089
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.9234400391578674,
+        0.9968400597572327
+       ],
+       "dist_at_target": 1294.2708,
+       "ms_at_target": 2.4621823659999986
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.0877025330836347,
+        1.0329792487844651,
+        1.152086818802005
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.1688093760506852,
+        1.0186636630438906,
+        1.2605693446254433
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "patience",
+      "sources": [
+       {
+        "path": "results/msmarco1m_vamana_ssd/pareto/0.95_patience.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.0721162645113198,
+        0.934497025888417,
+        1.1276239837635493
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.0721162645113198,
+        0.934497025888417,
+        1.1276239837635493
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.0721162645113198,
+         0.934497025888417,
+         1.1276239837635493
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.0419503451980292,
+        1.0043593163333944,
+        1.084901154340463
+       ],
+       "exp_speedup_vs_fixed": [
+        1.082059614052275,
+        1.0320343285582556,
+        1.1409169085765947
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.9325599670410156,
+        0.9968400597572327
+       ],
+       "dist_at_target": 1351.1024149510931,
+       "ms_at_target": 2.6842441721926447
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.0419503451980292,
+        1.0043593163333944,
+        1.084901154340463
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.0721162645113198,
+        0.934497025888417,
+        1.1276239837635493
+       ],
+       "verdict": "tie",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "fixed",
+      "sources": [
+       {
+        "path": "results/msmarco1m_vamana_ssd/pareto/0.95_fixed.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.0,
+         1.0,
+         1.0
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "exp_speedup_vs_fixed": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8792400360107422,
+        0.9968400597572327
+       ],
+       "dist_at_target": 1407.7816276561823,
+       "ms_at_target": 2.8778218349274582
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "verdict": "tie",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "verdict": "tie",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "oracle",
+      "sources": [
+       {
+        "path": "results/msmarco1m_vamana_ssd/pareto/0.95_oracle.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "dist_speedup_vs_fixed": [
+        1.4094543069039744,
+        1.3166307942524427,
+        1.515470400918325
+       ],
+       "exp_speedup_vs_fixed": [
+        1.5764678906290701,
+        1.4426803594676882,
+        1.7276581734524448
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.916719913482666,
+        0.9968400597572327
+       ],
+       "dist_at_target": 998.8132433668841
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.4094543069039744,
+        1.3166307942524427,
+        1.515470400918325
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": null,
+      "time_status": "distances only: a bound, not timed"
+     },
+     {
+      "method": "one_shot_cap256",
+      "sources": [
+       {
+        "path": "results/msmarco1m_vamana_ssd/tuned/caps_timed/0.95_one_shot_cap256.json",
+        "found": true,
+        "kind": "tuned_caps_timed",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.2395968025285737,
+        1.1684029800655713,
+        1.312520852784294
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.2395968025285737,
+        1.1684029800655713,
+        1.312520852784294
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.2395968025285737,
+         1.1684029800655713,
+         1.312520852784294
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.1260566638789629,
+        1.0790336665294011,
+        1.1829412515024968
+       ],
+       "exp_speedup_vs_fixed": [
+        1.2526308495676115,
+        1.182870535962195,
+        1.336472103326422
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.925000011920929,
+        0.9905599355697632
+       ],
+       "dist_at_target": 1250.1872000000005,
+       "ms_at_target": 2.7678084532000016,
+       "label": "tuned",
+       "tuned": true,
+       "change": "cap256",
+       "max_list": 256
+      },
+      "tuned": true,
+      "dist": {
+       "ratio": [
+        1.1260566638789629,
+        1.0790336665294011,
+        1.1829412515024968
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.2395968025285737,
+        1.1684029800655713,
+        1.312520852784294
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "one_shot_chosen",
+      "sources": [
+       {
+        "path": "results/msmarco1m_vamana/tuned/caps/choice_0.95_one_shot.json",
+        "found": true,
+        "kind": "tuned_caps",
+        "n_queries": 2500,
+        "git_sha": "10b2bc1",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-17",
+        "committed_in": "8052b5f",
+        "uncommitted": false
+       },
+       {
+        "path": "results/msmarco1m_vamana_ssd/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+        "found": true,
+        "kind": "tuned_caps_timed_chosen",
+        "n_queries": 2500,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       },
+       {
+        "path": "results/msmarco1m_vamana_ssd/tuned/caps_timed/0.95_one_shot_cap48.json",
+        "found": true,
+        "kind": "tuned_caps_timed",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "d97b756",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-22",
+        "committed_in": "eed55e1",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.2856563553046227,
+        1.2116010106115551,
+        1.34214993014879
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.2856563553046227,
+        1.2116010106115551,
+        1.34214993014879
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.2856563553046227,
+         1.2116010106115551,
+         1.34214993014879
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.1739422021103068,
+        1.1251527567683133,
+        1.2202213451472672
+       ],
+       "exp_speedup_vs_fixed": [
+        1.296994676597895,
+        1.2270452273403984,
+        1.3622233840978075
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.925000011920929,
+        0.9621199369430542
+       ],
+       "dist_at_target": 1199.1916,
+       "ms_at_target": 2.6686497479999995,
+       "label": "tuned",
+       "tuned": true,
+       "change": "cap48",
+       "max_list": 48
+      },
+      "tuned": true,
+      "dist": {
+       "ratio": [
+        1.1739422021103068,
+        1.1251527567683133,
+        1.2202213451472672
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.2856563553046227,
+        1.2116010106115551,
+        1.34214993014879
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      },
+      "chosen_cap": 48,
+      "timed_row": "one_shot_cap48"
+     },
+     {
+      "method": "one_shot_best",
+      "tuned": true,
+      "sources": [],
+      "status": "not run for this graph (T2b (tuned_caps_timed --best) was not run with SSD reads, so one_shot_best has no timed row on this graph)",
+      "time": null,
+      "dist": null,
+      "counted": {
+       "found": false,
+       "status": "not run for this graph",
+       "reason": "the counted half-B ratios of tuned/caps and tuned/best are msmarco1m_vamana's records (identical counted work); not copied here",
+       "what": "counted: Budget Beam over it in distances on the test queries (rival's distances / Budget Beam's; above 1 Budget Beam needs fewer)"
+      }
+     }
+    ],
+    "authors": {
+     "status": "not run for this graph",
+     "reason": "the authors' DARTH and LAET search HNSW only; their code was not run on Vamana or with SSD reads",
+     "rows": []
+    },
+    "note": "copied from committed records (all 2,500 test queries, not used to train the model or choose its settings; timed on a quiet machine, five passes); NaN is written as null; verdicts apply evaluate.verdict (tie when the interval holds 1, unknown without an interval)",
+    "sections": {
+     "authors": {
+      "status": "not run for this graph",
+      "reason": "the authors' DARTH and LAET search HNSW only; their code was not run on Vamana or with SSD reads"
+     },
+     "tuned_pareto": {
+      "status": "not run for this graph",
+      "reason": "the V3 tuned rows (tuned/pareto: grid10 and cap256) were not timed with SSD reads; this graph's one_shot_cap256 row is from tuned/caps_timed"
+     },
+     "one_shot_best": {
+      "status": "not run for this graph",
+      "reason": "T2b (tuned_caps_timed --best) was not run with SSD reads, so one_shot_best has no timed row on this graph"
+     },
+     "k": {
+      "status": "not run for this graph",
+      "reason": "task K (k = 1 and 100) ran on the two HNSW experiments only"
+     },
+     "holdout": {
+      "status": "not run for this graph",
+      "reason": "the holdout step is counted and would repeat msmarco1m_vamana's records exactly; steps other than pareto, tuned_caps_timed, timed and disk_check are refused under storage: ssd (DECISIONS 69)"
+     },
+     "loaded": {
+      "status": "not run for this graph",
+      "reason": "the loaded step serves through the in-RAM server, which has no SSD path (DECISIONS 69)"
+     },
+     "tuned_counted": {
+      "status": "not run for this graph",
+      "reason": "the counted half-B ratios of tuned/caps and tuned/best are msmarco1m_vamana's records (identical counted work); not copied here"
+     }
+    },
+    "storage_note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself."
+   }
+  }
+ }
+}

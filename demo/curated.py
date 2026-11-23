@@ -284,7 +284,10 @@ def run(exp: str) -> Path:
               "groups_sha256": hashlib.sha256(raw).hexdigest(),
               "bundle": bundle, "vectors": f"{bundle}.npz: test",
               "vectors_sha256": hashlib.sha256(test.tobytes()).hexdigest()}
-    return write(build(doc, test, exp, source), exp)
+    out = build(doc, test, exp, source)
+    if doc["meta"].get("storage"):  # an SSD experiment's groups file (task K1-b)
+        out["meta"]["storage_note"] = doc["meta"]["note"]
+    return write(out, exp)
 
 
 def summary(doc: dict) -> str:

@@ -37,7 +37,6 @@ from pathlib import Path
 
 import numpy as np
 
-from budget_beam import _core
 from budget_beam.config import data_dir
 from budget_beam.experiments.setup import load_config
 from budget_beam.policies import oracle_stops
@@ -49,10 +48,11 @@ from .hits import ORDER, TIE_POLICY, attach_text, exact_reference, ranked
 from .load import REPO, open_read_only
 from .matched import matched_fixed
 from .methods import METHODS, MethodTable
-from .probe import PROBE_RUNS, ProbeMismatch, probe
+from .probe import PROBE_RUNS, ProbeMismatch, on_ssd, probe, timed_session
 from .rules import horizon_scores, run_rule
+from .ssd import storage_block
 from .text import TextStore
-from .wording import MATCHED_NOTE, METHOD_NOTES
+from .wording import MATCHED_NOTE, METHOD_NOTES, SSD_NOTE
 
 MIN_RUNS = 100
 METHOD_NOTE_FIELDS = {m: {"note": note} for m, note in METHOD_NOTES.items()}
@@ -64,6 +64,18 @@ TIMING_NOTE = ("live on this laptop: the same query searched {runs} times per me
                "rotated order (TimedSearch.run_pass, the recorded runs' timed loop); warm "
                "caches, not a quiet machine; median and p10 / p90 in ms")
 
+
+# An SSD experiment (task K1-b): both passes run on the SSD search (bb/ssd_timed_search.h).
+SSD_TIMING_NOTE = ("live on this laptop: the same query searched {runs} times per method in "
+                   "rotated order on the SSD search (SsdTimedSearch.run_pass, the K1 records' "
+                   "timed loop: every expanded node read from the SSD file, uncached); warm "
+                   "cache except the node file, which is read uncached from SSD; not a quiet "
+                   "machine; median and p10 / p90 in ms")
+SSD_PROBE_NOTE = ("live, this laptop: each method's whole-query time from the SSD search's "
+                  "instrumented pass (SsdTimedSearch.run_instrumented_pass: no clock at each "
+                  "checkpoint, so stage_us is null and the plain path is not probed), median "
+                  "of {runs} runs of this query in rotated order; warm cache except the node "
+                  "file, which is read uncached from SSD; not a quiet machine")
 
 CUSTOM_MAX_CHARS = 1000
 CUSTOM_NOTE = ("typed text, not a benchmark query: embedded on this laptop with the corpus "
@@ -110,7 +122,10 @@ class Live:
                                "from the repository (demo/serve.py does) or rebuild the export")
         progress("matching fixed ef")
         self.matched = self._matched()
-        self.session = _core.TimedSearch(self.ws.graph.core, self.k, self.grid[-1])
+        self.session = timed_session(self.ws, self.k, self.grid[-1])  # SSD on storage: ssd
+        self.storage = storage_block(self.ws)
+        self.timing_note = SSD_TIMING_NOTE if on_ssd(self.session) else TIMING_NOTE
+        self.probe_note = SSD_PROBE_NOTE if on_ssd(self.session) else PROBE_NOTE
         self.text, self.text_status = self._text()
         self.embedder = None
         progress("ready")
@@ -150,7 +165,8 @@ class Live:
                 "note": "the model loads on the first typed query (offline, CPU)"}
 
     def capabilities(self) -> dict:
-        return {"held_out_ranked": True, "exact_reference": True, "walk": True,
+        extra = {"storage": self.storage} if self.storage else {}
+        return {**extra, "held_out_ranked": True, "exact_reference": True, "walk": True,
                 "text": ({"status": "available", **self.text.verification()} if self.text
                          else {"status": "unavailable", "reason": self.text_status}),
                 "custom_text": self.custom_status(),
@@ -194,7 +210,8 @@ class Live:
                                "matched_note": MATCHED_NOTE,
                                "oracle": self.table.oracle[t],
                                "best_tuned": self.table.best_tuned(t)}
-        return {"experiment": self.cfg.name, "half_b": len(self.half_b),
+        extra = {"note": SSD_NOTE, "storage": self.storage} if self.storage else {}
+        return {**extra, "experiment": self.cfg.name, "half_b": len(self.half_b),
                 "half_b_indices": self.half_b.tolist(), "k": self.k, "grid": list(self.grid),
                 "export": self.export is not None, "rivals_error": self.table.rivals_error,
                 "capabilities": self.capabilities(), "targets": targets}
@@ -254,17 +271,20 @@ class Live:
         query_text = (self.text.query(test_index) if self.text else None) or \
             {"status": "unavailable", "reason": self.text_status if not self.text else
              "no text for this test index"}
-        return {"experiment": self.cfg.name, "target": t, "test_index": test_index,
+        return {**self._ssd_note(), "experiment": self.cfg.name, "target": t, "test_index": test_index,
                 "identity": {"kind": "held_out", "experiment": self.cfg.name, "target": t,
                              "test_index": test_index, "population": "half_b",
                              "benchmark": True},
                 "query_text": query_text,
                 "path": path, "checkpoints": checkpoints, "decisions": codes, "price": bb.knob,
-                "methods": methods, "runs": runs, "timing_note": TIMING_NOTE.format(runs=runs),
+                "methods": methods, "runs": runs, "timing_note": self.timing_note.format(runs=runs),
                 "matches_export": matches_export, "checks": "live search equals the replay",
                 "probe": probe, "results": results, "result_default": "budget_beam",
                 "exact": exact, "text": text,
                 "ranking": {"order": ORDER, "tie_policy": TIE_POLICY, "k": self.k}}
+
+    def _ssd_note(self) -> dict:
+        return {"storage_note": SSD_NOTE} if self.storage else {}
 
     def _ranked(self, stops: dict, lists: dict, kth: float, exact_ids) -> dict:
         out = {}
@@ -345,7 +365,7 @@ class Live:
         results = self._ranked(stops, lists, float(kth[0]), gt[0])
         text_status = attach_text({**results, "exact": exact}, self.text, "base_row")
         meta = ws.bundle.meta
-        return {"experiment": self.cfg.name, "target": t, "test_index": None,
+        return {**self._ssd_note(), "experiment": self.cfg.name, "target": t, "test_index": None,
                 "identity": self.typed_identity(t, text),
                 "query_text": {"namespace": "typed", "text": text},
                 "embedding": {"model": meta["model"], "query_prefix": meta["query_prefix"],
@@ -354,7 +374,7 @@ class Live:
                                       "stored as float16 shards; typed queries stay float32"},
                 "note": CUSTOM_NOTE,
                 "path": path, "checkpoints": checkpoints, "decisions": codes, "price": bb.knob,
-                "methods": methods, "runs": runs, "timing_note": TIMING_NOTE.format(runs=runs),
+                "methods": methods, "runs": runs, "timing_note": self.timing_note.format(runs=runs),
                 "matches_export": None,
                 "checks": "live search equals the replay of this query's live traces",
                 "probe": probe, "results": results, "result_default": "budget_beam",
@@ -442,9 +462,13 @@ class Live:
             got = probe(self.session, self.grid, query, plans, stops, cached.work[0], runs)
         except ProbeMismatch as err:
             raise LiveMismatch(str(err)) from err
-        got["path"].update(dist=cached.work[0, :, 0].tolist(),
-                           hits=np.rint(cached.recall[0] * self.k).astype(int).tolist())
-        return {"runs": runs, "note": PROBE_NOTE.format(runs=runs), **got}
+        if got["path"] is not None:
+            got["path"].update(dist=cached.work[0, :, 0].tolist(),
+                               hits=np.rint(cached.recall[0] * self.k).astype(int).tolist())
+        out = {"runs": runs, "note": self.probe_note.format(runs=runs), **got}
+        if self.storage:
+            out["storage_note"] = SSD_NOTE
+        return out
 
 
 def load_timed(experiment: str, config: Path | None = None, progress=print) -> tuple[Live, float]:

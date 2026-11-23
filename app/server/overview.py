@@ -7,8 +7,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from demo.recorded import clean, source
+from demo.wording import GRAPH_LABELS, HEADLINE_GRAPHS, SSD_NOTE
 
-from .engine import EXPERIMENTS
+# Task K1-b: shown below the four, never inside the headline range (its own row).
+SEPARATE = ("msmarco1m_vamana_ssd",)
+SEPARATE_NOTE = ("A separate row, not part of the headline range: the Vamana graph above with "
+                 "every expanded node read from the SSD, uncached (its own quiet-machine "
+                 "pareto records, Nov 22). " + SSD_NOTE)
 
 TARGETS = (0.95, 0.97)
 NOTE = ("Copied from committed pareto records (all test queries, not used to train the "
@@ -35,6 +40,11 @@ def _row(repo: Path, experiment: str, t: float) -> dict:
 
 def overview(repo: Path) -> dict:
     return {"note": NOTE, "targets": list(TARGETS),
-            "experiments": [{"id": e, "label": label,
+            "experiments": [{"id": e, "label": GRAPH_LABELS[e],
                              "rows": [_row(repo, e, t) for t in TARGETS]}
-                            for e, label in EXPERIMENTS.items()]}
+                            for e in HEADLINE_GRAPHS],
+            "separate": [{"id": e, "label": GRAPH_LABELS[e], "in_headline": False,
+                          "note": SEPARATE_NOTE, "rows": [_row(repo, e, t) for t in TARGETS]}
+                         for e in SEPARATE],
+            "separate_note": "separate rows: shown below the four graphs, never inside the "
+                             "headline range"}

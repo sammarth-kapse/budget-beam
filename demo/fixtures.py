@@ -23,6 +23,13 @@ snapshots (its top-k at every completed stage and at its stop).
 --curated writes only one target of $BUDGET_BEAM_DATA/demo/curated/<exp>.json
 (demo.curated) as curated_<exp>_<target>.json.
 
+    PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --ssd
+
+--ssd writes the SSD experiment's fixtures (task K1-b): export_msmarco1m_vamana_ssd_0.95.json
+(meta, disk_check and one target of the export), replay_msmarco1m_vamana_ssd_<id>.json and
+disk_check_msmarco1m_vamana_ssd.json (copied from results/msmarco1m_vamana_ssd/disk_check/).
+The groups slice is written by the default run (SLICES), the live answer by --live.
+
     PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --loadtest
 
 --loadtest writes the Load Test page's fixtures (task B1): loadtest_recorded.json (the
@@ -46,7 +53,10 @@ from .load import REPO
 
 OUT = REPO / "demo" / "fixtures"
 SLICES = (("msmarco1m", "0.95"), ("msmarco1m", "0.97"), ("msmarco1m_nsg", "0.99"),
-          ("msmarco1m_vamana", "0.9"), ("gist1m", "0.98"))
+          ("msmarco1m_vamana", "0.9"), ("gist1m", "0.98"), ("msmarco1m_vamana_ssd", "0.95"))
+# Task K1-b: the SSD experiment's fixtures (--ssd); its replay is #2193 where that is a
+# test query, else the Hard group's representative at SSD_TARGET.
+SSD_EXP, SSD_TARGET, SSD_REPLAY = "msmarco1m_vamana_ssd", "0.95", 2193
 AT_TARGET_SLICE = ("msmarco1m", "0.95")
 REPLAY = ("msmarco1m", 2193)  # a Hard query at 0.95 (the Live Search sample)
 # The real-load runs the Load Test page shows (task B2; both complete, made at c220cf1).
@@ -157,6 +167,40 @@ def curated_fixture(exp: str, target: str) -> None:
           + f"; all {t['all']['count']}; first {t['all']['ids'][:3]}")
 
 
+def ssd_fixtures() -> list[str]:
+    """The SSD experiment's export slice (meta, disk_check and one target, the stored
+    queries left out), one saved replay and the disk_check block, copied as they are."""
+    from budget_beam.config import data_dir
+    from .ssd import disk_check_block
+    written = []
+    path = data_dir() / "demo" / f"{SSD_EXP}.json"
+    if not path.exists():
+        raise SystemExit(f"{path} not generated: PYTHONPATH=python ./.venv/bin/python -m "
+                         f"demo.export --exp {SSD_EXP}")
+    doc = json.loads(path.read_text())
+    stored = [q["test_index"] for q in doc["queries"]]
+    sliced = {"meta": {**doc["meta"], "fixture": f"meta, disk_check and target {SSD_TARGET} of "
+                       f"{path.name}; queries[] left out ({len(stored)} stored: {stored})"},
+              "disk_check": doc["disk_check"], "targets": {SSD_TARGET: doc["targets"][SSD_TARGET]}}
+    out = OUT / f"export_{SSD_EXP}_{SSD_TARGET}.json"
+    out.write_text(json.dumps(sliced, indent=1))
+    written.append(out.name)
+    groups = json.loads((data_dir() / "demo" / "groups" / f"{SSD_EXP}.json").read_text())
+    pick = SSD_REPLAY if SSD_REPLAY in groups["test_index"] else \
+        groups["targets"][SSD_TARGET]["groups"]["hard"]["representative"]["test_index"]
+    replay = data_dir() / "demo" / "replays" / SSD_EXP / f"{pick}.json"
+    if replay.exists():
+        out = OUT / f"replay_{SSD_EXP}_{pick}.json"
+        out.write_text(replay.read_text())
+        written.append(out.name)
+    else:
+        print(f"skip the SSD replay fixture: {replay} not generated")
+    out = OUT / f"disk_check_{SSD_EXP}.json"
+    out.write_text(json.dumps(disk_check_block(REPO, SSD_EXP), indent=1))
+    written.append(out.name)
+    return written
+
+
 def loadtest_fixtures() -> None:
     import os
     import tempfile
@@ -228,10 +272,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--methods", help="methods for --walk, comma-separated")
     parser.add_argument("--curated", nargs=2, metavar=("EXP", "TARGET"),
                         help="one target of the curated lists only")
+    parser.add_argument("--ssd", action="store_true",
+                        help=f"the SSD experiment's export slice, replay and disk_check block")
     parser.add_argument("--loadtest", action="store_true",
                         help="the Load Test page's fixtures only (recorded rows and a "
                              "synthetic real-load run)")
     args = parser.parse_args(argv)
+    if args.ssd:
+        print("wrote", ", ".join(ssd_fixtures()))
+        return
     if args.loadtest:
         loadtest_fixtures()
         return

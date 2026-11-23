@@ -99,7 +99,8 @@ AT_TARGET = {
                "one_shot_cap256; the caps_timed row the pair records name for "
                "one_shot_chosen and one_shot_best. Ratios are within one source (one timed "
                "night); never compare milliseconds across sources",
-    "status": "available | out_of_range | not_timed | not_a_curve | no_record | unavailable",
+    "status": "available | out_of_range | not_timed | not_a_curve | no_record | unavailable "
+              "| not_run_for_this_graph (an SSD experiment's row with no SSD timing)",
     "methods": "targets[t].methods lists every method at every target, never dropping one: "
                "a tuned rule the quiet runs did not time is not_timed, one with no rule or "
                "no record unavailable, each with a plain reason (record_status keeps the "
@@ -594,6 +595,16 @@ def _build(cfg, progress=print) -> dict:
     doc["meta"]["generated"]["platform"] = f"{platform.system()} {platform.machine()}"
     doc["meta"]["checks"] = check_against_export(doc, export)
     doc["meta"]["checks"]["at_target"] = quiet.summary()
+    if cfg.storage == "ssd":  # task K1-b: counted fields equal the source's, time is its own
+        from .ssd import check_groups, sections, storage_block
+        from .wording import SSD_NOTE, SSD_TIME_LABEL
+        doc["meta"].update(storage=storage_block(ws), note=SSD_NOTE, rules_from=cfg.graph_from,
+                           sections=sections(),
+                           time_label="at_target time: this experiment's own quiet-machine "
+                                      "records (every node read from the SSD, uncached)")
+        source = data_dir() / "demo" / "groups" / f"{cfg.graph_from}.json"
+        doc["meta"]["checks"]["source"] = check_groups(
+            doc, json.loads(source.read_text()) if source.exists() else None)
     return doc
 
 
@@ -636,7 +647,8 @@ def add_pairs(repo: Path, experiment: str, t: float, block: dict) -> None:
                                f"record names {pair['rival_row']}")
         at[m]["pair_vs_budget_beam"] = pair
         if pair is None:
-            if at[m]["status"] in ("not_timed", "unavailable") and at[m].get("reason"):
+            if at[m]["status"] in ("not_timed", "unavailable", "not_run_for_this_graph") \
+                    and at[m].get("reason"):
                 why = f"no same-night pair with Budget Beam at this target: {at[m]['reason']}"
             at[m]["pair_vs_budget_beam_reason"] = why
 

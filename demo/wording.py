@@ -36,6 +36,17 @@ LOADTEST_KNOB_SOURCE = {
                "the served requests is at least fixed ef's",
     "load_control": "Budget Beam's matched setting; under load it searches less by design",
 }
-# The four experiments' screen names (app/server/engine.py serves the same).
+# The experiments' screen names (app/server/engine.py serves the same): the four graphs
+# of the headline, then task K1's SSD experiment (Results, Live and a separate Overview
+# row; never on the Load Test page, which lists its own experiments).
 GRAPH_LABELS = {"msmarco1m": "MS MARCO 1M · HNSW", "msmarco1m_nsg": "MS MARCO 1M · NSG",
-                "msmarco1m_vamana": "MS MARCO 1M · Vamana", "gist1m": "GIST1M · HNSW"}
+                "msmarco1m_vamana": "MS MARCO 1M · Vamana", "gist1m": "GIST1M · HNSW",
+                "msmarco1m_vamana_ssd": "MS MARCO 1M · Vamana · SSD, real reads"}
+HEADLINE_GRAPHS = ("msmarco1m", "msmarco1m_nsg", "msmarco1m_vamana", "gist1m")
+# Task K1-b: shown on every block of an SSD experiment (storage: ssd, DECISIONS 69).
+SSD_NOTE = ("Every node the search expands is read from the SSD file, uncached, one read at "
+            "a time. Distances are computed from vectors in memory (DiskANN uses compressed "
+            "codes), so this measures real disk reads on our search, not DiskANN itself.")
+SSD_TIME_LABEL = ("warm cache except the node file, which is read uncached from SSD, this "
+                  "laptop")
+NOT_RUN_FOR_GRAPH = "not run for this graph"

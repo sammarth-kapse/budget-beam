@@ -93,6 +93,9 @@ Run from the repository root. If the package is not installed in editable mode, 
   task K-cens, one_shot's censored need labels from the cached `traces_train.npz` only
   (builds nothing, refuses without them), `results/<exp>/censored/one_shot_label.json`,
   DECISIONS 68
+- `PYTHONPATH=python ./.venv/bin/python -m demo.realload_record --exp msmarco1m --run 20261121-104315`
+  (and gist1m 20261121-121844): task R1 of Nov 22, a real-load run's run.json copied into
+  `results/<exp>/realload/` with a table.txt; refuses if the folder exists (DECISIONS 70)
 - `./.venv/bin/python -m budget_beam.ssd`: measure one uncached 4 KB SSD read (needed by the `disk` step)
 - `./.venv/bin/python -m budget_beam.ssd_nodes configs/msmarco1m_vamana_ssd.yaml`: task K1-a, writes
   `$BUDGET_BEAM_DATA/msmarco1m_vamana_ssd/nodes.bin` once (one record per node in whole 4 KB
@@ -397,10 +400,27 @@ Run from the repository root. If the package is not installed in editable mode, 
 - Task K1-a (DECISIONS 69: `msmarco1m_vamana_ssd`, every expansion's node record read from
   the SSD, uncached, on the timed search path) is configured and tested on synthetic data
   (the SSD search equals the in-RAM one for every policy on Vamana and NSG); its node file
-  was written on Nov 21 (4,096,000,000 bytes, 6.1 s wall). No `pareto`, `tuned_caps_timed`
-  or `disk_check` records yet (`--plan-only` on Nov 21, not quiet: 2.9 h and 2.4 h of timed
-  passes). The walk is steered by distances from vectors in RAM, not compressed codes: not
-  a DiskANN reproduction; one SSD, queue depth 1, no read overlap.
+  was written on Nov 21 (4,096,000,000 bytes, 6.1 s wall). `pareto`, `tuned_caps_timed`
+  (caps 48, 128) and `disk_check` records from the quiet run of Nov 22, made at d97b756 and
+  committed in eed55e1; no `timed`. Budget Beam over fixed ef in time 1.28x / 1.70x / 1.93x
+  / 1.61x at 0.95 / 0.97 / 0.98 / 0.99 (1.02x at 0.92, no interval; out of range at 0.90);
+  over the best other rule 1.03x [1.003, 1.17] at 0.95, 1.10x at 0.97, 1.17x at 0.98, a tie
+  at 0.99; over one-shot at its tuned cap a tie at 0.95, 1.06x [1.01, 1.13] at 0.97.
+  Measured over modelled time 1.11 to 1.14 (`disk_check`, rounded); an implied read 0.073 to
+  0.075 ms against 0.065 ms on Nov 15; measured speedups 0.001 to 0.037 below the modelled
+  ones (Budget Beam within 0.032), one 0.007 above. Milliseconds differ between the two runs
+  (fixed ef 2.88 ms at 0.95 in pareto, 3.43 ms in tuned_caps_timed): only ratios within one
+  run compare. The walk is steered by distances from vectors in RAM, not compressed codes:
+  not a DiskANN reproduction; one SSD, queue depth 1, no read overlap.
+- Task K1-b: the app shows msmarco1m_vamana_ssd as a fifth graph ("MS MARCO 1M · Vamana ·
+  SSD, real reads": Results, Live, and a separate Overview row). Its counted export, groups
+  and replays are checked equal to msmarco1m_vamana's; its probes and live timings run on
+  the SSD session, which has no clock at each checkpoint, so its probes give whole-query
+  times only (`stage_us` null, no path probe). Sections with no SSD records (authors' code,
+  tuned_pareto, one_shot_best, k, holdout, loaded) say "not run for this graph".
+- Task R1 of Nov 22 (DECISIONS 70): the two real-load runs of Nov 21 (made at c220cf1) are
+  copied into `results/msmarco1m/realload/` and `results/gist1m/realload/` (run.json; the
+  per-request npz files are not copied) with a table.txt: engine only, one laptop.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

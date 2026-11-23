@@ -178,7 +178,7 @@ class Walker:
         xy, qxy, share = project(ws.graph.vectors[nodes], vec[0])
         rank = {int(i): r + 1 for r, i in enumerate(e["id"] for e in exact["list"])}
         over = [m for m, got in out.items() if got.get("over_draw_limit")]
-        return {"schema": SCHEMA, "experiment": live.cfg.name, "target": t,
+        return {**live._ssd_note(), "schema": SCHEMA, "experiment": live.cfg.name, "target": t,
                 "identity": identity, "query_text": query_text, "k": live.k,
                 "graph": {"kind": ws.graph.kind, "layer": "bottom"},
                 "methods_requested": wanted, "methods": out,

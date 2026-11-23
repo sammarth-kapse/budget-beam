@@ -27,15 +27,16 @@ import time
 from datetime import date, datetime
 from pathlib import Path
 
-from budget_beam import _core
 from budget_beam.config import data_dir
 from budget_beam.records import code_state, machine
 
 from .encode import DESCRIPTION
-from .export import DECISION_CODES, PROBE_NOTE, query_entry, replay_targets
+from .export import DECISION_CODES, probe_note, query_entry, replay_targets
 from .load import REPO
 from .methods import LABELS, METHOD_NOTES, METHODS
-from .probe import PROBE_RUNS
+from .probe import PROBE_RUNS, timed_session
+from .ssd import check_replay, is_ssd, storage_block
+from .wording import SSD_NOTE, SSD_TIME_LABEL
 
 SCHEMA, INDEX_SCHEMA = "bb.replay/1", "bb.replays/1"
 # Rounds per query: the export's own count; on an M1 Pro msmarco1m projected 0.35 s per
@@ -83,13 +84,19 @@ def build(cfg, runs: int = REPLAY_RUNS, progress=print, limit: int | None = None
     export_path = data_dir() / "demo" / f"{cfg.name}.json"
     export = json.loads(export_path.read_text()) if export_path.exists() else None
     stored = {q["test_index"]: q for q in export["queries"]} if export else {}
-    session = _core.TimedSearch(rp.ws.graph.core, cfg.k, cfg.grid[-1])
+    session = timed_session(rp.ws, cfg.k, cfg.grid[-1])
     state = code_state()
-    meta = {"schema": SCHEMA, "experiment": cfg.name, "probe_runs": runs, "label": LABEL,
-            "probe_note": PROBE_NOTE.format(runs=runs), "date": date.today().isoformat(),
+    ssd = is_ssd(cfg)
+    meta = {"schema": SCHEMA, "experiment": cfg.name, "probe_runs": runs,
+            "label": f"{SSD_TIME_LABEL}, not a recorded result" if ssd else LABEL,
+            "probe_note": probe_note(session, runs), "date": date.today().isoformat(),
             "git_sha": state["git_sha"], "git_dirty": state["git_dirty"],
             "chip": machine()["chip"],
             "shape": "an export queries[] entry (demo/<exp>.json meta has the encodings)"}
+    if ssd:  # task K1-b: counted fields equal the source's replays, time is the SSD's
+        meta.update(note=SSD_NOTE, storage_kind="ssd", rules_from=cfg.graph_from,
+                    source_check=f"counted fields ({', '.join(COUNTED)}) equal "
+                                 f"demo/replays/{cfg.graph_from}/<test_index>.json")
     out = folder(cfg.name)
     rows = [int(i) for i in rp.rows][:limit] if limit else [int(i) for i in rp.rows]
     if not limit:
@@ -98,6 +105,9 @@ def build(cfg, runs: int = REPLAY_RUNS, progress=print, limit: int | None = None
     equal = 0
     for n, test_index in enumerate(rows, 1):
         entry = query_entry(rp, session, test_index, runs)
+        if ssd:
+            theirs = folder(cfg.graph_from) / f"{test_index}.json"
+            check_replay(entry, json.loads(theirs.read_text()) if theirs.exists() else None)
         if test_index in stored:
             check_stored(entry, stored[test_index])
             equal += 1
@@ -128,6 +138,9 @@ def build(cfg, runs: int = REPLAY_RUNS, progress=print, limit: int | None = None
              "file": "/data/replays/{exp}/<test_index>.json".format(exp=cfg.name),
              "command": f"PYTHONPATH=python ./.venv/bin/python -m demo.replays --exp "
                         f"{cfg.name} --runs {runs}"}
+    if ssd:
+        index.update(note=SSD_NOTE, storage=storage_block(rp.ws), rules_from=cfg.graph_from,
+                     source_check=meta["source_check"])
     if equal != len([i for i in rows if i in stored]):
         raise RuntimeError("not every stored export query was checked")
     if not limit:

@@ -29,6 +29,8 @@ def required_caches(cfg: ExperimentConfig) -> dict[str, Path]:
         raise ValueError(f"{cfg.name}: graph_import experiments are not supported by the "
                          "demo export (their converted arrays may be written on first use)")
     data, folder = data_dir(), data_dir() / cfg.name
+    if cfg.storage == "ssd":  # the source's traces and models, read-only (DECISIONS 69)
+        folder = cfg.graph_folder
     bundle = cfg.dataset["name"]
     files = {"bundle": data / f"{bundle}.npz", "bundle_meta": data / f"{bundle}.json",
              "graph": cfg.graph_folder / "graph.npz",
@@ -36,6 +38,9 @@ def required_caches(cfg: ExperimentConfig) -> dict[str, Path]:
              "traces_train": folder / "traces_train.npz",
              "traces_test": folder / "traces_test.npz",
              "models": folder / f"models_{model_tag(cfg)}.npz"}
+    if cfg.storage == "ssd":  # the node file every timed expansion reads (ssd_nodes.py)
+        files["nodes"] = data / cfg.name / "nodes.bin"
+        files["nodes_meta"] = data / cfg.name / "nodes.json"
     if files["bundle_meta"].exists():
         own_k = int(json.loads(files["bundle_meta"].read_text()).get("k", cfg.k))
         if own_k != cfg.k:
@@ -47,8 +52,11 @@ def check_caches(cfg: ExperimentConfig) -> dict[str, Path]:
     files = required_caches(cfg)
     missing = {name: str(path) for name, path in files.items() if not path.exists()}
     if missing:
-        raise FileNotFoundError(f"{cfg.name}: the demo export never builds caches; run the "
-                                f"experiment's `offline` step first. Missing: {missing}")
+        hint = (f"write the node file once with `./.venv/bin/python -m budget_beam.ssd_nodes "
+                f"configs/{cfg.name}.yaml`" if {"nodes", "nodes_meta"} & set(missing) else
+                "run the experiment's `offline` step first")
+        raise FileNotFoundError(f"{cfg.name}: the demo export never builds caches; {hint}. "
+                                f"Missing: {missing}")
     with np.load(files["traces_test"]) as z:
         width = z["list_recall"].shape[1] if "list_recall" in z.files else None
     if width != cfg.grid[-1] + 1:

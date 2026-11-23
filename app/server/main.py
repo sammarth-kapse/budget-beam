@@ -14,8 +14,10 @@ Endpoints (JSON):
   GET  /data/replays/<exp>/index.json       the replay store's index (run count, commit)
   GET  /data/curated/<exp>.json             the curated Live Search lists (demo/curated.py,
                                             bb.curated/1); 404 with the command when missing
-  GET  /api/overview                        headline numbers copied from records
-  GET  /api/experiments                     the four experiments, the loaded one, the state
+  GET  /api/overview                        headline numbers copied from records (the SSD
+                                            experiment in `separate`, below the four)
+  GET  /api/experiments                     the five experiments (four graphs and the SSD
+                                            one), the loaded one, the state
   POST /api/load {"experiment": <exp>}      load one experiment (read-only, in the background)
   GET  /api/query?exp=&target=&query=       every method on one half-B query, live
                                             (`demo.live.Live.query`); 409 while loading,

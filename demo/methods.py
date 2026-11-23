@@ -20,6 +20,7 @@ from budget_beam.experiments.tuned_caps import cap_spec
 from budget_beam.policies import PolicySpec
 
 from .rules import oracle_price
+from .ssd import rules_view
 from .wording import METHOD_NOTES  # noqa: F401 (re-exported)
 
 # Display order; `fixed_matched` and `oracle` have no knob of their own here.
@@ -80,6 +81,9 @@ class MethodTable:
 
     def __init__(self, ws: Workspace, progress=print):
         self.ws, cfg = ws, ws.config
+        # An SSD experiment's rules are its source's (same graph, traces, models: task K1-b)
+        self.rules_from = cfg.graph_from if cfg.storage == "ssd" else cfg.name
+        ws = rules_view(ws)
         traces_a = ws.test.subset(ws.half_a)
         self.rivals_error: str | None = None
         try:

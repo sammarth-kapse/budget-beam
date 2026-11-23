@@ -129,15 +129,24 @@ def _not_timed(row: dict, status: str, counted: dict) -> dict:
     return {**row, "status": status, "time": None, "dist": None, "counted": counted}
 
 
-def chosen_row(repo: Path, base: Path, t: float) -> dict:
-    """one_shot at the cap tuned_caps chose for this target on half A."""
-    choice, choice_prov = source(repo, base / "tuned/caps" / f"choice_{t}_one_shot.json")
+def _not_on_graph(name: str) -> dict:
+    from .ssd import section
+    return {"found": False, **section(name), "what": COUNTED_WHAT}
+
+
+def chosen_row(repo: Path, base: Path, t: float, choice_base: Path | None = None) -> dict:
+    """one_shot at the cap tuned_caps chose for this target on half A. An SSD experiment
+    (`choice_base`: its source's results) reads the source's choice, as its
+    tuned_caps_timed did; its counted ratio is the source's, so it is not copied."""
+    choice, choice_prov = source(repo, (choice_base or base) / "tuned/caps" /
+                                 f"choice_{t}_one_shot.json")
     pair, pair_prov = source(repo, base / "tuned/caps_timed" /
                              f"v1_vs_one_shot_chosen_{t}_seconds.json")
     head = {"method": "one_shot_chosen", "tuned": True, "sources": [choice_prov, pair_prov],
             "chosen_cap": None if choice is None else choice.get("chosen_cap")}
-    counted = _counted(repo, base / "tuned/caps" / f"v1_vs_one_shot_chosen_{t}_ndist.json",
-                       COUNTED_WHAT)
+    counted = (_not_on_graph("tuned_counted") if choice_base else
+               _counted(repo, base / "tuned/caps" / f"v1_vs_one_shot_chosen_{t}_ndist.json",
+                        COUNTED_WHAT))
     if choice is None:
         return _not_timed(head, "no tuned_caps record", counted)
     if choice.get("chosen_cap") is None:
@@ -153,8 +162,15 @@ def chosen_row(repo: Path, base: Path, t: float) -> dict:
             "timed_row": pair["rival"]}
 
 
-def best_row(repo: Path, base: Path, t: float) -> dict:
-    """one_shot_best: the committed tuned/best rule, timed by T2b where it could be."""
+def best_row(repo: Path, base: Path, t: float, ssd: bool = False) -> dict:
+    """one_shot_best: the committed tuned/best rule, timed by T2b where it could be
+    (never on an SSD experiment: not run for this graph)."""
+    if ssd:
+        from .ssd import section
+        sec = section("one_shot_best")
+        return {"method": "one_shot_best", "tuned": True, "sources": [],
+                "status": f"{sec['status']} ({sec['reason']})", "time": None, "dist": None,
+                "counted": _not_on_graph("tuned_counted")}
     choice, choice_prov = source(repo, base / "tuned/best" / f"choice_{t}_one_shot_best.json")
     pair, pair_prov = source(repo, base / "tuned/caps_timed" /
                              f"v1_vs_one_shot_best_{t}_seconds.json")
@@ -259,10 +275,19 @@ def authors(repo: Path, base: Path, t: float) -> dict | None:
                     "method reached (declared target t); ratios within their codebase only"}
 
 
-def recorded(repo: Path, experiment: str, target: float) -> dict:
+def recorded(repo: Path, experiment: str, target: float, source_of: str | None = None) -> dict:
+    """source_of: the source experiment of an SSD experiment (task K1-b), whose committed
+    choices it reads; its sections with no records are "not run for this graph"."""
     base = Path("results") / experiment
+    choice_base = Path("results") / source_of if source_of else None
     rows = [speedup_row(repo, base / "pareto" / f"{target}_{m}.json", m,
                         distances_only=m == "oracle") for m in PARETO]
-    rows += [cap256_row(repo, base, target), chosen_row(repo, base, target),
-             best_row(repo, base, target)]
-    return {"rows": rows, "authors": authors(repo, base, target), "note": NOTE}
+    rows += [cap256_row(repo, base, target), chosen_row(repo, base, target, choice_base),
+             best_row(repo, base, target, ssd=bool(source_of))]
+    out = {"rows": rows, "authors": authors(repo, base, target), "note": NOTE}
+    if source_of:
+        from .ssd import section, sections
+        from .wording import SSD_NOTE
+        out.update(authors={**section("authors"), "rows": []}, sections=sections(),
+                   storage_note=SSD_NOTE)
+    return out

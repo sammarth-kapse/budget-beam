@@ -12,6 +12,7 @@ from app.server import __main__ as cli
 from app.server import main as server
 from app.server.engine import EXPERIMENTS, Engine
 from app.server.overview import TARGETS, overview
+from demo.wording import HEADLINE_GRAPHS, SSD_NOTE
 from demo.export import write
 from demo.load import REPO
 
@@ -100,8 +101,13 @@ def test_main_binds_the_loopback_address(monkeypatch, tmp_path):
 
 def test_overview_copies_the_records():
     doc = overview(REPO)
-    assert [e["id"] for e in doc["experiments"]] == list(EXPERIMENTS)
-    for e in doc["experiments"]:
+    assert [e["id"] for e in doc["experiments"]] == list(HEADLINE_GRAPHS)
+    # the SSD experiment is a separate, labelled row below the four, never in the headline
+    assert [e["id"] for e in doc["separate"]] == ["msmarco1m_vamana_ssd"]
+    assert doc["separate"][0]["in_headline"] is False and SSD_NOTE in doc["separate"][0]["note"]
+    assert doc["separate"][0]["label"] == "MS MARCO 1M · Vamana · SSD, real reads"
+    assert list(EXPERIMENTS) == list(HEADLINE_GRAPHS) + ["msmarco1m_vamana_ssd"]
+    for e in doc["experiments"] + doc["separate"]:
         for row in e["rows"]:
             assert row["target"] in TARGETS
             bb = REPO / row["sources"][0]["path"]

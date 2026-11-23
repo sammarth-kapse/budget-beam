@@ -25,7 +25,7 @@ from budget_beam.experiments.saved_timings import RECORDS, _result
 
 from . import at_target as AT
 from .recorded import PARETO, best_row, chosen_row
-from .wording import MATCHED_NOTE
+from .wording import MATCHED_NOTE, NOT_RUN_FOR_GRAPH
 
 N_BOOT = 1000  # pareto_curves' draws
 TIMED_STEPS = ("pareto", "tuned", "tuned_caps_timed")
@@ -123,8 +123,10 @@ class Source:
                 "label": "quiet-machine record"}
 
 
-def plan(repo: Path, experiment: str, t: float, method: str) -> dict:
-    """{"step", "row"} of the method's published record at t, or {"status", "reason"}."""
+def plan(repo: Path, experiment: str, t: float, method: str,
+         source_of: str | None = None) -> dict:
+    """{"step", "row"} of the method's published record at t, or {"status", "reason"}.
+    source_of: an SSD experiment's source, whose committed choices it reads (K1-b)."""
     base = Path("results") / experiment
     if method == "fixed_matched":
         return {"status": "not_a_curve",
@@ -138,7 +140,8 @@ def plan(repo: Path, experiment: str, t: float, method: str) -> dict:
         return {"step": "tuned_caps_timed" if timed.exists() else "tuned",
                 "row": "one_shot_cap256"}
     if method in ("one_shot_chosen", "one_shot_best"):
-        row = (chosen_row if method == "one_shot_chosen" else best_row)(repo, base, t)
+        row = (chosen_row(repo, base, t, Path("results") / source_of if source_of else None)
+               if method == "one_shot_chosen" else best_row(repo, base, t, bool(source_of)))
         if row.get("timed_row"):
             return {"step": "tuned_caps_timed", "row": row["timed_row"]}
         status, reason = plain_status(row.get("status"))
@@ -165,6 +168,8 @@ def plain_status(raw) -> tuple[str, str]:
     """(status, screen reason) for a tuned row the quiet runs did not time; the record's
     own status string stays beside it as `record_status`."""
     raw = str(raw)
+    if raw.startswith(NOT_RUN_FOR_GRAPH):
+        return "not_run_for_this_graph", raw
     if raw in PLAIN:
         return PLAIN[raw]
     grid = GRID.fullmatch(raw)
@@ -194,7 +199,8 @@ class QuietRuns:
 
     def block(self, t: float, method: str, members: list[int] | None) -> dict:
         """at_target of one method for one group (members: test indices; None = all)."""
-        p = plan(self.repo, self.cfg.name, t, method)
+        p = plan(self.repo, self.cfg.name, t, method,
+                 self.cfg.graph_from if getattr(self.cfg, "storage", None) == "ssd" else None)
         if "status" in p:
             return p
         try:

@@ -26,7 +26,6 @@ from pathlib import Path
 
 import numpy as np
 
-from budget_beam import _core
 from budget_beam.config import data_dir
 from budget_beam.evaluate import summarize
 from budget_beam.experiments.setup import ExperimentConfig, load_config
@@ -38,8 +37,10 @@ from .load import REPO, open_read_only, split_check
 from .matched import matched_fixed
 from .methods import BEST_TUNED_RULE, LABELS, METHOD_NOTES, METHODS, TUNED, MethodTable
 from .picks import PICKS, RANDOM_RULE, pick, random_draws
-from .probe import PROBE_RUNS, probe
+from .probe import PROBE_RUNS, on_ssd, probe, timed_session
 from .recorded import NOTE, recorded
+from .ssd import check_export, disk_check_block, is_ssd, sections, storage_block
+from .wording import SSD_NOTE, SSD_TIME_LABEL
 from .rules import horizon_scores, oracle_rule, run_rule
 
 STATEMENT = ("left: counted replays at half-A knobs, live search on request; right: copied "
@@ -52,6 +53,17 @@ PROBE_NOTE = ("cumulative time at each checkpoint from the instrumented pass "
               "timed loop), median of {runs} runs per stored query in rotated order, measured "
               "once when this export was made: warm caches, this machine, not a quiet run, a "
               "little slower than the timed loop; not a recorded result")
+SSD_PROBE_NOTE = ("each rule's whole-query time from the SSD search's instrumented pass "
+                  "(SsdTimedSearch.run_instrumented_pass: every expanded node read from the "
+                  "SSD file, uncached; no clock at each checkpoint, so stage_us is null and the "
+                  "plain path is not probed), median of {runs} runs per stored query in "
+                  "rotated order, measured once when this export was made: warm cache except "
+                  "the node file, which is read uncached from SSD, this laptop; not a quiet "
+                  "run; not a recorded result")
+
+
+def probe_note(session, runs: int) -> str:
+    return (SSD_PROBE_NOTE if on_ssd(session) else PROBE_NOTE).format(runs=runs)
 
 
 def plans_at(table: MethodTable, t: float, runs: dict, i: int) -> tuple[dict, dict]:
@@ -202,9 +214,10 @@ def query_entry(rp: Replayed, session, test_index: int, runs: int = PROBE_RUNS) 
                          "best": float32_text(rp.shown_best[i])},
          "rules": {}, "decisions": {}}
     vector = ws.bundle.test[[test_index]]
-    q["probe"] = {"path": probe(session, grid, vector, {}, {}, traces.work[i],
-                                runs=runs)["path"],
-                  "targets": {}}
+    got = probe(session, grid, vector, {}, {}, traces.work[i], runs=runs)
+    q["probe"] = {"path": got["path"], "targets": {}}
+    if "path_reason" in got:
+        q["probe"]["path_reason"] = got["path_reason"]
     for key, by_method in rp.runs.items():
         q["rules"][key] = {m: (entry(by_method[m], i) if m in by_method else None)
                            for m in METHODS}
@@ -218,6 +231,7 @@ def query_entry(rp: Replayed, session, test_index: int, runs: int = PROBE_RUNS) 
 def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
     rp = replay_targets(cfg, progress)
     ws, rows, table = rp.ws, rp.rows, rp.table
+    source_of = cfg.graph_from if is_ssd(cfg) else None
     targets = {}
     for t in cfg.curve_targets:
         key = f"{t}"
@@ -229,19 +243,35 @@ def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
             "aggregates": {m: aggregate(r, t) for m, r in runs.items()},
             "fixed_matched": rp.matched[key],
             "picks": pick(runs.get("fixed_matched"), runs["budget_beam"], rows),
-            "recorded": recorded(repo, cfg.name, t)}
+            "recorded": recorded(repo, cfg.name, t, source_of)}
     shown = random_draws(rows, RANDOM_SEED, RANDOM_DRAWS)
     for t in targets.values():
         shown += [p["test_index"] for p in t["picks"].values() if p]
-    session = _core.TimedSearch(ws.graph.core, cfg.k, cfg.grid[-1])
+    session = timed_session(ws, cfg.k, cfg.grid[-1])
     progress(f"timing {len(set(shown))} stored queries on the instrumented pass")
     queries = [query_entry(rp, session, test_index) for test_index in sorted(set(shown))]
     meta = _meta(ws, cfg, len(rows), rp.split, rp.files, table)
     meta["random"]["test_indices"] = shown[:RANDOM_DRAWS]
     meta["picks"] = list(PICKS)
-    meta["probe"] = {"runs": PROBE_RUNS, "note": PROBE_NOTE.format(runs=PROBE_RUNS),
+    meta["probe"] = {"runs": PROBE_RUNS, "note": probe_note(session, PROBE_RUNS),
                      "units": "microseconds"}
-    return {"meta": meta, "targets": targets, "queries": queries}
+    doc = {"meta": meta, "targets": targets, "queries": queries}
+    if source_of:
+        add_ssd(doc, ws, repo, source_of)
+    return doc
+
+
+def add_ssd(doc: dict, ws, repo: Path, source_of: str) -> None:
+    """An SSD experiment's export (task K1-b): its note, storage and cache probe, the
+    sections it has no records for, its disk_check block, and the check that every counted
+    field equals the source experiment's export (else nothing is written)."""
+    meta = doc["meta"]
+    meta.update(storage=storage_block(ws), note=SSD_NOTE, time_label=SSD_TIME_LABEL,
+                rules_from=source_of, sections=sections())
+    doc["disk_check"] = disk_check_block(repo, meta["experiment"])
+    path = data_dir() / "demo" / f"{source_of}.json"
+    theirs = json.loads(path.read_text()) if path.exists() else None
+    meta["source_check"] = check_export(doc, theirs)
 
 
 def write(doc: dict, name: str) -> Path:
