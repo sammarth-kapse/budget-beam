@@ -13,9 +13,7 @@ export function StorageNote({note, className}: {note?: string; className?: strin
 
 export function WholeQueryTiming({note, reason, table = false}: {note?: string; reason?: string; table?: boolean}) {
   return <div className="space-y-1 px-6 py-2 text-sm text-muted" data-testid="whole-query-timing">
-    <p>{reason ?? "Checkpoint timing is unavailable."}</p>
-    <p>The chart shows counted distances. Whole-query probe totals appear {table ? "in the method table" : "at the method stops"} below.</p>
-    {note && <p>{note}</p>}
+    <p>{reason ?? "Checkpoint timing is unavailable."} The chart counts distances; whole-query times are {table ? "in the table" : "at each stop"}.{note ? ` ${note}` : ""}</p>
   </div>;
 }
 

@@ -384,6 +384,12 @@ cd "$HOME/Code/budget-beam" && source .venv/bin/activate && export BUDGET_BEAM_D
 
 Next, close out the Step 1 browser check, then start Step 2 in [UI_REDESIGN.md](UI_REDESIGN.md). Inspect the saved data for a complete Results membership index, record gaps in [CLAUDE_UI_DATA_REQUESTS.md](CLAUDE_UI_DATA_REQUESTS.md), and proceed with the independent Results controls and legacy replay flow using verified values.
 
+## SSD page wording (Nov 23)
+
+The Vamana SSD pages repeated one long storage note on every card. The note is now one short sentence (`SSD_NOTE` in `demo/wording.py`) shown once per page: at the top of Results and Live Search and on its Overview row. The replay, group chart, published benchmark, walk and ranked-results cards no longer repeat it. The no-path-timing reason, the time label and the whole-query timing line are shorter, and the group note reads "Ratios are against each record's own plain-search baseline."
+
+I patched the old strings in place in `~/bb-data/demo` and `demo/fixtures` (text only, no numbers). Verified: `tsc`, the production build and `make test-app`. Browser check of the page is pending.
+
 ## State at the Step 1 handoff
 
 The U1 follow-up and Step 1 navigation are implemented in `~/Code/budget-beam`. The Results replay switches between Time and Distances, the recorded comparison uses shorter labels and aligned columns, and the authors’ section appears only on the applicable HNSW graphs. Overview shows headline records, Live Search runs held-out queries, and Load Test and Lab show placeholders. All five pages default to dark mode.

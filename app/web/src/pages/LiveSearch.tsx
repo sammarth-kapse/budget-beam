@@ -316,7 +316,6 @@ function LiveExperiment() {
             <Card data-testid="path-card" className={cn("pb-4", dim)}>
               <CardHeader title={view.time ? "Search path · time, live on this laptop" : "Search path · distances, counted live"}
                 description={view.time ? "Checkpoint times measured on this laptop" : "Distance counts from the checked live search."} actions={updating} />
-              <StorageNote note={answer.probe.storage_note ?? answer.storage_note} className="mx-6 mt-2" />
               {mode === "time" && wholeQuery && <WholeQueryTiming note={answer.probe.note} reason={answer.probe.path_reason} />}
               <div className="flex min-h-7 flex-wrap items-center gap-x-5 px-6 pt-3 text-sm">
                 <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} live
@@ -342,7 +341,6 @@ function LiveExperiment() {
               <CardHeader title="Every method on this query" actions={updating}
                 description={answer.storage_note ? answer.timing_note :
                   <>Search work and recall for each method on this query.<br />Timing measured on this laptop · {answer.runs} runs.</>} />
-              <StorageNote note={answer.storage_note} className="mx-6 mt-2" />
               <div className="pt-3">
                 <MethodTable groups={[{ name: "q", label: "", stops: view.stops, time: view.timeCell }]} target={doc?.targets[answerTarget] ?? ({ knobs: {} } as never)} targetKey={answerTarget}
                   matchedNote={answer.methods.fixed_matched?.note} mode={mode} methods={methods} onToggle={toggle} times live

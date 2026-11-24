@@ -1,5 +1,5 @@
 {
- "storage_note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself.",
+ "storage_note": "Each expanded node is read from the SSD, uncached, one read at a time. Distances use vectors held in memory, so this is not DiskANN.",
  "experiment": "msmarco1m_vamana_ssd",
  "target": 0.95,
  "test_index": 2193,
@@ -2636,8 +2636,8 @@
     "clock": "SsdTimedSearch.run_instrumented_pass, whole query"
    }
   },
-  "path_reason": "not probed on the SSD: the plain search over the whole grid would need a clock at every checkpoint, which the SSD session does not have",
-  "storage_note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself."
+  "path_reason": "No path timing on the SSD: its session has no clock at each checkpoint.",
+  "storage_note": "Each expanded node is read from the SSD, uncached, one read at a time. Distances use vectors held in memory, so this is not DiskANN."
  },
  "results": {
   "budget_beam": {

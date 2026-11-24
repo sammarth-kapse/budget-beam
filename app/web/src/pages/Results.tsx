@@ -102,8 +102,7 @@ export function ResultsPage() {
             : <QueryGroups file={groups} doc={doc} target={target} group={group} onChange={setGroup} storageNote={storageNote} />}
           {groups && groups.targets[target]?.groups[groupId[group]] && <div className="query-group-panels grid items-start gap-4">
             <QueryReplay key={`${exp}/${target}/${group}`} doc={doc} file={groups} target={target} id={groupId[group]} mode={mode} />
-            <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode}
-              storageNote={storageNote} />
+            <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode} />
           </div>}
           {groups && !groups.targets[target]?.groups[groupId[group]] && <p className="px-6">Unavailable. The groups file has no record for this selection.</p>}
           <div className={groups === null ? "results-panels grid items-start gap-4" : undefined}>
@@ -114,7 +113,6 @@ export function ResultsPage() {
         </>}
         {doc.disk_check && <Card data-testid="disk-check" className="pb-5">
           <CardHeader title="Measured vs modelled" />
-          <StorageNote note={doc.meta.note} className="mx-6 mt-2" />
           <p className="mx-6 mt-2 max-w-[85ch] text-sm text-muted">{doc.disk_check.what}</p>
           <p className="mx-6 mt-2 max-w-[85ch] text-sm">{doc.disk_check.summary.text}</p>
         </Card>}
@@ -142,7 +140,7 @@ function QueryReplay({doc, file, target, id, mode}: {doc: Doc; file: GroupsDoc; 
     <div className="px-6 py-3"><MemberPicker members={members} value={selected} label={label} onChange={select} /></div>
     {refMethod === "fixed" && <p className="px-6 pb-2 text-sm text-muted">Using fixed ef at its calibrated setting.
       {" "}{screenText(block.matched.reason ?? "The recall match is unavailable.")}</p>}
-    {selected == null ? <><StorageNote note={doc.meta.note} className="mx-6 mb-2" />
+    {selected == null ? <>
       <p role="status" className="px-6 text-sm text-muted">{group.status === "available"
       ? "Select a member to see its path and stopping decisions."
       : `${group.status === "empty" ? "Empty group" : "Unavailable"}. ${screenText(group.reason ?? "No members are available.")}`}</p></>
@@ -173,7 +171,6 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
     return () => abort.abort();
   }, [doc, target, selected]);
   if (!result || typeof result === "string") return <>
-    <StorageNote note={doc.meta.note} className="mx-6 mb-2" />
     <p role="status" className="px-6 text-sm text-muted">
       {result ? `Replay unavailable. ${screenText(result)}` : "Loading replay…"}</p>
   </>;
@@ -181,15 +178,13 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
   const probe = result.probe;
   const wholeQuery = probe?.path === null;
   const time = showTime && !wholeQuery;
-  const storageNote = result.meta?.note ?? doc.meta.note;
   if (time && (!probe?.path?.stage_us.length || !probe.targets?.[target])) {
-    return <><StorageNote note={storageNote} className="mx-6 mb-2" />
+    return <>
       <p role="status" className="px-6 text-sm text-muted">Time unavailable. This replay has no saved checkpoint or method timings for this target.</p></>;
   }
   const view = buildReplay(doc, target, [{name: "query", label: "", key: "", dash: "", query: result}], methods, time, true, reference, true);
   const cost = time ? us : int;
   return <>
-    <StorageNote note={storageNote} className="mx-6 mb-2" />
     {showTime && wholeQuery && <WholeQueryTiming reason={probe.path_reason}
       note={result.meta?.label ?? doc.meta.storage?.time_label ?? doc.meta.probe?.note} />}
     <div className="space-y-1 px-6 pb-2 text-sm">
@@ -218,7 +213,6 @@ function PublishedBenchmark({ doc, file, target, mode }: { doc: Doc; file?: Grou
   return <Card data-testid="recorded-card" id="published-benchmark" className="scroll-mt-24 rounded-2xl pb-5">
     <CardHeader className="[&_h2]:text-lg [&_h2]:tracking-tight [&>div]:max-w-none" title="Published whole-benchmark comparison"
       description={`Speedup vs. ${mode === "time" ? "fastest plain search" : "fixed ef"} at exactly ${targetLabel(target)} mean recall${population != null ? ` across ${int(population)} test queries` : ""} · quiet-machine records`} />
-    <StorageNote note={record.recorded.storage_note ?? doc.meta.note} className="mx-6 mt-2" />
     {doc.meta.experiment === SSD_EXPERIMENT && mode === "time" && <SsdPairs file={file} target={target} record={record} />}
     <div className="overflow-x-auto pt-4" data-box="table-scroll"><SpeedupChart doc={doc} target={target} mode={mode} /></div>
   </Card>;

@@ -278,12 +278,12 @@
   ],
   "probe": {
    "runs": 30,
-   "note": "each rule's whole-query time from the SSD search's instrumented pass (SsdTimedSearch.run_instrumented_pass: every expanded node read from the SSD file, uncached; no clock at each checkpoint, so stage_us is null and the plain path is not probed), median of 30 runs per stored query in rotated order, measured once when this export was made: warm cache except the node file, which is read uncached from SSD, this laptop; not a quiet run; not a recorded result",
+   "note": "each rule's whole-query time from the SSD search's instrumented pass (SsdTimedSearch.run_instrumented_pass: every expanded node read from the SSD file, uncached; no clock at each checkpoint, so stage_us is null and the plain path is not probed), median of 30 runs per stored query in rotated order, measured once when this export was made: timed on this laptop, node reads uncached; not a quiet run; not a recorded result",
    "units": "microseconds"
   },
   "storage": {
-   "note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself.",
-   "time_label": "warm cache except the node file, which is read uncached from SSD, this laptop",
+   "note": "Each expanded node is read from the SSD, uncached, one read at a time. Distances use vectors held in memory, so this is not DiskANN.",
+   "time_label": "timed on this laptop, node reads uncached",
    "kind": "ssd",
    "file": "/Users/sammarth/bb-data/msmarco1m_vamana_ssd/nodes.bin",
    "block": 4096,
@@ -308,8 +308,8 @@
    "cache_probe_what": "random node records read twice, uncached, when this experiment was opened; the second reads must not come back at page-cache speed (ssd_nodes.cache_probe), else it refuses",
    "trace_check_equal": true
   },
-  "note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself.",
-  "time_label": "warm cache except the node file, which is read uncached from SSD, this laptop",
+  "note": "Each expanded node is read from the SSD, uncached, one read at a time. Distances use vectors held in memory, so this is not DiskANN.",
+  "time_label": "timed on this laptop, node reads uncached",
   "rules_from": "msmarco1m_vamana",
   "sections": {
    "authors": {
@@ -358,7 +358,7 @@
    "d97b756"
   ],
   "what": "measured: this experiment's pareto time at exactly the target (every node read from the SSD, uncached); modelled: msmarco1m_vamana's committed disk record at the same knobs (in-RAM CPU time plus counted reads times one read measured on Nov 15, results/ssd/read_4k.json); ratio = measured / modelled; point estimates of two runs, not paired, no interval",
-  "note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself.",
+  "note": "Each expanded node is read from the SSD, uncached, one read at a time. Distances use vectors held in memory, so this is not DiskANN.",
   "summary": {
    "measured_over_modelled": {
     "min": 1.1055599539969418,
@@ -3178,7 +3178,7 @@
       "reason": "the counted half-B ratios of tuned/caps and tuned/best are msmarco1m_vamana's records (identical counted work); not copied here"
      }
     },
-    "storage_note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself."
+    "storage_note": "Each expanded node is read from the SSD, uncached, one read at a time. Distances use vectors held in memory, so this is not DiskANN."
    }
   }
  }

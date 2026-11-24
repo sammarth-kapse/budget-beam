@@ -6,7 +6,6 @@ import type { GroupId, GroupMetric, GroupRecord, GroupTarget, Method, Ratio } fr
 import { MATCHED, MATCH_NOTE, ruleText, screenText } from "@/lib/wording";
 import { Axis, Strip } from "./SpeedupChart";
 import { useWidth } from "./usePlot";
-import { StorageNote } from "@/features/bits";
 
 interface NumericRow {
   method: Method;
@@ -91,8 +90,8 @@ function reasonLine(status: string, detail: string) {
   return status === "unavailable" ? `Unavailable · ${text}` : text;
 }
 
-export const GroupChart = memo(function GroupChart({block, id, target, mode, storageNote}: {
-  block: GroupTarget; id: GroupId; target: string; mode: Mode; storageNote?: string;
+export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
+  block: GroupTarget; id: GroupId; target: string; mode: Mode;
 }) {
   const group = block.groups[id];
   // The same-night pairs are recorded for all test queries; every group's tuned note reads them.
@@ -127,7 +126,6 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode, sto
   return <Card data-testid="group-ratios" data-mode={mode} className="pb-4">
     <CardHeader title={`${group.label}${group.count == null ? "" : ` · ${int(group.count)} test queries`}`}
       description={`at exactly ${targetLabel(target)} mean recall on all test queries, quiet-machine records`} />
-    <StorageNote note={storageNote} className="mx-6 mt-2" />
     <p className="px-6 py-3 text-sm text-muted" data-testid="group-note">
       Ratios are against each record's own plain-search baseline.
       {id !== "all" && " For groups selected by outcome, the ratios describe those particular queries."}

@@ -8,7 +8,6 @@ import { readWalk, walkReason, type Walk } from "@/lib/walk";
 import { targetLabel } from "@/lib/data";
 import { LiveMethodOptions } from "./LiveMethodOptions";
 import { MatchInfo } from "./NoteInfo";
-import { StorageNote } from "./bits";
 
 interface Props {answer: LiveAnswer; submitted: number | string}
 
@@ -25,7 +24,6 @@ export function SearchWalk({answer, submitted, supported, updating, className}: 
       className="inline-flex items-center gap-2 rounded hover:text-accent" onClick={() => setOpen(!open)}>
       <ChevronDown size={16} aria-hidden className={open ? "" : "-rotate-90"} /> Search walk
     </button>} />
-    {(!open || !supported) && <StorageNote note={answer.storage_note} className="mx-6 mb-4" />}
     <div id="walk-content" hidden={!open} className="space-y-4 px-6 pb-5">
       {open && (supported ? <>
         <div className="flex flex-wrap items-center gap-2"><label>Compare Budget Beam with{" "}
@@ -55,9 +53,9 @@ function WalkRequest({answer, submitted, right}: Props & {right: Method}) {
   }, [answer.identity, submitted, right, attempt]);
   const current = result?.target === answer.identity.target;
   if (!result || (!current && typeof result.value === "string")) return <>
-    <StorageNote note={answer.storage_note} /><p role="status">Loading search walk…</p>
+    <p role="status">Loading search walk…</p>
   </>;
-  if (typeof result.value === "string") return <div role="status"><StorageNote note={answer.storage_note} />Walk unavailable. {result.value}{" "}
+  if (typeof result.value === "string") return <div role="status">Walk unavailable. {result.value}{" "}
     <Button variant="outline" onClick={() => {setResult(undefined); setAttempt(attempt + 1);}}>Retry walk</Button></div>;
   if (current) return <Comparison key={result.target} walk={result.value} right={right} />;
   return <div aria-busy="true" data-testid="walk-updating">
@@ -72,7 +70,6 @@ function Comparison({walk, right}: {walk: Walk; right: Method}) {
   const [step, setStep] = useState(last);
   const scene = useMemo(() => prepareWalk(walk), [walk]);
   return <>
-    <StorageNote note={walk.storage_note} />
     {walk.storage_note && <p className="text-sm text-muted">Untimed search walk in RAM.</p>}
     <p className="text-sm text-muted">{walk.projection.label}</p>
     <div className="grid gap-5 md:grid-cols-2">{pair.map(run =>

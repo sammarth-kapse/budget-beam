@@ -5,7 +5,7 @@
   "d97b756"
  ],
  "what": "measured: this experiment's pareto time at exactly the target (every node read from the SSD, uncached); modelled: msmarco1m_vamana's committed disk record at the same knobs (in-RAM CPU time plus counted reads times one read measured on Nov 15, results/ssd/read_4k.json); ratio = measured / modelled; point estimates of two runs, not paired, no interval",
- "note": "Every node the search expands is read from the SSD file, uncached, one read at a time. Distances are computed from vectors in memory (DiskANN uses compressed codes), so this measures real disk reads on our search, not DiskANN itself.",
+ "note": "Each expanded node is read from the SSD, uncached, one read at a time. Distances use vectors held in memory, so this is not DiskANN.",
  "summary": {
   "measured_over_modelled": {
    "min": 1.1055599539969418,

@@ -24,8 +24,7 @@ PROBE_RUNS = 30
 # checkpoint: an SSD probe gives each rule's total time per run (`_totals`).
 NO_STAGE_CLOCK = ("no time at each checkpoint: the SSD session's instrumented pass "
                   "(SsdTimedSearch.run_instrumented_pass) clocks whole queries only")
-NO_SSD_PATH = ("not probed on the SSD: the plain search over the whole grid would need a "
-               "clock at every checkpoint, which the SSD session does not have")
+NO_SSD_PATH = "No path timing on the SSD: its session has no clock at each checkpoint."
 
 
 class ProbeMismatch(RuntimeError):

@@ -44,9 +44,7 @@ GRAPH_LABELS = {"msmarco1m": "MS MARCO 1M · HNSW", "msmarco1m_nsg": "MS MARCO 1
                 "msmarco1m_vamana_ssd": "MS MARCO 1M · Vamana · SSD, real reads"}
 HEADLINE_GRAPHS = ("msmarco1m", "msmarco1m_nsg", "msmarco1m_vamana", "gist1m")
 # Task K1-b: shown on every block of an SSD experiment (storage: ssd, DECISIONS 69).
-SSD_NOTE = ("Every node the search expands is read from the SSD file, uncached, one read at "
-            "a time. Distances are computed from vectors in memory (DiskANN uses compressed "
-            "codes), so this measures real disk reads on our search, not DiskANN itself.")
-SSD_TIME_LABEL = ("warm cache except the node file, which is read uncached from SSD, this "
-                  "laptop")
+SSD_NOTE = ("Each expanded node is read from the SSD, uncached, one read at a time. "
+            "Distances use vectors held in memory, so this is not DiskANN.")
+SSD_TIME_LABEL = "timed on this laptop, node reads uncached"
 NOT_RUN_FOR_GRAPH = "not run for this graph"
