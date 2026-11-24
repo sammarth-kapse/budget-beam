@@ -1,0 +1,12 @@
+# Task EB1 (DECISIONS 71): configs/msmarco1m.yaml on the bundle msmarco1m_bgelarge, the same
+# passages and queries embedded with BAAI/bge-large-en-v1.5 (1024-d). Only name and dataset
+# differ, and references (memory, as gist1m); no holdout key.
+# Build first: scripts/embed_msmarco.py --model bge-large --name msmarco1m_bgelarge  (docs/DATA.md)
+name: msmarco1m_bgelarge
+dataset: {name: msmarco1m_bgelarge, source: bundle}
+graph: {m: 16, ef_construction: 200}
+targets: [0.95, 0.97]
+timing: {reps: 5, max_queries: 2500}
+load: {workers: 7, levels: [0.5, 0.8, 0.95, 1.2, 1.5, 1.8], seconds: 15, seeds: 3, target: 0.97, load_gain: 0.5}
+cost: distance
+references: [faiss_hnsw_reference]

@@ -55,6 +55,13 @@ Run from the repository root. If the package is not installed in editable mode, 
   experiment is refused without `--again`, DECISIONS 61)
 - `PYTHONPATH=python ./.venv/bin/python scripts/subset_bundle.py msmarco1m 250000 --name msmarco250k`
   (and 500000 / msmarco500k): E3's nested corpus-size subsets (`docs/DATA.md`)
+- `PYTHONPATH=python ./.venv/bin/python scripts/embed_msmarco.py --model bge-base --name msmarco1m_bgebase --device mps`
+  (and `--model bge-large --name msmarco1m_bgelarge`; `--probe [N]` times N passages, default
+  2,000, and writes nothing): task EB1, msmarco1m's rows embedded with a larger model; another
+  model needs a `--name` other than msmarco1m, the query and passage row checks against
+  msmarco1m_fresh.json and msmarco1m must pass before any full embedding, shards are stamped,
+  and no bundle is overwritten (any model); configs `msmarco1m_bgebase{,_nsg,_vamana}.yaml` and
+  `msmarco1m_bgelarge{,_nsg,_vamana}.yaml` (`docs/DATA.md`, DECISIONS 71)
 - `PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py <exp>`: reprint the `ablate` tables
   from the records; `--verdicts` (no experiment): IMP-B's PASS-A / EFFECT / DROP per signal
   and final row from the four experiments' records (`docs/ABLATIONS.md`)
@@ -421,6 +428,11 @@ Run from the repository root. If the package is not installed in editable mode, 
 - Task R1 of Nov 22 (DECISIONS 70): the two real-load runs of Nov 21 (made at c220cf1) are
   copied into `results/msmarco1m/realload/` and `results/gist1m/realload/` (run.json; the
   per-request npz files are not copied) with a table.txt: engine only, one laptop.
+- Task EB1 (DECISIONS 71): `msmarco1m_bgebase` (bge-base, 768-d) and `msmarco1m_bgelarge`
+  (bge-large, 1024-d) and their six configs are configured and tested on synthetic data
+  (stand-in model), not built: no bundle, graph, trace, model or record exists. Runs on them
+  will not be paired with bge-small's; how they are read: `claude/budget-beam-bgebase-reading-rule.md`
+  (project doc).
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

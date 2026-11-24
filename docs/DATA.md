@@ -172,6 +172,60 @@ place and never copied.
 Memory: 1M vectors at 384 dimensions is 1.5 GB, and hnswlib holds a second copy
 while building.
 
+## Larger embeddings (bge-base, bge-large)
+
+Task EB1 (DECISIONS 71): `msmarco1m_bgebase` (BAAI/bge-base-en-v1.5, 768-d) and
+`msmarco1m_bgelarge` (BAAI/bge-large-en-v1.5, 1024-d) hold msmarco1m's passages and
+queries row for row, embedded with the larger model. Everything else is msmarco1m's
+recipe: the same `default_rng(0)` draw, the query prefix (none on passages),
+`normalize_embeddings=True`, 50,000-text shards stored as float16 and widened to
+float32. Exact ground truth is computed for the new vectors.
+
+`scripts/embed_msmarco.py --model bge-base|bge-large` needs an explicit `--name` other
+than `msmarco1m` and refuses to write over any existing bundle. Before it embeds
+anything in full it checks that this draw is msmarco1m's and stops with nothing
+written if either check fails:
+
+1. the drawn query rows' digest (and the corpus and query split sizes) against
+   `bundle_rows` in `$BUDGET_BEAM_DATA/msmarco1m_fresh.json`;
+2. 2,000 passage rows spread evenly over the drawn sample (positions
+   floor(i x 1,000,000 / 2,000)) re-embedded with bge-small against msmarco1m's base rows
+   at those positions: at least 99% at cosine >= 0.9999 (`fresh.recipe_check`; the
+   float16-exact share is recorded too).
+
+Both results, the model, dim, prefix, seed, a dtype note, digests of the passage and
+query rows, the device, commit and dirty flag go into the bundle's `.json`. Shards are
+cached in `$BUDGET_BEAM_DATA/<name>_shards/`, each with a stamp (model, texts digest, n,
+dtype); a shard whose stamp names another model or other texts stops the run, and
+unstamped shards (msmarco1m's, from before stamps) are read only for bge-small.
+`--probe [N]` embeds N passages (default 2,000) with the chosen model, prints passages
+per second and the hours for 1,000,000 passages + 25,000 queries at that rate, and
+writes nothing.
+
+```bash
+./.venv/bin/python -m pip install sentence-transformers datasets
+PYTHONPATH=python ./.venv/bin/python scripts/embed_msmarco.py --model bge-base --name msmarco1m_bgebase --probe --device mps
+caffeinate -i env PYTHONPATH=python ./.venv/bin/python scripts/embed_msmarco.py --model bge-base --name msmarco1m_bgebase --device mps
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_bgebase.yaml --steps offline
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_bgebase_nsg.yaml --steps offline
+./.venv/bin/python -m budget_beam.cli configs/msmarco1m_bgebase_vamana.yaml --steps offline
+```
+
+bge-large is the same with `--model bge-large --name msmarco1m_bgelarge` and the
+`msmarco1m_bgelarge*.yaml` configs. These six configs are msmarco1m.yaml,
+msmarco1m_nsg.yaml and msmarco1m_vamana.yaml with only the experiment and dataset names
+changed and no `holdout` key (msmarco1m_fresh belongs to the bge-small bundle); bge-large's
+HNSW config also keeps only the Faiss reference (`references: [faiss_hnsw_reference]`), as
+gist1m does. Nothing is tuned for the new data. Runs on these bundles are not paired with
+bge-small's.
+
+Memory: the base vectors are 3.1 GB at 768-d and 4.1 GB at 1024-d (float32), and the
+graph build holds a second copy. GIST1M at 960-d (3.8 GB, about 8 GB peak while the HNSW
+graph is built, about 12 GB with both HNSW references in `timed` and `pareto`) is the
+nearest known case; bge-large is above it, hence one reference. Close other apps. The
+bge-small check of step 2 also loads msmarco1m's base (1.5 GB) once, before the full
+embedding starts.
+
 ## GIST1M (TEXMEX, 960-d)
 
 Raw GIST descriptors, not unit length; distances are squared L2 as everywhere.
