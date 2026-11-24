@@ -867,6 +867,9 @@ for (const generation of ["legacy", "current"]) {
     }
     await page.route("**/data/groups/msmarco1m.json", route => route.fulfill({json: groups}));
     await page.goto("/results");
+    const comparison = page.getByTestId("group-ratios");
+    await expect(comparison.getByTestId("group-note")).toHaveText("Ratios are against each record's own plain-search baseline.");
+    await expect(comparison).not.toContainText("Counted replays");
     const summary = page.getByLabel("Query group results");
     await expect(summary).toContainText(population);
     await expect(summary).not.toContainText(/used to train/);
@@ -2174,7 +2177,6 @@ test("Results: K1-c SSD records, sections, and measured vs modelled measurements
 
 test("Results: K1-c SSD replay uses the separate endpoint and ignores a late response after switching graphs", async ({page}) => {
   const {saved, replay, groups} = await ssdSources(page);
-  const ramGroups = await (await page.request.get(`/data/groups/${SSD_RAM}.json`)).json();
   await page.emulateMedia({reducedMotion: "reduce"});
   expect(saved).not.toHaveProperty("queries");
   let release!: () => void;
@@ -2206,8 +2208,8 @@ test("Results: K1-c SSD replay uses the separate endpoint and ignores a late res
   await lateReplaySettled;
   await expect(page.getByTestId("storage-note")).toHaveCount(0);
   await expect(page.getByText(saved.meta.note, {exact: true})).toHaveCount(0);
-  await expect(groupComparison.getByTestId("group-note")).toBeVisible();
-  await expect(groupComparison.getByTestId("group-note")).toHaveText(screenText(ramGroups.meta.note));
+  await expect(groupComparison.getByTestId("group-note")).toHaveText("Ratios are against each record's own plain-search baseline.");
+  await expect(groupComparison).not.toContainText("Counted replays");
   await expect(page.getByTestId("disk-check")).toHaveCount(0);
   await chooseGraph(page, SSD);
   await expect(page.getByTestId("group-count")).toContainText(String(groups.targets["0.95"].groups.all.count.toLocaleString("en-US")));

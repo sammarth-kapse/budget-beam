@@ -91,8 +91,8 @@ function reasonLine(status: string, detail: string) {
   return status === "unavailable" ? `Unavailable · ${text}` : text;
 }
 
-export const GroupChart = memo(function GroupChart({block, id, target, mode, storageNote, groupNote}: {
-  block: GroupTarget; id: GroupId; target: string; mode: Mode; storageNote?: string; groupNote?: string;
+export const GroupChart = memo(function GroupChart({block, id, target, mode, storageNote}: {
+  block: GroupTarget; id: GroupId; target: string; mode: Mode; storageNote?: string;
 }) {
   const group = block.groups[id];
   // The same-night pairs are recorded for all test queries; every group's tuned note reads them.
@@ -129,10 +129,8 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode, sto
       description={`at exactly ${targetLabel(target)} mean recall on all test queries, quiet-machine records`} />
     <StorageNote note={storageNote} className="mx-6 mt-2" />
     <p className="px-6 py-3 text-sm text-muted" data-testid="group-note">
-      {groupNote ? screenText(groupNote) : <>
-        The target is set on all test queries. Each method is compared with the plain-search baseline in its own benchmark record.
-        {id !== "all" && " For groups selected by outcome, the ratios describe those particular queries."}
-      </>}
+      Ratios are against each record's own plain-search baseline.
+      {id !== "all" && " For groups selected by outcome, the ratios describe those particular queries."}
     </p>
     {numeric.length > 0 && <RatioPlot rows={numeric} mode={mode} all={id === "all"} matchNote={matchNote} pairs={pairs} target={target} />}
     {statusGroups.length > 0 && <div data-testid="group-statuses" className="mx-6 mt-3 space-y-2 border-t border-line pt-2">

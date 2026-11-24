@@ -74,8 +74,7 @@ export function ResultsPage() {
   const shared = useSharedKeys();
   const record = doc?.targets[target];
   const ssd = exp === SSD_EXPERIMENT;
-  const groupNote = groups?.meta.note;
-  const storageNote = ssd ? groupNote ?? doc?.meta.note : undefined;
+  const storageNote = ssd ? groups?.meta.note ?? doc?.meta.note : undefined;
 
   useKeys(useCallback((key: string) => {
     if (key === "escape") setInfo(false);
@@ -104,7 +103,7 @@ export function ResultsPage() {
           {groups && groups.targets[target]?.groups[groupId[group]] && <div className="query-group-panels grid items-start gap-4">
             <QueryReplay key={`${exp}/${target}/${group}`} doc={doc} file={groups} target={target} id={groupId[group]} mode={mode} />
             <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode}
-              storageNote={storageNote} groupNote={ssd ? undefined : groupNote} />
+              storageNote={storageNote} />
           </div>}
           {groups && !groups.targets[target]?.groups[groupId[group]] && <p className="px-6">Unavailable. The groups file has no record for this selection.</p>}
           <div className={groups === null ? "results-panels grid items-start gap-4" : undefined}>

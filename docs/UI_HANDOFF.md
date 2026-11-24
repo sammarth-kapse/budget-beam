@@ -1,5 +1,17 @@
 # Budget Beam UI handoff
 
+## November 23, 2026 · Results group comparison wording
+
+The group comparison for HNSW, NSG, Vamana and GIST1M now uses a short note about the plain-search baseline. The card keeps the recall target, the group context, and the matched fixed-ef explanation. The SSD storage note still comes from the export.
+
+The production build and the Impeccable check passed. A DOM check loaded the saved exports for all four graphs at 0.95 and verified All and Hard in Time and Distances. The old paragraph was absent and the Budget Beam rows matched their records. Playwright discovered the three targeted tests. The macOS sandbox stopped the browser run before launch.
+
+Run the targeted browser tests from regular macOS Terminal:
+
+```sh
+BUDGET_BEAM_DATA="$HOME/bb-data" APP_PORT=18772 PW_CHANNEL=chrome npm --prefix app/web run e2e -- -g 'Results: (.* wording|K1-c SSD replay)'
+```
+
 ## November 22, 2026 · K1-c SSD frontend
 
 November 22, 2026: K1-c is on main at 87f1614; after syncing, the full Chrome suite was run from regular macOS Terminal on Nov 22 and every test passed.
