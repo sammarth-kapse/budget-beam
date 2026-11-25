@@ -1,0 +1,252 @@
+== pareto ==
+target  policy             ms_at_target  baseline  time_speedup         time_speedup_per_pass  time_speedup_vs_fixed  dist_at_target  dist_speedup_vs_fixed  exp_speedup_vs_fixed  bracket           draws_reaching_target  live_matches_replay
+0.9     fixed              0.1477        fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     814.7           1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.32/0.34 (knob)  1                      True               
+0.9     one_shot           n/a           fixed                          n/a                                           n/a                                                          out of range      0                      True               
+0.9     one_shot_staged    n/a           fixed                          n/a                                           n/a                                                          out of range      0                      True               
+0.9     recall_target      n/a           fixed                          n/a                                           n/a                                                          out of range      0                      True               
+0.9     patience           n/a           fixed                          n/a                                           n/a                                                          out of range      0                      True               
+0.9     budget_beam        n/a           fixed                          n/a                                           n/a                                                          out of range      0                      True               
+0.9     oracle                                                                                                        n/a                                                          out of range      0                                         
+0.9     oracle_expansions                                                                                             n/a                                                          out of range      0                                         
+0.92    fixed              0.1725        fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     940.4           1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.20/0.25         1                      True               
+0.92    one_shot           n/a           fixed                          n/a                                           n/a                                                          out of range      0.021                  True               
+0.92    one_shot_staged    n/a           fixed                          n/a                                           n/a                                                          out of range      0.009                  True               
+0.92    recall_target      n/a           fixed                          n/a                                           n/a                                                          out of range      0.121                  True               
+0.92    patience           n/a           fixed                          n/a                                           n/a                                                          out of range      0                      True               
+0.92    budget_beam        0.1719        fixed     1.00x [no interval]  1.00-1.01              1.00x [no interval]    931.3           1.01x [no interval]    1.01x [no interval]   0.01/0.03         0.719                  True               
+0.92    oracle                                                                                                        927.8           1.01x [no interval]    1.02x [no interval]   0.02/0.02         0.719                                     
+0.92    oracle_expansions                                                                                             927.8           1.01x [no interval]    1.02x [no interval]   0.01/0.01         0.719                                     
+0.95    fixed              0.2627        fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     1395            1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.10/0.01         1                      True               
+0.95    one_shot           0.2317        fixed     1.13x [1.08, 1.18]   1.12-1.14              1.13x [1.08, 1.18]     1238            1.13x [1.08, 1.17]     1.26x [1.19, 1.32]    0.06/0.00         1                      True               
+0.95    one_shot_staged    0.2334        fixed     1.13x [1.07, 1.17]   1.12-1.14              1.13x [1.07, 1.17]     1238            1.13x [1.07, 1.17]     1.26x [1.19, 1.32]    0.00/0.05         1                      True               
+0.95    recall_target      0.2301        fixed     1.14x [1.07, 1.20]   1.12-1.15              1.14x [1.07, 1.20]     1220            1.14x [1.08, 1.20]     1.27x [1.18, 1.35]    0.00/0.00         1                      True               
+0.95    patience           0.2465        fixed     1.07x [1.02, 1.10]   1.06-1.07              1.07x [1.02, 1.10]     1296            1.08x [1.04, 1.11]     1.12x [1.07, 1.17]    0.02/0.04         1                      True               
+0.95    budget_beam        0.212         fixed     1.24x [1.18, 1.29]   1.23-1.24              1.24x [1.18, 1.29]     1125            1.24x [1.19, 1.29]     1.36x [1.28, 1.43]    0.03/0.03         1                      True               
+0.95    oracle                                                                                                        978.7           1.43x [1.33, 1.50]     1.60x [1.47, 1.72]    0.00/0.03         1                                         
+0.95    oracle_expansions                                                                                             980             1.42x [1.33, 1.50]     1.61x [1.47, 1.72]    0.14/0.13         1                                         
+0.97    fixed              0.4111        fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     2149            1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.04/0.03         1                      True               
+0.97    one_shot           0.3389        fixed     1.21x [1.10, 1.31]   1.21-1.21              1.21x [1.10, 1.31]     1780            1.21x [1.10, 1.30]     1.41x [1.27, 1.54]    0.01/0.00         1                      True               
+0.97    one_shot_staged    0.3442        fixed     1.19x [1.09, 1.28]   1.19-1.20              1.19x [1.09, 1.28]     1787            1.20x [1.11, 1.29]     1.41x [1.27, 1.53]    0.00/0.00         1                      True               
+0.97    recall_target      0.3983        fixed     1.03x [0.93, 1.15]   1.03-1.04              1.03x [0.93, 1.15]     2047            1.05x [0.95, 1.16]     1.17x [1.03, 1.33]    0.01/0.01         1                      True               
+0.97    patience           0.3983        fixed     1.03x [0.96, 1.11]   1.03-1.03              1.03x [0.96, 1.11]     2048            1.05x [0.98, 1.12]     1.12x [1.03, 1.21]    0.05/0.06         1                      True               
+0.97    budget_beam        0.2915        fixed     1.41x [1.31, 1.49]   1.40-1.41              1.41x [1.31, 1.49]     1513            1.42x [1.32, 1.50]     1.63x [1.49, 1.75]    0.00/0.00         1                      True               
+0.97    oracle                                                                                                        1086            1.98x [1.80, 2.16]     2.46x [2.19, 2.74]    0.02/0.01         1                                         
+0.97    oracle_expansions                                                                                             1090            1.97x [1.80, 2.15]     2.47x [2.19, 2.76]    0.02/0.02         1                                         
+0.98    fixed              0.6133        fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     3172            1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.03/0.01         1                      True               
+0.98    one_shot           0.4759        fixed     1.29x [1.18, 1.41]   1.28-1.30              1.29x [1.18, 1.41]     2469            1.28x [1.18, 1.41]     1.52x [1.37, 1.70]    0.00/0.01         1                      True               
+0.98    one_shot_staged    0.4872        fixed     1.26x [1.16, 1.39]   1.25-1.27              1.26x [1.16, 1.39]     2487            1.28x [1.18, 1.40]     1.51x [1.36, 1.68]    0.00/0.00         1                      True               
+0.98    recall_target      0.5941        fixed     1.03x [0.92, 1.14]   1.03-1.04              1.03x [0.92, 1.14]     3002            1.06x [0.95, 1.17]     1.17x [1.03, 1.32]    0.02/0.02         1                      True               
+0.98    patience           0.5585        fixed     1.10x [1.02, 1.18]   1.09-1.11              1.10x [1.02, 1.18]     2838            1.12x [1.04, 1.20]     1.22x [1.11, 1.33]    0.04/0.03         1                      True               
+0.98    budget_beam        0.3891        fixed     1.58x [1.45, 1.69]   1.57-1.58              1.58x [1.45, 1.69]     1995            1.59x [1.47, 1.70]     1.89x [1.71, 2.05]    0.01/0.00         1                      True               
+0.98    oracle                                                                                                        1210            2.62x [2.40, 2.94]     3.49x [3.14, 3.97]    0.00/0.00         1                                         
+0.98    oracle_expansions                                                                                             1215            2.61x [2.39, 2.92]     3.52x [3.16, 4.05]    0.00/0.00         1                                         
+0.99    fixed              1.429         fixed     1.00x [1.00, 1.00]   1.00-1.00              1.00x [1.00, 1.00]     7277            1.00x [1.00, 1.00]     1.00x [1.00, 1.00]    0.00/0.00         1                      True               
+0.99    one_shot           0.9213        fixed     1.55x [1.27, 1.78]   1.55-1.56              1.55x [1.27, 1.78]     4705            1.55x [1.27, 1.77]     1.86x [1.46, 2.19]    0.00/0.00         1                      True               
+0.99    one_shot_staged    0.9614        fixed     1.49x [1.21, 1.70]   1.48-1.51              1.49x [1.21, 1.70]     4816            1.51x [1.23, 1.72]     1.81x [1.40, 2.11]    0.00/0.00         1                      True               
+0.99    recall_target      1.304         fixed     1.10x [0.91, 1.36]   1.09-1.11              1.10x [0.91, 1.36]     6441            1.13x [0.94, 1.40]     1.23x [0.98, 1.58]    0.01/0.04         1                      True               
+0.99    patience           1.109         fixed     1.29x [1.09, 1.48]   1.29-1.30              1.29x [1.09, 1.48]     5529            1.32x [1.11, 1.50]     1.48x [1.20, 1.73]    0.00/0.01         1                      True               
+0.99    budget_beam        0.8634        fixed     1.66x [1.27, 1.85]   1.65-1.67              1.66x [1.27, 1.85]     4312            1.69x [1.30, 1.88]     1.99x [1.45, 2.27]    0.00/0.00         1                      True               
+0.99    oracle                                                                                                        1504            4.84x [4.25, 5.67]     7.12x [6.15, 8.49]    0.00/0.00         1                                         
+0.99    oracle_expansions                                                                                             1516            4.80x [4.22, 5.62]     7.26x [6.24, 8.59]    0.00/0.00         1                                         
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+draws_reaching_target: share of bootstrap draws in which the curve reaches the target; '[no interval]': a curve misses it in more than 2.5% of draws
+
+== pareto: distribution at the target ==
+target  policy             recall_p1_at_target  recall_p5_at_target  recall_p10_at_target  below_80_at_target  below_target_at_target  model_calls_mean_at_target  svc_ms_p50_at_target  svc_ms_p95_at_target  svc_ms_p99_at_target  svc_ms_p999_at_target
+0.9     fixed              0.04909              0.4491               0.6491                0.1435              0.2059                  0                           0.1421                0.2185                0.2707                0.3596               
+0.9     one_shot                                                                                                                                                                                                                                          
+0.9     one_shot_staged                                                                                                                                                                                                                                   
+0.9     recall_target                                                                                                                                                                                                                                     
+0.9     patience                                                                                                                                                                                                                                          
+0.9     budget_beam                                                                                                                                                                                                                                       
+0.9     oracle                                                                                                                                                                                                                                            
+0.9     oracle_expansions                                                                                                                                                                                                                                 
+0.92    fixed              0.1451               0.5451               0.7                   0.1152              0.2929                  0                           0.1663                0.2522                0.3217                0.4036               
+0.92    one_shot                                                                                                                                                                                                                                          
+0.92    one_shot_staged                                                                                                                                                                                                                                   
+0.92    recall_target                                                                                                                                                                                                                                     
+0.92    patience                                                                                                                                                                                                                                          
+0.92    budget_beam        0.2                  0.5                  0.7                   0.1162              0.2964                  4.021                       0.1648                0.2551                0.3267                0.4199               
+0.92    oracle             0.1594               0.5                  0.7                   0.1158              0.2936                                                                                                                                     
+0.92    oracle_expansions  0.199                0.5                  0.7                   0.116               0.2952                                                                                                                                     
+0.95    fixed              0.3                  0.7                  0.8                   0.06897             0.2107                  0                           0.2575                0.3756                0.4522                0.5522               
+0.95    one_shot           0.4937               0.7                  0.8                   0.05925             0.2528                  1                           0.1669                0.5943                1.517                 2.102                
+0.95    one_shot_staged    0.5                  0.7                  0.8                   0.05874             0.2527                  1                           0.1663                0.6086                1.508                 2.262                
+0.95    recall_target      0.5                  0.7                  0.8                   0.0608              0.2592                  1.728                       0.166                 0.5632                1.477                 2.943                
+0.95    patience           0.3354               0.7                  0.8                   0.06691             0.2217                  0                           0.219                 0.4418                0.7482                1.403                
+0.95    budget_beam        0.45                 0.7                  0.8                   0.062               0.2466                  5.021                       0.1763                0.4508                0.5634                0.7415               
+0.95    oracle             0.4                  0.7                  0.8                   0.06955             0.2333                                                                                                                                     
+0.95    oracle_expansions  0.4524               0.7                  0.8                   0.06671             0.2364                                                                                                                                     
+0.97    fixed              0.5                  0.8                  0.9                   0.03496             0.1546                  0                           0.4054                0.5968                0.6804                0.7691               
+0.97    one_shot           0.6                  0.8                  0.9                   0.02693             0.1837                  1                           0.1828                1.092                 3.038                 4.165                
+0.97    one_shot_staged    0.6                  0.8                  0.9                   0.0268              0.1836                  1                           0.1802                1.148                 3.055                 4.13                 
+0.97    recall_target      0.6                  0.8                  0.9                   0.0252              0.1871                  2.872                       0.1703                1.392                 4.952                 7.854                
+0.97    patience           0.5                  0.8                  0.9                   0.03464             0.1563                  0                           0.287                 0.8807                2.51                  6.733                
+0.97    budget_beam        0.6                  0.8                  0.9                   0.0312              0.1732                  6.576                       0.2084                0.7369                0.9892                1.615                
+0.97    oracle             0.6                  0.8                  0.9                   0.03337             0.1671                                                                                                                                     
+0.97    oracle_expansions  0.6                  0.8                  0.9                   0.03138             0.1742                                                                                                                                     
+0.98    fixed              0.6693               0.9                  0.9                   0.02024             0.1117                  0                           0.6049                0.9096                1                     1.098                
+0.98    one_shot           0.7                  0.9                  0.9                   0.0164              0.128                   1                           0.2433                1.593                 4.55                  6.136                
+0.98    one_shot_staged    0.7                  0.9                  0.9                   0.0164              0.1276                  1                           0.2465                1.65                  4.635                 6.175                
+0.98    recall_target      0.7                  0.9                  0.9                   0.01312             0.1368                  3.827                       0.1764                2.694                 7.231                 8.11                 
+0.98    patience           0.7                  0.9                  0.9                   0.01889             0.1217                  0                           0.3686                1.586                 4.105                 7.143                
+0.98    budget_beam        0.7                  0.9                  0.9                   0.0164              0.1285                  7.795                       0.2472                1.093                 1.718                 2.859                
+0.98    oracle             0.7                  0.9                  0.9                   0.0192              0.1234                                                                                                                                     
+0.98    oracle_expansions  0.7                  0.9                  0.9                   0.0178              0.1252                                                                                                                                     
+0.99    fixed              0.8                  0.9                  1                     0.0088              0.064                   0                           1.397                 2.177                 2.404                 2.593                
+0.99    one_shot           0.8                  0.9                  1                     0.0068              0.0676                  1                           0.4657                3.456                 7.031                 7.901                
+0.99    one_shot_staged    0.8                  0.9                  1                     0.0068              0.0676                  1                           0.4779                3.7                   7.212                 8.073                
+0.99    recall_target      0.8                  0.9                  1                     0.007               0.0719                  6.619                       0.2252                6.283                 7.491                 8.109                
+0.99    patience           0.8                  0.9                  1                     0.007067            0.0676                  0                           0.6376                4.227                 7.098                 7.979                
+0.99    budget_beam        0.8                  0.9                  1                     0.0064              0.0696                  10.78                       0.3544                3.383                 5.735                 7.233                
+0.99    oracle             0.8                  0.9                  1                     0.0064              0.068                                                                                                                                      
+0.99    oracle_expansions  0.8                  0.9                  1                     0.0068              0.0672                                                                                                                                     
+
+== pareto: share of the oracle's saving (oracle priced in the same unit) ==
+target  policy             dist_at_target  oracle_share_dist   exp_at_target  oracle_share_exp  
+0.9     fixed              814.7                               18.56                            
+0.9     one_shot           n/a                                 n/a                              
+0.9     one_shot_staged    n/a                                 n/a                              
+0.9     recall_target      n/a                                 n/a                              
+0.9     patience           n/a                                 n/a                              
+0.9     budget_beam        n/a                                 n/a                              
+0.9     oracle             n/a                                 n/a                              
+0.9     oracle_expansions  n/a                                 n/a                              
+0.92    fixed              940.4           0.00 [no interval]  22.43          0.00 [no interval]
+0.92    one_shot           n/a                                 n/a                              
+0.92    one_shot_staged    n/a                                 n/a                              
+0.92    recall_target      n/a                                 n/a                              
+0.92    patience           n/a                                 n/a                              
+0.92    budget_beam        931.3           0.72 [no interval]  22.12          0.77 [no interval]
+0.92    oracle             927.8           1.00 [no interval]  22.03          0.99 [no interval]
+0.92    oracle_expansions  927.8           0.99 [no interval]  22.02          1.00 [no interval]
+0.95    fixed              1395            0.00 [0.00, 0.00]   37.52          0.00 [0.00, 0.00] 
+0.95    one_shot           1238            0.38 [0.25, 0.46]   29.87          0.54 [0.44, 0.61] 
+0.95    one_shot_staged    1238            0.38 [0.25, 0.46]   29.88          0.54 [0.44, 0.60] 
+0.95    recall_target      1220            0.42 [0.25, 0.53]   29.54          0.56 [0.42, 0.65] 
+0.95    patience           1296            0.24 [0.11, 0.33]   33.45          0.29 [0.17, 0.38] 
+0.95    budget_beam        1125            0.65 [0.59, 0.70]   27.52          0.71 [0.65, 0.75] 
+0.95    oracle             978.7           1.00 [1.00, 1.00]   23.38          1.00 [1.00, 1.00] 
+0.95    oracle_expansions  980             1.00 [1.00, 1.00]   23.34          1.00 [1.00, 1.00] 
+0.97    fixed              2149            0.00 [0.00, 0.00]   64.67          0.00 [0.00, 0.00] 
+0.97    one_shot           1780            0.35 [0.20, 0.45]   45.71          0.49 [0.36, 0.58] 
+0.97    one_shot_staged    1787            0.34 [0.20, 0.43]   45.95          0.49 [0.36, 0.56] 
+0.97    recall_target      2047            0.10 [-0.10, 0.27]  55.43          0.24 [0.06, 0.40] 
+0.97    patience           2048            0.09 [-0.04, 0.21]  57.95          0.17 [0.04, 0.29] 
+0.97    budget_beam        1513            0.60 [0.53, 0.64]   39.76          0.65 [0.59, 0.69] 
+0.97    oracle             1086            1.00 [1.00, 1.00]   26.26          1.00 [1.00, 1.00] 
+0.97    oracle_expansions  1090            1.00 [0.99, 1.00]   26.17          1.00 [1.00, 1.00] 
+0.98    fixed              3172            0.00 [0.00, 0.00]   104.4          0.00 [0.00, 0.00] 
+0.98    one_shot           2469            0.36 [0.26, 0.45]   68.66          0.48 [0.38, 0.56] 
+0.98    one_shot_staged    2487            0.35 [0.25, 0.44]   69.31          0.47 [0.38, 0.55] 
+0.98    recall_target      3002            0.09 [-0.09, 0.23]  89.08          0.21 [0.04, 0.33] 
+0.98    patience           2838            0.17 [0.06, 0.26]   85.73          0.25 [0.15, 0.33] 
+0.98    budget_beam        1995            0.60 [0.52, 0.65]   55.38          0.66 [0.58, 0.70] 
+0.98    oracle             1210            1.00 [1.00, 1.00]   29.89          1.00 [0.99, 1.00] 
+0.98    oracle_expansions  1215            1.00 [0.99, 1.00]   29.65          1.00 [1.00, 1.00] 
+0.99    fixed              7277            0.00 [0.00, 0.00]   283.9          0.00 [0.00, 0.00] 
+0.99    one_shot           4705            0.45 [0.27, 0.54]   152.4          0.54 [0.36, 0.62] 
+0.99    one_shot_staged    4816            0.43 [0.24, 0.52]   157.1          0.52 [0.33, 0.60] 
+0.99    recall_target      6441            0.14 [-0.08, 0.35]  231.6          0.21 [-0.02, 0.42]
+0.99    patience           5529            0.30 [0.13, 0.41]   192.3          0.37 [0.19, 0.48] 
+0.99    budget_beam        4312            0.51 [0.29, 0.59]   142.7          0.58 [0.36, 0.65] 
+0.99    oracle             1504            1.00 [1.00, 1.00]   39.88          1.00 [0.99, 1.00] 
+0.99    oracle_expansions  1516            1.00 [1.00, 1.00]   39.11          1.00 [1.00, 1.00] 
+
+== pareto: Budget Beam vs the best other rule (paired) ==
+target  cost     rival          ratio               verdict
+0.9     seconds                                            
+0.9     ndist                                              
+0.9     nexp                                               
+0.92    seconds                                            
+0.92    ndist                                              
+0.92    nexp                                               
+0.95    seconds  recall_target  1.09x [1.05, 1.14]  win    
+0.95    ndist    recall_target  1.09x [1.05, 1.14]  win    
+0.95    nexp     recall_target  1.07x [1.03, 1.13]  win    
+0.97    seconds  one_shot       1.16x [1.10, 1.24]  win    
+0.97    ndist    one_shot       1.18x [1.12, 1.25]  win    
+0.97    nexp     one_shot       1.15x [1.08, 1.24]  win    
+0.98    seconds  one_shot       1.22x [1.14, 1.29]  win    
+0.98    ndist    one_shot       1.24x [1.15, 1.30]  win    
+0.98    nexp     one_shot       1.24x [1.14, 1.32]  win    
+0.99    seconds  one_shot       1.07x [0.89, 1.18]  tie    
+0.99    ndist    one_shot       1.09x [0.92, 1.20]  tie    
+0.99    nexp     one_shot       1.07x [0.87, 1.21]  tie    
+verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% interval holds 1; 'unknown' when it has no interval
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws
+
+== pareto: equal tail (matched to fixed ef's tail at the target) ==
+target  matched_on  level    policy           time_at_level  time_speedup_vs_fixed  dist_speedup_vs_fixed  exp_speedup_vs_fixed
+0.9     below_80    0.1435   fixed            0.1477         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.9     below_80    0.1435   one_shot         n/a                                                                              
+0.9     below_80    0.1435   one_shot_staged  n/a                                                                              
+0.9     below_80    0.1435   recall_target    n/a                                                                              
+0.9     below_80    0.1435   patience         n/a                                                                              
+0.9     below_80    0.1435   budget_beam      n/a                                                                              
+0.9     recall_p5   0.4491   fixed            0.1442         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.9     recall_p5   0.4491   one_shot         n/a                                                                              
+0.9     recall_p5   0.4491   one_shot_staged  n/a                                                                              
+0.9     recall_p5   0.4491   recall_target    n/a                                                                              
+0.9     recall_p5   0.4491   patience         n/a                                                                              
+0.9     recall_p5   0.4491   budget_beam      n/a                                                                              
+0.92    below_80    0.1152   fixed            0.1725         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.92    below_80    0.1152   one_shot         n/a                                                                              
+0.92    below_80    0.1152   one_shot_staged  n/a                                                                              
+0.92    below_80    0.1152   recall_target    n/a                                                                              
+0.92    below_80    0.1152   patience         n/a                                                                              
+0.92    below_80    0.1152   budget_beam      0.1721         1.00x [no interval]    1.01x [no interval]    1.01x [no interval] 
+0.92    recall_p5   0.5451   fixed            0.1618         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.92    recall_p5   0.5451   one_shot         n/a                                                                              
+0.92    recall_p5   0.5451   one_shot_staged  n/a                                                                              
+0.92    recall_p5   0.5451   recall_target    n/a                                                                              
+0.92    recall_p5   0.5451   patience         n/a                                                                              
+0.92    recall_p5   0.5451   budget_beam      0.173          0.93x [no interval]    0.95x [no interval]    0.93x [no interval] 
+0.95    below_80    0.06897  fixed            0.2627         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.95    below_80    0.06897  one_shot         0.2168         1.21x [1.15, 1.27]     1.20x [1.14, 1.25]     1.35x [1.26, 1.42]  
+0.95    below_80    0.06897  one_shot_staged  0.2204         1.19x [1.13, 1.25]     1.19x [1.13, 1.25]     1.33x [1.25, 1.42]  
+0.95    below_80    0.06897  recall_target    0.2172         1.21x [1.14, 1.27]     1.21x [1.14, 1.26]     1.35x [1.25, 1.44]  
+0.95    below_80    0.06897  patience         0.2405         1.09x [1.04, 1.15]     1.10x [1.05, 1.16]     1.15x [1.09, 1.23]  
+0.95    below_80    0.06897  budget_beam      0.204          1.29x [1.22, 1.34]     1.28x [1.22, 1.34]     1.42x [1.33, 1.50]  
+0.95    recall_p5   0.7      fixed            0.2514         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.95    recall_p5   0.7      one_shot         0.1986         1.27x [1.10, 1.28]     1.25x [1.10, 1.27]     1.40x [1.18, 1.42]  
+0.95    recall_p5   0.7      one_shot_staged  0.1987         1.27x [1.07, 1.28]     1.26x [1.07, 1.27]     1.41x [1.13, 1.42]  
+0.95    recall_p5   0.7      recall_target    0.1942         1.29x [1.05, 1.30]     1.28x [1.05, 1.29]     1.44x [1.13, 1.45]  
+0.95    recall_p5   0.7      patience         0.2115         1.19x [1.00, 1.19]     1.19x [1.01, 1.19]     1.28x [1.02, 1.28]  
+0.95    recall_p5   0.7      budget_beam      0.2024         1.24x [1.10, 1.33]     1.24x [1.11, 1.32]     1.36x [1.17, 1.46]  
+0.97    below_80    0.03496  fixed            0.4086         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.97    below_80    0.03496  one_shot         0.2984         1.37x [1.25, 1.51]     1.36x [1.24, 1.49]     1.62x [1.45, 1.81]  
+0.97    below_80    0.03496  one_shot_staged  0.3051         1.34x [1.22, 1.48]     1.34x [1.23, 1.47]     1.60x [1.43, 1.79]  
+0.97    below_80    0.03496  recall_target    0.321          1.27x [1.12, 1.43]     1.28x [1.13, 1.43]     1.49x [1.28, 1.72]  
+0.97    below_80    0.03496  patience         0.3976         1.03x [0.94, 1.15]     1.05x [0.96, 1.16]     1.11x [0.99, 1.26]  
+0.97    below_80    0.03496  budget_beam      0.2786         1.47x [1.36, 1.60]     1.47x [1.37, 1.60]     1.71x [1.55, 1.89]  
+0.97    recall_p5   0.8      fixed            0.3506         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.97    recall_p5   0.8      one_shot         0.2742         1.28x [1.11, 1.50]     1.27x [1.10, 1.48]     1.48x [1.26, 1.78]  
+0.97    recall_p5   0.8      one_shot_staged  0.2786         1.26x [1.09, 1.49]     1.26x [1.09, 1.48]     1.47x [1.24, 1.78]  
+0.97    recall_p5   0.8      recall_target    0.2847         1.23x [1.05, 1.48]     1.24x [1.06, 1.47]     1.42x [1.18, 1.76]  
+0.97    recall_p5   0.8      patience         0.3097         1.13x [0.92, 1.16]     1.14x [0.93, 1.17]     1.22x [0.96, 1.26]  
+0.97    recall_p5   0.8      budget_beam      0.2477         1.42x [1.19, 1.58]     1.42x [1.21, 1.57]     1.63x [1.33, 1.83]  
+0.98    below_80    0.02024  fixed            0.6133         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.98    below_80    0.02024  one_shot         0.3909         1.57x [1.29, 1.78]     1.55x [1.28, 1.76]     1.93x [1.51, 2.25]  
+0.98    below_80    0.02024  one_shot_staged  0.397          1.54x [1.25, 1.76]     1.55x [1.27, 1.76]     1.92x [1.50, 2.24]  
+0.98    below_80    0.02024  recall_target    0.4691         1.31x [1.12, 1.54]     1.33x [1.14, 1.56]     1.55x [1.30, 1.89]  
+0.98    below_80    0.02024  patience         0.5456         1.12x [0.97, 1.27]     1.14x [0.99, 1.29]     1.25x [1.06, 1.44]  
+0.98    below_80    0.02024  budget_beam      0.3429         1.79x [1.60, 1.97]     1.80x [1.61, 1.98]     2.18x [1.91, 2.45]  
+0.98    recall_p5   0.9      fixed            0.5756         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.98    recall_p5   0.9      one_shot         0.4712         1.22x [1.19, 1.54]     1.22x [1.19, 1.52]     1.43x [1.39, 1.87]  
+0.98    recall_p5   0.9      one_shot_staged  0.4863         1.18x [1.16, 1.51]     1.20x [1.18, 1.52]     1.40x [1.36, 1.87]  
+0.98    recall_p5   0.9      recall_target    0.5892         0.98x [0.94, 1.34]     1.00x [0.96, 1.35]     1.10x [1.05, 1.58]  
+0.98    recall_p5   0.9      patience         0.5099         1.13x [0.98, 1.21]     1.15x [1.00, 1.22]     1.26x [1.05, 1.36]  
+0.98    recall_p5   0.9      budget_beam      0.3525         1.63x [1.43, 1.74]     1.64x [1.43, 1.75]     1.96x [1.65, 2.13]  
+0.99    below_80    0.0088   fixed            1.421          1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.99    below_80    0.0088   one_shot         0.7566         1.88x [1.45, 2.36]     1.86x [1.45, 2.34]     2.35x [1.73, 3.08]  
+0.99    below_80    0.0088   one_shot_staged  0.7854         1.81x [1.34, 2.29]     1.83x [1.37, 2.31]     2.29x [1.61, 3.04]  
+0.99    below_80    0.0088   recall_target    0.936          1.52x [0.93, 2.42]     1.55x [0.96, 2.45]     1.82x [1.01, 3.19]  
+0.99    below_80    0.0088   patience         0.998          1.42x [1.19, 1.76]     1.45x [1.22, 1.78]     1.66x [1.35, 2.12]  
+0.99    below_80    0.0088   budget_beam      0.6655         2.14x [1.65, 2.65]     2.16x [1.68, 2.67]     2.70x [1.99, 3.49]  
+0.99    recall_p5   0.9      fixed            0.5756         1.00x [1.00, 1.00]     1.00x [1.00, 1.00]     1.00x [1.00, 1.00]  
+0.99    recall_p5   0.9      one_shot         0.4712         1.22x [1.19, 1.71]     1.22x [1.19, 1.69]     1.43x [1.39, 2.13]  
+0.99    recall_p5   0.9      one_shot_staged  0.4863         1.18x [1.16, 1.67]     1.20x [1.18, 1.68]     1.40x [1.36, 2.11]  
+0.99    recall_p5   0.9      recall_target    0.5892         0.98x [0.94, 1.37]     1.00x [0.96, 1.40]     1.10x [1.05, 1.65]  
+0.99    recall_p5   0.9      patience         0.5099         1.13x [1.02, 1.44]     1.15x [1.05, 1.46]     1.26x [1.12, 1.68]  
+0.99    recall_p5   0.9      budget_beam      0.3525         1.63x [1.46, 2.08]     1.64x [1.48, 2.09]     1.96x [1.73, 2.62]  
