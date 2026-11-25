@@ -1,0 +1,372 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_bgebase",
+  "label": "tuned",
+  "tuned": true,
+  "change": "cap_per_target",
+  "caps": [
+    24,
+    32,
+    40,
+    48,
+    64,
+    96,
+    128,
+    192,
+    256,
+    384,
+    512,
+    768,
+    "none"
+  ],
+  "n_queries_a": 2500,
+  "n_queries": 2500,
+  "chosen_on": "half_a",
+  "reported_on": "half_b",
+  "kind": "tuned_caps",
+  "target": 0.97,
+  "policy": "budget_beam",
+  "rule": "budget_beam",
+  "chosen_cap": 768,
+  "reached_on_a": true,
+  "target_in_range": true,
+  "no_smaller_cap_reaches": false,
+  "dist_a_at_target": 1718.2969303370571,
+  "dist_b_at_target": 1592.684173531509,
+  "exp_b_at_target": 91.33110155794084,
+  "bracket": {
+    "below": 0.0001599502563476296,
+    "above": 2.8610229518832853e-08
+  },
+  "candidates": [
+    {
+      "cap": 24,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.8808799982070923
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.8830000162124634
+      ]
+    },
+    {
+      "cap": 32,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9012400507926941
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.9039199948310852
+      ]
+    },
+    {
+      "cap": 40,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.912559986114502
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.9169600605964661
+      ]
+    },
+    {
+      "cap": 48,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9228800535202026
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.9274799823760986
+      ]
+    },
+    {
+      "cap": 64,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9369999766349792
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.942840039730072
+      ]
+    },
+    {
+      "cap": 96,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9520400166511536
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.954759955406189
+      ]
+    },
+    {
+      "cap": 128,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9610400199890137
+      ],
+      "dist_b": null,
+      "exp_b": null,
+      "reaches_b": false,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.9637599587440491
+      ]
+    },
+    {
+      "cap": 192,
+      "dist_a": null,
+      "exp_a": null,
+      "reaches_a": false,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9696400165557861
+      ],
+      "dist_b": 1824.3484676297173,
+      "exp_b": 108.34822609060092,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.972599983215332
+      ]
+    },
+    {
+      "cap": 256,
+      "dist_a": 1744.610351068066,
+      "exp_a": 101.64593106136688,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9755198955535889
+      ],
+      "dist_b": 1647.0415116841816,
+      "exp_b": 94.92895215490626,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.9775999784469604
+      ]
+    },
+    {
+      "cap": 384,
+      "dist_a": 1733.77636979873,
+      "exp_a": 100.7196390182779,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9811999797821045
+      ],
+      "dist_b": 1586.6434985878661,
+      "exp_b": 90.76353714225654,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.9838799834251404
+      ]
+    },
+    {
+      "cap": 512,
+      "dist_a": 1732.6587003738575,
+      "exp_a": 100.72967345181951,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9847599864006042
+      ],
+      "dist_b": 1586.120973516705,
+      "exp_b": 90.77110155610725,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.9876000285148621
+      ]
+    },
+    {
+      "cap": 768,
+      "dist_a": 1718.2969303370571,
+      "exp_a": 100.21174253886458,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9887199997901917
+      ],
+      "dist_b": 1592.684173531509,
+      "exp_b": 91.33110155794084,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.9906400442123413
+      ]
+    },
+    {
+      "cap": "none",
+      "dist_a": 1718.2969303370571,
+      "exp_a": 100.21174253886458,
+      "reaches_a": true,
+      "recall_range_a": [
+        0.8388800024986267,
+        0.9910399317741394
+      ],
+      "dist_b": 1592.684173531509,
+      "exp_b": 91.33110155794084,
+      "reaches_b": true,
+      "recall_range_b": [
+        0.8391200304031372,
+        0.9929999709129333
+      ]
+    }
+  ],
+  "config": {
+    "name": "msmarco1m_bgebase",
+    "dataset": {
+      "name": "msmarco1m_bgebase",
+      "source": "bundle"
+    },
+    "graph": {
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "02ffe2c9",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-25"
+}
