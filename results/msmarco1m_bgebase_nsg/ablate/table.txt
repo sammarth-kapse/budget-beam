@@ -1,0 +1,29 @@
+== ablate (half A, counted distances): each row is v1 with one thing changed, at exactly each target ==
+target  row  family    dist_at_target  dist_speedup_vs_fixed  pareto_half_b_dist_speedup  oracle_share_dist  vs_v1               vs_one_shot_same_n  vs_no_change  model_calls_mean_at_target  below_80_at_target  recall_p5_at_target  bracket       draws_reaching_target
+0.9     v1   baseline  651.2           1.23x [1.16, 1.27]     1.21x [1.17, 1.25]          0.62 [0.54, 0.66]  1.00x [1.00, 1.00]                                    5.513                       0.141               0.5                  0.03/0.03     1                    
+0.92    v1   baseline  766.2           1.30x [1.24, 1.38]     1.27x [1.22, 1.30]          0.58 [0.53, 0.63]  1.00x [1.00, 1.00]                                    6.487                       0.1077              0.6                  0.03/0.02     1                    
+0.95    v1   baseline  1158            1.46x [1.39, 1.55]     1.44x [1.37, 1.54]          0.55 [0.51, 0.61]  1.00x [1.00, 1.00]                                    8.652                       0.0632              0.7                  0.00/0.03     1                    
+0.97    v1   baseline  1952            1.66x [1.49, 1.93]     1.55x [1.41, 1.70]          0.56 [0.48, 0.64]  1.00x [1.00, 1.00]                                    10.8                        0.03171             0.8                  0.03/0.01     1                    
+0.98    v1   baseline  3244            1.91x [1.64, 2.10]     1.58x [1.33, 1.73]          0.59 [0.49, 0.65]  1.00x [1.00, 1.00]                                    12.65                       0.0196              0.9                  0.00/0.00     1                    
+0.99    v1   baseline                                                                                                                                                                                                                   out of range  0.011                
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+vs_v1: v1's distances at the target / this row's (above 1: fewer distances than v1), paired over half-A queries
+family 'bound': rules that see the true recall (bb_exact, bb_done), not policies; they bound what knowing a query is finished is worth
+pareto_half_b_dist_speedup: half B, copied from the committed pareto record (v1 = budget_beam, one_shot), never recomputed; every other number of this table is half A
+vs_one_shot_same_n: one_shot_n<N>'s distances at the target / this row's, both fitted on the same N training queries, paired
+draws_reaching_target: share of bootstrap draws in which the curve reaches the target; '[no interval]': a curve misses it in more than 2.5% of draws
+
+== ablate: what each row changes ==
+target  row  family    changed                            oracle_grid  fit_queries
+0.9     v1   baseline  nothing (the default Budget Beam)  default      20000      
+0.92    v1   baseline  nothing (the default Budget Beam)  default      20000      
+0.95    v1   baseline  nothing (the default Budget Beam)  default      20000      
+0.97    v1   baseline  nothing (the default Budget Beam)  default      20000      
+0.98    v1   baseline  nothing (the default Budget Beam)  default      20000      
+0.99    v1   baseline  nothing (the default Budget Beam)  default      20000      
+family 'bound': rules that see the true recall (bb_exact, bb_done), not policies; they bound what knowing a query is finished is worth
+
+== ablate: v1 and one_shot against the variants step's records; with --ablate-rows, v1 against its committed records (--ablate-rows v1: v1 against the variants records, v1_first_variants_match); signal_zero_match: the zero-column signal row against no_change ==
+check                    equal  n_compared  missing_rows                                         rows_run  against
+v1_first_variants_match  True   0           v1/0.9, v1/0.92, v1/0.95, v1/0.97, v1/0.98, v1/0.99  v1               
+against: v1 or one_shot = the default row the tuned row changes (ratio = its cost / the tuned row's); best_rule = the cheapest other stopping rule at the target (ratio = the rival's cost / the tuned row's)
