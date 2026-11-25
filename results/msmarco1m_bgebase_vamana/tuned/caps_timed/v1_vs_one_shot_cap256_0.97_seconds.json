@@ -26,16 +26,16 @@
   "rival": "one_shot_cap256",
   "rival_label": "tuned",
   "ratio": [
-    1.1122507095422505,
-    1.0665526160400849,
-    1.1562995530257243
+    1.112699883471864,
+    1.0666297616867986,
+    1.1576150176303757
   ],
   "verdict": "win",
   "against_in_range": true,
   "rival_p99_over_v1": [
-    2.188825202965736,
-    1.733843199670592,
-    2.3606913772457383
+    2.1773517169308443,
+    1.7342298283168482,
+    2.3542016915894175
   ],
   "committed": {
     "record": "results/msmarco1m_bgebase_vamana/tuned/pairs/pareto/v1_vs_one_shot_cap256_0.97_seconds.json",
@@ -127,7 +127,7 @@
     },
     "references": null
   },
-  "git_sha": "e2e63c42",
+  "git_sha": "1fbdc008",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

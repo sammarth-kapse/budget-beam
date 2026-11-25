@@ -33,7 +33,7 @@
   "verdict": "unknown",
   "against_in_range": true,
   "rival_p99_over_v1": [
-    0.7252875772252757,
+    0.7216709718504112,
     null,
     null
   ],
@@ -123,7 +123,7 @@
     },
     "references": null
   },
-  "git_sha": "e2e63c42",
+  "git_sha": "1fbdc008",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

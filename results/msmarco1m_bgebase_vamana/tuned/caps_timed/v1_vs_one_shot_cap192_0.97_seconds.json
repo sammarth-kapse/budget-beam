@@ -26,16 +26,16 @@
   "rival": "one_shot_cap192",
   "rival_label": "tuned",
   "ratio": [
-    1.078412957532282,
-    1.035905406395323,
-    1.1162925399131733
+    1.0786921796993463,
+    1.0357518669843537,
+    1.1159128428208183
   ],
   "verdict": "win",
   "against_in_range": true,
   "rival_p99_over_v1": [
-    1.7274717915250677,
-    1.361568299636344,
-    1.8596423675384601
+    1.7125581401808192,
+    1.3605002286417636,
+    1.861078263407967
   ],
   "config": {
     "name": "msmarco1m_bgebase_vamana",
@@ -123,7 +123,7 @@
     },
     "references": null
   },
-  "git_sha": "e2e63c42",
+  "git_sha": "1fbdc008",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

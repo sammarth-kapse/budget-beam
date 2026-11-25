@@ -41,10 +41,10 @@
   "recall_p1_at_target": 0.5,
   "recall_p5_at_target": 0.8,
   "recall_p10_at_target": 0.9,
-  "svc_ms_p50_at_target": 0.2788437499999989,
-  "svc_ms_p95_at_target": 0.6252925499999998,
-  "svc_ms_p99_at_target": 0.7157170449999993,
-  "svc_ms_p999_at_target": 0.8070929165000024,
+  "svc_ms_p50_at_target": 0.27907299999999907,
+  "svc_ms_p95_at_target": 0.62528825,
+  "svc_ms_p99_at_target": 0.7145159650000003,
+  "svc_ms_p999_at_target": 0.8072281875000019,
   "model_calls_mean_at_target": 1.0,
   "dist_at_target": 1746.6601023200762,
   "exp_at_target": 47.52020154839387,
@@ -58,28 +58,28 @@
     null,
     null
   ],
-  "ms_at_target": 0.333093589640985,
+  "ms_at_target": 0.33313564347614116,
   "baseline": "fixed",
   "time_speedup": [
-    1.2318694596318995,
+    1.2326729276641561,
     null,
     null
   ],
   "time_speedup_per_pass": [
-    1.2306393000652545,
-    1.2331304922280781,
-    1.2314151186471378,
-    1.2387082450829792,
-    1.2374880762997698
+    1.2354285012881527,
+    1.2313570538099095,
+    1.2360427135274679,
+    1.2324445706887865,
+    1.2310828397863502
   ],
   "time_speedup_vs_fixed": [
-    1.2318694596318995,
+    1.2326729276641561,
     null,
     null
   ],
   "time_speedup_vs_plain": {
     "fixed": [
-      1.2318694596318995,
+      1.2326729276641561,
       null,
       null
     ]
@@ -120,12 +120,12 @@
   "choice_git_sha": "03a114b4",
   "choice_committed_in": "c11359d9",
   "p99_vs_fixed": [
-    1.0506656052775192,
+    1.0496419793246745,
     null,
     null
   ],
   "p999_vs_fixed": [
-    1.0508555455205961,
+    1.0505546881472332,
     null,
     null
   ],
@@ -215,7 +215,7 @@
     },
     "references": null
   },
-  "git_sha": "e2e63c42",
+  "git_sha": "1fbdc008",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

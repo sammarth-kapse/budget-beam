@@ -33,9 +33,9 @@
   "verdict": "win",
   "against_in_range": true,
   "rival_p99_over_v1": [
-    2.6767661618168086,
-    2.204260643214199,
-    2.8398819734209093
+    2.675359657359313,
+    2.205886739217178,
+    2.839981769201451
   ],
   "config": {
     "name": "msmarco1m_bgebase_vamana",
@@ -123,7 +123,7 @@
     },
     "references": null
   },
-  "git_sha": "e2e63c42",
+  "git_sha": "1fbdc008",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
