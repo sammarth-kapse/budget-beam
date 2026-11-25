@@ -269,7 +269,7 @@ def test_config_differs_from_its_source_only_in_name_dataset_and_references(tag,
     name = f"msmarco1m_{tag}{CONFIGS[source]}"
     cfg = yaml.safe_load(open(REPO / "configs" / f"{name}.yaml"))
     assert "holdout" not in cfg and "holdout" in src
-    hnsw_large = tag == "bgelarge" and source == "msmarco1m"
+    hnsw_large = source == "msmarco1m"  # both HNSW configs: Faiss only (DECISIONS 71, 72)
     want = {"name": name, "dataset": {**src["dataset"], "name": f"msmarco1m_{tag}"}}
     if hnsw_large:
         assert "references" not in src

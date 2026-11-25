@@ -429,10 +429,15 @@ Run from the repository root. If the package is not installed in editable mode, 
   copied into `results/msmarco1m/realload/` and `results/gist1m/realload/` (run.json; the
   per-request npz files are not copied) with a table.txt: engine only, one laptop.
 - Task EB1 (DECISIONS 71): `msmarco1m_bgebase` (bge-base, 768-d) and `msmarco1m_bgelarge`
-  (bge-large, 1024-d) and their six configs are configured and tested on synthetic data
-  (stand-in model), not built: no bundle, graph, trace, model or record exists. Runs on them
-  will not be paired with bge-small's; how they are read: `claude/budget-beam-bgebase-reading-rule.md`
-  (project doc).
+  (bge-large, 1024-d) and their six configs, tested on synthetic data (stand-in model).
+  bge-base is built: `offline` records on HNSW, NSG and Vamana (committed in 76cb72f);
+  `pareto` on NSG and Vamana and `tuned_caps` and `diagnose` on all three from its quiet run
+  1 (Nov 25, committed in 239c81a to 76301ae); no timed record on HNSW. EB1b (DECISIONS 72):
+  `msmarco1m_bgebase.yaml` keeps only the Faiss HNSW reference, as bgelarge and gist1m (both
+  references at 768-d put the 16 GB Mac into 6.3 GB of swap, Nov 24), decided before any
+  timed bge-base record; the NSG and Vamana configs are unchanged. bge-large is not built: no
+  bundle, graph, trace, model or record exists. Runs on them will not be paired with
+  bge-small's; how they are read: `claude/budget-beam-bgebase-reading-rule.md` (project doc).
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

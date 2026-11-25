@@ -214,15 +214,21 @@ caffeinate -i env PYTHONPATH=python ./.venv/bin/python scripts/embed_msmarco.py 
 bge-large is the same with `--model bge-large --name msmarco1m_bgelarge` and the
 `msmarco1m_bgelarge*.yaml` configs. These six configs are msmarco1m.yaml,
 msmarco1m_nsg.yaml and msmarco1m_vamana.yaml with only the experiment and dataset names
-changed and no `holdout` key (msmarco1m_fresh belongs to the bge-small bundle); bge-large's
-HNSW config also keeps only the Faiss reference (`references: [faiss_hnsw_reference]`), as
-gist1m does. Nothing is tuned for the new data. Runs on these bundles are not paired with
-bge-small's.
+changed and no `holdout` key (msmarco1m_fresh belongs to the bge-small bundle); both HNSW
+configs (bge-base since EB1b, DECISIONS 72, and bge-large) also keep only the Faiss
+reference (`references: [faiss_hnsw_reference]`), as gist1m does. Nothing is tuned for the
+new data. Runs on these bundles are not paired with bge-small's.
+
+Built so far: bge-base (records: `offline` on all three graphs, committed in 76cb72f;
+`pareto` on NSG and Vamana and `tuned_caps` and `diagnose` on all three, quiet run 1 of
+Nov 25, committed in 239c81a to 76301ae; no timed record on HNSW). bge-large is not built.
 
 Memory: the base vectors are 3.1 GB at 768-d and 4.1 GB at 1024-d (float32), and the
 graph build holds a second copy. GIST1M at 960-d (3.8 GB, about 8 GB peak while the HNSW
 graph is built, about 12 GB with both HNSW references in `timed` and `pareto`) is the
-nearest known case; bge-large is above it, hence one reference. Close other apps. The
+nearest known case; bge-large is above it, hence one reference. On Nov 24 bge-base's HNSW
+`pareto` plan with both references pushed the 16 GB Mac into 6.3 GB of swap, so it keeps one
+too (DECISIONS 72). Close other apps. The
 bge-small check of step 2 also loads msmarco1m's base (1.5 GB) once, before the full
 embedding starts.
 
