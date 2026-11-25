@@ -26,16 +26,16 @@
   "rival": "one_shot",
   "rival_label": "default",
   "ratio": [
-    1.114923519750143,
-    1.0766122659759556,
-    1.164839382378215
+    1.1142439483546729,
+    1.0773584508983742,
+    1.1636139586166747
   ],
   "verdict": "win",
   "against_in_range": true,
   "rival_p99_over_v1": [
-    2.3601456157687197,
-    2.1072956962752816,
-    2.7094034493948222
+    2.3674932540798976,
+    2.1076398924588804,
+    2.718374356597401
   ],
   "config": {
     "name": "msmarco1m_bgebase",
@@ -123,7 +123,7 @@
       "faiss_hnsw_reference"
     ]
   },
-  "git_sha": "694d370c",
+  "git_sha": "b5020c1f",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
