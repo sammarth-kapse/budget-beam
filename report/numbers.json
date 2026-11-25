@@ -18369,6 +18369,4982 @@
   "verdict": null
  },
  {
+  "committed_in": "192c66f",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "2f99a00",
+  "inputs": [
+   {
+    "committed_in": "192c66f",
+    "field": "status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "best_status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.0.9.tuned_cell",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": null,
+  "verdict": "loss"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.068431043055225,
+   1.1446328673135824
+  ],
+  "key": "T14.msmarco1m.0.9.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m/pareto/vs_rule_0.9_seconds.json",
+  "value": 1.1072251882923616,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "ratio",
+  "git_sha": "2f99a00",
+  "interval": [
+   0.9575947122246955,
+   0.9917913639270891
+  ],
+  "key": "T14.msmarco1m.0.9.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json",
+  "value": 0.979962140441037,
+  "verdict": "loss"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "ratio",
+  "git_sha": "2f99a00",
+  "interval": [
+   0.9836372604007774,
+   1.0190715731881659
+  ],
+  "key": "T14.msmarco1m.0.9.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1.0045953226763586,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "2f99a00",
+  "inputs": [
+   {
+    "committed_in": "192c66f",
+    "field": "status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "best_status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.0.92.tuned_cell",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": null,
+  "verdict": "loss"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.1118080456023338,
+   1.19709846500671
+  ],
+  "key": "T14.msmarco1m.0.92.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m/pareto/vs_rule_0.92_seconds.json",
+  "value": 1.1513106009134901,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "ratio",
+  "git_sha": "2f99a00",
+  "interval": [
+   0.9543051127536606,
+   0.9945253510671996
+  ],
+  "key": "T14.msmarco1m.0.92.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json",
+  "value": 0.973801665778048,
+  "verdict": "loss"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "ratio",
+  "git_sha": "2f99a00",
+  "interval": [
+   0.9770377140010111,
+   1.0281883525125122
+  ],
+  "key": "T14.msmarco1m.0.92.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": 1.003529683021337,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "baseline",
+  "git_sha": "282d174",
+  "interval": null,
+  "key": "T14.msmarco1m.0.95.baseline",
+  "record": "results/msmarco1m/pareto/0.95_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "282d174",
+  "interval": [
+   1.3148405294679546,
+   1.4599770990051995
+  ],
+  "key": "T14.msmarco1m.0.95.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m/pareto/0.95_budget_beam.json",
+  "value": 1.389304420892284,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "time_speedup",
+  "git_sha": "282d174",
+  "interval": [
+   1.2546148165689985,
+   1.396809719866918
+  ],
+  "key": "T14.msmarco1m.0.95.time_speedup",
+  "record": "results/msmarco1m/pareto/0.95_budget_beam.json",
+  "value": 1.3310422800401858,
+  "verdict": null
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "2f99a00",
+  "inputs": [
+   {
+    "committed_in": "192c66f",
+    "field": "status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "best_status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.0.95.tuned_cell",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.1508739465197277,
+   1.2587467653498843
+  ],
+  "key": "T14.msmarco1m.0.95.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m/pareto/vs_rule_0.95_seconds.json",
+  "value": 1.2066404853061026,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "ratio",
+  "git_sha": "2f99a00",
+  "interval": [
+   0.9674970914578441,
+   1.0308724541213254
+  ],
+  "key": "T14.msmarco1m.0.95.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+  "value": 0.9996810689651038,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "ratio",
+  "git_sha": "2f99a00",
+  "interval": [
+   0.9792818774431771,
+   1.0509678807226956
+  ],
+  "key": "T14.msmarco1m.0.95.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": 1.0088956469220371,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "baseline",
+  "git_sha": "282d174",
+  "interval": null,
+  "key": "T14.msmarco1m.0.97.baseline",
+  "record": "results/msmarco1m/pareto/0.97_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "282d174",
+  "interval": [
+   1.5010394572772587,
+   1.7173346304067039
+  ],
+  "key": "T14.msmarco1m.0.97.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m/pareto/0.97_budget_beam.json",
+  "value": 1.5961264849767305,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "time_speedup",
+  "git_sha": "282d174",
+  "interval": [
+   1.4390860413299917,
+   1.6513324553715525
+  ],
+  "key": "T14.msmarco1m.0.97.time_speedup",
+  "record": "results/msmarco1m/pareto/0.97_budget_beam.json",
+  "value": 1.533267435228684,
+  "verdict": null
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "2f99a00",
+  "inputs": [
+   {
+    "committed_in": "192c66f",
+    "field": "status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "best_status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.0.97.tuned_cell",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.113304892939918,
+   1.2419386913643609
+  ],
+  "key": "T14.msmarco1m.0.97.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m/pareto/vs_rule_0.97_seconds.json",
+  "value": 1.1637791205700696,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "ratio",
+  "git_sha": "2f99a00",
+  "interval": [
+   0.9904147422574514,
+   1.113121868120245
+  ],
+  "key": "T14.msmarco1m.0.97.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": 1.0301651497318502,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "2f99a00",
+  "inputs": [
+   {
+    "committed_in": "192c66f",
+    "field": "status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.0.98.tuned_cell",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json",
+  "value": null,
+  "verdict": "not timed"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.0001558035903937,
+   1.1646050312735636
+  ],
+  "key": "T14.msmarco1m.0.98.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m/pareto/vs_rule_0.98_seconds.json",
+  "value": 1.0857448092190922,
+  "verdict": "marginal win"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "2f99a00",
+  "inputs": [
+   {
+    "committed_in": "192c66f",
+    "field": "status",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.0.99.tuned_cell",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   0.8171279542243902,
+   1.1083893839109902
+  ],
+  "key": "T14.msmarco1m.0.99.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m/pareto/vs_rule_0.99_seconds.json",
+  "value": 0.9258681955029897,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "ratio",
+  "git_sha": "2f99a00",
+  "interval": [
+   0.816545322232616,
+   1.1073458548471098
+  ],
+  "key": "T14.msmarco1m.0.99.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": 0.9248831356630358,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'marginal win', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.tally_default.marginal_win",
+  "record": "results/msmarco1m/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.tally_default.tie",
+  "record": "results/msmarco1m/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'win', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.tally_default.win",
+  "record": "results/msmarco1m/pareto/vs_rule_0.9_seconds.json",
+  "value": 4,
+  "verdict": null
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "count of tuned cells with verdict 'loss', 0.90 to 0.99",
+  "git_sha": "2f99a00",
+  "inputs": [
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.tally_tuned.loss",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 2,
+  "verdict": null
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "count of tuned cells with verdict 'not timed', 0.90 to 0.99",
+  "git_sha": "2f99a00",
+  "inputs": [
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.tally_tuned.not_timed",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "192c66f",
+  "field": "count of tuned cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "2f99a00",
+  "inputs": [
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "192c66f",
+    "field": "ratio",
+    "git_sha": "2f99a00",
+    "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m.tally_tuned.tie",
+  "record": "results/msmarco1m/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 3,
+  "verdict": null
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "best_status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.9.tuned_cell",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": null,
+  "verdict": "loss"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "ratio",
+  "git_sha": "8e1033c",
+  "interval": [
+   1.0736315560392067,
+   1.156811730753239
+  ],
+  "key": "T14.msmarco1m_bgebase.0.9.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.9_seconds.json",
+  "value": 1.105813717702916,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "ratio",
+  "git_sha": "b5020c1",
+  "interval": [
+   0.9664510399709707,
+   0.992744964328126
+  ],
+  "key": "T14.msmarco1m_bgebase.0.9.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json",
+  "value": 0.9781651304784045,
+  "verdict": "loss"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "ratio",
+  "git_sha": "b5020c1",
+  "interval": [
+   0.9970742670303806,
+   1.0348286897547014
+  ],
+  "key": "T14.msmarco1m_bgebase.0.9.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1.012515632282885,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "best_status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.92.tuned_cell",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "ratio",
+  "git_sha": "8e1033c",
+  "interval": [
+   1.1334431529110633,
+   1.2365843721205148
+  ],
+  "key": "T14.msmarco1m_bgebase.0.92.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.92_seconds.json",
+  "value": 1.1828136996716947,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "ratio",
+  "git_sha": "b5020c1",
+  "interval": [
+   0.9739349635004211,
+   1.0069487884299848
+  ],
+  "key": "T14.msmarco1m_bgebase.0.92.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json",
+  "value": 0.9921069716397777,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "ratio",
+  "git_sha": "b5020c1",
+  "interval": [
+   0.9899075744649388,
+   1.0333992615652303
+  ],
+  "key": "T14.msmarco1m_bgebase.0.92.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": 1.0105958918307365,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "baseline",
+  "git_sha": "8e1033c",
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.95.baseline",
+  "record": "results/msmarco1m_bgebase/pareto/0.95_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "694d370",
+  "field": "reading rule section 1 on the two time_speedup intervals",
+  "git_sha": "8e1033c",
+  "inputs": [
+   {
+    "committed_in": "694d370",
+    "field": "time_speedup",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/0.95_budget_beam.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "time_speedup",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/0.95_budget_beam.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.95.class",
+  "record": "results/msmarco1m_bgebase/pareto/0.95_budget_beam.json",
+  "value": null,
+  "verdict": "holds"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "8e1033c",
+  "interval": [
+   1.3118698665132027,
+   1.4893089092858725
+  ],
+  "key": "T14.msmarco1m_bgebase.0.95.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_bgebase/pareto/0.95_budget_beam.json",
+  "value": 1.3848735619456354,
+  "verdict": null
+ },
+ {
+  "committed_in": "694d370",
+  "field": "time_speedup",
+  "git_sha": "8e1033c",
+  "interval": [
+   1.2704918242354644,
+   1.4476897307325909
+  ],
+  "key": "T14.msmarco1m_bgebase.0.95.time_speedup",
+  "record": "results/msmarco1m_bgebase/pareto/0.95_budget_beam.json",
+  "value": 1.3454858332833617,
+  "verdict": null
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "best_status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.95.tuned_cell",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "ratio",
+  "git_sha": "8e1033c",
+  "interval": [
+   1.1512715183088202,
+   1.254508642469714
+  ],
+  "key": "T14.msmarco1m_bgebase.0.95.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.95_seconds.json",
+  "value": 1.2003231268373638,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "ratio",
+  "git_sha": "b5020c1",
+  "interval": [
+   0.9882568795136839,
+   1.0667551548751757
+  ],
+  "key": "T14.msmarco1m_bgebase.0.95.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+  "value": 1.0228725459555814,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "ratio",
+  "git_sha": "b5020c1",
+  "interval": [
+   1.0062516169203422,
+   1.0931201568873659
+  ],
+  "key": "T14.msmarco1m_bgebase.0.95.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": 1.041873644786928,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "baseline",
+  "git_sha": "8e1033c",
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.97.baseline",
+  "record": "results/msmarco1m_bgebase/pareto/0.97_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "694d370",
+  "field": "reading rule section 1 on the two time_speedup intervals",
+  "git_sha": "8e1033c",
+  "inputs": [
+   {
+    "committed_in": "694d370",
+    "field": "time_speedup",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/0.97_budget_beam.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "time_speedup",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m/pareto/0.97_budget_beam.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.97.class",
+  "record": "results/msmarco1m_bgebase/pareto/0.97_budget_beam.json",
+  "value": null,
+  "verdict": "holds"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "8e1033c",
+  "interval": [
+   1.5046137359123497,
+   1.7685802868521485
+  ],
+  "key": "T14.msmarco1m_bgebase.0.97.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_bgebase/pareto/0.97_budget_beam.json",
+  "value": 1.6063690901206011,
+  "verdict": null
+ },
+ {
+  "committed_in": "694d370",
+  "field": "time_speedup",
+  "git_sha": "8e1033c",
+  "interval": [
+   1.4573057962924474,
+   1.7177658114553098
+  ],
+  "key": "T14.msmarco1m_bgebase.0.97.time_speedup",
+  "record": "results/msmarco1m_bgebase/pareto/0.97_budget_beam.json",
+  "value": 1.5574259052675723,
+  "verdict": null
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "best_status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.97.tuned_cell",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": null,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "ratio",
+  "git_sha": "8e1033c",
+  "interval": [
+   1.113508152290853,
+   1.251885745878421
+  ],
+  "key": "T14.msmarco1m_bgebase.0.97.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.97_seconds.json",
+  "value": 1.186687413873397,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "ratio",
+  "git_sha": "b5020c1",
+  "interval": [
+   1.0065849426870417,
+   1.1987898932206504
+  ],
+  "key": "T14.msmarco1m_bgebase.0.97.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json",
+  "value": 1.0539285886844791,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "ratio",
+  "git_sha": "b5020c1",
+  "interval": [
+   1.016653902733139,
+   1.127815328276195
+  ],
+  "key": "T14.msmarco1m_bgebase.0.97.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": 1.0743192963492918,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.98.tuned_cell",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json",
+  "value": null,
+  "verdict": "not timed"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "ratio",
+  "git_sha": "8e1033c",
+  "interval": [
+   0.9829486989350715,
+   1.1175047342415572
+  ],
+  "key": "T14.msmarco1m_bgebase.0.98.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.98_seconds.json",
+  "value": 1.0378822418178655,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "status",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.0.99.tuned_cell",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "ratio",
+  "git_sha": "8e1033c",
+  "interval": [
+   0.872448316610466,
+   1.0014293824824003
+  ],
+  "key": "T14.msmarco1m_bgebase.0.99.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.99_seconds.json",
+  "value": 0.9404909184018408,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "ratio",
+  "git_sha": "b5020c1",
+  "interval": [
+   0.8723285484660375,
+   1.00140710377295
+  ],
+  "key": "T14.msmarco1m_bgebase.0.99.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": 0.9413115565129019,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "694d370",
+  "field": "count of default cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "8e1033c",
+  "inputs": [
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.tally_default.tie",
+  "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.9_seconds.json",
+  "value": 2,
+  "verdict": null
+ },
+ {
+  "committed_in": "694d370",
+  "field": "count of default cells with verdict 'win', 0.90 to 0.99",
+  "git_sha": "8e1033c",
+  "inputs": [
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "694d370",
+    "field": "ratio",
+    "git_sha": "8e1033c",
+    "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.tally_default.win",
+  "record": "results/msmarco1m_bgebase/pareto/vs_rule_0.9_seconds.json",
+  "value": 4,
+  "verdict": null
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "count of tuned cells with verdict 'loss', 0.90 to 0.99",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.tally_tuned.loss",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "count of tuned cells with verdict 'not timed', 0.90 to 0.99",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.tally_tuned.not_timed",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "count of tuned cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.tally_tuned.tie",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 3,
+  "verdict": null
+ },
+ {
+  "committed_in": "9e8ce71",
+  "field": "count of tuned cells with verdict 'win', 0.90 to 0.99",
+  "git_sha": "b5020c1",
+  "inputs": [
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9e8ce71",
+    "field": "ratio",
+    "git_sha": "b5020c1",
+    "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase.tally_tuned.win",
+  "record": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "9e8ce71",
+  "inputs": [
+   {
+    "committed_in": "1fbdc00",
+    "field": "status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "best_status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.9.tuned_cell",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "ratio",
+  "git_sha": "76cb72f",
+  "interval": [
+   1.0979701973642046,
+   1.1834154787778866
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.9.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.9_seconds.json",
+  "value": 1.14922778101244,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "ratio",
+  "git_sha": "9e8ce71",
+  "interval": [
+   0.981471331213852,
+   1.012909946994036
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.9.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json",
+  "value": 0.9978206541893,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "ratio",
+  "git_sha": "9e8ce71",
+  "interval": [
+   1.0099579679006756,
+   1.0449190584963468
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.9.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1.0290364769947806,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "9e8ce71",
+  "inputs": [
+   {
+    "committed_in": "1fbdc00",
+    "field": "status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "best_status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.92.tuned_cell",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "ratio",
+  "git_sha": "76cb72f",
+  "interval": [
+   1.1287162486056084,
+   1.236731235415404
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.92.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.92_seconds.json",
+  "value": 1.190322687669318,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "ratio",
+  "git_sha": "9e8ce71",
+  "interval": [
+   0.9743065609337588,
+   1.0192699850699207
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.92.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json",
+  "value": 0.9992091180652685,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "ratio",
+  "git_sha": "9e8ce71",
+  "interval": [
+   0.9945674735064713,
+   1.0509956817630006
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.92.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": 1.015501384787213,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "baseline",
+  "git_sha": "76cb72f",
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.95.baseline",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/0.95_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "reading rule section 1 on the two time_speedup intervals",
+  "git_sha": "76cb72f",
+  "inputs": [
+   {
+    "committed_in": "239c81a",
+    "field": "time_speedup",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/0.95_budget_beam.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "time_speedup",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/0.95_budget_beam.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.95.class",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/0.95_budget_beam.json",
+  "value": null,
+  "verdict": "holds"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "76cb72f",
+  "interval": [
+   1.3666419486650376,
+   1.5382552979916193
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.95.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/0.95_budget_beam.json",
+  "value": 1.4447742483159562,
+  "verdict": null
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "time_speedup",
+  "git_sha": "76cb72f",
+  "interval": [
+   1.3303684882248228,
+   1.5005403570458964
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.95.time_speedup",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/0.95_budget_beam.json",
+  "value": 1.4087195016583531,
+  "verdict": null
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "9e8ce71",
+  "inputs": [
+   {
+    "committed_in": "1fbdc00",
+    "field": "status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "best_status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.95.tuned_cell",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "ratio",
+  "git_sha": "76cb72f",
+  "interval": [
+   1.1622977554145455,
+   1.3136878325513688
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.95.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.95_seconds.json",
+  "value": 1.2433756102615876,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "ratio",
+  "git_sha": "9e8ce71",
+  "interval": [
+   0.977049821259385,
+   1.0647867735718597
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.95.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+  "value": 1.0228838398574227,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "ratio",
+  "git_sha": "9e8ce71",
+  "interval": [
+   0.9997070989004876,
+   1.3030640911680667
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.95.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": 1.0538851228056343,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "baseline",
+  "git_sha": "76cb72f",
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.97.baseline",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/0.97_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "reading rule section 1 on the two time_speedup intervals",
+  "git_sha": "76cb72f",
+  "inputs": [
+   {
+    "committed_in": "239c81a",
+    "field": "time_speedup",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/0.97_budget_beam.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "time_speedup",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/0.97_budget_beam.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.97.class",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/0.97_budget_beam.json",
+  "value": null,
+  "verdict": "holds"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "76cb72f",
+  "interval": [
+   1.4133097061167366,
+   1.6968461645624295
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.97.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/0.97_budget_beam.json",
+  "value": 1.5484732063426618,
+  "verdict": null
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "time_speedup",
+  "git_sha": "76cb72f",
+  "interval": [
+   1.3697225133709525,
+   1.6482007494181634
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.97.time_speedup",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/0.97_budget_beam.json",
+  "value": 1.4996016849092688,
+  "verdict": null
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "9e8ce71",
+  "inputs": [
+   {
+    "committed_in": "1fbdc00",
+    "field": "status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "best_status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.97.tuned_cell",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "ratio",
+  "git_sha": "76cb72f",
+  "interval": [
+   1.0336316791111408,
+   1.177047232138061
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.97.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.97_seconds.json",
+  "value": 1.0972988781936437,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "ratio",
+  "git_sha": "9e8ce71",
+  "interval": [
+   0.9585169190155909,
+   1.0725444892504858
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.97.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json",
+  "value": 1.0164069373470124,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "ratio",
+  "git_sha": "9e8ce71",
+  "interval": [
+   0.9594916137135767,
+   1.068774115383304
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.97.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": 1.008543758047306,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "9e8ce71",
+  "inputs": [
+   {
+    "committed_in": "1fbdc00",
+    "field": "status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.98.tuned_cell",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json",
+  "value": null,
+  "verdict": "not timed"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "ratio",
+  "git_sha": "76cb72f",
+  "interval": [
+   0.8541814578438176,
+   1.0672391958172476
+  ],
+  "key": "T14.msmarco1m_bgebase_nsg.0.98.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.98_seconds.json",
+  "value": 1.004676726471964,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "9e8ce71",
+  "inputs": [
+   {
+    "committed_in": "1fbdc00",
+    "field": "status",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.0.99.tuned_cell",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": null,
+  "verdict": "unreached"
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "count of default cells with verdict 'out of range (Budget Beam)', 0.90 to 0.99",
+  "git_sha": "76cb72f",
+  "inputs": [
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.tally_default.out_of_range_(Budget_Beam)",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "count of default cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "76cb72f",
+  "inputs": [
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.tally_default.tie",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "239c81a",
+  "field": "count of default cells with verdict 'win', 0.90 to 0.99",
+  "git_sha": "76cb72f",
+  "inputs": [
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "239c81a",
+    "field": "ratio",
+    "git_sha": "76cb72f",
+    "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.tally_default.win",
+  "record": "results/msmarco1m_bgebase_nsg/pareto/vs_rule_0.9_seconds.json",
+  "value": 4,
+  "verdict": null
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "count of tuned cells with verdict 'not timed', 0.90 to 0.99",
+  "git_sha": "9e8ce71",
+  "inputs": [
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.tally_tuned.not_timed",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "count of tuned cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "9e8ce71",
+  "inputs": [
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.tally_tuned.tie",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 4,
+  "verdict": null
+ },
+ {
+  "committed_in": "1fbdc00",
+  "field": "count of tuned cells with verdict 'unreached', 0.90 to 0.99",
+  "git_sha": "9e8ce71",
+  "inputs": [
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "1fbdc00",
+    "field": "ratio",
+    "git_sha": "9e8ce71",
+    "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_nsg.tally_tuned.unreached",
+  "record": "results/msmarco1m_bgebase_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "best_status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.9.tuned_cell",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": null,
+  "verdict": "unreached"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "best_status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.92.tuned_cell",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": null,
+  "verdict": "unknown"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "ratio",
+  "git_sha": "1fbdc00",
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.92.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json",
+  "value": 0.9964179477710405,
+  "verdict": "unknown"
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "baseline",
+  "git_sha": "239c81a",
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.95.baseline",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/0.95_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "reading rule section 1 on the two time_speedup intervals",
+  "git_sha": "239c81a",
+  "inputs": [
+   {
+    "committed_in": "02ffe2c",
+    "field": "time_speedup",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/0.95_budget_beam.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "time_speedup",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/0.95_budget_beam.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.95.class",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/0.95_budget_beam.json",
+  "value": null,
+  "verdict": "holds"
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "239c81a",
+  "interval": [
+   1.1860523701683277,
+   1.288649978200044
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.95.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/0.95_budget_beam.json",
+  "value": 1.2402815918084975,
+  "verdict": null
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "time_speedup",
+  "git_sha": "239c81a",
+  "interval": [
+   1.1822833201303378,
+   1.28913368423393
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.95.time_speedup",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/0.95_budget_beam.json",
+  "value": 1.2388228114990985,
+  "verdict": null
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "best_status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.95.tuned_cell",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": null,
+  "verdict": "marginal win"
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "ratio",
+  "git_sha": "239c81a",
+  "interval": [
+   1.0464916692446964,
+   1.1434795087179894
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.95.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.95_seconds.json",
+  "value": 1.0852978416194592,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "ratio",
+  "git_sha": "1fbdc00",
+  "interval": [
+   1.0107260426204447,
+   1.066787193156442
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.95.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+  "value": 1.0319403163969896,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "ratio",
+  "git_sha": "1fbdc00",
+  "interval": [
+   1.003899298649957,
+   1.0421185164865405
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.95.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": 1.0190651391480647,
+  "verdict": "marginal win"
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "baseline",
+  "git_sha": "239c81a",
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.97.baseline",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/0.97_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "reading rule section 1 on the two time_speedup intervals",
+  "git_sha": "239c81a",
+  "inputs": [
+   {
+    "committed_in": "02ffe2c",
+    "field": "time_speedup",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/0.97_budget_beam.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "time_speedup",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/0.97_budget_beam.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.97.class",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/0.97_budget_beam.json",
+  "value": null,
+  "verdict": "holds"
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "239c81a",
+  "interval": [
+   1.3222435233944037,
+   1.5040865022400214
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.97.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/0.97_budget_beam.json",
+  "value": 1.4200544834205744,
+  "verdict": null
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "time_speedup",
+  "git_sha": "239c81a",
+  "interval": [
+   1.3104436956668157,
+   1.4943860295787579
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.97.time_speedup",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/0.97_budget_beam.json",
+  "value": 1.4101460147690914,
+  "verdict": null
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "best_status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.97.tuned_cell",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "ratio",
+  "git_sha": "239c81a",
+  "interval": [
+   1.1025476224374036,
+   1.2378173719347114
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.97.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.97_seconds.json",
+  "value": 1.1625073833910722,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "ratio",
+  "git_sha": "1fbdc00",
+  "interval": [
+   0.9932243580237865,
+   1.0701222735344413
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.97.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json",
+  "value": 1.0263604821129821,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "ratio",
+  "git_sha": "1fbdc00",
+  "interval": [
+   1.0108581269695003,
+   1.0934341206667018
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.97.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": 1.0477822025252337,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.98.tuned_cell",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json",
+  "value": null,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "ratio",
+  "git_sha": "239c81a",
+  "interval": [
+   1.1374157501353785,
+   1.2893299692248197
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.98.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.98_seconds.json",
+  "value": 1.2230880543854792,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "ratio",
+  "git_sha": "1fbdc00",
+  "interval": [
+   1.0207256785644196,
+   1.1316075358396727
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.98.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json",
+  "value": 1.0824139398903154,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "status",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.0.99.tuned_cell",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "ratio",
+  "git_sha": "239c81a",
+  "interval": [
+   0.8946680060582407,
+   1.179156656008766
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.99.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.99_seconds.json",
+  "value": 1.067063024297294,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "ratio",
+  "git_sha": "1fbdc00",
+  "interval": [
+   0.894735271518255,
+   1.1796974143690337
+  ],
+  "key": "T14.msmarco1m_bgebase_vamana.0.99.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": 1.0671214844545613,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "count of default cells with verdict 'out of range (Budget Beam)', 0.90 to 0.99",
+  "git_sha": "239c81a",
+  "inputs": [
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.tally_default.out_of_range_(Budget_Beam)",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "count of default cells with verdict 'out of range (every other rule)', 0.90 to 0.99",
+  "git_sha": "239c81a",
+  "inputs": [
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.tally_default.out_of_range_(every_other_rule)",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "count of default cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "239c81a",
+  "inputs": [
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.tally_default.tie",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "02ffe2c",
+  "field": "count of default cells with verdict 'win', 0.90 to 0.99",
+  "git_sha": "239c81a",
+  "inputs": [
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "02ffe2c",
+    "field": "ratio",
+    "git_sha": "239c81a",
+    "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.tally_default.win",
+  "record": "results/msmarco1m_bgebase_vamana/pareto/vs_rule_0.9_seconds.json",
+  "value": 3,
+  "verdict": null
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "count of tuned cells with verdict 'marginal win', 0.90 to 0.99",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.tally_tuned.marginal_win",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "count of tuned cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.tally_tuned.tie",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 2,
+  "verdict": null
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "count of tuned cells with verdict 'unknown', 0.90 to 0.99",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.tally_tuned.unknown",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "count of tuned cells with verdict 'unreached', 0.90 to 0.99",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.tally_tuned.unreached",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "d7382da",
+  "field": "count of tuned cells with verdict 'win', 0.90 to 0.99",
+  "git_sha": "1fbdc00",
+  "inputs": [
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "d7382da",
+    "field": "ratio",
+    "git_sha": "1fbdc00",
+    "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_bgebase_vamana.tally_tuned.win",
+  "record": "results/msmarco1m_bgebase_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "best_status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.0.9.tuned_cell",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": null,
+  "verdict": "loss"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.0409343720673265,
+   1.1170349596260398
+  ],
+  "key": "T14.msmarco1m_nsg.0.9.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_nsg/pareto/vs_rule_0.9_seconds.json",
+  "value": 1.0738238696090936,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "ratio",
+  "git_sha": "192c66f",
+  "interval": [
+   0.9584540994262389,
+   0.9899790748836828
+  ],
+  "key": "T14.msmarco1m_nsg.0.9.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json",
+  "value": 0.972595774569272,
+  "verdict": "loss"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "ratio",
+  "git_sha": "192c66f",
+  "interval": [
+   0.9848708045270254,
+   1.0233958146534756
+  ],
+  "key": "T14.msmarco1m_nsg.0.9.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1.0039643838246815,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "best_status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.0.92.tuned_cell",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.1080508260930049,
+   1.2154097888702826
+  ],
+  "key": "T14.msmarco1m_nsg.0.92.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_nsg/pareto/vs_rule_0.92_seconds.json",
+  "value": 1.1701094575000117,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "ratio",
+  "git_sha": "192c66f",
+  "interval": [
+   0.9595911759651186,
+   1.0026024995127276
+  ],
+  "key": "T14.msmarco1m_nsg.0.92.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json",
+  "value": 0.9848386619811897,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "ratio",
+  "git_sha": "192c66f",
+  "interval": [
+   0.9847454025134021,
+   1.0318337298305726
+  ],
+  "key": "T14.msmarco1m_nsg.0.92.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": 1.0101419642570655,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "baseline",
+  "git_sha": "282d174",
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.0.95.baseline",
+  "record": "results/msmarco1m_nsg/pareto/0.95_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "282d174",
+  "interval": [
+   1.3961387172908648,
+   1.542480475626521
+  ],
+  "key": "T14.msmarco1m_nsg.0.95.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_nsg/pareto/0.95_budget_beam.json",
+  "value": 1.4549874066870432,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "time_speedup",
+  "git_sha": "282d174",
+  "interval": [
+   1.3556792218666234,
+   1.5001987793394995
+  ],
+  "key": "T14.msmarco1m_nsg.0.95.time_speedup",
+  "record": "results/msmarco1m_nsg/pareto/0.95_budget_beam.json",
+  "value": 1.414221903800562,
+  "verdict": null
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "best_status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.0.95.tuned_cell",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.1681260472295396,
+   1.2880435061256166
+  ],
+  "key": "T14.msmarco1m_nsg.0.95.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_nsg/pareto/vs_rule_0.95_seconds.json",
+  "value": 1.2267240147431384,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "ratio",
+  "git_sha": "192c66f",
+  "interval": [
+   0.99192764529755,
+   1.1153780387068337
+  ],
+  "key": "T14.msmarco1m_nsg.0.95.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+  "value": 1.0373341779808796,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "ratio",
+  "git_sha": "192c66f",
+  "interval": [
+   1.013868469785974,
+   1.1277007126818959
+  ],
+  "key": "T14.msmarco1m_nsg.0.95.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": 1.0536255046577865,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "baseline",
+  "git_sha": "282d174",
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.0.97.baseline",
+  "record": "results/msmarco1m_nsg/pareto/0.97_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "282d174",
+  "interval": [
+   1.4654722414854398,
+   1.777962031422119
+  ],
+  "key": "T14.msmarco1m_nsg.0.97.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_nsg/pareto/0.97_budget_beam.json",
+  "value": 1.6275471771970609,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "time_speedup",
+  "git_sha": "282d174",
+  "interval": [
+   1.4046708536613957,
+   1.7224780458100544
+  ],
+  "key": "T14.msmarco1m_nsg.0.97.time_speedup",
+  "record": "results/msmarco1m_nsg/pareto/0.97_budget_beam.json",
+  "value": 1.5715845247520097,
+  "verdict": null
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "best_status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.0.97.tuned_cell",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.0559724051556791,
+   1.2515296664828794
+  ],
+  "key": "T14.msmarco1m_nsg.0.97.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_nsg/pareto/vs_rule_0.97_seconds.json",
+  "value": 1.1578703948380202,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "ratio",
+  "git_sha": "192c66f",
+  "interval": [
+   0.931351679958827,
+   1.0706265835644866
+  ],
+  "key": "T14.msmarco1m_nsg.0.97.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json",
+  "value": 0.9988085695496642,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.0.98.tuned_cell",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json",
+  "value": null,
+  "verdict": "not timed"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   0.9297637734063935,
+   1.0547059933250955
+  ],
+  "key": "T14.msmarco1m_nsg.0.98.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_nsg/pareto/vs_rule_0.98_seconds.json",
+  "value": 0.9850976817765615,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "status",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.0.99.tuned_cell",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": null,
+  "verdict": "unreached"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.0.99.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_nsg/pareto/vs_rule_0.99_seconds.json",
+  "value": 0.7584884142515049,
+  "verdict": "unknown"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.tally_default.tie",
+  "record": "results/msmarco1m_nsg/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'unknown', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.tally_default.unknown",
+  "record": "results/msmarco1m_nsg/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'win', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_nsg/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.tally_default.win",
+  "record": "results/msmarco1m_nsg/pareto/vs_rule_0.9_seconds.json",
+  "value": 4,
+  "verdict": null
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "count of tuned cells with verdict 'loss', 0.90 to 0.99",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.tally_tuned.loss",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "count of tuned cells with verdict 'not timed', 0.90 to 0.99",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.tally_tuned.not_timed",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "count of tuned cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.tally_tuned.tie",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 3,
+  "verdict": null
+ },
+ {
+  "committed_in": "d3d66d1",
+  "field": "count of tuned cells with verdict 'unreached', 0.90 to 0.99",
+  "git_sha": "192c66f",
+  "inputs": [
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "d3d66d1",
+    "field": "ratio",
+    "git_sha": "192c66f",
+    "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_nsg.tally_tuned.unreached",
+  "record": "results/msmarco1m_nsg/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "best_status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.0.9.tuned_cell",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": null,
+  "verdict": "unreached"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "best_status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.0.92.tuned_cell",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json",
+  "value": null,
+  "verdict": "unknown"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "ratio",
+  "git_sha": "936c34b",
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.0.92.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json",
+  "value": 0.9871032293224431,
+  "verdict": "unknown"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "baseline",
+  "git_sha": "282d174",
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.0.95.baseline",
+  "record": "results/msmarco1m_vamana/pareto/0.95_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "282d174",
+  "interval": [
+   1.1512736795758205,
+   1.248618507775082
+  ],
+  "key": "T14.msmarco1m_vamana.0.95.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_vamana/pareto/0.95_budget_beam.json",
+  "value": 1.193965259607709,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "time_speedup",
+  "git_sha": "282d174",
+  "interval": [
+   1.1348143221419256,
+   1.2397007920379275
+  ],
+  "key": "T14.msmarco1m_vamana.0.95.time_speedup",
+  "record": "results/msmarco1m_vamana/pareto/0.95_budget_beam.json",
+  "value": 1.1811973964752112,
+  "verdict": null
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "best_status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.0.95.tuned_cell",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.0030003588032912,
+   1.0707615417710286
+  ],
+  "key": "T14.msmarco1m_vamana.0.95.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_vamana/pareto/vs_rule_0.95_seconds.json",
+  "value": 1.0350343438467013,
+  "verdict": "marginal win"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "ratio",
+  "git_sha": "936c34b",
+  "interval": [
+   0.9642059878861686,
+   1.020587795144862
+  ],
+  "key": "T14.msmarco1m_vamana.0.95.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+  "value": 0.9833836730602693,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "ratio",
+  "git_sha": "936c34b",
+  "interval": [
+   0.9699778370635386,
+   1.0186580561094327
+  ],
+  "key": "T14.msmarco1m_vamana.0.95.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+  "value": 0.9900551397997702,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "baseline",
+  "git_sha": "282d174",
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.0.97.baseline",
+  "record": "results/msmarco1m_vamana/pareto/0.97_budget_beam.json",
+  "value": "fixed",
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "dist_speedup_vs_fixed",
+  "git_sha": "282d174",
+  "interval": [
+   1.4100693699263454,
+   1.5866055879154384
+  ],
+  "key": "T14.msmarco1m_vamana.0.97.dist_speedup_vs_fixed",
+  "record": "results/msmarco1m_vamana/pareto/0.97_budget_beam.json",
+  "value": 1.4954450866243867,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "time_speedup",
+  "git_sha": "282d174",
+  "interval": [
+   1.396966123997449,
+   1.577841612366715
+  ],
+  "key": "T14.msmarco1m_vamana.0.97.time_speedup",
+  "record": "results/msmarco1m_vamana/pareto/0.97_budget_beam.json",
+  "value": 1.4853057709873905,
+  "verdict": null
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "best_status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.0.97.tuned_cell",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.0419906885977448,
+   1.1394469272749386
+  ],
+  "key": "T14.msmarco1m_vamana.0.97.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_vamana/pareto/vs_rule_0.97_seconds.json",
+  "value": 1.0894984444633597,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "ratio",
+  "git_sha": "936c34b",
+  "interval": [
+   0.9737444727945855,
+   1.054925121406821
+  ],
+  "key": "T14.msmarco1m_vamana.0.97.vs_one_shot_best.seconds",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json",
+  "value": 1.013434341775976,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "ratio",
+  "git_sha": "936c34b",
+  "interval": [
+   0.9973853115114791,
+   1.0949977104830186
+  ],
+  "key": "T14.msmarco1m_vamana.0.97.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json",
+  "value": 1.039743346033166,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.0.98.tuned_cell",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json",
+  "value": null,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   1.074797816545208,
+   1.2151337178554988
+  ],
+  "key": "T14.msmarco1m_vamana.0.98.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_vamana/pareto/vs_rule_0.98_seconds.json",
+  "value": 1.1544794766322777,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "ratio",
+  "git_sha": "936c34b",
+  "interval": [
+   1.0143439926564088,
+   1.13664098352745
+  ],
+  "key": "T14.msmarco1m_vamana.0.98.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json",
+  "value": 1.0637465910781407,
+  "verdict": "win"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "lower point estimate of the timed chosen and best ratios, or their status",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "status",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.0.99.tuned_cell",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": null,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "ratio",
+  "git_sha": "282d174",
+  "interval": [
+   0.8199714583504424,
+   1.120127458693739
+  ],
+  "key": "T14.msmarco1m_vamana.0.99.vs_best_default_rule.seconds",
+  "record": "results/msmarco1m_vamana/pareto/vs_rule_0.99_seconds.json",
+  "value": 0.9592116894861515,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "ratio",
+  "git_sha": "936c34b",
+  "interval": [
+   0.7929843905184216,
+   1.1336680562064076
+  ],
+  "key": "T14.msmarco1m_vamana.0.99.vs_one_shot_chosen.seconds",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json",
+  "value": 0.9642926998448748,
+  "verdict": "tie"
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'marginal win', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.tally_default.marginal_win",
+  "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'out of range (Budget Beam)', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.tally_default.out_of_range_(Budget_Beam)",
+  "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'out of range (every other rule)', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.tally_default.out_of_range_(every_other_rule)",
+  "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.tally_default.tie",
+  "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "9a4cc28",
+  "field": "count of default cells with verdict 'win', 0.90 to 0.99",
+  "git_sha": "282d174",
+  "inputs": [
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.92_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.95_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.97_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.98_seconds.json"
+   },
+   {
+    "committed_in": "9a4cc28",
+    "field": "ratio",
+    "git_sha": "282d174",
+    "record": "results/msmarco1m_vamana/pareto/vs_rule_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.tally_default.win",
+  "record": "results/msmarco1m_vamana/pareto/vs_rule_0.9_seconds.json",
+  "value": 2,
+  "verdict": null
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "count of tuned cells with verdict 'tie', 0.90 to 0.99",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.tally_tuned.tie",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 3,
+  "verdict": null
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "count of tuned cells with verdict 'unknown', 0.90 to 0.99",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.tally_tuned.unknown",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "count of tuned cells with verdict 'unreached', 0.90 to 0.99",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.tally_tuned.unreached",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
+  "committed_in": "db72b42",
+  "field": "count of tuned cells with verdict 'win', 0.90 to 0.99",
+  "git_sha": "936c34b",
+  "inputs": [
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.9_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.92_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.92_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.97_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_best_0.97_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.98_seconds.json"
+   },
+   {
+    "committed_in": "db72b42",
+    "field": "ratio",
+    "git_sha": "936c34b",
+    "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.99_seconds.json"
+   }
+  ],
+  "interval": null,
+  "key": "T14.msmarco1m_vamana.tally_tuned.win",
+  "record": "results/msmarco1m_vamana/tuned/caps_timed/v1_vs_one_shot_chosen_0.9_seconds.json",
+  "value": 1,
+  "verdict": null
+ },
+ {
   "committed_in": "9a4cc28",
   "field": "time_speedup",
   "git_sha": "282d174",

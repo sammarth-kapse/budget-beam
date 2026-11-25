@@ -1,6 +1,6 @@
 # Checks: numbers quoted in the text against the records
 
-Expected values as given with task W1; record values read by `scripts/figs/checks.py` (two decimals). A mismatch is reported, never forced.
+Expected values as given with task W1; the T14 rows expect the committed `tables/T3.md` (another script on the same records). Record values read by `scripts/figs/checks.py` (two decimals). A mismatch is reported, never forced.
 
 | check | expected | record | match |
 | --- | --- | --- | --- |
@@ -21,6 +21,12 @@ Expected values as given with task W1; record values read by `scripts/figs/check
 | real-load capacity over fixed ef GIST1M | 1.16x | 1.16x | yes |
 | SSD 0.95 / 0.97 | 1.28x / 1.70x | 1.28x / 1.70x | yes |
 | SSD best other rule at 0.99 | 0.97x tie | 0.97x tie | yes |
+| T14 bge-small HNSW time 0.95 / 0.97 = T3 | 1.33x [1.25, 1.40] (fixed) / 1.53x [1.44, 1.65] (fixed) | 1.33x [1.25, 1.40] (fixed) / 1.53x [1.44, 1.65] (fixed) | yes |
+| T14 bge-small HNSW default-rule verdicts 0.90 to 0.99 = T3 | win, win, win, win, marginal win, tie | win, win, win, win, marginal win, tie | yes |
+| T14 bge-small NSG time 0.95 / 0.97 = T3 | 1.41x [1.36, 1.50] (fixed) / 1.57x [1.40, 1.72] (fixed) | 1.41x [1.36, 1.50] (fixed) / 1.57x [1.40, 1.72] (fixed) | yes |
+| T14 bge-small NSG default-rule verdicts 0.90 to 0.99 = T3 | win, win, win, win, tie, unknown | win, win, win, win, tie, unknown | yes |
+| T14 bge-small Vamana time 0.95 / 0.97 = T3 | 1.18x [1.13, 1.24] (fixed) / 1.49x [1.40, 1.58] (fixed) | 1.18x [1.13, 1.24] (fixed) / 1.49x [1.40, 1.58] (fixed) | yes |
+| T14 bge-small Vamana default-rule verdicts 0.90 to 0.99 = T3 | out of range, no other rule in range, marginal win, win, win, tie | out of range, no other rule in range, marginal win, win, win, tie | yes |
 
 ## Mismatches
 

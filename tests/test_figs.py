@@ -13,6 +13,7 @@ pytest.importorskip("matplotlib")
 from scripts.figs import all as figs_all  # noqa: E402
 from scripts.figs import checks  # noqa: E402
 from scripts.figs import common as C  # noqa: E402
+from scripts.figs import t14_bgebase as T14  # noqa: E402
 
 NUMBERS = C.REPO / "report" / "numbers.json"
 
@@ -46,7 +47,7 @@ def test_every_script_writes_its_files(made):
     ids = {o.ident for o in outs}
     assert ids == {m for m in ("F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11",
                                "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9",
-                               "T9b", "T10", "T11", "T12", "T13")}
+                               "T9b", "T10", "T11", "T12", "T13", "T14")}
     for o in outs:
         assert o.files and all(Path(p).exists() and Path(p).stat().st_size > 0 for p in o.files)
         if o.kind == "figure":
@@ -135,3 +136,58 @@ def test_shas_have_a_fixed_width():
         for i in [e] + e.get("inputs", []):
             assert len(i["committed_in"]) == C.SHA_WIDTH, e["key"]
             assert i["git_sha"] is None or len(i["git_sha"]) == C.SHA_WIDTH, e["key"]
+
+
+def test_t14_numbers_equal_their_record_fields(made):
+    """Every T14 number is a record field; every class follows the rule on the two record
+    intervals; every tally counts the cells' verdicts."""
+    _, outs = made
+    out = next(o for o in outs if o.ident == "T14")
+    entries = {e["key"]: e for e in out.numbers.entries}
+    copied = [e for e in entries.values() if "inputs" not in e]
+    assert copied
+    for e in copied:
+        got = _value(C._load(e["record"]).at(e["field"]))
+        if isinstance(got, list):
+            assert _same(got[0], e["value"]), e["key"]
+            assert (None if got[1] is None else [got[1], got[2]]) == e["interval"], e["key"]
+        else:
+            assert got == e["value"], e["key"]
+    for _, small, base in T14.GRAPHS:
+        for t in C.HEADLINE:
+            rs, rb = (C.ratio3(C.load(x, "pareto", f"{C.tkey(t)}_budget_beam.json")
+                               .get("time_speedup")) for x in (small, base))
+            assert entries[f"T14.{base}.{t}.class"]["verdict"] == T14.rule_class(rb, rs)
+    for (kind, graph, emb), words in out.tallies.items():
+        exp = dict((g, (s_, b)) for g, s_, b in T14.GRAPHS)[graph][EMB_INDEX[emb]]
+        assert len(words) == len(C.TARGETS)
+        for w in set(words):
+            assert entries[f"T14.{exp}.tally_{kind}.{w.replace(' ', '_')}"]["value"] == \
+                words.count(w)
+        if kind == "tuned":
+            assert words == [entries[f"T14.{exp}.{t}.tuned_cell"]["verdict"] for t in C.TARGETS]
+
+
+EMB_INDEX = {"bge-small": 0, "bge-base": 1}
+
+
+@pytest.mark.parametrize("base, small, want", [
+    (None, [1.3, 1.2, 1.4], "gone"),                        # out of range
+    ([1.0, 0.95, 1.05], [1.3, 1.2, 1.4], "gone"),            # holds 1
+    ([1.1, 1.0, 1.2], [1.3, 1.2, 1.4], "gone"),              # lower end at 1
+    ([0.9, 0.8, 0.99], [1.3, 1.2, 1.4], "reversed"),         # upper end below 1
+    ([0.95, 0.9, 1.0], [1.3, 1.2, 1.4], "reversed"),         # upper end at 1
+    ([1.6, 1.5, 1.7], [1.3, 1.2, 1.4], "larger"),            # lower end above small's upper
+    ([1.5, 1.4, 1.6], [1.3, 1.2, 1.4], "holds"),             # lower end at small's upper
+    ([1.3, 1.25, 1.35], [1.3, 1.2, 1.4], "holds"),
+    ([1.15, 1.1, 1.21], [1.3, 1.2, 1.4], "holds"),           # upper end above small's lower
+    ([1.15, 1.1, 1.2], [1.3, 1.2, 1.4], "smaller"),          # upper end at small's lower
+    ([1.1, 1.05, 1.15], [1.3, 1.2, 1.4], "smaller"),
+    ([1.1, 1.0000001, 1.15], [1.3, 1.2, 1.4], "smaller"),    # lower end just above 1
+    ([1.2, None, None], [1.3, 1.2, 1.4], "no class (no interval)"),
+    ([1.2, 1.1, 1.3], None, "no class (no bge-small interval)"),
+    ([1.05, 1.01, 1.1], [0.9, 0.85, 0.95], "larger"),        # small reversed, base above 1
+    ([0.97, 0.9, 1.05], [0.9, 0.85, 0.95], "gone"),          # above small's upper, holds 1
+])
+def test_t14_class_rule(base, small, want):
+    assert T14.rule_class(base, small) == want

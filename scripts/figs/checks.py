@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from . import common as C
 from . import pairs as P
+from . import t14_bgebase as T14
 from .t5_tuned import all_cells
 
 
@@ -15,6 +16,39 @@ def _r(exp, *parts, field="time_speedup"):
 
 def _x(v):
     return "out of range" if v is None else f"{v:.2f}x"
+
+
+def _t3_cells() -> dict:
+    """{(exp, target): (speedup cell, verdict)} from the committed report/tables/T3.md."""
+    lines = (C.OUT / "tables" / "T3.md").read_text().splitlines()
+    head = [c.strip() for c in lines[0].strip("|").split("|")]
+    body = [[c.strip() for c in ln.strip("|").split("|")] for ln in lines[2:]
+            if ln.startswith("|")]
+    out = {}
+    for row, rule in zip(body[0::2], body[1::2]):
+        for exp in C.EXPS:
+            i = head.index(C.EXP_LABEL[exp])
+            out[exp, float(row[0])] = (row[i], rule[i].rsplit(", ", 1)[-1])
+    return out
+
+
+T14_DEFAULT_WORD = {"out of range (Budget Beam)": "out of range",
+                    "out of range (every other rule)": "no other rule in range"}
+
+
+def t14_checks(check) -> None:
+    """T14's bge-small cells against the committed T3 table (another script, same records):
+    the time speedups at 0.95 / 0.97 and the six default-rule verdicts per graph."""
+    t3 = _t3_cells()
+    nums = C.Numbers("check")
+    for graph, exp, _ in T14.GRAPHS:
+        check(f"T14 bge-small {graph} time 0.95 / 0.97 = T3",
+              " / ".join(t3[exp, t][0] for t in C.HEADLINE),
+              " / ".join(T14.time_cell(nums, exp, t)[2] for t in C.HEADLINE))
+        got = [T14.default_cell(nums, exp, t)[0] for t in C.TARGETS]
+        check(f"T14 bge-small {graph} default-rule verdicts 0.90 to 0.99 = T3",
+              ", ".join(t3[exp, t][1] for t in C.TARGETS),
+              ", ".join(T14_DEFAULT_WORD.get(w, w) for w in got))
 
 
 def run() -> list[tuple[str, str, str, bool]]:
@@ -61,4 +95,5 @@ def run() -> list[tuple[str, str, str, bool]]:
     check("SSD 0.95 / 0.97", "1.28x / 1.70x", " / ".join(_x(g and g[0]) for g in got))
     c = P.default("msmarco1m_vamana_ssd", 0.99)
     check("SSD best other rule at 0.99", "0.97x tie", f"{_x(c.ratio and c.ratio[0])} {c.verdict}")
+    t14_checks(check)
     return out

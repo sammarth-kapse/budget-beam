@@ -227,7 +227,7 @@ class Numbers:
                              "git_sha": rec.git_sha, "committed_in": rec.committed_in})
         return raw
 
-    def derived(self, key: str, value: float, how: str, inputs: list[tuple[Rec, str]],
+    def derived(self, key: str, value: float | None, how: str, inputs: list[tuple[Rec, str]],
                 verdict: str | None = None, interval=None):
         """A stated arithmetic of record fields (a median of repeats, a ratio of two
         copied values); `how` says which, each input is named."""

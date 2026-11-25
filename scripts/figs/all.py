@@ -17,7 +17,7 @@ MODULES = ("f1_illustration", "f2_oracle_stops", "f3_speedup", "f4_forest", "f5_
            "f6_tail", "f7_load", "f8_oracle_share", "f9_ablations", "f10_overhead",
            "f11_ssd", "t0_related", "t1_setup", "t2_two_views", "t3_headline", "t4_authors",
            "t5_tuned", "t6_cost", "t7_ablations", "t8_promised", "t9_disk", "t9b_ssd",
-           "t10_corpus", "t11_k", "t12_holdout", "t13_realload")
+           "t10_corpus", "t11_k", "t12_holdout", "t13_realload", "t14_bgebase")
 
 
 def run_all(skip_f1: bool = False) -> list:
@@ -76,7 +76,8 @@ def readme(outs) -> str:
 def checks_md(results) -> str:
     bad = [r for r in results if not r[3]]
     lines = ["# Checks: numbers quoted in the text against the records", "",
-             "Expected values as given with task W1; record values read by "
+             "Expected values as given with task W1; the T14 rows expect the committed "
+             "`tables/T3.md` (another script on the same records). Record values read by "
              "`scripts/figs/checks.py` (two decimals). A mismatch is reported, never forced.",
              "", "| check | expected | record | match |", "| --- | --- | --- | --- |"]
     lines += [f"| {n} | {e} | {g} | {'yes' if ok else '**no**'} |" for n, e, g, ok in results]
