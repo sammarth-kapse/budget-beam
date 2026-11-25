@@ -26,14 +26,14 @@
   "rival": "one_shot_cap256",
   "rival_label": "tuned",
   "ratio": [
-    1.2764305775789964,
+    1.2739937267445558,
     null,
     null
   ],
   "verdict": "unknown",
   "against_in_range": true,
   "rival_p99_over_v1": [
-    0.3901785532292669,
+    0.38952843316297403,
     null,
     null
   ],
@@ -125,7 +125,7 @@
     },
     "references": null
   },
-  "git_sha": "e6a31aeb",
+  "git_sha": "9e8ce715",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

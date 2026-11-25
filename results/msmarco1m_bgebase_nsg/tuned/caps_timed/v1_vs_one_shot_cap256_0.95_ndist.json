@@ -33,9 +33,9 @@
   "verdict": "win",
   "against_in_range": true,
   "rival_p99_over_v1": [
-    1.2330219957469493,
-    0.9105973005585146,
-    1.3696125897527858
+    1.2311439732163854,
+    0.9128652134110886,
+    1.3681897428112655
   ],
   "committed": {
     "record": "results/msmarco1m_bgebase_nsg/tuned/pairs/pareto/v1_vs_one_shot_cap256_0.95_ndist.json",
@@ -125,7 +125,7 @@
     },
     "references": null
   },
-  "git_sha": "e6a31aeb",
+  "git_sha": "9e8ce715",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

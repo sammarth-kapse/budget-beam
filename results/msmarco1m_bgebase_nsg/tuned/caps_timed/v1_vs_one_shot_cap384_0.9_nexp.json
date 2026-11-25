@@ -33,9 +33,9 @@
   "verdict": "win",
   "against_in_range": true,
   "rival_p99_over_v1": [
-    2.3958723070075614,
-    1.9093685550266912,
-    2.59621314436618
+    2.3935371335403524,
+    1.9115651532811908,
+    2.5989828166873834
   ],
   "config": {
     "name": "msmarco1m_bgebase_nsg",
@@ -121,7 +121,7 @@
     },
     "references": null
   },
-  "git_sha": "e6a31aeb",
+  "git_sha": "9e8ce715",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",

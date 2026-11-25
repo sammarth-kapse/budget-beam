@@ -41,10 +41,10 @@
   "recall_p1_at_target": 0.5,
   "recall_p5_at_target": 0.8,
   "recall_p10_at_target": 0.9,
-  "svc_ms_p50_at_target": 0.6550205,
-  "svc_ms_p95_at_target": 0.96038125,
-  "svc_ms_p99_at_target": 1.03513042,
-  "svc_ms_p999_at_target": 1.0864439590000012,
+  "svc_ms_p50_at_target": 0.6547495000000001,
+  "svc_ms_p95_at_target": 0.95748395,
+  "svc_ms_p99_at_target": 1.03383608,
+  "svc_ms_p999_at_target": 1.0897115840000007,
   "model_calls_mean_at_target": 0.0,
   "dist_at_target": 3391.909199999998,
   "exp_at_target": 256.6479999999999,
@@ -58,7 +58,7 @@
     1.0,
     1.0
   ],
-  "ms_at_target": 0.6610677704,
+  "ms_at_target": 0.6609198404000002,
   "baseline": "fixed",
   "time_speedup": [
     1.0,
@@ -180,7 +180,7 @@
     },
     "references": null
   },
-  "git_sha": "e6a31aeb",
+  "git_sha": "9e8ce715",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
