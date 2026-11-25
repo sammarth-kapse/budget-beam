@@ -1,0 +1,197 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_bgebase_nsg",
+  "kind": "pareto",
+  "target": 0.95,
+  "policy": "recall_target",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": true,
+  "bracket": {
+    "below": 0.00043999999999988493,
+    "above": 0.000160000000000049
+  },
+  "bracket_ok": true,
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.866040050983429,
+    0.9881200194358826
+  ],
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 0.00044001340866084426,
+    "above": 0.00015996694564823777
+  },
+  "bracket_knob_limit": false,
+  "below_80_at_target": 0.05192000000000013,
+  "below_target_at_target": 0.2786400000000003,
+  "recall_p1_at_target": 0.5,
+  "recall_p5_at_target": 0.7,
+  "recall_p10_at_target": 0.8,
+  "svc_ms_p50_at_target": 0.10116396666666665,
+  "svc_ms_p95_at_target": 1.6298055466666594,
+  "svc_ms_p99_at_target": 3.5962881699999985,
+  "svc_ms_p999_at_target": 3.846381808400003,
+  "model_calls_mean_at_target": 4.206159999999998,
+  "dist_at_target": 1717.8617818777898,
+  "exp_at_target": 104.31674178391437,
+  "dist_speedup_vs_fixed": [
+    0.9682586299787836,
+    0.887951571120706,
+    1.063020835506389
+  ],
+  "exp_speedup_vs_fixed": [
+    1.0722003150647397,
+    0.9693000602314114,
+    1.193647777447164
+  ],
+  "oracle_share_dist": [
+    -0.05740427294594043,
+    -0.22642458939727655,
+    0.09914349054791109
+  ],
+  "oracle_share_exp": [
+    0.10198924159252086,
+    -0.047808576822019444,
+    0.237478525794803
+  ],
+  "ms_at_target": 0.34307259908091237,
+  "baseline": "fixed",
+  "time_speedup": [
+    0.9337150556217759,
+    0.8560011697747304,
+    1.0259652675263726
+  ],
+  "time_speedup_per_pass": [
+    0.9286005714794842,
+    0.9350003212549111,
+    0.9388250189395186,
+    0.9375314739361321,
+    0.9287754448985308
+  ],
+  "time_speedup_vs_fixed": [
+    0.9337150556217759,
+    0.8560011697747304,
+    1.0259652675263726
+  ],
+  "time_speedup_vs_plain": {
+    "fixed": [
+      0.9337150556217759,
+      0.8560011697747304,
+      1.0259652675263726
+    ],
+    "faiss_nsg_reference": [
+      1.8760087565263412,
+      1.6723068419078426,
+      2.0374802602737128
+    ]
+  },
+  "config": {
+    "name": "msmarco1m_bgebase_nsg",
+    "dataset": {
+      "name": "msmarco1m_bgebase",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "nsg",
+      "r": 32
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "76cb72f",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-25"
+}
