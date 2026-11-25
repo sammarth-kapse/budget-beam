@@ -1,0 +1,188 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "kind": "diagnosis_stops",
+  "experiment": "msmarco1m_bgebase_vamana",
+  "query_set": "half_a",
+  "n_queries": 2500,
+  "target": 0.97,
+  "rule": "bb_true_gain",
+  "knob": 5.3450893803331456e-05,
+  "oracle_price": 9.494802352089457e-05,
+  "loss_per_query": 19.98786407201359,
+  "extra_dist_per_query": 16.6176,
+  "mismatch_per_query": 3.3702640720135895,
+  "dist_per_query": 1141.4564,
+  "oracle_dist_per_query": 1124.8388,
+  "recall": 0.9701599983602762,
+  "oracle_recall": 0.9704799982726574,
+  "early_share": 0.0108,
+  "early_loss_share": 0.5467034524398132,
+  "early_loss_per_query": 10.927434295067533,
+  "early_extra_dist_per_query": -20.6688,
+  "early_recall_diff_per_query": -0.0029999999970197677,
+  "early_stages_off": 5.888888888888889,
+  "right_share": 0.9644,
+  "right_loss_share": 0.0,
+  "right_loss_per_query": 0.0,
+  "right_extra_dist_per_query": 0.0,
+  "right_recall_diff_per_query": 0.0,
+  "right_stages_off": 0.0,
+  "late_share": 0.0248,
+  "late_loss_share": 0.4532965475601867,
+  "late_loss_per_query": 9.060429776946055,
+  "late_extra_dist_per_query": 37.2864,
+  "late_recall_diff_per_query": 0.0026800000846385957,
+  "late_stages_off": 3.3870967741935485,
+  "by_oracle_stop": [
+    {
+      "oracle_stages": [
+        0,
+        0
+      ],
+      "share_of_queries": 0.7824,
+      "share_of_loss": 0.15531864185952082,
+      "late_share": 0.012269938650306749,
+      "early_share": 0.0
+    },
+    {
+      "oracle_stages": [
+        1,
+        3
+      ],
+      "share_of_queries": 0.1392,
+      "share_of_loss": 0.15026308730924967,
+      "late_share": 0.06321839080459771,
+      "early_share": 0.0
+    },
+    {
+      "oracle_stages": [
+        4,
+        8
+      ],
+      "share_of_queries": 0.074,
+      "share_of_loss": 0.2829532697568504,
+      "late_share": 0.08648648648648649,
+      "early_share": 0.10810810810810811
+    },
+    {
+      "oracle_stages": [
+        9,
+        18
+      ],
+      "share_of_queries": 0.0044,
+      "share_of_loss": 0.4114650010743791,
+      "late_share": 0.0,
+      "early_share": 0.6363636363636364
+    }
+  ],
+  "config": {
+    "name": "msmarco1m_bgebase_vamana",
+    "dataset": {
+      "name": "msmarco1m_bgebase",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "vamana",
+      "r": 64,
+      "build_l": 100,
+      "alpha": 1.2
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "1a3bd42b",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-25"
+}

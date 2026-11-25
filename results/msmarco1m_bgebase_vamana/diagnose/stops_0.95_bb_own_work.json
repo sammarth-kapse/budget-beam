@@ -1,0 +1,188 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "kind": "diagnosis_stops",
+  "experiment": "msmarco1m_bgebase_vamana",
+  "query_set": "half_a",
+  "n_queries": 2500,
+  "target": 0.95,
+  "rule": "bb_own_work",
+  "knob": 6.426951212028551e-05,
+  "oracle_price": 0.0002628072085276365,
+  "loss_per_query": 259.36564550071205,
+  "extra_dist_per_query": 256.9304,
+  "mismatch_per_query": 2.4352455007120493,
+  "dist_per_query": 1254.5608,
+  "oracle_dist_per_query": 997.6304,
+  "recall": 0.950039997780323,
+  "oracle_recall": 0.9506799978524446,
+  "early_share": 0.0288,
+  "early_loss_share": 0.07323029330141267,
+  "early_loss_per_query": 18.99342229232737,
+  "early_extra_dist_per_query": -14.4912,
+  "early_recall_diff_per_query": -0.008800000113248826,
+  "early_stages_off": 1.2083333333333333,
+  "right_share": 0.3984,
+  "right_loss_share": 0.0,
+  "right_loss_per_query": 0.0,
+  "right_extra_dist_per_query": 0.0,
+  "right_recall_diff_per_query": 0.0,
+  "right_stages_off": 0.0,
+  "late_share": 0.5728,
+  "late_loss_share": 0.9267697066985873,
+  "late_loss_per_query": 240.37222320838467,
+  "late_extra_dist_per_query": 271.4216,
+  "late_recall_diff_per_query": 0.008160000041127205,
+  "late_stages_off": 2.624301675977654,
+  "by_oracle_stop": [
+    {
+      "oracle_stages": [
+        0,
+        0
+      ],
+      "share_of_queries": 0.8648,
+      "share_of_loss": 0.7185884352615542,
+      "late_share": 0.5605920444033302,
+      "early_share": 0.0
+    },
+    {
+      "oracle_stages": [
+        1,
+        3
+      ],
+      "share_of_queries": 0.1216,
+      "share_of_loss": 0.24188011688409733,
+      "late_share": 0.6973684210526315,
+      "early_share": 0.18421052631578946
+    },
+    {
+      "oracle_stages": [
+        4,
+        8
+      ],
+      "share_of_queries": 0.0128,
+      "share_of_loss": 0.034789715869808994,
+      "late_share": 0.25,
+      "early_share": 0.4375
+    },
+    {
+      "oracle_stages": [
+        9,
+        18
+      ],
+      "share_of_queries": 0.0008,
+      "share_of_loss": 0.004741731984539416,
+      "late_share": 0.0,
+      "early_share": 1.0
+    }
+  ],
+  "config": {
+    "name": "msmarco1m_bgebase_vamana",
+    "dataset": {
+      "name": "msmarco1m_bgebase",
+      "source": "bundle"
+    },
+    "graph": {
+      "kind": "vamana",
+      "r": 64,
+      "build_l": 100,
+      "alpha": 1.2
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": null
+  },
+  "git_sha": "1a3bd42b",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-25"
+}
