@@ -43,7 +43,7 @@ def make():
                 for path in sorted(base.rglob("*.json")):
                     rec = C.load(*path.relative_to(C.RESULTS).parts)
                     if isinstance(rec.data, dict) and rec.get("git_sha"):
-                        made.add(rec["git_sha"])
+                        made.add(rec.git_sha)
                         dates.add(rec.get("date") or rec.get("finished", "")[:10])
                     committed.add(rec.committed_in)
                     n += 1

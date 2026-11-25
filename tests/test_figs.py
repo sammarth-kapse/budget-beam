@@ -125,3 +125,13 @@ def test_verdict_words():
 def test_checks_hold_on_the_committed_records():
     bad = [r for r in checks.run() if not r[3]]
     assert not bad, bad
+
+
+def test_shas_have_a_fixed_width():
+    """git's own short form grows with the repository; printed shas must not."""
+    assert C.short("d7382da2f00d") == "d7382da"
+    assert C.short(None) is None
+    for e in json.loads(NUMBERS.read_text()):
+        for i in [e] + e.get("inputs", []):
+            assert len(i["committed_in"]) == C.SHA_WIDTH, e["key"]
+            assert i["git_sha"] is None or len(i["git_sha"]) == C.SHA_WIDTH, e["key"]

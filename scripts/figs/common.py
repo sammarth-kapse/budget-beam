@@ -51,18 +51,27 @@ def tkey(t: float) -> str:
     return f"{t}"
 
 
+SHA_WIDTH = 7
+
+
+def short(sha: str | None) -> str | None:
+    """A sha at a fixed width: git's own short form grows with the repository (7 to 8
+    characters on Nov 25), which would change every printed sha."""
+    return None if sha is None else sha[:SHA_WIDTH]
+
+
 @lru_cache(maxsize=1)
 def _git_state() -> tuple[dict, frozenset]:
     """{path: short sha of the last commit touching it} and the paths git sees changed
     or untracked under results/, from one `git log` and one `git status`."""
-    log = subprocess.check_output(["git", "log", "--format=%x00%h", "--name-only", "--",
+    log = subprocess.check_output(["git", "log", "--format=%x00%H", "--name-only", "--",
                                    "results"], cwd=REPO, text=True)
     last: dict = {}
     for chunk in log.split("\x00")[1:]:
         lines = chunk.strip().splitlines()
         if not lines:
             continue
-        sha, paths = lines[0], lines[1:]
+        sha, paths = short(lines[0]), lines[1:]
         for p in paths:
             last.setdefault(p.strip(), sha)
     status = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all",
@@ -79,7 +88,7 @@ class Rec:
     @property
     def git_sha(self) -> str | None:
         d = self.data
-        return d.get("git_sha") if isinstance(d, dict) else None
+        return short(d.get("git_sha")) if isinstance(d, dict) else None
 
     @property
     def committed_in(self) -> str:
