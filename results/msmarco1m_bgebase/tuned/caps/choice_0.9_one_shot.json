@@ -356,9 +356,11 @@
       "target": 0.97,
       "load_gain": 0.5
     },
-    "references": null
+    "references": [
+      "faiss_hnsw_reference"
+    ]
   },
-  "git_sha": "02ffe2c9",
+  "git_sha": "4796cedc",
   "git_dirty": false,
   "git_dirty_paths": [],
   "machine": "arm64 arm",
