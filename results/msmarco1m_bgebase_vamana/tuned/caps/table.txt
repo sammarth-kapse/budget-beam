@@ -1,0 +1,229 @@
+== tuned caps (counted): the cap chosen per target on half A, read on half B ==
+target  rule         chosen_cap  no_smaller_cap_reaches  dist_a_at_target  dist_b_at_target  exp_b_at_target  bracket     
+0.9     one_shot                 out of range            out of range      out of range      out of range     out of range
+0.9     budget_beam              out of range            out of range      out of range      out of range     out of range
+0.92    one_shot                 out of range            out of range      out of range      out of range     out of range
+0.92    budget_beam  32          False                   941.9             930.9             22.11            0.01/0.03   
+0.95    one_shot     64          False                   1195              1157              27.86            0.00/0.01   
+0.95    budget_beam  64          False                   1156              1124              27.51            0.01/0.02   
+0.97    one_shot     128         False                   1697              1607              41.09            0.01/0.00   
+0.97    budget_beam  192         False                   1634              1513              39.76            0.01/0.00   
+0.98    one_shot     192         False                   2478              2192              60.52            0.00/0.00   
+0.98    budget_beam  256         False                   2263              1990              55.2             0.01/0.00   
+0.99    one_shot     none        False                   4633              4705              152.4            0.00/0.00   
+0.99    budget_beam  512         False                   4201              4496              148.4            0.00/0.00   
+bracket: recall points from the target to the nearest curve point below / above (at most 0.30 each); '(knob)': wider, but no knob of that policy gets closer; 'out of range': no knob reaches the target
+
+== tuned caps: every candidate cap at exactly the target (the candidates field of choice records) ==
+target  rule         cap   dist_a  dist_b  exp_b
+0.9     one_shot     24                         
+0.9     one_shot     32                         
+0.9     one_shot     40                         
+0.9     one_shot     48                         
+0.9     one_shot     64                         
+0.9     one_shot     96                         
+0.9     one_shot     128                        
+0.9     one_shot     192                        
+0.9     one_shot     256                        
+0.9     one_shot     384                        
+0.9     one_shot     512                        
+0.9     one_shot     768                        
+0.9     one_shot     none                       
+0.9     budget_beam  24                         
+0.9     budget_beam  32                         
+0.9     budget_beam  40                         
+0.9     budget_beam  48                         
+0.9     budget_beam  64                         
+0.9     budget_beam  96                         
+0.9     budget_beam  128                        
+0.9     budget_beam  192                        
+0.9     budget_beam  256                        
+0.9     budget_beam  384                        
+0.9     budget_beam  512                        
+0.9     budget_beam  768                        
+0.9     budget_beam  none                       
+0.92    one_shot     24                         
+0.92    one_shot     32                         
+0.92    one_shot     40                         
+0.92    one_shot     48                         
+0.92    one_shot     64                         
+0.92    one_shot     96                         
+0.92    one_shot     128                        
+0.92    one_shot     192                        
+0.92    one_shot     256                        
+0.92    one_shot     384                        
+0.92    one_shot     512                        
+0.92    one_shot     768                        
+0.92    one_shot     none                       
+0.92    budget_beam  24    944     930.6   22.1 
+0.92    budget_beam  32    941.9   930.9   22.11
+0.92    budget_beam  40    942     931.3   22.12
+0.92    budget_beam  48    942     931.3   22.12
+0.92    budget_beam  64    942     931.3   22.12
+0.92    budget_beam  96    942     931.3   22.12
+0.92    budget_beam  128   942     931.3   22.12
+0.92    budget_beam  192   942     931.3   22.12
+0.92    budget_beam  256   942     931.3   22.12
+0.92    budget_beam  384   942     931.3   22.12
+0.92    budget_beam  512   942     931.3   22.12
+0.92    budget_beam  768   942     931.3   22.12
+0.92    budget_beam  none  942     931.3   22.12
+0.95    one_shot     24                         
+0.95    one_shot     32            1370    36.43
+0.95    one_shot     40    1211    1137    27.48
+0.95    one_shot     48    1202    1143    27.58
+0.95    one_shot     64    1195    1157    27.86
+0.95    one_shot     96    1224    1184    28.5 
+0.95    one_shot     128   1250    1207    29.06
+0.95    one_shot     192   1273    1233    29.71
+0.95    one_shot     256   1282    1238    29.86
+0.95    one_shot     384   1282    1238    29.87
+0.95    one_shot     512   1282    1238    29.87
+0.95    one_shot     768   1282    1238    29.87
+0.95    one_shot     none  1282    1238    29.87
+0.95    budget_beam  24                         
+0.95    budget_beam  32            1296    33.78
+0.95    budget_beam  40    1196    1125    27.62
+0.95    budget_beam  48    1174    1125    27.52
+0.95    budget_beam  64    1156    1124    27.51
+0.95    budget_beam  96    1158    1125    27.52
+0.95    budget_beam  128   1158    1125    27.52
+0.95    budget_beam  192   1158    1125    27.52
+0.95    budget_beam  256   1158    1125    27.52
+0.95    budget_beam  384   1158    1125    27.52
+0.95    budget_beam  512   1158    1125    27.52
+0.95    budget_beam  768   1158    1125    27.52
+0.95    budget_beam  none  1158    1125    27.52
+0.97    one_shot     24                         
+0.97    one_shot     32                         
+0.97    one_shot     40                         
+0.97    one_shot     48                         
+0.97    one_shot     64            1747    47.52
+0.97    one_shot     96    1758    1620    41.93
+0.97    one_shot     128   1697    1607    41.09
+0.97    one_shot     192   1772    1656    42.22
+0.97    one_shot     256   1814    1707    43.63
+0.97    one_shot     384   1862    1760    45.07
+0.97    one_shot     512   1878    1778    45.62
+0.97    one_shot     768   1886    1780    45.71
+0.97    one_shot     none  1886    1780    45.71
+0.97    budget_beam  24                         
+0.97    budget_beam  32                         
+0.97    budget_beam  40                         
+0.97    budget_beam  48                         
+0.97    budget_beam  64            1643    44.27
+0.97    budget_beam  96    1712    1526    40.2 
+0.97    budget_beam  128   1650    1509    39.61
+0.97    budget_beam  192   1634    1513    39.76
+0.97    budget_beam  256   1634    1513    39.76
+0.97    budget_beam  384   1634    1513    39.76
+0.97    budget_beam  512   1634    1513    39.76
+0.97    budget_beam  768   1634    1513    39.76
+0.97    budget_beam  none  1634    1513    39.76
+0.98    one_shot     24                         
+0.98    one_shot     32                         
+0.98    one_shot     40                         
+0.98    one_shot     48                         
+0.98    one_shot     64                         
+0.98    one_shot     96                         
+0.98    one_shot     128   2753    2180    61.08
+0.98    one_shot     192   2478    2192    60.52
+0.98    one_shot     256   2499    2265    62.61
+0.98    one_shot     384   2541    2353    65.05
+0.98    one_shot     512   2549    2420    67.05
+0.98    one_shot     768   2620    2466    68.52
+0.98    one_shot     none  2629    2469    68.66
+0.98    budget_beam  24                         
+0.98    budget_beam  32                         
+0.98    budget_beam  40                         
+0.98    budget_beam  48                         
+0.98    budget_beam  64                         
+0.98    budget_beam  96                         
+0.98    budget_beam  128   2580    2059    57.67
+0.98    budget_beam  192   2309    1980    54.84
+0.98    budget_beam  256   2263    1990    55.2 
+0.98    budget_beam  384   2269    1995    55.38
+0.98    budget_beam  512   2270    1995    55.38
+0.98    budget_beam  768   2272    1995    55.38
+0.98    budget_beam  none  2272    1995    55.38
+0.99    one_shot     24                         
+0.99    one_shot     32                         
+0.99    one_shot     40                         
+0.99    one_shot     48                         
+0.99    one_shot     64                         
+0.99    one_shot     96                         
+0.99    one_shot     128                        
+0.99    one_shot     192                        
+0.99    one_shot     256                        
+0.99    one_shot     384   5334    4847    161.8
+0.99    one_shot     512   4696    4922    163.4
+0.99    one_shot     768   4633    4711    153.4
+0.99    one_shot     none  4633    4705    152.4
+0.99    budget_beam  24                         
+0.99    budget_beam  32                         
+0.99    budget_beam  40                         
+0.99    budget_beam  48                         
+0.99    budget_beam  64                         
+0.99    budget_beam  96                         
+0.99    budget_beam  128                        
+0.99    budget_beam  192                        
+0.99    budget_beam  256                        
+0.99    budget_beam  384   4898    4684    156.2
+0.99    budget_beam  512   4201    4496    148.4
+0.99    budget_beam  768   4361    4318    142.6
+0.99    budget_beam  none  4375    4312    142.7
+dist_a, dist_b: distances at exactly the target on half A, half B; empty: that cap does not reach the target there
+
+== tuned caps (counted): paired over half-B queries ==
+target  pair                                   cost   policy       cap           rival     rival_cap          ratio               verdict          
+0.9     one_shot_chosen_vs_one_shot_cap256     ndist  one_shot     out of range  one_shot  256                out of range        out of range     
+0.9     one_shot_chosen_vs_one_shot_cap256     nexp   one_shot     out of range  one_shot  256                out of range        out of range     
+0.9     one_shot_chosen_vs_one_shot            ndist  one_shot     out of range  one_shot  none               out of range        out of range     
+0.9     one_shot_chosen_vs_one_shot            nexp   one_shot     out of range  one_shot  none               out of range        out of range     
+0.9     v1_vs_one_shot_chosen                  ndist  budget_beam  none          one_shot  out of range       out of range        out of range     
+0.9     v1_vs_one_shot_chosen                  nexp   budget_beam  none          one_shot  out of range       out of range        out of range     
+0.9     budget_beam_chosen_vs_one_shot_chosen  ndist  budget_beam  out of range  one_shot  out of range       out of range        out of range     
+0.9     budget_beam_chosen_vs_one_shot_chosen  nexp   budget_beam  out of range  one_shot  out of range       out of range        out of range     
+0.92    one_shot_chosen_vs_one_shot_cap256     ndist  one_shot     out of range  one_shot  256                out of range        out of range     
+0.92    one_shot_chosen_vs_one_shot_cap256     nexp   one_shot     out of range  one_shot  256                out of range        out of range     
+0.92    one_shot_chosen_vs_one_shot            ndist  one_shot     out of range  one_shot  none               out of range        out of range     
+0.92    one_shot_chosen_vs_one_shot            nexp   one_shot     out of range  one_shot  none               out of range        out of range     
+0.92    v1_vs_one_shot_chosen                  ndist  budget_beam  none          one_shot  None out of range  None out of range   None out of range
+0.92    v1_vs_one_shot_chosen                  nexp   budget_beam  none          one_shot  None out of range  None out of range   None out of range
+0.92    budget_beam_chosen_vs_one_shot_chosen  ndist  budget_beam  32            one_shot  None out of range  None out of range   None out of range
+0.92    budget_beam_chosen_vs_one_shot_chosen  nexp   budget_beam  32            one_shot  None out of range  None out of range   None out of range
+0.95    one_shot_chosen_vs_one_shot_cap256     ndist  one_shot     64            one_shot  256                1.07x [1.04, 1.10]  win              
+0.95    one_shot_chosen_vs_one_shot_cap256     nexp   one_shot     64            one_shot  256                1.07x [1.04, 1.10]  win              
+0.95    one_shot_chosen_vs_one_shot            ndist  one_shot     64            one_shot  none               1.07x [1.04, 1.10]  win              
+0.95    one_shot_chosen_vs_one_shot            nexp   one_shot     64            one_shot  none               1.07x [1.04, 1.10]  win              
+0.95    v1_vs_one_shot_chosen                  ndist  budget_beam  none          one_shot  64                 1.03x [1.01, 1.05]  win              
+0.95    v1_vs_one_shot_chosen                  nexp   budget_beam  none          one_shot  64                 1.01x [0.99, 1.04]  tie              
+0.95    budget_beam_chosen_vs_one_shot_chosen  ndist  budget_beam  64            one_shot  64                 1.03x [1.01, 1.05]  win              
+0.95    budget_beam_chosen_vs_one_shot_chosen  nexp   budget_beam  64            one_shot  64                 1.01x [0.99, 1.04]  tie              
+0.97    one_shot_chosen_vs_one_shot_cap256     ndist  one_shot     128           one_shot  256                1.06x [1.03, 1.09]  win              
+0.97    one_shot_chosen_vs_one_shot_cap256     nexp   one_shot     128           one_shot  256                1.06x [1.01, 1.09]  win              
+0.97    one_shot_chosen_vs_one_shot            ndist  one_shot     128           one_shot  none               1.11x [1.06, 1.15]  win              
+0.97    one_shot_chosen_vs_one_shot            nexp   one_shot     128           one_shot  none               1.11x [1.06, 1.16]  win              
+0.97    v1_vs_one_shot_chosen                  ndist  budget_beam  none          one_shot  128                1.06x [1.02, 1.11]  win              
+0.97    v1_vs_one_shot_chosen                  nexp   budget_beam  none          one_shot  128                1.03x [0.98, 1.09]  tie              
+0.97    budget_beam_chosen_vs_one_shot_chosen  ndist  budget_beam  192           one_shot  128                1.06x [1.02, 1.11]  win              
+0.97    budget_beam_chosen_vs_one_shot_chosen  nexp   budget_beam  192           one_shot  128                1.03x [0.98, 1.09]  tie              
+0.98    one_shot_chosen_vs_one_shot_cap256     ndist  one_shot     192           one_shot  256                1.03x [1.01, 1.05]  win              
+0.98    one_shot_chosen_vs_one_shot_cap256     nexp   one_shot     192           one_shot  256                1.03x [1.00, 1.06]  win              
+0.98    one_shot_chosen_vs_one_shot            ndist  one_shot     192           one_shot  none               1.13x [1.07, 1.18]  win              
+0.98    one_shot_chosen_vs_one_shot            nexp   one_shot     192           one_shot  none               1.13x [1.07, 1.19]  win              
+0.98    v1_vs_one_shot_chosen                  ndist  budget_beam  none          one_shot  192                1.10x [1.02, 1.15]  win              
+0.98    v1_vs_one_shot_chosen                  nexp   budget_beam  none          one_shot  192                1.09x [1.00, 1.16]  tie              
+0.98    budget_beam_chosen_vs_one_shot_chosen  ndist  budget_beam  256           one_shot  192                1.10x [1.02, 1.15]  win              
+0.98    budget_beam_chosen_vs_one_shot_chosen  nexp   budget_beam  256           one_shot  192                1.10x [1.00, 1.16]  win              
+0.99    one_shot_chosen_vs_one_shot_cap256     ndist  one_shot     none          one_shot  256                None out of range   None out of range
+0.99    one_shot_chosen_vs_one_shot_cap256     nexp   one_shot     none          one_shot  256                None out of range   None out of range
+0.99    one_shot_chosen_vs_one_shot            ndist  one_shot     none          one_shot  none               1.00x [1.00, 1.00]  tie              
+0.99    one_shot_chosen_vs_one_shot            nexp   one_shot     none          one_shot  none               1.00x [1.00, 1.00]  tie              
+0.99    v1_vs_one_shot_chosen                  ndist  budget_beam  none          one_shot  none               1.09x [0.97, 1.19]  tie              
+0.99    v1_vs_one_shot_chosen                  nexp   budget_beam  none          one_shot  none               1.07x [0.92, 1.19]  tie              
+0.99    budget_beam_chosen_vs_one_shot_chosen  ndist  budget_beam  512           one_shot  none               1.05x [0.81, 1.19]  tie              
+0.99    budget_beam_chosen_vs_one_shot_chosen  nexp   budget_beam  512           one_shot  none               1.03x [0.74, 1.20]  tie              
+verdict: ratio = the rival's cost / Budget Beam's; 'tie' when its 95% interval holds 1; 'unknown' when it has no interval
+'[no interval]': a curve misses the target in more than 2.5% of bootstrap draws
+cap, rival_cap: the list size a search stops at the latest ('none': no cap); chosen per target on half A; ratio = the rival's cost / ours
