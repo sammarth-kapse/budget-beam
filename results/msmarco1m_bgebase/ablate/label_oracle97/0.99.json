@@ -1,0 +1,203 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_bgebase",
+  "kind": "ablation",
+  "query_set": "half_a",
+  "n_queries": 2500,
+  "target": 0.99,
+  "row": "label_oracle97",
+  "family": "rival",
+  "changed": "one_shot, need model label: the checkpoint where the distance-priced oracle stops, at the highest price whose mean recall over the training queries is at least 0.97",
+  "reachable": true,
+  "target_in_range": true,
+  "dist_at_target": 7436.016323691259,
+  "dist_speedup_vs_fixed": [
+    1.4260126187719744,
+    null,
+    null
+  ],
+  "oracle_share_dist": [
+    0.35162039542111095,
+    null,
+    null
+  ],
+  "oracle_grid": "default",
+  "vs_v1": [
+    0.8694796241791987,
+    null,
+    null
+  ],
+  "model_calls_mean_at_target": 1.0,
+  "below_80_at_target": 0.0076,
+  "recall_p5_at_target": 0.8999999761581421,
+  "bracket": {
+    "below": 4.0044784545889556e-05,
+    "above": 4.0063858032235444e-05
+  },
+  "draws_reaching_target": 0.867,
+  "recall_range": [
+    0.8388800024986267,
+    0.9908799529075623
+  ],
+  "fixed_dist_at_target": 10603.853110978122,
+  "oracle_dist_at_target": 1594.6010068930655,
+  "oracle_speedup_vs_fixed": 6.649847244006676,
+  "gbdt": {},
+  "gbdt_backend": "sklearn",
+  "grid": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    80,
+    96,
+    128,
+    160,
+    192,
+    256,
+    320,
+    384,
+    512,
+    640,
+    768,
+    1024
+  ],
+  "horizons": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "needs_retrace": false,
+  "train_order_seed": null,
+  "features_changed": null,
+  "label": "label_oracle97",
+  "label_oracle_level": 0.97,
+  "label_oracle_price": 8.759191877312637e-05,
+  "label_oracle_train_recall": 0.9700699979953468,
+  "label_oracle_reached": true,
+  "label_censored_share": 0.0,
+  "label_rule": "the checkpoint where the distance-priced oracle stops, at the highest price whose mean recall over the training queries is at least 0.97",
+  "label_mean_log2": 4.663746797106731,
+  "label_median_log2": 4.0,
+  "need_loss": "squared_error",
+  "need_quantile": null,
+  "predicts_at_list": 16,
+  "fit_queries": 20000,
+  "need_nodes": 870,
+  "max_list": 1024,
+  "cached_model": false,
+  "config": {
+    "name": "msmarco1m_bgebase",
+    "dataset": {
+      "name": "msmarco1m_bgebase",
+      "source": "bundle"
+    },
+    "graph": {
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "a89ad039",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-25"
+}
