@@ -137,9 +137,10 @@ def seed_spread(ws, sums: dict, target: float) -> dict:
 
 
 def filter_names() -> list[str]:
-    """What `--ablate-rows` accepts: every row but v1 (always read), depth, and R1's
-    rival_choice and boot_spread records."""
-    return [a.name for a in R.ablations() if a.name != "v1"] + [DEPTH, C.CHOICE, C.SPREAD]
+    """What `--ablate-rows` accepts: every row (v1, which is always read, only alone and
+    where it has no records: DECISIONS 73), depth, and R1's rival_choice and boot_spread
+    records."""
+    return [a.name for a in R.ablations()] + [DEPTH, C.CHOICE, C.SPREAD]
 
 
 def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
@@ -147,11 +148,13 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
     one_shot. `only` (the CLI's --ablate-rows) writes just those rows and depth;
     v1 is read as their baseline and must equal its committed records."""
     cfg = ws.config
+    first_v1 = False
     if only is not None:
         unknown = sorted(set(only) - set(filter_names()))
         if unknown:
             raise ValueError(f"ablate: no such rows {unknown}")
-        names = ["v1", *only]
+        first_v1 = AF.v1_first(ws, only)  # refuses before anything is built
+        names = ["v1", *[n for n in only if n != AF.V1]]
     want_depth = names is None or DEPTH in names
     want_rival = {n for n in (C.CHOICE, C.SPREAD) if names is None or n in names}
     rows = [a for a in R.ablations() if names is None or a.name in names]
@@ -201,7 +204,11 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
             kept[a.name] = row.curve
         if want_rival and a.kind == "one_shot":
             one_shots[a.name] = (row.spec, ctx.on_grid(a.grid)[1])
-        if a.name == "v1" and only is not None:
+        if a.name == "v1" and first_v1:
+            # v1's own records: checked against the variants records, as the whole step does
+            check = dict(check=AF.V1_FIRST, rows_run=list(only), **variants_check(
+                ws, {(a.name, r["target"]): r for r in records_of(a)}))
+        elif a.name == "v1" and only is not None:
             # every row is paired with v1: it must be the committed v1, or nothing is written
             check = dict(check="filter_v1_match", rows_run=list(only),
                          **AF.v1_matches_committed(ws, records_of(a), _same))
@@ -216,7 +223,7 @@ def run_ablate(ws: Workspace, names=None, only=None) -> list[dict]:
     # before anything is written: a committed tuned_caps record they cannot use stops the step
     rival = rival_records(ws, ctx, rs, sums, one_shots, kept["v1"], want_rival) \
         if want_rival else []
-    records = [rec for a in rows if not (only is not None and a.name == "v1")
+    records = [rec for a in rows if not (only is not None and a.name == "v1" and not first_v1)
                for rec in records_of(a)]
     for rec in records:
         ws.record(folder / rec["row"], f"{rec['target']}", **rec)

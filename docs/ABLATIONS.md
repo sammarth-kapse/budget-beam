@@ -368,7 +368,17 @@ the training queries and half A once with the frontier values):
 PYTHONPATH=python ./.venv/bin/python scripts/ablate_table.py --verdicts
 ```
 
-`--ablate-rows` takes any row but v1, and `depth`, `rival_choice` and `boot_spread`. A
+On an experiment with no `ablate/v1/` records (the bge-base ones, task EB2), write v1's
+records first, alone (DECISIONS 73; refused where any v1 record exists), and commit them:
+
+```bash
+./.venv/bin/python -m budget_beam.cli configs/<exp>.yaml --steps ablate --ablate-rows v1
+```
+
+They are the records the whole step writes for v1, with one check beside them,
+`checks/v1_first_variants_match.json` (v1 against the variants records, where there are
+any). `--ablate-rows` takes any other row only without v1, and `depth`, `rival_choice` and
+`boot_spread`. A
 row that `rival_choice` or `boot_spread` reads but the run does not name (one_shot always)
 is built for them and not written. v1 is still read, because every row
 is paired with it, and must equal its committed records in every field but the commit,

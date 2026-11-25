@@ -296,7 +296,9 @@ TABLES = {
         "one_shot_tuned_cap_over_v1_min", "one_shot_tuned_cap_over_v1_max",
         "one_shot_tuned_cap_in_range"))],
     "ablation_check": [("ablate: v1 and one_shot against the variants step's records; with "
-                        "--ablate-rows, v1 against its committed records; signal_zero_match: "
+                        "--ablate-rows, v1 against its committed records (--ablate-rows v1: "
+                        "v1 against the variants records, v1_first_variants_match); "
+                        "signal_zero_match: "
                         "the zero-column signal row against no_change",
                         ("check", "equal", "n_compared", "missing_rows", "rows_run",
                          "against"))],
@@ -636,7 +638,8 @@ def main() -> None:
     parser.add_argument("--ablate-rows", nargs="+", choices=filter_names(),
                         help="ablate: write only these rows (and depth, rival_choice, "
                              "boot_spread); v1 is read and must equal its committed records, "
-                             "every other record is kept")
+                             "every other record is kept; 'v1' alone writes v1's records "
+                             "where there are none (DECISIONS 73)")
     parser.add_argument("--caps", nargs="+", type=int,
                         help=f"{CAPS_TIMED} (required there): the caps to time, each one "
                              "that tuned_caps chose for one_shot at some curve target")

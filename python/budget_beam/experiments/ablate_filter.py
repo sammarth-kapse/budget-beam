@@ -21,6 +21,27 @@ PROVENANCE = ("git_sha", "git_dirty", "git_dirty_paths", "machine", "chip", "cpu
               "performance_cores", "memory_gb", "system", "python", "date")
 
 
+V1 = "v1"
+V1_FIRST = "v1_first_variants_match"  # the check written beside a v1-only run
+
+
+def v1_first(ws, only) -> bool:
+    """Whether `--ablate-rows` asks for v1's own records (DECISIONS 73): v1 alone, on an
+    experiment with no v1 record, so that later filter runs have one to check against."""
+    if V1 not in only:
+        return False
+    if list(only) != [V1]:
+        raise ValueError(f"ablate: --ablate-rows {V1} writes v1's records and is given alone, "
+                         f"not with {sorted(set(only) - {V1})}")
+    folder = ws.config.results_dir / "ablate" / V1
+    found = sorted(p.name for p in folder.glob("*.json")) if folder.is_dir() else []
+    if found:
+        raise ValueError(f"ablate: {folder} already holds v1 records ({found[:3]}...); "
+                         f"--ablate-rows {V1} writes them only where there are none. "
+                         "Nothing written")
+    return True
+
+
 def committed_in(path: Path) -> str | None:
     out = rec._git("log", "-1", "--format=%h", "--", str(Path(path).resolve()))
     return (out.strip() or None) if out else None

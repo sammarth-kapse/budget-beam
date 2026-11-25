@@ -31,7 +31,9 @@ Run from the repository root. If the package is not installed in editable mode, 
   DECISIONS 62; `--plan-only` prints the plan and run-time estimate and writes nothing;
   `ablate`: E8, v1 with one thing
   changed per row, half A only, counted, times nothing, records in `results/<exp>/ablate/`,
-  `docs/ABLATIONS.md`; `ablate --ablate-rows bb_exact bb_done price_need_m50 price_need_p50
+  `docs/ABLATIONS.md`; `ablate --ablate-rows v1`: task EB2, v1's
+  records alone on an experiment with none (refused where any exist), so the filter runs
+  below can follow, DECISIONS 73; `ablate --ablate-rows bb_exact bb_done price_need_m50 price_need_p50
   depth`: IMP-A, writes only those rows and `ablate/depth/`, v1 read and checked against
   its committed records, DECISIONS 58; `ablate --ablate-rows mem_first mem_first_h1
   need_feat need_feat_h1 mem_need mem_need_h1 profile profile_h1 cohesion cohesion_h1
@@ -438,6 +440,9 @@ Run from the repository root. If the package is not installed in editable mode, 
   timed bge-base record; the NSG and Vamana configs are unchanged. bge-large is not built: no
   bundle, graph, trace, model or record exists. Runs on them will not be paired with
   bge-small's; how they are read: `claude/budget-beam-bgebase-reading-rule.md` (project doc).
+- Task EB2 (DECISIONS 73): R1, `tuned_best` and `tuned_caps_timed --best` are runnable on the
+  three bge-base experiments after `ablate --ablate-rows v1` (tested on synthetic data); no
+  ablate, rival or tuned/best record of bge-base exists yet.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).
