@@ -1,0 +1,620 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_bgebase",
+  "kind": "pareto_curve",
+  "policy": "faiss_hnsw_reference",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": null,
+  "timings_id": "b344cae09c4a41c78448e54c68dd005d",
+  "recall_range": [
+    0.7836,
+    0.9935599999999999
+  ],
+  "points": [
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 23.0,
+      "recall_mean": 0.8861600000000002,
+      "recall_p1": 0.1,
+      "recall_p5": 0.4,
+      "recall_p10": 0.6,
+      "below_80": 0.1568,
+      "svc_ms_mean": 0.1362780000003113,
+      "svc_ms_pass_means": [
+        0.13768201639977634,
+        0.13647268360000453,
+        0.13651479999971344,
+        0.13641586640005698,
+        0.1362780000003113
+      ],
+      "svc_ms_pass_spread": 0.010302590289422042,
+      "dist_mean": 640.432
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 26.0,
+      "recall_mean": 0.8972399999999999,
+      "recall_p1": 0.1,
+      "recall_p5": 0.4,
+      "recall_p10": 0.7,
+      "below_80": 0.14,
+      "svc_ms_mean": 0.14778965000004973,
+      "svc_ms_pass_means": [
+        0.1492638668001746,
+        0.1480141164000088,
+        0.14826788319987827,
+        0.14803309999988412,
+        0.14778965000004973
+      ],
+      "svc_ms_pass_spread": 0.009975101775559825,
+      "dist_mean": 689.3528
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 27.0,
+      "recall_mean": 0.9002,
+      "recall_p1": 0.1,
+      "recall_p5": 0.5,
+      "recall_p10": 0.7,
+      "below_80": 0.1372,
+      "svc_ms_mean": 0.15160311680010635,
+      "svc_ms_pass_means": [
+        0.15303044999964188,
+        0.1519742168005905,
+        0.15200976679989253,
+        0.15186885000002803,
+        0.15160311680010635
+      ],
+      "svc_ms_pass_spread": 0.009414933080943877,
+      "dist_mean": 705.7052
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 30.0,
+      "recall_mean": 0.9083200000000001,
+      "recall_p1": 0.1,
+      "recall_p5": 0.5,
+      "recall_p10": 0.7,
+      "below_80": 0.1252,
+      "svc_ms_mean": 0.16341229999961795,
+      "svc_ms_pass_means": [
+        0.16516766679997089,
+        0.16374904999975115,
+        0.16386928360007005,
+        0.16370973320008486,
+        0.16341229999961795
+      ],
+      "svc_ms_pass_spread": 0.01074195027153424,
+      "dist_mean": 754.6284
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 34.0,
+      "recall_mean": 0.91748,
+      "recall_p1": 0.1,
+      "recall_p5": 0.5,
+      "recall_p10": 0.7,
+      "below_80": 0.1132,
+      "svc_ms_mean": 0.17847883319991523,
+      "svc_ms_pass_means": [
+        0.18010321680048946,
+        0.17884034999951837,
+        0.17898473359964556,
+        0.17879990000001272,
+        0.17847883319991523
+      ],
+      "svc_ms_pass_spread": 0.009101267480579933,
+      "dist_mean": 819.5844
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 35.0,
+      "recall_mean": 0.91948,
+      "recall_p1": 0.1,
+      "recall_p5": 0.5,
+      "recall_p10": 0.7,
+      "below_80": 0.1104,
+      "svc_ms_mean": 0.1823380499998166,
+      "svc_ms_pass_means": [
+        0.18490471679979237,
+        0.18267546639981447,
+        0.18278995000000578,
+        0.1827077336005459,
+        0.1823380499998166
+      ],
+      "svc_ms_pass_spread": 0.014076419046811006,
+      "dist_mean": 835.6812
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 36.0,
+      "recall_mean": 0.9208,
+      "recall_p1": 0.1,
+      "recall_p5": 0.5,
+      "recall_p10": 0.7,
+      "below_80": 0.1096,
+      "svc_ms_mean": 0.1859678000000713,
+      "svc_ms_pass_means": [
+        0.18663638319994788,
+        0.18636741680020352,
+        0.1863984667994373,
+        0.18632254999974976,
+        0.1859678000000713
+      ],
+      "svc_ms_pass_spread": 0.0035951557198414807,
+      "dist_mean": 851.1612
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 38.0,
+      "recall_mean": 0.9237200000000001,
+      "recall_p1": 0.1,
+      "recall_p5": 0.6,
+      "recall_p10": 0.7,
+      "below_80": 0.1032,
+      "svc_ms_mean": 0.1935290831999737,
+      "svc_ms_pass_means": [
+        0.19423456680015078,
+        0.19392891640018206,
+        0.19410588320024544,
+        0.19531098359948373,
+        0.1935290831999737
+      ],
+      "svc_ms_pass_spread": 0.0092074037144525,
+      "dist_mean": 882.9416
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 43.0,
+      "recall_mean": 0.9313599999999999,
+      "recall_p1": 0.2,
+      "recall_p5": 0.6,
+      "recall_p10": 0.8,
+      "below_80": 0.0916,
+      "svc_ms_mean": 0.2131566832002136,
+      "svc_ms_pass_means": [
+        0.21453171680041122,
+        0.21359086640004535,
+        0.2140066164000018,
+        0.21354799999971874,
+        0.2131566832002136
+      ],
+      "svc_ms_pass_spread": 0.006450811579321147,
+      "dist_mean": 963.3772
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 51.0,
+      "recall_mean": 0.9391200000000001,
+      "recall_p1": 0.2,
+      "recall_p5": 0.6,
+      "recall_p10": 0.8,
+      "below_80": 0.0796,
+      "svc_ms_mean": 0.24288735000009182,
+      "svc_ms_pass_means": [
+        0.2437996831999044,
+        0.2434072167998238,
+        0.24352443319949088,
+        0.24337733319989638,
+        0.24288735000009182
+      ],
+      "svc_ms_pass_spread": 0.003756198912015174,
+      "dist_mean": 1087.374
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 61.0,
+      "recall_mean": 0.9464,
+      "recall_p1": 0.2,
+      "recall_p5": 0.7,
+      "recall_p10": 0.8,
+      "below_80": 0.068,
+      "svc_ms_mean": 0.2799890836002305,
+      "svc_ms_pass_means": [
+        0.2807552999998734,
+        0.2804544831997191,
+        0.28064979999981005,
+        0.2806418836000375,
+        0.2799890836002305
+      ],
+      "svc_ms_pass_spread": 0.0027365938335544016,
+      "dist_mean": 1239.6472
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 67.0,
+      "recall_mean": 0.94988,
+      "recall_p1": 0.2,
+      "recall_p5": 0.7,
+      "recall_p10": 0.8,
+      "below_80": 0.0628,
+      "svc_ms_mean": 0.3020934164000209,
+      "svc_ms_pass_means": [
+        0.3032204668001214,
+        0.3026352500004577,
+        0.3026237500002026,
+        0.30265724999990196,
+        0.3020934164000209
+      ],
+      "svc_ms_pass_spread": 0.003730800934132361,
+      "dist_mean": 1331.1164
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 68.0,
+      "recall_mean": 0.9505600000000001,
+      "recall_p1": 0.3,
+      "recall_p5": 0.7,
+      "recall_p10": 0.8,
+      "below_80": 0.062,
+      "svc_ms_mean": 0.30587081639969255,
+      "svc_ms_pass_means": [
+        0.30670641679971594,
+        0.3063578499997675,
+        0.306662466400303,
+        0.306295816799684,
+        0.30587081639969255
+      ],
+      "svc_ms_pass_spread": 0.002731873572833665,
+      "dist_mean": 1346.3552
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 73.0,
+      "recall_mean": 0.9539199999999999,
+      "recall_p1": 0.3,
+      "recall_p5": 0.7,
+      "recall_p10": 0.9,
+      "below_80": 0.0584,
+      "svc_ms_mean": 0.32470136679985445,
+      "svc_ms_pass_means": [
+        0.32609765000015617,
+        0.32512878359993924,
+        0.32503209999995303,
+        0.3248193332001392,
+        0.32470136679985445
+      ],
+      "svc_ms_pass_spread": 0.004300207338401529,
+      "dist_mean": 1422.2848
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 92.0,
+      "recall_mean": 0.9613200000000001,
+      "recall_p1": 0.4,
+      "recall_p5": 0.8,
+      "recall_p10": 0.9,
+      "below_80": 0.046,
+      "svc_ms_mean": 0.3937748500000453,
+      "svc_ms_pass_means": [
+        0.3951246668002568,
+        0.3945175831999222,
+        0.3960684500001662,
+        0.3939376000002085,
+        0.3937748500000453
+      ],
+      "svc_ms_pass_spread": 0.005824648273297983,
+      "dist_mean": 1702.0004
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 116.0,
+      "recall_mean": 0.9675599999999999,
+      "recall_p1": 0.4990000000000002,
+      "recall_p5": 0.8,
+      "recall_p10": 0.9,
+      "below_80": 0.0364,
+      "svc_ms_mean": 0.4801885499997297,
+      "svc_ms_pass_means": [
+        0.4820953667993308,
+        0.4811571999998705,
+        0.48169406679953686,
+        0.48112758319985005,
+        0.4801885499997297
+      ],
+      "svc_ms_pass_spread": 0.0039709751504948265,
+      "dist_mean": 2048.9264
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 133.0,
+      "recall_mean": 0.96996,
+      "recall_p1": 0.4990000000000002,
+      "recall_p5": 0.8,
+      "recall_p10": 0.9,
+      "below_80": 0.0332,
+      "svc_ms_mean": 0.5412997168001311,
+      "svc_ms_pass_means": [
+        0.5428998667994165,
+        0.5421201836004912,
+        0.5422617668002204,
+        0.5422985499993956,
+        0.5412997168001311
+      ],
+      "svc_ms_pass_spread": 0.002956125690855016,
+      "dist_mean": 2289.598
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 134.0,
+      "recall_mean": 0.9704400000000002,
+      "recall_p1": 0.5,
+      "recall_p5": 0.8,
+      "recall_p10": 0.9,
+      "below_80": 0.032,
+      "svc_ms_mean": 0.5449541499998304,
+      "svc_ms_pass_means": [
+        0.546115799999825,
+        0.5459540332005418,
+        0.5464259499996842,
+        0.5464553000005253,
+        0.5449541499998304
+      ],
+      "svc_ms_pass_spread": 0.0027546354141818608,
+      "dist_mean": 2304.2308
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 174.0,
+      "recall_mean": 0.9758,
+      "recall_p1": 0.6,
+      "recall_p5": 0.8,
+      "recall_p10": 0.9,
+      "below_80": 0.0256,
+      "svc_ms_mean": 0.689065883600415,
+      "svc_ms_pass_means": [
+        0.7169685667999147,
+        0.6903768999996828,
+        0.6898996500000066,
+        0.6901824663997104,
+        0.689065883600415
+      ],
+      "svc_ms_pass_spread": 0.04049349106315692,
+      "dist_mean": 2860.8168
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 236.0,
+      "recall_mean": 0.9799200000000001,
+      "recall_p1": 0.6,
+      "recall_p5": 0.9,
+      "recall_p10": 0.9,
+      "below_80": 0.0216,
+      "svc_ms_mean": 0.9088847667997471,
+      "svc_ms_pass_means": [
+        0.9112903831999575,
+        0.910526150000078,
+        0.9113677000001189,
+        0.9113434667997353,
+        0.9088847667997471
+      ],
+      "svc_ms_pass_spread": 0.002731845984298431,
+      "dist_mean": 3694.9928
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 237.0,
+      "recall_mean": 0.98008,
+      "recall_p1": 0.6,
+      "recall_p5": 0.9,
+      "recall_p10": 0.9,
+      "below_80": 0.0212,
+      "svc_ms_mean": 0.9130388999998104,
+      "svc_ms_pass_means": [
+        0.9144748664002691,
+        0.9149387500001467,
+        0.9145032499996887,
+        0.9204491331998724,
+        0.9130388999998104
+      ],
+      "svc_ms_pass_spread": 0.00811601039130272,
+      "dist_mean": 3708.24
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 294.0,
+      "recall_mean": 0.9833200000000001,
+      "recall_p1": 0.7,
+      "recall_p5": 0.9,
+      "recall_p10": 1.0,
+      "below_80": 0.0156,
+      "svc_ms_mean": 1.1148621000000276,
+      "svc_ms_pass_means": [
+        1.1167218000002324,
+        1.1167244332005792,
+        1.1168397000001278,
+        1.1244510668002476,
+        1.1148621000000276
+      ],
+      "svc_ms_pass_spread": 0.008601033975609962,
+      "dist_mean": 4453.2936
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 645.0,
+      "recall_mean": 0.9899600000000001,
+      "recall_p1": 0.8,
+      "recall_p5": 0.9,
+      "recall_p10": 1.0,
+      "below_80": 0.008,
+      "svc_ms_mean": 2.3906847000005653,
+      "svc_ms_pass_means": [
+        2.3941441332004616,
+        2.3956075499998404,
+        2.394760666799993,
+        2.412336000000505,
+        2.3906847000005653
+      ],
+      "svc_ms_pass_spread": 0.00905652677659008,
+      "dist_mean": 8726.8236
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 655.0,
+      "recall_mean": 0.99,
+      "recall_p1": 0.8,
+      "recall_p5": 0.9,
+      "recall_p10": 1.0,
+      "below_80": 0.008,
+      "svc_ms_mean": 2.4321166168003403,
+      "svc_ms_pass_means": [
+        2.4339729832005106,
+        2.433388183199713,
+        2.4328412668000965,
+        2.4460684667996246,
+        2.4321166168003403
+      ],
+      "svc_ms_pass_spread": 0.005736505356243704,
+      "dist_mean": 8843.7724
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 664.0,
+      "recall_mean": 0.9900400000000001,
+      "recall_p1": 0.8,
+      "recall_p5": 0.9,
+      "recall_p10": 1.0,
+      "below_80": 0.008,
+      "svc_ms_mean": 2.4644934336000004,
+      "svc_ms_pass_means": [
+        2.4644934336000004,
+        2.4664496000004874,
+        2.466644200000155,
+        2.468060750000586,
+        2.4647231836002903
+      ],
+      "svc_ms_pass_spread": 0.001447484644085506,
+      "dist_mean": 8947.334
+    },
+    {
+      "policy": "faiss_hnsw_reference",
+      "knob": 1024.0,
+      "recall_mean": 0.9935599999999999,
+      "recall_p1": 0.8,
+      "recall_p5": 1.0,
+      "recall_p10": 1.0,
+      "below_80": 0.0044,
+      "svc_ms_mean": 3.8610948500005176,
+      "svc_ms_pass_means": [
+        3.8610948500005176,
+        3.865378133200284,
+        3.864659350000147,
+        3.864615466799296,
+        3.888198949999787
+      ],
+      "svc_ms_pass_spread": 0.007019796470233208,
+      "dist_mean": 12979.1348
+    }
+  ],
+  "config": {
+    "name": "msmarco1m_bgebase",
+    "dataset": {
+      "name": "msmarco1m_bgebase",
+      "source": "bundle"
+    },
+    "graph": {
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "8e1033c1",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-25"
+}

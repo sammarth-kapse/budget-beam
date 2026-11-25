@@ -1,0 +1,199 @@
+{
+  "query_split": {
+    "disjoint": true,
+    "shared_rows": {
+      "train_vs_half_a": 0,
+      "train_vs_half_b": 0,
+      "half_a_vs_half_b": 0
+    },
+    "rows": {
+      "train": 20000,
+      "half_a": 2500,
+      "half_b": 2500
+    },
+    "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)"
+  },
+  "experiment": "msmarco1m_bgebase",
+  "kind": "pareto",
+  "target": 0.98,
+  "policy": "patience",
+  "n_queries": 2500,
+  "n_passes": 5,
+  "live_matches_replay": true,
+  "bracket": {
+    "below": 0.0,
+    "above": 0.0
+  },
+  "bracket_ok": true,
+  "draws_reaching_target": 1.0,
+  "recall_range": [
+    0.8713600635528564,
+    0.9929999709129333
+  ],
+  "target_in_range": true,
+  "knob_bracket": {
+    "below": 0.00020001411437986505,
+    "above": 1.907348634588857e-08
+  },
+  "bracket_knob_limit": false,
+  "below_80_at_target": 0.0216,
+  "below_target_at_target": 0.12,
+  "recall_p1_at_target": 0.6990000000000002,
+  "recall_p5_at_target": 0.9,
+  "recall_p10_at_target": 0.9,
+  "svc_ms_p50_at_target": 0.3083545,
+  "svc_ms_p95_at_target": 2.777115199999999,
+  "svc_ms_p99_at_target": 3.55674133999999,
+  "svc_ms_p999_at_target": 3.7793794160000007,
+  "model_calls_mean_at_target": 0.0,
+  "dist_at_target": 3284.0512000000003,
+  "exp_at_target": 215.89319999999995,
+  "dist_speedup_vs_fixed": [
+    1.275421771743388,
+    1.1641923143642345,
+    1.4125048171720584
+  ],
+  "exp_speedup_vs_fixed": [
+    1.3884828239147882,
+    1.2460476867624521,
+    1.5674815879713464
+  ],
+  "oracle_share_dist": [
+    0.28516312820930134,
+    0.19050962601399618,
+    0.37874203202000767
+  ],
+  "oracle_share_exp": [
+    0.3375842555755231,
+    0.24245816133509354,
+    0.4309463096937096
+  ],
+  "ms_at_target": 0.6526048456,
+  "baseline": "fixed",
+  "time_speedup": [
+    1.2344650227954113,
+    1.1241201021762532,
+    1.3710842783886235
+  ],
+  "time_speedup_per_pass": [
+    1.2343593458761244,
+    1.2352538903025254,
+    1.2412254538535108,
+    1.2280387766623682,
+    1.234732900603
+  ],
+  "time_speedup_vs_fixed": [
+    1.2344650227954113,
+    1.1241201021762532,
+    1.3710842783886235
+  ],
+  "time_speedup_vs_plain": {
+    "fixed": [
+      1.2344650227954113,
+      1.1241201021762532,
+      1.3710842783886235
+    ],
+    "faiss_hnsw_reference": [
+      1.3958821660591822,
+      1.1917441042170116,
+      1.6073427372780273
+    ]
+  },
+  "config": {
+    "name": "msmarco1m_bgebase",
+    "dataset": {
+      "name": "msmarco1m_bgebase",
+      "source": "bundle"
+    },
+    "graph": {
+      "m": 16,
+      "ef_construction": 200
+    },
+    "k": 10,
+    "grid": [
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256,
+      320,
+      384,
+      512,
+      640,
+      768,
+      1024
+    ],
+    "horizons": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "targets": [
+      0.95,
+      0.97
+    ],
+    "curve_targets": [
+      0.9,
+      0.92,
+      0.95,
+      0.97,
+      0.98,
+      0.99
+    ],
+    "policies": [
+      "fixed",
+      "one_shot",
+      "one_shot_staged",
+      "recall_target",
+      "patience",
+      "budget_beam"
+    ],
+    "backend": "auto",
+    "model": {},
+    "cost": "distance",
+    "budget_beam": {},
+    "threads": 0,
+    "timing": {
+      "reps": 5,
+      "max_queries": 2500
+    },
+    "load": {
+      "workers": 7,
+      "levels": [
+        0.5,
+        0.8,
+        0.95,
+        1.2,
+        1.5,
+        1.8
+      ],
+      "seconds": 15,
+      "seeds": 3,
+      "target": 0.97,
+      "load_gain": 0.5
+    },
+    "references": [
+      "faiss_hnsw_reference"
+    ]
+  },
+  "git_sha": "8e1033c1",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "machine": "arm64 arm",
+  "chip": "Apple M1 Pro",
+  "cpu_count": 10,
+  "performance_cores": 8,
+  "memory_gb": 16.0,
+  "system": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "date": "2026-11-25"
+}
