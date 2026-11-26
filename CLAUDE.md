@@ -443,6 +443,11 @@ Run from the repository root. If the package is not installed in editable mode, 
 - Task EB2 (DECISIONS 73): R1, `tuned_best` and `tuned_caps_timed --best` are runnable on the
   three bge-base experiments after `ablate --ablate-rows v1` (tested on synthetic data); no
   ablate, rival or tuned/best record of bge-base exists yet.
+- Task UI-EB (Nov 25): the three bge-base experiments are Results-only in the app
+  (`demo/embedding.py`; never live, Overview or Load Test). Their export, groups and replays
+  are not generated yet (commands: `demo/README.md`, "bge-base on the Results page"). The
+  fixtures `demo/fixtures/export_msmarco1m_bgebase*_0.95.json` are records-only previews
+  until then.
 
 ## Evaluation
 Every task follows docs/EVAL.md (true, not inflated results).

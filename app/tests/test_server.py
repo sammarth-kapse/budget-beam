@@ -39,7 +39,7 @@ def test_serves_the_app_the_exports_and_client_routes(static):
     client, _ = static
     assert client.get("/data/index.json").json() == {"exports": ["msmarco1m", "gist1m"],
                                                      "groups": [], "curated": [],
-                                                     "replays": []}
+                                                     "replays": [], "results_only": {}}
     assert client.get("/data/gist1m.json").json() == {"meta": 1}
     assert client.get("/api/health").json() == {"app": "budget-beam", "live": True}
     for route in ("/", "/results", "/live", "/load-test", "/lab"):
@@ -321,3 +321,24 @@ def test_serves_curated_lists_read_only(tmp_path):
                                       "--exp gist1m")
     assert client.get("/data/curated/..%2Fmsmarco1m.json").status_code == 404
     assert client.post("/data/curated/msmarco1m.json").status_code in (404, 405)
+
+
+def test_bge_base_exports_are_results_only(static, tmp_path):
+    """Task UI-EB: index.json lists a bge-base export with its sibling; the live engine,
+    the Overview and the Load Test page never list or load it."""
+    from demo.embedding import SIBLINGS
+    from demo.wording import EMBEDDING_LABELS, EMBEDDING_NOTE
+    client, _ = static
+    (tmp_path / "data" / "demo" / "msmarco1m_bgebase.json").write_text('{"meta": 3}')
+    index = client.get("/data/index.json").json()
+    assert "msmarco1m_bgebase" in index["exports"]
+    assert index["results_only"] == {"msmarco1m_bgebase": {
+        "label": EMBEDDING_LABELS["msmarco1m_bgebase"], "sibling": "msmarco1m",
+        "note": EMBEDDING_NOTE}}
+    assert not set(SIBLINGS) & set(EXPERIMENTS)
+    got = client.post("/api/load", json={"experiment": "msmarco1m_bgebase"})
+    assert got.status_code == 400
+    doc = overview(REPO)
+    assert not set(SIBLINGS) & {e["id"] for e in doc["experiments"] + doc["separate"]}
+    from demo.loadrec import EXPERIMENTS as LOAD_EXPERIMENTS
+    assert not set(SIBLINGS) & set(LOAD_EXPERIMENTS)

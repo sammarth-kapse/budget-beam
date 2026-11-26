@@ -429,6 +429,9 @@ def main(argv: list[str] | None = None) -> None:
     cfg = load_config(args.config or REPO / "configs" / f"{args.exp}.yaml")
     if cfg.name != args.exp:
         raise SystemExit(f"{args.config} is experiment {cfg.name}, not {args.exp}")
+    from .embedding import SIBLINGS
+    if cfg.name in SIBLINGS:  # task UI-EB: Results page only, never the Load Test page
+        raise SystemExit(f"{cfg.name} is another embedding, shown on the Results page only")
     plan = make_plan(args, cfg)
     if not args.plan_only and plan.workers > max_workers():
         raise SystemExit(f"refused: {plan.workers} workers > {max_workers()}")

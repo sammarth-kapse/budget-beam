@@ -1,0 +1,1159 @@
+{
+ "meta": {
+  "experiment": "msmarco1m_bgebase",
+  "embedding": {
+   "model": "BAAI/bge-base-en-v1.5",
+   "model_short": "bge-base",
+   "dim": 768,
+   "bundle": "msmarco1m_bgebase",
+   "same_rows_as": "msmarco1m",
+   "label": "MS MARCO 1M \u00b7 HNSW \u00b7 bge-base",
+   "results_only": true,
+   "sibling": {
+    "experiment": "msmarco1m",
+    "bundle": "msmarco1m",
+    "model": "BAAI/bge-small-en-v1.5",
+    "model_short": "bge-small",
+    "dim": 384
+   },
+   "note": "a separate run from bge-small, not paired: compare ratios within one embedding",
+   "graph_kind": "hnsw",
+   "references": [
+    "faiss_hnsw_reference"
+   ],
+   "reference_note": "plain search is checked against Faiss HNSW only on this graph (hnswlib was not timed beside it, DECISIONS 72)"
+  },
+  "label": "MS MARCO 1M \u00b7 HNSW \u00b7 bge-base",
+  "note": "a separate run from bge-small, not paired: compare ratios within one embedding",
+  "embedding_note": "a separate run from bge-small, not paired: compare ratios within one embedding",
+  "results_only": true,
+  "sections": {
+   "authors": {
+    "status": "not run for this embedding",
+    "reason": "the authors' DARTH and LAET (the baselines step) were not run on the bge-base bundle",
+    "looked_in": [
+     "results/msmarco1m_bgebase/baselines"
+    ]
+   },
+   "tuned_pareto": {
+    "status": "not run for this embedding",
+    "reason": "the V3 tuned rows (tuned/pareto: grid10 and cap256) were not run on bge-base; its one_shot_cap256 row is read from tuned/caps_timed",
+    "looked_in": [
+     "results/msmarco1m_bgebase/tuned/pareto"
+    ]
+   },
+   "holdout": {
+    "status": "not run for this embedding",
+    "reason": "the holdout file msmarco1m_fresh was embedded with bge-small only; the bge-base configs name no holdout (DECISIONS 71)",
+    "looked_in": [
+     "results/msmarco1m_bgebase/holdout"
+    ]
+   },
+   "k": {
+    "status": "not run for this embedding",
+    "reason": "task K (k = 1 and 100) ran on bge-small msmarco1m and GIST1M only",
+    "looked_in": [
+     "results/msmarco1m_bgebase_k1",
+     "results/msmarco1m_bgebase_k100"
+    ]
+   },
+   "loaded": {
+    "status": "not run for this embedding",
+    "reason": "the loaded step (searches under load) was not run on bge-base",
+    "looked_in": [
+     "results/msmarco1m_bgebase/loaded"
+    ]
+   },
+   "realload": {
+    "status": "not run for this embedding",
+    "reason": "the real-load runs (DECISIONS 70) were made on bge-small msmarco1m and GIST1M only",
+    "looked_in": [
+     "results/msmarco1m_bgebase/realload"
+    ]
+   },
+   "overhead": {
+    "status": "not run for this embedding",
+    "reason": "the overhead step (IMP-O, DECISIONS 65) ran on bge-small msmarco1m and GIST1M only",
+    "looked_in": [
+     "results/msmarco1m_bgebase/overhead"
+    ]
+   },
+   "ssd": {
+    "status": "not run for this embedding",
+    "reason": "task K1-a (node reads from the SSD, DECISIONS 69) ran on bge-small Vamana only",
+    "looked_in": [
+     "results/msmarco1m_bgebase_ssd"
+    ]
+   }
+  },
+  "dim": 768,
+  "k": 10,
+  "graph": {
+   "kind": "hnsw"
+  },
+  "groups_query_text": {
+   "status": "available",
+   "field": "query_text",
+   "reused_from": "msmarco1m",
+   "row_check": {
+    "compared": {
+     "same_rows_as": {
+      "bundle": "msmarco1m",
+      "text_file": "msmarco1m"
+     },
+     "row_check_ok": {
+      "bundle": true,
+      "text_file": true
+     },
+     "query_rows_digest": {
+      "bundle": "4f435cb442d89141b483d0b134f1ec7a",
+      "text_file": "4f435cb442d89141b483d0b134f1ec7a"
+     },
+     "row_check_have_digest": {
+      "bundle": "4f435cb442d89141b483d0b134f1ec7a",
+      "text_file": "4f435cb442d89141b483d0b134f1ec7a"
+     },
+     "row_check_want_digest": {
+      "bundle": "4f435cb442d89141b483d0b134f1ec7a",
+      "text_file": "4f435cb442d89141b483d0b134f1ec7a"
+     },
+     "n_corpus": {
+      "bundle": 8841823,
+      "text_file": 8841823
+     },
+     "n_queries_source": {
+      "bundle": 509962,
+      "text_file": 509962
+     },
+     "n_query_rows": {
+      "bundle": 25000,
+      "text_file": 25000
+     },
+     "n_train": {
+      "bundle": 20000,
+      "text_file": 20000
+     },
+     "n_test": {
+      "bundle": 5000,
+      "text_file": 5000
+     },
+     "recipe.source": {
+      "bundle": "BeIR/msmarco",
+      "text_file": "BeIR/msmarco"
+     },
+     "recipe.query_prefix": {
+      "bundle": "Represent this sentence for searching relevant passages: ",
+      "text_file": "Represent this sentence for searching relevant passages: "
+     },
+     "recipe.sample_seed": {
+      "bundle": 0,
+      "text_file": 0
+     },
+     "recipe.normalized": {
+      "bundle": true,
+      "text_file": true
+     }
+    },
+    "failed": []
+   }
+  },
+  "fixture": {
+   "partial": true,
+   "what": "records-only preview: made before $BUDGET_BEAM_DATA/demo/msmarco1m_bgebase.json existed, by the export's own code from the bundle and graph json and the committed records; every value is real",
+   "absent": [
+    "targets[t].knobs",
+    "price",
+    "oracle",
+    "best_tuned",
+    "aggregates",
+    "fixed_matched",
+    "picks",
+    "queries[]",
+    "meta.probe",
+    "meta.config",
+    "groups (bb.groups/1)",
+    "replays (bb.replay/1)"
+   ],
+   "groups_query_text": "what the groups file's meta.query_text will say (the text itself left out)",
+   "regenerate": "PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --embedding (after demo.export)"
+  }
+ },
+ "targets": {
+  "0.95": {
+   "recorded": {
+    "rows": [
+     {
+      "method": "budget_beam",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/pareto/0.95_budget_beam.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "8e1033c1",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "694d370c",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.3454858332833617,
+        1.2704918242354644,
+        1.4476897307325909
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.3454858332833617,
+        1.2704918242354644,
+        1.4476897307325909
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.3454858332833617,
+         1.2704918242354644,
+         1.4476897307325909
+        ],
+        "faiss_hnsw_reference": [
+         1.5238195124445935,
+         1.4044930551220758,
+         1.6221074558744752
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.3848735619456354,
+        1.3118698665132027,
+        1.4893089092858725
+       ],
+       "exp_speedup_vs_fixed": [
+        1.5617395190843646,
+        1.4582819607420439,
+        1.7093833107748442
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8391200304031372,
+        0.9929999709129333
+       ],
+       "dist_at_target": 1033.0963842872318,
+       "ms_at_target": 0.1986827230104406
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.3848735619456354,
+        1.3118698665132027,
+        1.4893089092858725
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.3454858332833617,
+        1.2704918242354644,
+        1.4476897307325909
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "one_shot",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/pareto/0.95_one_shot.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "8e1033c1",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "694d370c",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.1209363572194728,
+        1.0407946420205754,
+        1.2288499108072157
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.1209363572194728,
+        1.0407946420205754,
+        1.2288499108072157
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.1209363572194728,
+         1.0407946420205754,
+         1.2288499108072157
+        ],
+        "faiss_hnsw_reference": [
+         1.2695077503501784,
+         1.1635817265923776,
+         1.3681929082084143
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.1343145758163773,
+        1.0558039385360072,
+        1.2393473211391717
+       ],
+       "exp_speedup_vs_fixed": [
+        1.255715081075112,
+        1.1489451442283098,
+        1.4050475244989618
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8712400197982788,
+        0.9929999709129333
+       ],
+       "dist_at_target": 1261.2972627203712,
+       "ms_at_target": 0.2384834673324539
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.1343145758163773,
+        1.0558039385360072,
+        1.2393473211391717
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.1209363572194728,
+        1.0407946420205754,
+        1.2288499108072157
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "one_shot_staged",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/pareto/0.95_one_shot_staged.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "8e1033c1",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "694d370c",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.086768783970871,
+        1.0125874321280344,
+        1.1913436466104428
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.086768783970871,
+        1.0125874321280344,
+        1.1913436466104428
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.086768783970871,
+         1.0125874321280344,
+         1.1913436466104428
+        ],
+        "faiss_hnsw_reference": [
+         1.230811531095275,
+         1.1289752534927218,
+         1.3250555969537092
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.119448633350401,
+        1.0457912551419253,
+        1.2259832217138014
+       ],
+       "exp_speedup_vs_fixed": [
+        1.2355146678011377,
+        1.1353489761185265,
+        1.382807037305151
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8749199509620667,
+        0.9929999709129333
+       ],
+       "dist_at_target": 1278.0469124867714,
+       "ms_at_target": 0.2459812915788306
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.119448633350401,
+        1.0457912551419253,
+        1.2259832217138014
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.086768783970871,
+        1.0125874321280344,
+        1.1913436466104428
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "recall_target",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/pareto/0.95_recall_target.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "8e1033c1",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "694d370c",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        0.9429690111827719,
+        0.8764652469545874,
+        1.0337798719690685
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        0.9429690111827719,
+        0.8764652469545874,
+        1.0337798719690685
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         0.9429690111827719,
+         0.8764652469545874,
+         1.0337798719690685
+        ],
+        "faiss_hnsw_reference": [
+         1.06795221720352,
+         0.9750762883930488,
+         1.1694415243652452
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        0.9852589146889169,
+        0.9177544364940676,
+        1.0755208417853366
+       ],
+       "exp_speedup_vs_fixed": [
+        1.0242012109151575,
+        0.9353528281670209,
+        1.1449254728059202
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8637999296188354,
+        0.9929999709129333
+       ],
+       "dist_at_target": 1452.1135999999997,
+       "ms_at_target": 0.2834926555999999
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        0.9852589146889169,
+        0.9177544364940676,
+        1.0755208417853366
+       ],
+       "verdict": "tie",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        0.9429690111827719,
+        0.8764652469545874,
+        1.0337798719690685
+       ],
+       "verdict": "tie",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "patience",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/pareto/0.95_patience.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "8e1033c1",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "694d370c",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        0.9633164531215914,
+        0.91064505360817,
+        1.0600691940339537
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        0.9633164531215914,
+        0.91064505360817,
+        1.0600691940339537
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         0.9633164531215914,
+         0.91064505360817,
+         1.0600691940339537
+        ],
+        "faiss_hnsw_reference": [
+         1.0909965542658016,
+         1.001642188587259,
+         1.230856907662534
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        0.9981982856113841,
+        0.9457577264541251,
+        1.0940311498829
+       ],
+       "exp_speedup_vs_fixed": [
+        1.0350984869785957,
+        0.969221131430492,
+        1.1614661471963625
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8713600635528564,
+        0.9929999709129333
+       ],
+       "dist_at_target": 1433.2902492060732,
+       "ms_at_target": 0.27750464373618233
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        0.9981982856113841,
+        0.9457577264541251,
+        1.0940311498829
+       ],
+       "verdict": "tie",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        0.9633164531215914,
+        0.91064505360817,
+        1.0600691940339537
+       ],
+       "verdict": "tie",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "fixed",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/pareto/0.95_fixed.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "8e1033c1",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "694d370c",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.0,
+         1.0,
+         1.0
+        ],
+        "faiss_hnsw_reference": [
+         1.1325422198805675,
+         1.0161328826157012,
+         1.2196960104530348
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "exp_speedup_vs_fixed": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.7813200354576111,
+        0.9929999709129333
+       ],
+       "dist_at_target": 1430.7078695410157,
+       "ms_at_target": 0.26732478912871
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "verdict": "tie",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "verdict": "tie",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "oracle",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/pareto/0.95_oracle.json",
+        "found": true,
+        "kind": "pareto",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "8e1033c1",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "694d370c",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "dist_speedup_vs_fixed": [
+        2.0745493388879246,
+        1.9208666937225392,
+        2.2807674299954384
+       ],
+       "exp_speedup_vs_fixed": [
+        2.6713225894464334,
+        2.4381705842602632,
+        2.9947824291883802
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8391200304031372,
+        0.9929999709129333
+       ],
+       "dist_at_target": 689.6475503002285
+      },
+      "tuned": false,
+      "dist": {
+       "ratio": [
+        2.0745493388879246,
+        1.9208666937225392,
+        2.2807674299954384
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": null,
+      "time_status": "distances only: a bound, not timed"
+     },
+     {
+      "method": "one_shot_cap256",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/tuned/caps_timed/0.95_one_shot_cap256.json",
+        "found": true,
+        "kind": "tuned_caps_timed",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "b5020c1f",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "9e8ce715",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.1983837609441608,
+        1.117035534355692,
+        1.3171910972820575
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.1983837609441608,
+        1.117035534355692,
+        1.3171910972820575
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.1983837609441608,
+         1.117035534355692,
+         1.3171910972820575
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.2084783658822054,
+        1.1312032191092751,
+        1.3254884459646108
+       ],
+       "exp_speedup_vs_fixed": [
+        1.353179669342911,
+        1.2422824297493194,
+        1.5136872741412981
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8712400197982788,
+        0.9775999784469604
+       ],
+       "dist_at_target": 1183.8919999999998,
+       "ms_at_target": 0.2232218883999999,
+       "label": "tuned",
+       "tuned": true,
+       "change": "cap256",
+       "max_list": 256
+      },
+      "tuned": true,
+      "dist": {
+       "ratio": [
+        1.2084783658822054,
+        1.1312032191092751,
+        1.3254884459646108
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.1983837609441608,
+        1.117035534355692,
+        1.3171910972820575
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      }
+     },
+     {
+      "method": "one_shot_chosen",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/tuned/caps/choice_0.95_one_shot.json",
+        "found": true,
+        "kind": "tuned_caps",
+        "n_queries": 2500,
+        "git_sha": "4796cedc",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "8e1033c1",
+        "uncommitted": false
+       },
+       {
+        "path": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_chosen_0.95_seconds.json",
+        "found": true,
+        "kind": "tuned_caps_timed_chosen",
+        "n_queries": 2500,
+        "git_sha": "b5020c1f",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "9e8ce715",
+        "uncommitted": false
+       },
+       {
+        "path": "results/msmarco1m_bgebase/tuned/caps_timed/0.95_one_shot_cap128.json",
+        "found": true,
+        "kind": "tuned_caps_timed",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "b5020c1f",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "9e8ce715",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.2912348045467226,
+        1.2133663805467871,
+        1.375540560263382
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.2912348045467226,
+        1.2133663805467871,
+        1.375540560263382
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.2912348045467226,
+         1.2133663805467871,
+         1.375540560263382
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.2980236136796983,
+        1.223365110603889,
+        1.3808371133264976
+       ],
+       "exp_speedup_vs_fixed": [
+        1.4688899682463856,
+        1.359668189750383,
+        1.582874644311678
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8712400197982788,
+        0.9637599587440491
+       ],
+       "dist_at_target": 1102.2202173080486,
+       "ms_at_target": 0.20717028785462085,
+       "label": "tuned",
+       "tuned": true,
+       "change": "cap128",
+       "max_list": 128
+      },
+      "tuned": true,
+      "dist": {
+       "ratio": [
+        1.2980236136796983,
+        1.223365110603889,
+        1.3808371133264976
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.2912348045467226,
+        1.2133663805467871,
+        1.375540560263382
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      },
+      "chosen_cap": 128,
+      "timed_row": "one_shot_cap128"
+     },
+     {
+      "method": "one_shot_best",
+      "sources": [
+       {
+        "path": "results/msmarco1m_bgebase/tuned/best/choice_0.95_one_shot_best.json",
+        "found": true,
+        "kind": "tuned_best",
+        "n_queries": 2500,
+        "git_sha": "02c6f609",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "b0ed953d",
+        "uncommitted": false
+       },
+       {
+        "path": "results/msmarco1m_bgebase/tuned/caps_timed/v1_vs_one_shot_best_0.95_seconds.json",
+        "found": true,
+        "kind": "tuned_caps_timed_best",
+        "n_queries": 2500,
+        "git_sha": "b5020c1f",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "9e8ce715",
+        "uncommitted": false
+       },
+       {
+        "path": "results/msmarco1m_bgebase/tuned/caps_timed/0.95_one_shot_best_label_final_cap128.json",
+        "found": true,
+        "kind": "tuned_caps_timed",
+        "n_queries": 2500,
+        "n_passes": 5,
+        "git_sha": "b5020c1f",
+        "git_dirty": false,
+        "chip": "Apple M1 Pro",
+        "date": "2026-11-25",
+        "committed_in": "9e8ce715",
+        "uncommitted": false
+       }
+      ],
+      "status": "recorded",
+      "copied": {
+       "time_speedup": [
+        1.315221057998022,
+        1.2358159176866241,
+        1.403770724381633
+       ],
+       "baseline": "fixed",
+       "time_speedup_vs_fixed": [
+        1.315221057998022,
+        1.2358159176866241,
+        1.403770724381633
+       ],
+       "time_speedup_vs_plain": {
+        "fixed": [
+         1.315221057998022,
+         1.2358159176866241,
+         1.403770724381633
+        ]
+       },
+       "dist_speedup_vs_fixed": [
+        1.321626623217764,
+        1.2460135302246382,
+        1.4082929511080169
+       ],
+       "exp_speedup_vs_fixed": [
+        1.497903720407995,
+        1.3918393919423238,
+        1.6183069027574313
+       ],
+       "target_in_range": true,
+       "draws_reaching_target": 1.0,
+       "bracket_ok": true,
+       "bracket_knob_limit": false,
+       "recall_range": [
+        0.8533599376678467,
+        0.9637599587440491
+       ],
+       "dist_at_target": 1082.5355999999997,
+       "ms_at_target": 0.20339203399999997,
+       "label": "tuned",
+       "tuned": true,
+       "change": "label_final_cap128",
+       "max_list": 128
+      },
+      "tuned": true,
+      "dist": {
+       "ratio": [
+        1.321626623217764,
+        1.2460135302246382,
+        1.4082929511080169
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "dist_speedup_vs_fixed (counted, over fixed ef)"
+      },
+      "time": {
+       "ratio": [
+        1.315221057998022,
+        1.2358159176866241,
+        1.403770724381633
+       ],
+       "verdict": "win",
+       "in_range": true,
+       "field": "time_speedup (over the fastest plain search)",
+       "baseline": "fixed"
+      },
+      "best_row": "label_final",
+      "best_cap": 128,
+      "best_grid": "default",
+      "timed_row": "one_shot_best_label_final_cap128"
+     }
+    ],
+    "authors": {
+     "status": "not run for this embedding",
+     "reason": "the authors' DARTH and LAET (the baselines step) were not run on the bge-base bundle",
+     "looked_in": [
+      "results/msmarco1m_bgebase/baselines"
+     ],
+     "rows": []
+    },
+    "note": "copied from committed records (all 2,500 test queries, not used to train the model or choose its settings; timed on a quiet machine, five passes); NaN is written as null; verdicts apply evaluate.verdict (tie when the interval holds 1, unknown without an interval)",
+    "vs_rule": {
+     "what": "Budget Beam over the best other rule at this target, paired, in time: copied from pareto/vs_rule_<t>_seconds.json (rival's time / Budget Beam's; above 1 Budget Beam is faster); the verdict is the record's",
+     "source": {
+      "path": "results/msmarco1m_bgebase/pareto/vs_rule_0.95_seconds.json",
+      "found": true,
+      "kind": "pareto_vs_rule",
+      "n_queries": 2500,
+      "git_sha": "8e1033c1",
+      "git_dirty": false,
+      "chip": "Apple M1 Pro",
+      "date": "2026-11-25",
+      "committed_in": "694d370c",
+      "uncommitted": false
+     },
+     "rival": "one_shot",
+     "ratio": [
+      1.2003231268373638,
+      1.1512715183088202,
+      1.254508642469714
+     ],
+     "verdict": "win",
+     "status": "recorded"
+    },
+    "sections": {
+     "authors": {
+      "status": "not run for this embedding",
+      "reason": "the authors' DARTH and LAET (the baselines step) were not run on the bge-base bundle",
+      "looked_in": [
+       "results/msmarco1m_bgebase/baselines"
+      ]
+     },
+     "tuned_pareto": {
+      "status": "not run for this embedding",
+      "reason": "the V3 tuned rows (tuned/pareto: grid10 and cap256) were not run on bge-base; its one_shot_cap256 row is read from tuned/caps_timed",
+      "looked_in": [
+       "results/msmarco1m_bgebase/tuned/pareto"
+      ]
+     },
+     "holdout": {
+      "status": "not run for this embedding",
+      "reason": "the holdout file msmarco1m_fresh was embedded with bge-small only; the bge-base configs name no holdout (DECISIONS 71)",
+      "looked_in": [
+       "results/msmarco1m_bgebase/holdout"
+      ]
+     },
+     "k": {
+      "status": "not run for this embedding",
+      "reason": "task K (k = 1 and 100) ran on bge-small msmarco1m and GIST1M only",
+      "looked_in": [
+       "results/msmarco1m_bgebase_k1",
+       "results/msmarco1m_bgebase_k100"
+      ]
+     },
+     "loaded": {
+      "status": "not run for this embedding",
+      "reason": "the loaded step (searches under load) was not run on bge-base",
+      "looked_in": [
+       "results/msmarco1m_bgebase/loaded"
+      ]
+     },
+     "realload": {
+      "status": "not run for this embedding",
+      "reason": "the real-load runs (DECISIONS 70) were made on bge-small msmarco1m and GIST1M only",
+      "looked_in": [
+       "results/msmarco1m_bgebase/realload"
+      ]
+     },
+     "overhead": {
+      "status": "not run for this embedding",
+      "reason": "the overhead step (IMP-O, DECISIONS 65) ran on bge-small msmarco1m and GIST1M only",
+      "looked_in": [
+       "results/msmarco1m_bgebase/overhead"
+      ]
+     },
+     "ssd": {
+      "status": "not run for this embedding",
+      "reason": "task K1-a (node reads from the SSD, DECISIONS 69) ran on bge-small Vamana only",
+      "looked_in": [
+       "results/msmarco1m_bgebase_ssd"
+      ]
+     }
+    },
+    "embedding_note": "a separate run from bge-small, not paired: compare ratios within one embedding"
+   }
+  }
+ }
+}

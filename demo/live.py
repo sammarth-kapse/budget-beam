@@ -50,6 +50,7 @@ from .matched import matched_fixed
 from .methods import METHODS, MethodTable
 from .probe import PROBE_RUNS, ProbeMismatch, on_ssd, probe, timed_session
 from .rules import horizon_scores, run_rule
+from .embedding import SIBLINGS
 from .ssd import storage_block
 from .text import TextStore
 from .wording import MATCHED_NOTE, METHOD_NOTES, SSD_NOTE
@@ -109,6 +110,9 @@ class Live:
             raise ValueError(f"the config names experiment {cfg.name!r}, not {experiment!r}")
         if cfg.budget_beam:
             raise ValueError("budget_beam overrides: the demo runs the default configuration")
+        if cfg.name in SIBLINGS:  # task UI-EB: another embedding, Results page only
+            raise ValueError(f"{cfg.name} is shown on the Results page only (another "
+                             "embedding); it is never loaded into the live engine")
         progress("opening the graph and models")
         self.ws, _ = open_read_only(cfg)
         self.cfg, self.k, self.grid = cfg, cfg.k, tuple(cfg.grid)

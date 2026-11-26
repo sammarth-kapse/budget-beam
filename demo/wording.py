@@ -48,3 +48,12 @@ SSD_NOTE = ("Each expanded node is read from the SSD, uncached, one read at a ti
             "Distances use vectors held in memory, so this is not DiskANN.")
 SSD_TIME_LABEL = "timed on this laptop, node reads uncached"
 NOT_RUN_FOR_GRAPH = "not run for this graph"
+# Task UI-EB: the bge-base experiments (EB1, DECISIONS 71), Results page only: never in the
+# live engine (GRAPH_LABELS), the Overview (HEADLINE_GRAPHS) or the Load Test page.
+EMBEDDING_LABELS = {"msmarco1m_bgebase": "MS MARCO 1M · HNSW · bge-base",
+                    "msmarco1m_bgebase_nsg": "MS MARCO 1M · NSG · bge-base",
+                    "msmarco1m_bgebase_vamana": "MS MARCO 1M · Vamana · bge-base"}
+EMBEDDING_NOTE = "a separate run from bge-small, not paired: compare ratios within one embedding"
+FAISS_HNSW_ONLY = ("plain search is checked against Faiss HNSW only on this graph (hnswlib was "
+                   "not timed beside it, DECISIONS 72)")
+NOT_RUN_FOR_EMBEDDING = "not run for this embedding"

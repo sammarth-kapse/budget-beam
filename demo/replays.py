@@ -35,6 +35,7 @@ from .export import DECISION_CODES, probe_note, query_entry, replay_targets
 from .load import REPO
 from .methods import LABELS, METHOD_NOTES, METHODS
 from .probe import PROBE_RUNS, timed_session
+from . import embedding as EB
 from .ssd import check_replay, is_ssd, storage_block
 from .wording import SSD_NOTE, SSD_TIME_LABEL
 
@@ -97,6 +98,11 @@ def build(cfg, runs: int = REPLAY_RUNS, progress=print, limit: int | None = None
         meta.update(note=SSD_NOTE, storage_kind="ssd", rules_from=cfg.graph_from,
                     source_check=f"counted fields ({', '.join(COUNTED)}) equal "
                                  f"demo/replays/{cfg.graph_from}/<test_index>.json")
+    emb: dict = {}
+    if EB.is_embedding(cfg):  # task UI-EB: another embedding, Results only
+        EB.add_meta(emb, rp.ws, REPO)
+        emb["graph_label"] = emb.pop("label")  # `label` here is the timing label
+        meta.update({k: v for k, v in emb.items() if k != "sections"})
     out = folder(cfg.name)
     rows = [int(i) for i in rp.rows][:limit] if limit else [int(i) for i in rp.rows]
     if not limit:
@@ -141,6 +147,8 @@ def build(cfg, runs: int = REPLAY_RUNS, progress=print, limit: int | None = None
     if ssd:
         index.update(note=SSD_NOTE, storage=storage_block(rp.ws), rules_from=cfg.graph_from,
                      source_check=meta["source_check"])
+    if EB.is_embedding(cfg):
+        index.update(emb)
     if equal != len([i for i in rows if i in stored]):
         raise RuntimeError("not every stored export query was checked")
     if not limit:

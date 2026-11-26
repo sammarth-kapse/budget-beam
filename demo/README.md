@@ -280,3 +280,34 @@ medians with their inputs named. `demo.fixtures --loadtest` also writes the two 
 The small live load run (`POST /api/loadtest/live`, `demo/loadlive.py`) was removed on
 November 21 with the page's live panel (task B3); real load runs only from the command line
 (`demo.realload`, above).
+
+## bge-base on the Results page (task UI-EB, November 25)
+
+`msmarco1m_bgebase`, `msmarco1m_bgebase_nsg` and `msmarco1m_bgebase_vamana` (EB1, DECISIONS 71)
+are Results-only. `demo/embedding.py` adds the following to their export, groups and replays:
+- the embedding block (model, dimension, the bge-small sibling, "a separate run from bge-small,
+  not paired: compare ratios within one embedding"; on HNSW also the Faiss-HNSW-only note of
+  DECISIONS 72);
+- `sections` ("not run for this embedding" and the reason wherever `results/` has no folder);
+- query text, reused from msmarco1m's text file only when the row check passes.
+
+The live engine, the Overview, Load Test and `demo.realload` never take them. Contract:
+`docs/CLAUDE_TO_CODEX_UI_HANDOFF.md`, section UI-EB.
+
+On the Mac, with the app server stopped and never during a quiet run. Run one experiment at a
+time, in this order: export, then groups (which check against the export), then replays.
+
+```
+export PYTHONPATH=python
+./.venv/bin/python -m demo.replays --exp msmarco1m_bgebase --estimate 60   # times 60, writes nothing
+./.venv/bin/python -m demo.export  --exp msmarco1m_bgebase
+./.venv/bin/python -m demo.groups  --exp msmarco1m_bgebase
+caffeinate -i ./.venv/bin/python -m demo.replays --exp msmarco1m_bgebase
+# then the same four lines with msmarco1m_bgebase_nsg, then msmarco1m_bgebase_vamana
+./.venv/bin/python -m demo.fixtures --embedding                            # real slices replace the previews
+```
+
+Time is not measured at 768-d. As a guide, msmarco1m at 384-d took 34 s for the export and
+about 15 min for the replays (0.35 s per query) on an M1 Pro. The base is twice as wide
+(3.1 GB), so expect more. `--estimate 60` prints the projection for 2,500 queries; use its
+number.

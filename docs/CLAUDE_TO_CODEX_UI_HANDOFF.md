@@ -6,6 +6,88 @@ November 20, 2026 (written 03:00–04:30 America/Chicago). Checkout `~/Code/budg
 
 **First thing Codex can integrate:** the Results group contract (`GET /data/groups/<exp>.json`, schema `bb.groups/1`) for all four graphs. Then Live Search ranked results (section 3.6 has the real responses).
 
+## UI-EB · bge-base on the Results page: three more experiments (November 25, 2026)
+
+Backend only (`demo/embedding.py`, `demo/embedding_fixtures.py`, small hooks in `demo/export.py`, `groups.py`, `replays.py`, `recorded.py`, `live.py`, `realload.py`, `app/server/main.py`). **Results page only.** Schemas are unchanged (`bb.groups/1`, `bb.replay/1`, `bb.replays/1`); these experiments only add fields. The real files are **not generated yet**: build against the fixtures (UI-EB.5) until the commands of UI-EB.6 have run.
+
+### UI-EB.1 Identity
+
+| id | label (`wording.EMBEDDING_LABELS`) | bge-small sibling | graph |
+| --- | --- | --- | --- |
+| `msmarco1m_bgebase` | **MS MARCO 1M · HNSW · bge-base** | `msmarco1m` | hnsw |
+| `msmarco1m_bgebase_nsg` | **MS MARCO 1M · NSG · bge-base** | `msmarco1m_nsg` | nsg |
+| `msmarco1m_bgebase_vamana` | **MS MARCO 1M · Vamana · bge-base** | `msmarco1m_vamana` | vamana |
+
+Same MS MARCO passages and queries as bge-small (row checks of EB1), embedded with BAAI/bge-base-en-v1.5 (768-d). Their own graphs, models, half-A knobs and quiet-machine records. **Not in** `/api/experiments`, `/api/load` (400, unknown experiment; `demo.live.Live` also refuses them), `/api/overview`, `/api/loadtest/*` (`demo.realload` refuses them), curated lists or walks.
+
+### UI-EB.2 How the page pairs a graph with its embedding
+
+- `GET /data/index.json` gains `results_only: {<exp>: {label, sibling, note}}`, one entry per bge-base export **that exists** (empty object until generated). `exports`, `groups` and `replays` list them like any other experiment (after the five).
+- Pair by `sibling`: `msmarco1m_bgebase` sits with `msmarco1m`, etc. Suggested UI: an embedding switch (bge-small | bge-base) on a graph whose `results_only` entry exists, rather than three more graphs in the graph list. Your call.
+- **Never put a bge-base number beside a bge-small number as a comparison.** They are separate runs on separate nights and are not paired. Compare ratios within one embedding. Milliseconds are never compared across the two.
+
+### UI-EB.3 Fields
+
+| Where | Field | Meaning |
+| --- | --- | --- |
+| export `meta`, groups `meta`, replays `index.json` and every replay `meta` | `embedding` | `{model: "BAAI/bge-base-en-v1.5", model_short: "bge-base", dim: 768, bundle, same_rows_as: "msmarco1m", label, results_only: true, sibling: {experiment, bundle, model: "BAAI/bge-small-en-v1.5", model_short: "bge-small", dim: 384}, note, graph_kind, references, reference_note?}` |
+| | `embedding.note` = `meta.embedding_note` (the export's `meta.note` too; the groups file keeps its own `meta.note`) | **"a separate run from bge-small, not paired: compare ratios within one embedding"** (`wording.EMBEDDING_NOTE`). Show it on every bge-base block |
+| | `embedding.reference_note` (HNSW only) | **"plain search is checked against Faiss HNSW only on this graph (hnswlib was not timed beside it, DECISIONS 72)"** (`wording.FAISS_HNSW_ONLY`). Absent on NSG and Vamana |
+| export `meta`, groups `meta` | `label`, `results_only: true` | as UI-EB.1 |
+| export `meta`, groups `meta`, replays `index.json` | `sections` | `{authors, tuned_pareto, holdout, k, loaded, realload, overhead, ssd}`, each either `{status: "recorded", folders}` or `{status: "not run for this embedding", reason, looked_in}`. Worked out from whether `results/` holds the folder, never assumed. **Show a not-run section as present, with its reason. Never fill it from bge-small.** |
+| every replay file `meta` and `index.json` | `graph_label` | the label of UI-EB.1 (`label` there stays the timing label, "warm cache, this laptop, not a recorded result") |
+| every replay file `meta` | `embedding`, `embedding_note`, `note`, `results_only` | as above (`sections` only in `index.json`) |
+| export `targets[t].recorded` | `sections`, `embedding_note` | the same sections and note |
+| | `authors` | `{status: "not run for this embedding", reason, looked_in, rows: []}` (the five experiments keep their authors' block, or null) |
+| | `rows`, `vs_rule` | unchanged in shape. Copied from bge-base's own records (pareto, tuned/caps, tuned/caps_timed, tuned/best) |
+| groups `meta.query_text` | `status: "available"` | adds `reused_from: "msmarco1m"`, `reuse` (one sentence) and `row_check` `{compared: {field: {bundle, text_file}}, failed: []}`. The text is msmarco1m's verified text file, reused only because `embedding.query_text_check` proves the query rows equal: same_rows_as, the bundle's own row check passed, the query-row digest equal three ways, corpus and source sizes, train / test counts, and the recipe except the model. Any difference means `status: "unavailable"` with `reason` and `row_check`, and no `query_text` field. On the real bundles the check passes, with nothing in `failed` (checked Nov 25). |
+
+### UI-EB.4 Which sections have records (results/ at f6c90a5)
+
+| Section | msmarco1m_bgebase | _nsg | _vamana |
+| --- | --- | --- | --- |
+| pareto (curves, vs_rule, oracle) | recorded | recorded | recorded |
+| tuned/caps, tuned/caps_timed (one_shot_cap256, one_shot_chosen; T2b one_shot_best) | recorded | recorded | recorded |
+| tuned/best (counted one_shot_best) | recorded | recorded | recorded |
+| offline, diagnose, ablate (not shown on Results) | recorded | recorded | recorded |
+| authors' code (`baselines`) | **not run** | **not run** (HNSW only) | **not run** (HNSW only) |
+| tuned/pareto (V3 grid10, cap256) | **not run**. one_shot_cap256 comes from caps_timed | **not run** | **not run** |
+| holdout | **not run** (no bge-base holdout file) | **not run** | **not run** |
+| k (k = 1, 100) | **not run** | **not run** | **not run** |
+| loaded | **not run** | **not run** | **not run** |
+| real load | **not run** | **not run** | **not run** |
+| overhead | **not run** | **not run** | **not run** |
+| SSD | **not run** | **not run** | **not run** |
+
+Weak spots the page must show (copied from the records, at 0.95 time over the fastest plain search unless noted):
+- NSG: everything is out of range at 0.99.
+- Vamana: out of range at 0.90. At 0.92 Budget Beam is 1.004x with no interval, and every other default rule is out of range.
+- HNSW: one_shot beats Budget Beam at 0.99 (1.80x against 1.70x, point estimates). At 0.98 and 0.99, one_shot_cap256 is out of range and one_shot_best is not timed.
+
+### UI-EB.5 Fixtures (`demo/fixtures/`, `PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --embedding`)
+
+`export_msmarco1m_bgebase_0.95.json`, `export_msmarco1m_bgebase_nsg_0.95.json`, `export_msmarco1m_bgebase_vamana_0.95.json`. Until the exports exist these are **records-only previews**, made by the export's own code: `meta.embedding`, `meta.sections`, `label`, `note`, `results_only`, `meta.groups_query_text` (what the groups file's `meta.query_text` will say, without the text) and `targets["0.95"].recorded` (real values from the committed records). `meta.fixture.partial: true` and `meta.fixture.absent` list what is missing: knobs, aggregates, fixed_matched, picks, queries, groups and replays (these need the counted replays). Once `demo.export` has run, the same command writes a real slice of the export (meta and target 0.95), as the SSD fixture does. No existing fixture changed.
+
+### UI-EB.6 Generation (on the Mac, app server stopped, never during a quiet run; order matters)
+
+Export first (groups and replays check against it), then groups, then replays, one experiment at a time. The commands and time estimates are in `demo/README.md` ("bge-base on the Results page").
+
+### UI-EB.7 Checks
+
+`demo/tests/test_demo_embedding.py` (synthetic second embedding of the tests' bundle):
+- the export carries the embedding and sibling, the note and the HNSW reference note;
+- every section with no record says "not run for this embedding", and the authors' rows are empty;
+- a folder that exists is "recorded";
+- other exports gain no field;
+- groups reuse text only when the row check passes, and an altered digest makes text unavailable with no `query_text`;
+- the row check refuses each single difference;
+- the replays index carries the embedding, and `--estimate` writes nothing;
+- the live engine refuses the experiment;
+- the three fixtures equal `recorded()` on the committed records;
+- the five existing experiments are not embeddings, and no existing fixture has the new fields.
+
+`app/tests/test_server.py`: `results_only` in `index.json`. The live engine, the Overview and the recorded load runs never list the three, and `/api/load` refuses them.
+
 ## K1.5 · The best-other-rule pair at every target, in the export (November 22, 2026)
 
 Answers the K1-c question in `docs/UI_HANDOFF.md` ("where should the frontend read the 0.99 pair"). Backend only (`demo/recorded.py`); `/api/overview` is **unchanged** (its `experiments` and `separate` rows still cover the headline targets 0.95 and 0.97 only, by design).

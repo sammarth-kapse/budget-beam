@@ -563,7 +563,8 @@ def _build(cfg, progress=print) -> dict:
         add_at_target(quiet, float(key), block)
         add_pairs(REPO, cfg.name, float(key), block)
     check_representatives(targets)
-    texts, text_status = query_texts(ws, rows)
+    from . import embedding as EB
+    texts, text_status = (EB.query_texts if EB.is_embedding(cfg) else query_texts)(ws, rows)
     meta = _meta(ws, cfg, len(rows), split, files, table)
     keep = ("experiment", "dataset", "graph", "n_base", "dim", "k", "grid", "targets",
             "method_labels", "git_sha", "git_dirty", "git_dirty_paths", "chip",
@@ -605,6 +606,8 @@ def _build(cfg, progress=print) -> dict:
         source = data_dir() / "demo" / "groups" / f"{cfg.graph_from}.json"
         doc["meta"]["checks"]["source"] = check_groups(
             doc, json.loads(source.read_text()) if source.exists() else None)
+    if EB.is_embedding(cfg):  # task UI-EB: another embedding, never borrowed from bge-small
+        EB.add_meta(doc["meta"], ws, REPO)
     return doc
 
 

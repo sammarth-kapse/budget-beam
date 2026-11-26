@@ -30,6 +30,12 @@ snapshots (its top-k at every completed stage and at its stop).
 disk_check_msmarco1m_vamana_ssd.json (copied from results/msmarco1m_vamana_ssd/disk_check/).
 The groups slice is written by the default run (SLICES), the live answer by --live.
 
+    PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --embedding
+
+--embedding writes export_<exp>_0.95.json for the three bge-base experiments (task UI-EB,
+demo/embedding_fixtures.py): a slice of the real export where it exists, else a
+records-only preview (meta.embedding, meta.sections, targets[0.95].recorded).
+
     PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --loadtest
 
 --loadtest writes the Load Test page's fixtures (task B1): loadtest_recorded.json (the
@@ -274,12 +280,18 @@ def main(argv: list[str] | None = None) -> None:
                         help="one target of the curated lists only")
     parser.add_argument("--ssd", action="store_true",
                         help=f"the SSD experiment's export slice, replay and disk_check block")
+    parser.add_argument("--embedding", action="store_true",
+                        help="the bge-base experiments' export slices (task UI-EB)")
     parser.add_argument("--loadtest", action="store_true",
                         help="the Load Test page's fixtures only (recorded rows and a "
                              "synthetic real-load run)")
     args = parser.parse_args(argv)
     if args.ssd:
         print("wrote", ", ".join(ssd_fixtures()))
+        return
+    if args.embedding:
+        from .embedding_fixtures import write_all
+        print("wrote", ", ".join(write_all(OUT)))
         return
     if args.loadtest:
         loadtest_fixtures()

@@ -40,6 +40,7 @@ from .picks import PICKS, RANDOM_RULE, pick, random_draws
 from .probe import PROBE_RUNS, on_ssd, probe, timed_session
 from .recorded import NOTE, recorded
 from .ssd import check_export, disk_check_block, is_ssd, sections, storage_block
+from . import embedding as EB
 from .wording import SSD_NOTE, SSD_TIME_LABEL
 from .rules import horizon_scores, oracle_rule, run_rule
 
@@ -232,6 +233,7 @@ def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
     rp = replay_targets(cfg, progress)
     ws, rows, table = rp.ws, rp.rows, rp.table
     source_of = cfg.graph_from if is_ssd(cfg) else None
+    emb = EB.sections(repo, cfg.name, ws.graph.kind) if EB.is_embedding(cfg) else None
     targets = {}
     for t in cfg.curve_targets:
         key = f"{t}"
@@ -243,7 +245,7 @@ def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
             "aggregates": {m: aggregate(r, t) for m, r in runs.items()},
             "fixed_matched": rp.matched[key],
             "picks": pick(runs.get("fixed_matched"), runs["budget_beam"], rows),
-            "recorded": recorded(repo, cfg.name, t, source_of)}
+            "recorded": recorded(repo, cfg.name, t, source_of, emb)}
     shown = random_draws(rows, RANDOM_SEED, RANDOM_DRAWS)
     for t in targets.values():
         shown += [p["test_index"] for p in t["picks"].values() if p]
@@ -258,6 +260,8 @@ def build(cfg: ExperimentConfig, repo: Path = REPO, progress=print) -> dict:
     doc = {"meta": meta, "targets": targets, "queries": queries}
     if source_of:
         add_ssd(doc, ws, repo, source_of)
+    if emb is not None:  # task UI-EB: another embedding, Results only, never paired
+        EB.add_meta(meta, ws, repo)
     return doc
 
 

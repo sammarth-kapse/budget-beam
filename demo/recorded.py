@@ -308,9 +308,12 @@ def vs_rule(repo: Path, base: Path, t: float) -> dict:
     return {**out, "status": "out of range", "reason": why}
 
 
-def recorded(repo: Path, experiment: str, target: float, source_of: str | None = None) -> dict:
+def recorded(repo: Path, experiment: str, target: float, source_of: str | None = None,
+             embedding_sections: dict | None = None) -> dict:
     """source_of: the source experiment of an SSD experiment (task K1-b), whose committed
-    choices it reads; its sections with no records are "not run for this graph"."""
+    choices it reads; its sections with no records are "not run for this graph".
+    embedding_sections: another embedding's sections (task UI-EB, `embedding.sections`);
+    the authors' block of one with no baselines records is "not run for this embedding"."""
     base = Path("results") / experiment
     choice_base = Path("results") / source_of if source_of else None
     rows = [speedup_row(repo, base / "pareto" / f"{target}_{m}.json", m,
@@ -324,4 +327,9 @@ def recorded(repo: Path, experiment: str, target: float, source_of: str | None =
         from .wording import SSD_NOTE
         out.update(authors={**section("authors"), "rows": []}, sections=sections(),
                    storage_note=SSD_NOTE)
+    if embedding_sections is not None:
+        from .wording import EMBEDDING_NOTE
+        out.update(sections=embedding_sections, embedding_note=EMBEDDING_NOTE)
+        if out["authors"] is None:
+            out["authors"] = {**embedding_sections["authors"], "rows": []}
     return out

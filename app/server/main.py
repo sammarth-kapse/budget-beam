@@ -5,7 +5,8 @@ copied records and the live search of one half-B query.
 
 Endpoints (JSON):
   GET  /api/health                          {"app": "budget-beam"}
-  GET  /data/index.json, /data/<exp>.json   the exports in $BUDGET_BEAM_DATA/demo/
+  GET  /data/index.json, /data/<exp>.json   the exports in $BUDGET_BEAM_DATA/demo/;
+                                            `results_only`: the bge-base exports (task UI-EB)
   GET  /data/groups/<exp>.json              the query groups (demo/groups.py, bb.groups/1);
                                             404 with the command when not generated
   GET  /data/replays/<exp>/<test_index>.json one test query's saved replay (demo/replays.py:
@@ -80,6 +81,16 @@ def exports(folder: Path, order: tuple = ()) -> list[str]:
     return [n for n in order if n in names] + [n for n in names if n not in order]
 
 
+def results_only(names: list[str]) -> dict:
+    """Task UI-EB: the exports of another embedding (Results page only, never live, Overview
+    or Load Test), each with its label and its bge-small sibling, so the page can pair
+    a graph with its embedding without fetching the export first."""
+    from demo.embedding import SIBLINGS
+    from demo.wording import EMBEDDING_LABELS, EMBEDDING_NOTE
+    return {n: {"label": EMBEDDING_LABELS[n], "sibling": SIBLINGS[n], "note": EMBEDDING_NOTE}
+            for n in names if n in SIBLINGS}
+
+
 def _json(status: int, payload: dict) -> JSONResponse:
     return JSONResponse(payload, status_code=status, headers=NO_STORE)
 
@@ -102,7 +113,8 @@ def create_app(data: Path, engine: Engine | None, web: Path = WEB,
                            "groups": exports(data / "groups", order),
                            "curated": exports(data / "curated", order),
                            "replays": [n for n in order if n in stores] +
-                                      [n for n in stores if n not in order]})
+                                      [n for n in stores if n not in order],
+                           "results_only": results_only(exports(data))})
 
     @app.get("/data/replays/{name}/{test_index}.json")
     def replay(name: str, test_index: str):
