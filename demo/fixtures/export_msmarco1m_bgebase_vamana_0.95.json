@@ -1,6 +1,276 @@
 {
  "meta": {
   "experiment": "msmarco1m_bgebase_vamana",
+  "dataset": {
+   "name": "msmarco1m_bgebase",
+   "source": "bundle"
+  },
+  "graph": {
+   "kind": "vamana",
+   "r": 64,
+   "build_l": 100,
+   "alpha": 1.2,
+   "build_c": 750,
+   "seed": 100,
+   "build_seconds": 280.0,
+   "mean_degree": 55.09,
+   "unreachable": 0
+  },
+  "n_base": 1000000,
+  "dim": 768,
+  "k": 10,
+  "grid": [
+   16,
+   20,
+   24,
+   32,
+   40,
+   48,
+   64,
+   80,
+   96,
+   128,
+   160,
+   192,
+   256,
+   320,
+   384,
+   512,
+   640,
+   768,
+   1024
+  ],
+  "horizons": [
+   1,
+   2,
+   4,
+   8
+  ],
+  "targets": [
+   0.9,
+   0.92,
+   0.95,
+   0.97,
+   0.98,
+   0.99
+  ],
+  "methods": [
+   "fixed_matched",
+   "budget_beam",
+   "one_shot_best",
+   "one_shot_chosen",
+   "one_shot_cap256",
+   "one_shot",
+   "one_shot_staged",
+   "recall_target",
+   "patience",
+   "fixed",
+   "oracle"
+  ],
+  "method_labels": {
+   "fixed_matched": "fixed ef matched to Budget Beam's recall on all test queries",
+   "fixed": "fixed ef at its half-A knob",
+   "budget_beam": "Budget Beam (default configuration)",
+   "one_shot": "one-shot (LAET-style)",
+   "one_shot_staged": "one-shot, staged",
+   "recall_target": "recall target (DARTH-style)",
+   "patience": "patience",
+   "one_shot_cap256": "one-shot, cap 256 (tuned)",
+   "one_shot_chosen": "one-shot at its half-A cap for this target (tuned, tuned_caps)",
+   "one_shot_best": "one_shot_best: R1's strongest one-shot (tuned, tuned/best)",
+   "oracle": "oracle: sees the true recall (a bound, not a rule)"
+  },
+  "method_notes": {
+   "fixed_matched": "Fixed ef is matched to Budget Beam's recall on these same test queries."
+  },
+  "tuned": [
+   "one_shot_cap256",
+   "one_shot_chosen",
+   "one_shot_best"
+  ],
+  "best_tuned_rule": "the strongest tuned one-shot run at this target: one_shot_best where its rule is on the default grid, else one_shot at its half-A cap, else one_shot_cap256",
+  "rivals_error": null,
+  "git_sha": "b7c8f66a",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "chip": "Apple M1 Pro",
+  "config_digest": "c74c8a3d2dd8fd6dfa241f962a3da3462ed061263075ceecefc31d3961a0030d",
+  "config": {
+   "name": "msmarco1m_bgebase_vamana",
+   "dataset": {
+    "name": "msmarco1m_bgebase",
+    "source": "bundle"
+   },
+   "graph": {
+    "kind": "vamana",
+    "r": 64,
+    "build_l": 100,
+    "alpha": 1.2
+   },
+   "k": 10,
+   "grid": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    80,
+    96,
+    128,
+    160,
+    192,
+    256,
+    320,
+    384,
+    512,
+    640,
+    768,
+    1024
+   ],
+   "horizons": [
+    1,
+    2,
+    4,
+    8
+   ],
+   "targets": [
+    0.95,
+    0.97
+   ],
+   "curve_targets": [
+    0.9,
+    0.92,
+    0.95,
+    0.97,
+    0.98,
+    0.99
+   ],
+   "policies": [
+    "fixed",
+    "one_shot",
+    "one_shot_staged",
+    "recall_target",
+    "patience",
+    "budget_beam"
+   ],
+   "backend": "auto",
+   "model": {},
+   "cost": "distance",
+   "budget_beam": {},
+   "threads": 0,
+   "timing": {
+    "reps": 5,
+    "max_queries": 2500
+   },
+   "load": {
+    "workers": 7,
+    "levels": [
+     0.5,
+     0.8,
+     0.95,
+     1.2,
+     1.5,
+     1.8
+    ],
+    "seconds": 15,
+    "seeds": 3,
+    "target": 0.97,
+    "load_gain": 0.5
+   },
+   "references": null
+  },
+  "queries_from": "half_b",
+  "n": 2500,
+  "half_sizes": {
+   "train": 20000,
+   "half_a": 2500,
+   "half_b": 2500
+  },
+  "split_check": {
+   "shared_rows": {
+    "train_vs_demo": 0,
+    "half_a_vs_demo": 0
+   },
+   "method": "byte-for-byte float32 rows (blake2b digests, matches confirmed)",
+   "rows": {
+    "train": 20000,
+    "half_a": 2500,
+    "demo": 2500
+   }
+  },
+  "statement": "left: counted replays at half-A knobs, live search on request; right: copied from committed records",
+  "path_encoding": "path from L = `from` to `to`: hits as [[L, hits]] change points (recall = hits / k); ndist and nexp as [value at `from`, then the increase at each next L] (cumulative sum decodes)",
+  "decision_codes": "per checkpoint: 1 = Budget Beam's best score >= its price (continue), 0 = below it (stop), - = the last checkpoint (the policy is not asked)",
+  "recorded_note": "copied from committed records (all 2,500 test queries, not used to train the model or choose its settings; timed on a quiet machine, five passes); NaN is written as null; verdicts apply evaluate.verdict (tie when the interval holds 1, unknown without an interval)",
+  "random": {
+   "seed": 0,
+   "rule": "uniform draws without replacement over all test queries (numpy default_rng(seed).choice), in draw order",
+   "test_indices": [
+    4240,
+    80,
+    2559,
+    3215,
+    1544,
+    865,
+    1342,
+    204,
+    3298,
+    4086,
+    4576,
+    387
+   ]
+  },
+  "units": {
+   "dist": "distance computations",
+   "exp": "node expansions",
+   "recall": "tie-aware recall@k (metrics.py)",
+   "ratio": "Budget Beam's predicted recall gain per extra distance"
+  },
+  "caches": {
+   "bundle": {
+    "path": "msmarco1m_bgebase.npz",
+    "bytes": 3149901904
+   },
+   "bundle_meta": {
+    "path": "msmarco1m_bgebase.json",
+    "bytes": 1624
+   },
+   "graph": {
+    "path": "msmarco1m_bgebase_vamana/graph.npz",
+    "bytes": 256000758
+   },
+   "graph_meta": {
+    "path": "msmarco1m_bgebase_vamana/graph.json",
+    "bytes": 220
+   },
+   "traces_train": {
+    "path": "msmarco1m_bgebase_vamana/traces_train.npz",
+    "bytes": 68401468
+   },
+   "traces_test": {
+    "path": "msmarco1m_bgebase_vamana/traces_test.npz",
+    "bytes": 78601972
+   },
+   "models": {
+    "path": "msmarco1m_bgebase_vamana/models_distance.npz",
+    "bytes": 86147
+   }
+  },
+  "date": "2026-11-26",
+  "picks": [
+   "typical",
+   "hard",
+   "hard_median",
+   "loss",
+   "easy"
+  ],
+  "probe": {
+   "runs": 30,
+   "note": "cumulative time at each checkpoint from the instrumented pass (TimedSearch.run_instrumented_stages: clocks at every checkpoint, never in the timed loop), median of 30 runs per stored query in rotated order, measured once when this export was made: warm caches, this machine, not a quiet run, a little slower than the timed loop; not a recorded result",
+   "units": "microseconds"
+  },
   "embedding": {
    "model": "BAAI/bge-base-en-v1.5",
    "model_short": "bge-base",
@@ -21,7 +291,6 @@
    "references": []
   },
   "label": "MS MARCO 1M \u00b7 Vamana \u00b7 bge-base",
-  "note": "a separate run from bge-small, not paired: compare ratios within one embedding",
   "embedding_note": "a separate run from bge-small, not paired: compare ratios within one embedding",
   "results_only": true,
   "sections": {
@@ -83,100 +352,409 @@
     ]
    }
   },
-  "dim": 768,
-  "k": 10,
-  "graph": {
-   "kind": "vamana"
-  },
-  "groups_query_text": {
-   "status": "available",
-   "field": "query_text",
-   "reused_from": "msmarco1m",
-   "row_check": {
-    "compared": {
-     "same_rows_as": {
-      "bundle": "msmarco1m",
-      "text_file": "msmarco1m"
-     },
-     "row_check_ok": {
-      "bundle": true,
-      "text_file": true
-     },
-     "query_rows_digest": {
-      "bundle": "4f435cb442d89141b483d0b134f1ec7a",
-      "text_file": "4f435cb442d89141b483d0b134f1ec7a"
-     },
-     "row_check_have_digest": {
-      "bundle": "4f435cb442d89141b483d0b134f1ec7a",
-      "text_file": "4f435cb442d89141b483d0b134f1ec7a"
-     },
-     "row_check_want_digest": {
-      "bundle": "4f435cb442d89141b483d0b134f1ec7a",
-      "text_file": "4f435cb442d89141b483d0b134f1ec7a"
-     },
-     "n_corpus": {
-      "bundle": 8841823,
-      "text_file": 8841823
-     },
-     "n_queries_source": {
-      "bundle": 509962,
-      "text_file": 509962
-     },
-     "n_query_rows": {
-      "bundle": 25000,
-      "text_file": 25000
-     },
-     "n_train": {
-      "bundle": 20000,
-      "text_file": 20000
-     },
-     "n_test": {
-      "bundle": 5000,
-      "text_file": 5000
-     },
-     "recipe.source": {
-      "bundle": "BeIR/msmarco",
-      "text_file": "BeIR/msmarco"
-     },
-     "recipe.query_prefix": {
-      "bundle": "Represent this sentence for searching relevant passages: ",
-      "text_file": "Represent this sentence for searching relevant passages: "
-     },
-     "recipe.sample_seed": {
-      "bundle": 0,
-      "text_file": 0
-     },
-     "recipe.normalized": {
-      "bundle": true,
-      "text_file": true
-     }
-    },
-    "failed": []
-   }
-  },
-  "fixture": {
-   "partial": true,
-   "what": "records-only preview: made before $BUDGET_BEAM_DATA/demo/msmarco1m_bgebase_vamana.json existed, by the export's own code from the bundle and graph json and the committed records; every value is real",
-   "absent": [
-    "targets[t].knobs",
-    "price",
-    "oracle",
-    "best_tuned",
-    "aggregates",
-    "fixed_matched",
-    "picks",
-    "queries[]",
-    "meta.probe",
-    "meta.config",
-    "groups (bb.groups/1)",
-    "replays (bb.replay/1)"
-   ],
-   "groups_query_text": "what the groups file's meta.query_text will say (the text itself left out)",
-   "regenerate": "PYTHONPATH=python ./.venv/bin/python -m demo.fixtures --embedding (after demo.export)"
-  }
+  "note": "a separate run from bge-small, not paired: compare ratios within one embedding",
+  "fixture": "meta and target 0.95 of msmarco1m_bgebase_vamana.json; queries[] left out (35 stored)"
  },
  "targets": {
   "0.95": {
+   "knobs": {
+    "budget_beam": {
+     "curve": "budget_beam",
+     "status": "run",
+     "facts": {},
+     "knob": 7.520629269592422e-05,
+     "margin": 0.004,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9142400622367859,
+      0.9953599572181702
+     ]
+    },
+    "one_shot_best": {
+     "curve": "one_shot_best_label_r90_cap64",
+     "status": "run",
+     "facts": {
+      "row": "label_r90",
+      "cap": 64,
+      "grid": "default",
+      "read_status": "read",
+      "choice_record": "results/msmarco1m_bgebase_vamana/tuned/best/choice_0.95_one_shot_best.json",
+      "source_record": "results/msmarco1m_bgebase_vamana/ablate/rival/rival_choice_0.95.json"
+     },
+     "knob": 0.1400000000000028,
+     "margin": 0.003,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9156000018119812,
+      0.9684399366378784
+     ]
+    },
+    "one_shot_chosen": {
+     "curve": "one_shot_cap64",
+     "status": "run",
+     "facts": {
+      "cap": 64,
+      "choice_record": "results/msmarco1m_bgebase_vamana/tuned/caps/choice_0.95_one_shot.json",
+      "read_status": "read"
+     },
+     "knob": -0.6399999999999979,
+     "margin": 0.004,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9254399538040161,
+      0.9684399366378784
+     ]
+    },
+    "one_shot_cap256": {
+     "curve": "one_shot_cap256",
+     "status": "run",
+     "facts": {
+      "cap": 256
+     },
+     "knob": -0.9799999999999982,
+     "margin": 0.006,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.925559937953949,
+      0.9879200458526611
+     ]
+    },
+    "one_shot": {
+     "curve": "one_shot",
+     "status": "run",
+     "facts": {},
+     "knob": -1.0199999999999982,
+     "margin": 0.006,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.925559937953949,
+      0.995400071144104
+     ]
+    },
+    "one_shot_staged": {
+     "curve": "one_shot_staged",
+     "status": "run",
+     "facts": {},
+     "knob": -1.1199999999999983,
+     "margin": 0.006,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9265599846839905,
+      0.9954400658607483
+     ]
+    },
+    "recall_target": {
+     "curve": "recall_target",
+     "status": "run",
+     "facts": {},
+     "knob": 0.8725,
+     "margin": 0.006,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9232000112533569,
+      0.9954800009727478
+     ]
+    },
+    "patience": {
+     "curve": "patience",
+     "status": "run",
+     "facts": {},
+     "knob": 2.33,
+     "margin": 0.002,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.9299198985099792,
+      0.9954800009727478
+     ]
+    },
+    "fixed": {
+     "curve": "fixed",
+     "status": "run",
+     "facts": {},
+     "knob": 34.0,
+     "margin": 0.0,
+     "reached": true,
+     "in_range": true,
+     "recall_range_half_a": [
+      0.8795199990272522,
+      0.9954800009727478
+     ]
+    }
+   },
+   "price": 7.520629269592422e-05,
+   "oracle": {
+    "price": 0.00026206561493511316,
+    "reached_half_a": true,
+    "priced_in": "ndist"
+   },
+   "best_tuned": "one_shot_best",
+   "aggregates": {
+    "budget_beam": {
+     "recall_mean": 0.9573200345039368,
+     "recall_p1": 0.5,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.0504,
+     "below_target": 0.2232,
+     "dist_mean": 1208.4424,
+     "dist_p99": 3338.119999999997,
+     "expansions_mean": 30.0972,
+     "model_calls_mean": 5.3968
+    },
+    "one_shot_best": {
+     "recall_mean": 0.9531599879264832,
+     "recall_p1": 0.5,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.058,
+     "below_target": 0.234,
+     "dist_mean": 1210.0008,
+     "dist_p99": 3659.039999999999,
+     "expansions_mean": 29.7004,
+     "model_calls_mean": 1.0
+    },
+    "one_shot_chosen": {
+     "recall_mean": 0.9559200406074524,
+     "recall_p1": 0.5,
+     "recall_p5": 0.7950000166893005,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.05,
+     "below_target": 0.2336,
+     "dist_mean": 1233.496,
+     "dist_p99": 3737.0299999999993,
+     "expansions_mean": 30.0696,
+     "model_calls_mean": 1.0
+    },
+    "one_shot_cap256": {
+     "recall_mean": 0.9569599628448486,
+     "recall_p1": 0.5,
+     "recall_p5": 0.800000011920929,
+     "recall_p10": 0.8999999761581421,
+     "below_80": 0.0468,
+     "below_target": 0.2364,
+     "dist_mean": 1352.3236,
+     "dist_p99": 9807.219999999994,
+     "expansions_mean": 33.0116,
+     "model_calls_mean": 1.0
+    },
+    "one_shot": {
+     "recall_mean": 0.9564400315284729,
+     "recall_p1": 0.5,
+     "recall_p5": 0.800000011920929,
+     "recall_p10": 0.8899999856948853,
+     "below_80": 0.0476,
+     "below_target": 0.2376,
+     "dist_mean": 1342.596,
+     "dist_p99": 9564.679999999984,
+     "expansions_mean": 32.7472,
+     "model_calls_mean": 1.0
+    },
+    "one_shot_staged": {
+     "recall_mean": 0.9572400450706482,
+     "recall_p1": 0.5,
+     "recall_p5": 0.800000011920929,
+     "recall_p10": 0.8999999761581421,
+     "below_80": 0.0456,
+     "below_target": 0.236,
+     "dist_mean": 1370.6968,
+     "dist_p99": 10206.779999999933,
+     "expansions_mean": 33.5424,
+     "model_calls_mean": 1.0
+    },
+    "recall_target": {
+     "recall_mean": 0.9565200209617615,
+     "recall_p1": 0.5,
+     "recall_p5": 0.800000011920929,
+     "recall_p10": 0.8899999856948853,
+     "below_80": 0.0472,
+     "below_target": 0.2432,
+     "dist_mean": 1373.0776,
+     "dist_p99": 10962.939999999955,
+     "expansions_mean": 33.9188,
+     "model_calls_mean": 2.002
+    },
+    "patience": {
+     "recall_mean": 0.9531599879264832,
+     "recall_p1": 0.4000000059604645,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.0612,
+     "below_target": 0.2128,
+     "dist_mean": 1360.6472,
+     "dist_p99": 4636.379999999967,
+     "expansions_mean": 35.4712,
+     "model_calls_mean": 0.0
+    },
+    "fixed": {
+     "recall_mean": 0.953279972076416,
+     "recall_p1": 0.4000000059604645,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.0636,
+     "below_target": 0.2016,
+     "dist_mean": 1454.7072,
+     "dist_p99": 2500.1099999999974,
+     "expansions_mean": 39.5812,
+     "model_calls_mean": 0.0
+    },
+    "fixed_matched": {
+     "recall_mean": 0.9574400186538696,
+     "recall_p1": 0.4000000059604645,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.8999999761581421,
+     "below_80": 0.0568,
+     "below_target": 0.19,
+     "dist_mean": 1565.1068,
+     "dist_p99": 2714.219999999995,
+     "expansions_mean": 43.4852,
+     "model_calls_mean": 0.0
+    },
+    "oracle": {
+     "recall_mean": 0.9551199078559875,
+     "recall_p1": 0.5,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.800000011920929,
+     "below_80": 0.0596,
+     "below_target": 0.2188,
+     "dist_mean": 995.9812,
+     "dist_p99": 2592.7399999999825,
+     "expansions_mean": 23.8556,
+     "model_calls_mean": 0.0
+    }
+   },
+   "fixed_matched": {
+    "label": "fixed ef matched to Budget Beam's recall on these queries (sampling only, as pareto places ladder points by the test queries' recall)",
+    "note": "Fixed ef is matched to Budget Beam's recall on these same test queries.",
+    "rule": "the smallest integer list size L (k to the last grid size) whose mean tie-aware recall over the exported queries is at least Budget Beam's mean recall over the same queries, compared as total hits (recall x k)",
+    "list_size": 38,
+    "status": "matched",
+    "budget_beam_in_range": true,
+    "budget_beam_recall_mean": 0.95732,
+    "max_recall_mean": 0.99616,
+    "max_at_list": 1019,
+    "recall_mean": 0.95744,
+    "recall_mean_one_smaller": 0.95624,
+    "aggregates": {
+     "recall_mean": 0.9574400186538696,
+     "recall_p1": 0.4000000059604645,
+     "recall_p5": 0.699999988079071,
+     "recall_p10": 0.8999999761581421,
+     "below_80": 0.0568,
+     "below_target": 0.19,
+     "dist_mean": 1565.1068,
+     "dist_p99": 2714.219999999995,
+     "expansions_mean": 43.4852,
+     "model_calls_mean": 0.0
+    },
+    "dist_ratio_over": {
+     "budget_beam": [
+      1.2951438976321918,
+      1.2761509249772771,
+      1.3151672610634477
+     ],
+     "one_shot_best": [
+      1.2934758390242387,
+      1.2754622090576395,
+      1.3109312772612103
+     ],
+     "one_shot_chosen": [
+      1.2688381640475526,
+      1.2465704518804357,
+      1.2913724564534226
+     ],
+     "one_shot_cap256": [
+      1.157346362956322,
+      1.116904769871121,
+      1.2015700587817824
+     ],
+     "one_shot": [
+      1.1657317614531848,
+      1.124525512891066,
+      1.2100688719599535
+     ],
+     "one_shot_staged": [
+      1.1418329713763102,
+      1.0993205993347803,
+      1.1877265203308556
+     ],
+     "recall_target": [
+      1.1398531299323504,
+      1.0819366206549434,
+      1.200247314820731
+     ],
+     "patience": [
+      1.1502664320332265,
+      1.129625495793766,
+      1.1698680763311844
+     ]
+    },
+    "losses": 532
+   },
+   "picks": {
+    "typical": {
+     "test_index": 3425,
+     "position": 1693,
+     "rule": "median distance saving (matched fixed ef's distances minus Budget Beam's) over all test queries; lower median, ties by test index",
+     "pool": 2500,
+     "budget_beam_ndist": 708,
+     "budget_beam_recall": 1.0,
+     "matched_ndist": 1158,
+     "matched_recall": 1.0,
+     "extra_ndist": -450
+    },
+    "hard": {
+     "test_index": 4333,
+     "position": 2166,
+     "rule": "recall gained: of the queries where Budget Beam stops after matched fixed ef (a larger list size) and reaches higher recall, the median by extra distances (Budget Beam's minus matched fixed ef's); lower median, ties by test index; null if there is none",
+     "pool": 89,
+     "budget_beam_ndist": 2343,
+     "budget_beam_recall": 0.9,
+     "matched_ndist": 1771,
+     "matched_recall": 0.7,
+     "extra_ndist": 572
+    },
+    "hard_median": {
+     "test_index": 2600,
+     "position": 1291,
+     "rule": "median, by extra distances, of the queries where Budget Beam stops at a larger list size than matched fixed ef (whatever its recall); lower median, ties by test index; null if there is none",
+     "pool": 410,
+     "budget_beam_ndist": 2346,
+     "budget_beam_recall": 0.9,
+     "matched_ndist": 2021,
+     "matched_recall": 0.9,
+     "extra_ndist": 325
+    },
+    "loss": {
+     "test_index": 4994,
+     "position": 2496,
+     "rule": "median, by extra distances (Budget Beam's minus matched fixed ef's), of the queries where Budget Beam needs more distances than matched fixed ef or reaches lower recall; lower median, ties by test index; null if there is none",
+     "pool": 532,
+     "budget_beam_ndist": 1769,
+     "budget_beam_recall": 0.8,
+     "matched_ndist": 1521,
+     "matched_recall": 0.8,
+     "extra_ndist": 248
+    },
+    "easy": {
+     "test_index": 4324,
+     "position": 2162,
+     "rule": "smallest Budget Beam distances; ties by test index",
+     "pool": 2500,
+     "budget_beam_ndist": 438,
+     "budget_beam_recall": 1.0,
+     "matched_ndist": 750,
+     "matched_recall": 1.0,
+     "extra_ndist": -312
+    }
+   },
    "recorded": {
     "rows": [
      {
