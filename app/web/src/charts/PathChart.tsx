@@ -10,9 +10,8 @@ import { plotSymbol } from "@/components/Glyph";
 /** Shared with the decision strip so the two x axes line up. */
 export const MARGIN = { left: 64, right: 88 };
 
-/** `saved`: a second run of the same query drawn behind the first (dashed, lighter, hollow markers). */
-export interface Series { name: string; dash: string; points: { x: number; recall: number }[]; saved?: boolean }
-export interface Marker { method: Method; series: string; x: number; recall: number; key?: string; saved?: boolean }
+export interface Series { name: string; dash: string; points: { x: number; recall: number }[] }
+export interface Marker { method: Method; series: string; x: number; recall: number; key?: string }
 export interface Band { x1: number; x2: number; loss: boolean }
 
 /** Drawn back to front: the oracle's tick, other rules, then fixed ef and Budget Beam. */
@@ -39,26 +38,18 @@ export function PathChart({ series, markers, checkpoints, band, domain, xLabel, 
   const yTicks: number[] = [];
   for (let v = low; v <= 1.0001; v += 0.1) yTicks.push(Math.round(v * 10) / 10);
   const sorted = [...markers].sort((a, b) => ORDER.indexOf(a.method) - ORDER.indexOf(b.method));
-  const oracles = sorted.filter((m) => m.method === "oracle" && !m.saved);
-  const dots = sorted.filter((m) => m.method !== "oracle" && !m.saved);
-  const savedDots = sorted.filter((m) => m.method !== "oracle" && m.saved);
+  const oracles = sorted.filter((m) => m.method === "oracle");
+  const dots = sorted.filter((m) => m.method !== "oracle");
   const tick = (1 - low) * 0.07;
-  const single = series.filter((s) => !s.saved).length === 1;
+  const single = series.length === 1;
   const ref = usePlot((width) => {
     const marks: Plot.Markish[] = [];
     if (band) marks.push(Plot.rect([band], { x1: "x1", x2: "x2", y1: low, y2: 1, fill: COLORS.chrome }),
       Plot.ruleX([band.x1, band.x2], { stroke: COLORS.trace, strokeOpacity: 0.4 }));
-    for (const s of [...series].sort((a, b) => Number(!!b.saved) - Number(!!a.saved))) {
+    for (const s of series) {
       const pts = s.points.filter((p) => p.x <= domain[1] * 1.0001);
-      marks.push(Plot.lineY(pts, { x: "x", y: "recall", curve: "step-after", stroke: COLORS.trace, strokeWidth: s.saved ? 1.75 : single ? 2.25 : 2,
-        strokeOpacity: s.saved ? 0.5 : 1, strokeDasharray: s.saved ? "6 4" : s.dash || undefined }));
+      marks.push(Plot.lineY(pts, { x: "x", y: "recall", curve: "step-after", stroke: COLORS.trace, strokeWidth: single ? 2.25 : 2, strokeDasharray: s.dash || undefined }));
     }
-    marks.push(Plot.dot(savedDots, {
-      x: "x", y: "recall", symbol: (d: Marker) => plotSymbol(STYLE[d.method].shape), fill: COLORS.chrome,
-      stroke: (d: Marker) => STYLE[d.method].color, strokeOpacity: 0.8, strokeWidth: 1.75,
-      r: (d: Marker) => (d.method === "budget_beam" ? 7.5 : 6),
-      title: (d: Marker) => `Saved run · ${STYLE[d.method].label}: ${xFormat(d.x)}, recall ${d.recall.toFixed(1)}`,
-    }));
     if (checkpoints) marks.push(Plot.dot(checkpoints.filter((c) => c.x <= domain[1]), { x: "x", y: "recall", r: 3, fill: COLORS.chrome, stroke: COLORS.muted, strokeWidth: 1.3 }));
     marks.push(Plot.ruleX(oracles, { x: "x", y1: (d: Marker) => d.recall - tick, y2: (d: Marker) => d.recall + tick, stroke: COLORS.ink, strokeWidth: 2, strokeDasharray: "4 3" }));
     marks.push(Plot.dot(dots, {
@@ -87,7 +78,6 @@ export function PathChart({ series, markers, checkpoints, band, domain, xLabel, 
   return (
     <div ref={ref} className="plot w-full" style={{ height }} data-testid={testId} data-lines={series.length} data-axis={axis}
       data-markers={dots.map((d) => (single ? d.method : `${d.method}-${d.series}`)).concat(oracles.map((o) => (single ? "oracle" : `oracle-${o.series}`))).join(",")}
-      data-saved-markers={savedDots.map((d) => d.method).join(",")}
       data-band={band ? (band.loss ? "loss" : "saved") : ""} role="img" aria-label={`Search path: recall against ${xLabel}`} />
   );
 }

@@ -12,7 +12,7 @@ import { FONT, usePlot, useWidth } from "./usePlot";
 
 import { screenText } from "@/lib/wording";
 
-const TICKS = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
+const TICKS = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
 const PAD = 12;
 const ROW_H = 38;
 
@@ -27,15 +27,15 @@ function value(row: Row, mode: Mode): Ratio {
   return m && m.in_range ? m.ratio : null;
 }
 
-/** One x domain for every row shown, always holding 1. */
+/** One x domain for every row shown, always holding 1: it covers every value and every
+ * interval end, so no dot or bar is ever cut off or drawn outside its track. */
 export function domainOf(values: Ratio[]): [number, number] {
   let lo = 1, hi = 1;
   for (const v of values) {
     if (!v) continue;
-    lo = Math.min(lo, v[1] ?? v[0], v[0]);
-    hi = Math.max(hi, v[2] ?? v[0], v[0]);
+    for (const x of v) if (x != null && x > 0) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
   }
-  return [Math.max(0.3, lo / 1.08), hi * 1.08];
+  return [lo / 1.08, hi * 1.08];
 }
 
 /** The comparison's name for a method: one name per row everywhere (lib/data methodName). */
@@ -75,7 +75,7 @@ interface StripProps { v: Ratio; domain: [number, number]; width: number; color:
 
 export function Strip({ v, domain, width, color, shape, hollow, big, dashed }: StripProps) {
   const ref = usePlot(() => Plot.plot({
-    width, height: ROW_H, marginLeft: PAD, marginRight: PAD, marginTop: 0, marginBottom: 0, style: FONT,
+    width, height: ROW_H, marginLeft: PAD, marginRight: PAD, marginTop: 0, marginBottom: 0, style: FONT, clip: true,
     x: { type: "log", domain, axis: null }, y: { domain: [-1, 1], axis: null }, r: { type: "identity" },
     marks: [
       Plot.ruleX(TICKS.filter((t) => t >= domain[0] && t <= domain[1] && t !== 1), { stroke: COLORS.grid }),
@@ -116,32 +116,37 @@ export function Axis({ domain, width }: { domain: [number, number]; width: numbe
  * `recall` is [method, reference] mean recall (the group rows). */
 export interface CompareRow {
   method: Method; name: string; value: Ratio; verdict?: string | null;
+  /** Group rows: the cost and recall in words, shown instead of a verdict. */
+  reading?: string;
   note?: {short: string; full: string}; recall?: [number | null | undefined, number | null | undefined];
   extra?: ReactNode; below?: ReactNode; tuned?: boolean;
 }
 
 const GRID = "grid grid-cols-[minmax(200px,270px)_minmax(170px,1fr)_64px_96px_62px] items-center gap-x-4";
-const GRID_RECALL = "grid grid-cols-[minmax(200px,270px)_minmax(150px,1fr)_64px_96px_112px_62px] items-center gap-x-4";
+const GRID_RECALL = "grid grid-cols-[minmax(190px,250px)_minmax(150px,1fr)_64px_96px_112px_176px] items-center gap-x-4";
 const HEAD = "border-b border-line bg-chrome/60 px-6 py-2 text-sm font-medium text-muted";
 const ROW = "border-b border-line/70 px-6 hover:bg-hover/60";
 
-/** The rows, ranked by value (exact ties keep their order; rows without a dot follow). */
+/** Budget Beam first, then the other rows ranked by value (exact ties keep their order; rows
+ * without a dot follow). `recall`: the group layout, with mean recalls and, instead of a
+ * verdict, each row's cost and recall in words (`reading`); its ratio column says "ratio". */
 export function CompareTable({rows, mode, recall, testId, rowTestId, domain: given}: {
   rows: CompareRow[]; mode: Mode; recall?: boolean; testId: string; rowTestId: string; domain?: [number, number];
 }) {
   const grid = recall ? GRID_RECALL : GRID;
   const domain = given ?? domainOf(rows.map(r => r.value));
   const [ref, width] = useWidth<HTMLSpanElement>();
-  const ranked = [...rows].sort((a, b) => a.value && b.value ? b.value[0] - a.value[0] : a.value ? -1 : b.value ? 1 : 0);
+  const byValue = (a: CompareRow, b: CompareRow) => a.value && b.value ? b.value[0] - a.value[0] : a.value ? -1 : b.value ? 1 : 0;
+  const ranked = [...rows.filter(r => r.method === "budget_beam"), ...rows.filter(r => r.method !== "budget_beam").sort(byValue)];
   return (
-    <div data-testid={testId} data-mode={mode} className={recall ? "min-w-[800px]" : "min-w-[720px]"}>
+    <div data-testid={testId} data-mode={mode} className={recall ? "min-w-[880px]" : "min-w-[720px]"}>
       <div className={`${grid} ${HEAD}`}>
         <span>Method</span>
         <span ref={ref} />
-        <span className="text-right">Speedup</span>
+        <span className="text-right leading-tight" data-testid="ratio-header">{recall ? (mode === "time" ? "Time ratio" : "Distance ratio") : "Speedup"}</span>
         <span className="text-right">95% CI</span>
         {recall && <span className="text-right leading-tight">Mean recall<br />method / reference</span>}
-        <span className="text-right">Verdict</span>
+        <span className="text-right">{recall ? (mode === "time" ? "Time · recall" : "Distances · recall") : "Verdict"}</span>
       </div>
       {ranked.map((r) => {
         const style = STYLE[r.method];
@@ -151,7 +156,8 @@ export function CompareTable({rows, mode, recall, testId, rowTestId, domain: giv
         return (
           <div key={r.method} className={`${ROW}${ours ? " bg-accent/5" : ""}`} style={{ minHeight: ROW_H }}
             data-testid={`${rowTestId}-${r.method}`} data-method={r.method} data-status={v ? "available" : "note"}
-            data-value={v ? v[0].toFixed(4) : ""} data-note={r.note?.full ?? ""} data-tuned={r.tuned ? "1" : "0"}>
+            data-value={v ? v[0].toFixed(4) : ""} data-note={r.note?.full ?? ""} data-tuned={r.tuned ? "1" : "0"}
+            data-reading={v && recall ? `${times(v[0])} · ${r.reading ?? ""} (${r.recall?.[0]?.toFixed(3) ?? "–"} / ${r.recall?.[1]?.toFixed(3) ?? "–"})` : undefined}>
             <div className={grid}>
               <span className={`flex min-w-0 items-center gap-2 py-1 ${ours ? "font-semibold" : ""}`}>
                 <Swatch shape={oracle ? "circle" : style.shape} color={style.color} hollow={style.hollow || oracle} />
@@ -168,7 +174,7 @@ export function CompareTable({rows, mode, recall, testId, rowTestId, domain: giv
               <span className="num text-muted">{interval(v)}</span>
               {recall && <span className="num text-sm" aria-label="Method and reference mean recall">
                 {v && r.recall ? `${r.recall[0]?.toFixed(3) ?? "–"} / ${r.recall[1]?.toFixed(3) ?? "–"}` : ""}</span>}
-              <span className="text-right text-sm text-muted">{v ? r.verdict ?? "" : ""}</span>
+              <span className="text-right text-sm text-muted" data-testid={recall ? "reading" : "verdict"}>{v ? (recall ? r.reading ?? "" : r.verdict ?? "") : ""}</span>
             </div>
             {r.below}
           </div>
@@ -178,7 +184,7 @@ export function CompareTable({rows, mode, recall, testId, rowTestId, domain: giv
         <span />
         <span className="flex flex-col">
           {width > 0 && <Axis domain={domain} width={width} />}
-          <span className="pt-1 text-center text-sm text-muted">{mode === "time" ? "Above 1× means faster than the fastest plain search" : "Above 1× means fewer distances than fixed ef"} · log scale</span>
+          <span className="whitespace-nowrap pt-1 text-center text-sm text-muted">{mode === "time" ? "Above 1× means faster than the fastest plain search" : "Above 1× means fewer distances than fixed ef"} · log scale</span>
         </span>
         <span /><span />{recall && <span />}<span />
       </div>

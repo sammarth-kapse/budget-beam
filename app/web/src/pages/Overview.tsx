@@ -107,7 +107,7 @@ function GraphCurves({curves, targets}: {curves: OverviewCurve[]; targets: numbe
       className="[&>div]:max-w-none"
       description="Budget Beam's search time against the fastest plain search at exactly equal mean recall, all test queries · quiet-machine records" />
     <div className="px-6 pt-3">
-      <TargetCurve series={series} targets={targets} yLabel="time speedup over the fastest plain search (×)" testId="graph-curves" height={320}
+      <TargetCurve series={series} targets={targets} yLabel="time speedup over the fastest plain search (×)" testId="graph-curves" height={320} gapsAt="one"
         caption={sentence && <p className="mt-3 max-w-[85ch] text-sm text-muted" data-testid="graph-curves-sentence">{sentence}</p>} />
     </div>
   </Card>;

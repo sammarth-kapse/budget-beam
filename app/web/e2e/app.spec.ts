@@ -39,6 +39,18 @@ async function submitIndex(page: Page, id: number) {
   await liveOk(page);
 }
 
+/** Live path markers: each method is drawn, or (UI-3b guard) named in the one line saying its
+ * probe total disagrees with the path's own clock at its stop; never both, nothing else drawn. */
+async function expectMarkers(page: Page, methods: string[]) {
+  const chart = page.getByTestId("path-chart");
+  await expect.poll(async () => {
+    const drawn = ((await chart.getAttribute("data-markers")) ?? "").split(",").filter(Boolean);
+    const note = page.getByTestId("path-disagree");
+    const hidden = (await note.count()) ? ((await note.getAttribute("data-methods")) ?? "").split(",") : [];
+    return methods.every(m => drawn.includes(m) !== hidden.includes(m)) && drawn.every(m => methods.includes(m));
+  }).toBe(true);
+}
+
 async function liveOk(page: Page) {
   const live = page.getByTestId("page-live");
   try {
@@ -208,7 +220,7 @@ for (const size of SIZES) {
   });
 }
 
-test("Results: the switch moves the comparison, never the saving-by-target chart", async ({ page }) => {
+test("Results: the switch moves the comparison and the saving-by-target chart's measure, never its targets", async ({ page }) => {
   await page.goto("/results");
   const d = await doc(page, "msmarco1m");
   const bb = d.targets["0.95"].recorded.rows.find((r: { method: string }) => r.method === "budget_beam");
@@ -219,10 +231,12 @@ test("Results: the switch moves the comparison, never the saving-by-target chart
   await expect(page.getByTestId("note-oracle")).toHaveText("Distances only");
   await expect(curve).toHaveAttribute("data-selected", "0.95");
   const points = await curve.getAttribute("data-points");
+  expect(points).toMatch(/^time@0\.90=/);
   await page.getByTestId("mode-dist").click();
   await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", "dist");
   await expect(row).toHaveAttribute("data-value", bb.dist.ratio[0].toFixed(4));
-  await expect(curve).toHaveAttribute("data-points", points!);
+  await expect(curve).toHaveAttribute("data-points", /^dist@0\.90=/);
+  await expect(curve).toHaveAttribute("data-selected", "0.95");
   await page.keyboard.press("m");
   await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", "time");
   await page.keyboard.press("4");
@@ -371,22 +385,22 @@ test("Results: GIST1M at 0.98 keeps out-of-range rows; NSG has no authors' block
   }
 });
 
-test("Results: the saving-by-target chart quotes the export's Budget Beam row at every target", async ({page}) => {
+test("Results: the saving-by-target chart shows the measure the Time / Distances switch selects, from the export's Budget Beam row", async ({page}) => {
   await page.goto("/results");
   const d = await doc(page, "msmarco1m");
   const card = page.getByTestId("saving-curve");
   const chart = card.getByTestId("saving-chart");
-  await expect(card.locator("header h2")).toHaveText("How the saving changes with the recall target");
-  await expect(card.getByTestId("saving-chart-legend").locator("[data-series]"))
-    .toHaveText(["time vs the fastest plain search, quiet machine", "counted distances vs fixed ef"]);
-  await expect(chart).toHaveAttribute("aria-label", /^Budget Beam's speedup \(×\) at each recall target/);
-  await expect(chart.locator('[aria-label="y-axis label"]')).toHaveText("Budget Beam's speedup (×)");
   type Row = {method: string; time: {ratio: number[]; in_range: boolean}; dist: {ratio: number[]; in_range: boolean}};
-  const pointsOf = (data: typeof d) => (["time", "dist"] as const).flatMap(m => Object.entries(data.targets).flatMap(([t, x]) => {
+  const pointsOf = (data: typeof d, m: "time" | "dist") => Object.entries(data.targets).flatMap(([t, x]) => {
     const r = (x as {recorded: {rows: Row[]}}).recorded.rows.find(row => row.method === "budget_beam")![m];
     return r.in_range && r.ratio ? [`${m}@${Number(t).toFixed(2)}=${r.ratio[0].toFixed(4)}${r.ratio[1] === null ? ":hollow" : ""}`] : [];
-  }));
-  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(pointsOf(d));
+  });
+  // Time: one series, named by the title, the legend and the axis.
+  await expect(card).toHaveAttribute("data-mode", "time");
+  await expect(card.locator("header h2")).toHaveText("How the saving in time changes with the recall target");
+  await expect(card.getByTestId("saving-chart-legend").locator("[data-series]")).toHaveText(["time speedup over the fastest plain search, quiet machine"]);
+  await expect(chart.locator('[aria-label="y-axis label"]')).toHaveText("Time speedup vs fastest plain search (×)");
+  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(pointsOf(d, "time"));
   // The export's row is the pareto record itself (the server copies results/<exp>/pareto/<t>_budget_beam.json).
   const overview = await (await page.request.get("/api/overview")).json();
   for (const p of overview.curves.find((c: {id: string}) => c.id === "msmarco1m").points) {
@@ -394,26 +408,132 @@ test("Results: the saving-by-target chart quotes the export's Budget Beam row at
     expect(row.time.ratio).toEqual(p.time_speedup);
     expect(row.dist.ratio).toEqual(p.dist_speedup_vs_fixed);
   }
-  await expect(card.getByTestId("saving-sentences")).toHaveText("Budget Beam's saving rises from 1.13× at 0.90 to a peak of 1.63× at 0.98 (time), " +
-    "then falls to 1.53× at 0.99. Distances fall a little more than time at every target; the gap is Budget Beam's extra work per distance.");
+  await expect(card.getByTestId("saving-sentences")).toHaveText(
+    "Budget Beam's saving in time rises from 1.13× at 0.90 to a peak of 1.63× at 0.98, then falls to 1.53× at 0.99.");
   await expect(chart).toHaveAttribute("data-gaps", "");
-  // The target buttons move only the thin marker line; Time / Distances changes nothing here.
+  // The target buttons move only the thin marker line.
   for (const key of ["0.9", "0.99"]) {
     await page.getByTestId(`target-${key}`).click();
     await expect(chart).toHaveAttribute("data-selected", Number(key).toFixed(2));
   }
+  // Distances: the other measure, its own title, legend, axis and sentence (dist_speedup_vs_fixed).
   await page.getByTestId("mode-dist").click();
-  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(pointsOf(d));
-  // An out-of-range target is a gap, a point without an interval is hollow.
+  await expect(card).toHaveAttribute("data-mode", "dist");
+  await expect(card.locator("header h2")).toHaveText("How the saving in distances changes with the recall target");
+  await expect(card.getByTestId("saving-chart-legend").locator("[data-series]")).toHaveText(["distance saving: fixed ef's counted distances over Budget Beam's"]);
+  await expect(chart.locator('[aria-label="y-axis label"]')).toHaveText("Distance saving vs fixed ef (×)");
+  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(pointsOf(d, "dist"));
+  await expect(card.getByTestId("saving-sentences")).toHaveText(
+    "Budget Beam's saving in distances rises from 1.17× at 0.90 to a peak of 1.70× at 0.98, then falls to 1.58× at 0.99.");
+  await expect(card.getByTestId("saving-sentences")).not.toContainText("time");
+  // An out-of-range target is a gap, a point without an interval is hollow; error bars stay.
+  await page.getByTestId("mode-time").click();
   await chooseGraph(page, "msmarco1m_vamana");
   await expect(card).toHaveAttribute("data-exp", "msmarco1m_vamana");
   await expect(chart).toHaveAttribute("data-gaps", "0.90:out of range");
   await expect(chart).toHaveAttribute("data-points", /time@0\.92=1\.0041:hollow/);
   await expect(chart.locator("svg").getByText("no interval", {exact: true})).toHaveCount(1);
   await expect(chart.locator("svg").getByText("out of range", {exact: true})).toHaveCount(1);
-  // The second sentence only where distances fall more than time at every target in range.
-  await chooseGraph(page, "msmarco1m_vamana_ssd");
-  await expect(card.getByTestId("saving-sentences")).not.toContainText("Distances fall");
+  await expect(chart).toHaveAttribute("data-selected", "0.99");
+});
+
+test("Results: methods across recall targets copy each method's recorded row at every target", async ({page}) => {
+  await page.goto("/results");
+  const d = await doc(page, "msmarco1m");
+  const card = page.getByTestId("methods-across-targets");
+  const curves = card.getByTestId("method-curves");
+  const chart = card.getByTestId("method-chart");
+  await expect(card.locator("header h2")).toHaveText("Methods across recall targets");
+  // The last card, after the saving chart and a divider.
+  const order = await page.getByTestId("page-results").evaluate(el => [...el.querySelectorAll('[data-testid="recorded-card"], [data-testid="saving-curve"], [role="separator"], [data-testid="methods-across-targets"]')]
+    .map(n => n.getAttribute("data-testid") ?? n.getAttribute("role")));
+  expect(order).toEqual(["recorded-card", "separator", "saving-curve", "separator", "methods-across-targets"]);
+  // Defaults: Budget Beam (always), one-shot best tuned variant and the fixed-ef 1× line.
+  await expect(chart).toHaveAttribute("data-shown", "budget_beam,one_shot_best");
+  await expect(chart).toHaveAttribute("data-fixed-line", "1");
+  const fixedLabel = () => chart.locator("svg text").evaluateAll(t => t.filter(x => /^Fixed ef \(plain\s*search\) · 1×$/.test(x.textContent ?? "")).length);
+  expect(await fixedLabel()).toBe(1);
+  await expect(card.getByTestId("pick-budget_beam")).toBeDisabled();
+  await expect(card.getByTestId("pick-budget_beam")).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByTestId("pick-one_shot_best")).toContainText("tuned");
+  await expect(card.getByTestId("method-curves-note")).toContainText("Each point is that method's own record at that target, against plain search in the same timed run.");
+  type Row = {method: string; status: string; time: {ratio: (number | null)[]; in_range: boolean} | null; dist: {ratio: (number | null)[]; in_range: boolean} | null};
+  const rowOf = (t: string, m: string) => (d.targets[t].recorded.rows as Row[]).find(r => r.method === m);
+  const expected = (methods: string[], mode: "time" | "dist") => methods.flatMap(m => Object.keys(d.targets).flatMap(t => {
+    const x = rowOf(t, m)?.[mode];
+    return x && x.in_range && x.ratio ? [`${m}@${Number(t).toFixed(2)}=${x.ratio[0]!.toFixed(4)}${x.ratio[1] === null ? ":hollow" : ""}`] : [];
+  }));
+  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(expected(["budget_beam", "one_shot_best"], "time"));
+  // One-shot best on MS MARCO HNSW: rows at 0.90 to 0.95; 0.97 not timed (at32 grid); 0.98 and
+  // 0.99 not timed either (its rule there is counted only; T2b timed 0.90 to 0.97).
+  await expect(chart).toHaveAttribute("data-gaps",
+    "one_shot_best@0.97:not timed (grid at32),one_shot_best@0.98:not timed (T2b times 0.90 to 0.97 only),one_shot_best@0.99:not timed (T2b times 0.90 to 0.97 only)");
+  for (const [t, status] of [["0.97", "not timed (grid at32)"], ["0.98", "not timed (T2b times 0.90 to 0.97 only)"], ["0.99", "not timed (T2b times 0.90 to 0.97 only)"]])
+    expect(rowOf(t, "one_shot_best")!.status).toBe(status);
+  const lane = card.getByTestId("method-gaps").locator('[data-method="one_shot_best"]');
+  await expect(lane.locator("[data-gap]")).toHaveText(["not timed", "not timed", "not timed"]);
+  await expect(card.getByTestId("method-gap-notes")).toHaveText(
+    "One-shot, best tuned variant: 0.97 not timed (grid at32); 0.98, 0.99 not timed (T2b times 0.90 to 0.97 only).");
+  // Toggling: a method joins in its own colour and marker, the fixed-ef line goes and comes back.
+  await card.getByTestId("pick-one_shot").click();
+  await expect(chart).toHaveAttribute("data-shown", "budget_beam,one_shot,one_shot_best");
+  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(expected(["budget_beam", "one_shot", "one_shot_best"], "time"));
+  await card.getByTestId("pick-one_shot_best").click();
+  await expect(chart).toHaveAttribute("data-shown", "budget_beam,one_shot");
+  await card.getByTestId("pick-fixed").click();
+  await expect(chart).toHaveAttribute("data-fixed-line", "0");
+  expect(await fixedLabel()).toBe(0);
+  await card.getByTestId("pick-fixed").click();
+  // Every method, both measures: each value is its own row's at every target.
+  const all = (await card.getByTestId("method-picker").locator("button").evaluateAll(b => b.map(x => x.getAttribute("data-testid")!.replace("pick-", ""))));
+  for (const m of all) if (m !== "budget_beam" && (await card.getByTestId(`pick-${m}`).getAttribute("aria-pressed")) === "false") await card.getByTestId(`pick-${m}`).click();
+  const drawn = all.filter(m => m !== "fixed");
+  for (const mode of ["time", "dist"] as const) {
+    await page.getByTestId(`mode-${mode}`).click();
+    await expect(curves).toHaveAttribute("data-mode", mode);
+    expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(expected(drawn, mode));
+  }
+  await expect(card.getByTestId("method-curves-note")).toContainText("against fixed ef's counted distances in the same run");
+  // Defaults return on reload: nothing is stored.
+  await page.reload();
+  await expect(page.getByTestId("method-chart")).toHaveAttribute("data-shown", "budget_beam,one_shot_best");
+});
+
+test("Results: Budget Beam leads every comparison; other rows by value; every mark stays inside its track", async ({page}) => {
+  await page.goto("/results");
+  const card = page.getByTestId("recorded-card");
+  // All, distances: the oracle (2.13×) and others above Budget Beam's 1.39× still follow it.
+  await page.getByTestId("mode-dist").click();
+  const rows = card.getByTestId("speedup-rows").locator("[data-method]");
+  const values = await rows.evaluateAll(n => n.map(x => [x.getAttribute("data-method"), Number(x.getAttribute("data-value") || "NaN")] as const));
+  expect(values[0][0]).toBe("budget_beam");
+  expect(values[1][0]).toBe("oracle");
+  const rest = values.slice(1).filter(([, v]) => !Number.isNaN(v)).map(([, v]) => v);
+  expect(rest).toEqual([...rest].sort((a, b) => b - a));
+  // Hard at 0.95, time: the recall target row (0.18×) is drawn inside its track, clear of its name.
+  await page.getByTestId("mode-time").click();
+  await page.getByTestId("group-hard").click();
+  const plot = card.getByTestId("group-plot");
+  await expect(plot.locator("[data-method]").first()).toHaveAttribute("data-method", "budget_beam");
+  const rt = plot.getByTestId("group-row-recall_target");
+  await expect(rt).toContainText("0.18×");
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await expect(rt.locator(".plot svg")).toBeVisible();
+    const boxes = await plot.locator("[data-method]").evaluateAll(list => list.map(row => {
+      const cells = row.querySelector(":scope > div")!.children;
+      const name = cells[0].getBoundingClientRect(), track = cells[1].getBoundingClientRect();
+      const marks = [...cells[1].querySelectorAll("svg g[aria-label] > *")].map(m => m.getBoundingClientRect()).filter(b => b.width > 0 || b.height > 0);
+      return {method: row.getAttribute("data-method"), name: [name.left, name.right], track: [track.left, track.right],
+        marks: marks.map(b => [b.left, b.right])};
+    }));
+    for (const b of boxes) for (const [l, r] of b.marks) {
+      expect(l, `${b.method} at ${size.width}`).toBeGreaterThanOrEqual(b.track[0] - 0.5);
+      expect(r, `${b.method} at ${size.width}`).toBeLessThanOrEqual(b.track[1] + 0.5);
+      expect(l, `${b.method} clear of its name`).toBeGreaterThan(b.name[1]);
+    }
+    expect(boxes.find(b => b.method === "recall_target")!.marks.length).toBeGreaterThan(0);
+  }
 });
 
 test("Results: the graph label always names the experiment drawn (2d)", async ({page}) => {
@@ -527,9 +647,9 @@ test("Live search: the switch moves the path chart between live time and counted
   await submitIndex(page, 711);
   const chart = page.getByTestId("path-chart");
   await expect(page.getByTestId("page-live")).toHaveAttribute("data-mode", "time");
-  await expect(chart).toHaveAttribute("data-markers", "fixed_matched,budget_beam");
+  await expectMarkers(page, ["fixed_matched", "budget_beam"]);
   await page.getByTestId("path-card").getByTestId("legend-patience").click();
-  await expect(chart).toHaveAttribute("data-markers", /patience/);
+  await expectMarkers(page, ["fixed_matched", "budget_beam", "patience"]);
   await expect(chart).toHaveAttribute("data-axis", "time");
   await expect(chart).toContainText("live, this laptop");
   await expect(page.getByTestId("path-card")).toContainText("Checkpoint times measured on this laptop");
@@ -664,62 +784,64 @@ test("Live search: HNSW and NSG are ready after start, so switching between them
   await expect(page.getByTestId("nav-engine")).toBeAttached();
 });
 
-test("Live search: the path chart draws the saved run beside the live one in Time, one line in Distances", async ({page}) => {
-  const replay = fixture("replay_msmarco1m_2193");
-  const fmt = (v: number) => (v < 10 ? String(Number(v.toFixed(1))) : Math.round(v).toLocaleString("en-US"));
-  let release!: () => void;
-  const gate = new Promise<void>(resolve => {release = resolve;});
-  await page.route("**/data/replays/msmarco1m/2193.json", r => r.fulfill({json: replay}));
-  // A late saved run for an earlier query must never replace the current one.
-  await page.route("**/data/replays/msmarco1m/711.json", async r => { await gate; await r.fulfill({json: replay}).catch(() => {}); });
+test("Live search: the live run only; the band note and method stops quote the timed pass; a probe that disagrees with its path draws no marker", async ({page}) => {
+  const replays: string[] = [];
+  page.on("request", r => { if (r.url().includes("/data/replays/")) replays.push(r.url()); });
+  // A real live search: one path, no saved run, and every time in words is the table's timed median.
   await page.goto("/live");
-  await submitIndex(page, 711);
+  const answered = page.waitForResponse(r => r.url().includes("/api/query?") && r.url().includes("query=2193"), {timeout: LOAD});
   await submitIndex(page, 2193);
-  release();
+  const live = await (await answered).json();
   const path = page.getByTestId("path-card");
   const chart = path.getByTestId("path-chart");
   await expect(chart).toHaveAttribute("data-axis", "time");
-  await expect(chart).toHaveAttribute("data-lines", "2");
-  await expect(chart).toHaveAttribute("data-markers", "fixed_matched,budget_beam");
-  await expect(chart).toHaveAttribute("data-saved-markers", "fixed_matched,budget_beam");
-  const legend = path.getByTestId("run-legend");
-  await expect(legend).toContainText("live · this laptop · now");
-  await expect(legend).toContainText(`saved run · ${replay.meta.label} · recorded ${replay.meta.date}`);
-  await expect(path.getByTestId("band-note")).toContainText("(live, this laptop)");
-  await expect(path.getByTestId("band-note")).toContainText("(saved run)");
-  await expect(path.getByTestId("band-note")).toHaveAttribute("data-style", /saved|loss/);
-  const saved = replay.probe.targets["0.95"];
-  await expect(path.getByTestId("legend-budget_beam")).toContainText(`saved ${fmt(saved.budget_beam.total_us)} µs`);
-  await expect(path.getByTestId("legend-budget_beam")).toContainText("live ");
-  await expect(path.getByTestId("saved-run-note")).toHaveCount(0);
+  await expect(chart).toHaveAttribute("data-lines", "1");
+  await expect(page.getByTestId("run-legend")).toHaveCount(0);
+  await expect(page.getByTestId("saved-run-note")).toHaveCount(0);
+  const ref = live.methods.fixed_matched.stop ? "fixed_matched" : "fixed";
+  const [fx, bb] = [live.methods[ref].time.median_ms * 1000, live.methods.budget_beam.time.median_ms * 1000];
+  const change = bb === fx ? "same time" : bb < fx ? `${Math.round((100 * (fx - bb)) / fx)}% less time` : `${Math.round((100 * (bb - fx)) / fx)}% more time`;
+  await expect(path.getByTestId("band-note")).toContainText(`${change} (timed, ${live.methods.budget_beam.time.runs} runs, this laptop)`);
+  for (const m of [ref, "budget_beam"]) {
+    const timed = (live.methods[m].time.median_ms * 1000).toFixed(1);
+    await expect(path.getByTestId(`legend-${m}`)).toContainText(`${timed} µs (timed, ${live.methods[m].time.runs} runs)`);
+    await expect(page.getByTestId(`row-${m}`).getByTestId("time-median")).toHaveText(timed);
+  }
   await page.getByTestId("mode-dist").click();
   await expect(chart).toHaveAttribute("data-axis", "dist");
   await expect(chart).toHaveAttribute("data-lines", "1");
-  await expect(chart).toHaveAttribute("data-saved-markers", "");
-  await expect(path.getByTestId("saved-run-note")).toHaveText("Saved and live runs do the same work.");
-  await expect(path.getByTestId("run-legend")).toHaveCount(0);
-  // A replay for another query is refused, a missing one is said, typed text has none.
+  await expect(path.getByTestId("legend-budget_beam")).toContainText(`${live.methods.budget_beam.stop.dist.toLocaleString("en-US")} distances`);
+  await expect(page.getByTestId("path-disagree")).toHaveCount(0);
+  expect(replays).toEqual([]);
+
+  // The guard, on a fixed answer: Budget Beam's probe total (304.667 µs) is 1.52 times the path's
+  // own clock at its stop (L 192, 200.771 µs), so no Budget Beam marker; fixed ef's (125.375 µs at
+  // L 100, between the path's 96 and 128) agrees and stays. No number changes.
+  const fixed = fixture("live_msmarco1m_0.95_2193");
+  let answer = fixed;
+  await page.route("**/api/query?*", r => r.fulfill({json: answer}));
   await page.getByTestId("mode-time").click();
-  await page.route("**/data/replays/msmarco1m/1624.json", r => r.fulfill({json: replay}));
-  await submitIndex(page, 1624);
-  await expect(path.getByTestId("saved-run-note")).toContainText("Saved run unavailable: The replay belongs to a different experiment or test query.");
-  await expect(chart).toHaveAttribute("data-lines", "1");
-  // A 404 falls back to the export's stored entry, so use a test query the export does not store.
-  const exportDoc = await doc(page, "msmarco1m");
-  const members: number[] = (await (await page.request.get("/data/groups/msmarco1m.json")).json()).targets["0.95"].groups.all.members;
-  const unsaved = members.find(id => ![711, 1624, 2193].includes(id) && !exportDoc.queries.some((q: {test_index: number}) => q.test_index === id))!;
-  await page.route(`**/data/replays/msmarco1m/${unsaved}.json`, r => r.fulfill({status: 404, json: {error: `no saved replay for msmarco1m test query ${unsaved}`}}));
-  await submitIndex(page, unsaved);
-  await expect(path.getByTestId("saved-run-note")).toHaveText(`Saved run unavailable: no saved replay for msmarco1m test query ${unsaved}`);
-  const custom = fixture("live_msmarco1m_0.95_custom");
-  const text = "define seasickness symptoms";
-  await page.route("**/api/search", r => r.fulfill({json: {...custom, identity: {...custom.identity, target: 0.95,
-    text_sha256: createHash("sha256").update(text).digest("hex")}}}));
-  await page.getByTestId("query-index").fill(text);
-  await page.getByTestId("query-go").click();
-  await liveOk(page);
-  await expect(path.getByTestId("saved-run-note")).toHaveText("No saved run for typed queries.");
-  await expect(chart).toHaveAttribute("data-lines", "1");
+  await submitIndex(page, 2193);
+  await expect(chart).toHaveAttribute("data-markers", "fixed_matched");
+  await expect(page.getByTestId("path-disagree")).toHaveText("This query's path and totals were timed separately and disagree; this laptop is not a quiet machine.");
+  await expect(page.getByTestId("path-disagree")).toHaveAttribute("data-methods", "budget_beam");
+  await expect(path.getByTestId("band-note")).toContainText(`73% more time (timed, 100 runs, this laptop)`);
+  await expect(path.getByTestId("legend-budget_beam")).toContainText("212.7 µs (timed, 100 runs)");
+  await expect(path.getByTestId("legend-fixed_matched")).toContainText("123.2 µs (timed, 100 runs)");
+  // A probe total below the path's clock at the stop is refused the same way.
+  await path.getByTestId("legend-one_shot_chosen").click();
+  await expect(chart).toHaveAttribute("data-markers", "one_shot_chosen,fixed_matched");
+  answer = {...fixed, probe: {...fixed.probe, methods: {...fixed.probe.methods, one_shot_chosen: {...fixed.probe.methods.one_shot_chosen, total_us: 140}}}};
+  await submitIndex(page, 2193);
+  await expect(page.getByTestId("path-disagree")).toHaveAttribute("data-methods", "budget_beam,one_shot_chosen");
+  await expect(chart).toHaveAttribute("data-markers", "fixed_matched");
+  // An agreeing total (1.25 times the path's clock at most) is drawn.
+  answer = {...fixed, probe: {...fixed.probe, methods: {...fixed.probe.methods, budget_beam: {...fixed.probe.methods.budget_beam, total_us: 250}}}};
+  await submitIndex(page, 2193);
+  await expect(page.getByTestId("path-disagree")).toHaveCount(0);
+  await expect(chart).toHaveAttribute("data-markers", "one_shot_chosen,fixed_matched,budget_beam");
+  await expect(chart).toHaveAttribute("data-band", /saved|loss/);
+  expect(replays).toEqual([]);
 });
 
 test("logo: three candidates and the chart marker at 12 to 128 px on dark and light themes", async ({page}) => {
@@ -773,7 +895,7 @@ test("Results: capture All and Hard; one comparison card, the saving card below 
     await expect(row.locator(".plot svg")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const card = (await page.getByTestId("recorded-card").boundingBox())!;
-    const rule = (await page.getByRole("separator").boundingBox())!;
+    const rule = (await page.getByRole("separator").first().boundingBox())!;
     const curve = (await page.getByTestId("saving-curve").boundingBox())!;
     expect(rule.y).toBeGreaterThanOrEqual(card.y + card.height);
     expect(curve.y).toBeGreaterThan(rule.y);
@@ -840,6 +962,16 @@ test("Live search: typed results require the submitted text identity", async ({p
   await expect(results).toHaveCount(0);
 });
 
+/** A group row's cost and recall in words (the pre-UI-3 wording; groups give no verdict). */
+function reading(metric: {ratio: number; recall_mean: number | null; denominator_recall_mean: number | null}, mode: string) {
+  const r = metric.ratio;
+  const cost = mode === "time" ? (r > 1 ? "faster" : r < 1 ? "slower" : "same time") : (r > 1 ? "fewer distances" : r < 1 ? "more distances" : "same distances");
+  if (metric.recall_mean == null || metric.denominator_recall_mean == null) return `${cost} · recall unavailable`;
+  const d = metric.recall_mean - metric.denominator_recall_mean;
+  return `${cost} · ${Math.abs(d) <= 0.001 + Number.EPSILON ? "same recall" : d > 0 ? "higher recall" : "lower recall"}`;
+}
+const VERDICT = /\b(win|wins|loss|losses|tie|ties)\b/i;
+
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../../../demo/fixtures/${name}.json`, import.meta.url), "utf8"));
 const population = "test queries";
 const matching = "Fixed ef is matched to Budget Beam's recall on these same test queries.";
@@ -892,8 +1024,11 @@ test("Results: All reads the published rows, Hard its group records with both me
       await expect(row).toHaveAttribute("data-value", metric.ratio.toFixed(4));
       await expect(row).toContainText(`${metric.ratio.toFixed(2)}×`);
       await expect(row).toContainText(`${metric.recall_mean.toFixed(3)} / ${metric.denominator_recall_mean.toFixed(3)}`);
-      if (metric.verdict) await expect(row).toContainText(metric.verdict);
+      await expect(row.getByTestId("reading")).toHaveText(reading(metric, mode));
+      await expect(row).not.toContainText(VERDICT);
     }
+    await expect(group.getByTestId("ratio-header")).toHaveText(mode === "time" ? "Time ratio" : "Distance ratio");
+    await expect(group).not.toContainText(VERDICT);
   }
 });
 
@@ -1094,9 +1229,10 @@ test("Results: one ranked list per group with tuned notes at presentation sizes"
     for (const mode of ["time", "dist"]) {
       await page.getByTestId(`mode-${mode}`).press("Space");
       await expect(card).toHaveAttribute("data-mode", mode);
-      // Decreasing raw ratio; Array.prototype.sort is stable, so exact ties keep source order.
-      const available = methods.filter(m => typeof recordsByMethod[m][mode]?.ratio === "number")
-        .sort((a, b) => recordsByMethod[b][mode].ratio - recordsByMethod[a][mode].ratio);
+      // Budget Beam first, then decreasing raw ratio; Array.prototype.sort is stable, so exact ties keep source order.
+      const numeric = methods.filter(m => typeof recordsByMethod[m][mode]?.ratio === "number");
+      const available = [...numeric.filter(m => m === "budget_beam"), ...numeric.filter(m => m !== "budget_beam")
+        .sort((a, b) => recordsByMethod[b][mode].ratio - recordsByMethod[a][mode].ratio)];
       expect(await methodIds(plot.locator("[data-method]"))).toEqual(available);
       await expect(card.getByRole("button", {name: /^(Details|Record) for /})).toHaveCount(0);
       for (const m of available) {
@@ -1105,7 +1241,8 @@ test("Results: one ranked list per group with tuned notes at presentation sizes"
         await expect(row.locator("[aria-label=dot]")).toHaveCount(1);
         const metric = recordsByMethod[m][mode];
         if (metric.low != null && metric.high != null) await expect(row).toContainText(`${metric.low.toFixed(2)}–${metric.high.toFixed(2)}`);
-        if (metric.verdict) await expect(row).toContainText(metric.verdict);
+        await expect(row.getByTestId("reading")).toHaveText(reading(metric, mode));
+        await expect(row.getByTestId("verdict")).toHaveCount(0);
       }
       const best = plot.getByTestId("group-row-one_shot_best");
       const note = best.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
@@ -1133,6 +1270,9 @@ test("Results: one ranked list per group with tuned notes at presentation sizes"
         const hard = recordsByMethod.budget_beam.time;
         await expect(beam).toContainText(`${hard.ratio.toFixed(2)}×`);
         await expect(beam).toContainText("0.785 / 0.626");
+        // Item 2 of UI-3b: no verdict on an outcome group, the cost and recall in words instead.
+        await expect(beam).toHaveAttribute("data-reading", "0.56× · slower · higher recall (0.785 / 0.626)");
+        await expect(card).not.toContainText("loss");
       }
       expect(await card.locator("[data-box=table-scroll]").evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       expect(await plot.locator("[data-method] > div > span").evaluateAll(cells =>
@@ -1467,7 +1607,7 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
   await expect(page.getByTestId("query-index")).toHaveValue("");
   await submitIndex(page, 2193);
   await expect(open).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-markers", "fixed_matched,budget_beam");
+  await expectMarkers(page, ["fixed_matched", "budget_beam"]);
   await page.getByTestId("ranked-results").getByRole("button", {name: "Ranked results"}).click();
   await expect(page.getByTestId("ranked-results").getByLabel("Method")).toHaveValue("budget_beam");
 });
@@ -1497,7 +1637,7 @@ test("Live search: missing match requests calibrated fixed ef and isolates a wro
   await expect(card).toContainText(live.methods.fixed_matched.status);
   await expect(card).toContainText("different query or target");
   await expect(card.locator("canvas")).toHaveCount(0);
-  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-markers", /budget_beam/);
+  await expectMarkers(page, ["fixed", "budget_beam"]);
 });
 
 test("Live search: draft changes make no query requests and late answers stay hidden", async ({page}) => {
@@ -1875,14 +2015,17 @@ test("Live search: ranked and exact passages start at one position with one visi
   for (const mode of ["time", "dist"]) {
     await page.getByTestId(`mode-${mode}`).click();
     const band = page.getByTestId("band-note");
-    // The live value is kept, labelled as live; its note says why it can differ from Results.
-    await expect(band).toContainText(/\d+% (less|more) time \(live, this laptop\) · (?:\d+% (?:less|more) time \(saved run\) · )?\d+% (fewer|more) distances · recall 1\.0 vs 0\.5 \(0\.5 higher\)/);
+    // The live value is the timed pass's, labelled with its runs and this laptop; its note says
+    // the path is placed by a separate instrumented pass.
+    await expect(band).toContainText(/\d+% (less|more) time \(timed, 100 runs, this laptop\) · \d+% (fewer|more) distances · recall 1\.0 vs 0\.5 \(0\.5 higher\)/);
     await expect(band).not.toContainText("on this laptop");
     const about = band.getByRole("button", {name: "About the live time"});
     await about.press("Enter");
     const note = page.getByRole("dialog");
     await expect(note).toContainText("Live timings vary with machine load.");
-    await expect(note).toContainText("The saved timing on Results is measured the same way");
+    await expect(note).toContainText("the numbers in the table below");
+    await expect(note).toContainText("separate instrumented pass with a clock at every checkpoint");
+    await expect(note).not.toContainText("Results");
     await dismissNote(page, about);
   }
   const long = ranked.locator("table").first().locator("tbody tr td:last-child button").first();
@@ -2178,8 +2321,8 @@ test("Results: K1-c SSD records, sections, and measured vs modelled measurements
   await expect(absent).toContainText(groups.targets["0.95"].groups.easy.at_target.one_shot_best.reason);
 });
 
-test("Live search: K1-c SSD saved run uses the separate replay endpoint and ignores a late response after switching graphs", async ({page}) => {
-  const {saved, replay, groups, live} = await ssdSources(page);
+test("Live search: K1-c SSD note once per page, a late live answer is ignored after switching graphs, whole-query timed-pass times, no replay fetched", async ({page}) => {
+  const {saved, groups, live} = await ssdSources(page);
   const note = saved.meta.note;
   await page.emulateMedia({reducedMotion: "reduce"});
   expect(saved).not.toHaveProperty("queries");
@@ -2209,38 +2352,38 @@ test("Live search: K1-c SSD saved run uses the separate replay endpoint and igno
     return r.fulfill({status: 202, json: {ready: [loaded], loading: null, queued: []}});
   });
   await page.route(`**/data/curated/${SSD}.json`, r => r.fulfill({status: 404, json: {}}));
-  await page.route("**/api/query?**", r => r.fulfill({json: live}));
+  // The first live answer is held back until the page has switched to the RAM graph.
   let release!: () => void;
   const delayed = new Promise<void>(resolve => {release = resolve;});
-  let replaySettled!: () => void;
-  const lateReplaySettled = new Promise<void>(resolve => {replaySettled = resolve;});
-  const requested: string[] = [];
-  page.on("request", r => { if (r.url().includes("/data/replays/")) requested.push(new URL(r.url()).pathname); });
+  let lateSettled!: () => void;
+  const lateAnswerSettled = new Promise<void>(resolve => {lateSettled = resolve;});
   let requests = 0;
-  const url = `**/data/replays/${SSD}/${SSD_QUERY}.json`;
-  await page.route(url, async r => {
+  await page.route("**/api/query?**", async r => {
     if (++requests === 1) {
       await delayed;
-      await r.fulfill({json: replay}).catch(() => {}); // The previous graph's page may abort.
-      replaySettled();
+      await r.fulfill({json: live}).catch(() => {});
+      lateSettled();
     } else {
-      await r.fulfill({json: replay});
+      await r.fulfill({json: live});
     }
   });
+  const replays: string[] = [];
+  page.on("request", r => { if (r.url().includes("/data/replays/")) replays.push(new URL(r.url()).pathname); });
   await page.goto("/live");
   await chooseGraph(page, SSD);
   await ready(page, "/live");
   await expect(page.getByText(note, {exact: true})).toBeVisible();
   expect(await occurrences(page, note)).toBe(1);
-  await submitIndex(page, SSD_QUERY);
+  await page.getByTestId("query-index").fill(String(SSD_QUERY));
+  await page.getByTestId("query-index").press("Enter");
   await expect.poll(() => requests).toBe(1);
   await chooseGraph(page, SSD_RAM);
   await expect(page.getByTestId("page-live")).toHaveAttribute("data-exp", SSD_RAM);
   release();
-  await lateReplaySettled;
-  // The late SSD replay reaches nothing on the RAM graph's page.
+  await lateAnswerSettled;
+  // The late SSD answer reaches nothing on the RAM graph's page.
   await expect(page.getByTestId("path-card")).toHaveCount(0);
-  await expect(page.getByTestId("saved-run-note")).toHaveCount(0);
+  await expect(page.getByTestId("page-live")).not.toHaveAttribute("data-live", "ok");
   expect(await occurrences(page, note)).toBe(0);
   await chooseGraph(page, SSD);
   await ready(page, "/live");
@@ -2248,16 +2391,16 @@ test("Live search: K1-c SSD saved run uses the separate replay endpoint and igno
   const path = page.getByTestId("path-card");
   await expect(path.getByTestId("path-chart")).toHaveAttribute("data-axis", "dist");
   await expect(path.getByTestId("path-chart")).toHaveAttribute("data-lines", "1");
-  await expect(path.getByTestId("saved-run-note")).toHaveText("The saved run has whole-query times only: they are at each method stop below.");
-  const total = replay.probe.targets["0.95"].budget_beam.total_us;
-  const fmt = (v: number) => v.toLocaleString("en-US", {maximumFractionDigits: 3});
-  await expect(path.getByTestId("legend-budget_beam")).toContainText(`live ${fmt(live.probe.methods.budget_beam.total_us)} µs · saved ${fmt(total)} µs`);
+  // Whole-query times: the chart counts distances; each method stop quotes the timed pass.
+  await expect(path.getByTestId("whole-query-timing")).toBeVisible();
+  const timed = live.methods.budget_beam.time;
+  await expect(path.getByTestId("legend-budget_beam")).toContainText(`${(timed.median_ms * 1000).toFixed(1)} µs (timed, ${timed.runs} runs)`);
+  await expect(path.getByTestId("path-disagree")).toHaveCount(0);
   expect(await occurrences(page, note)).toBe(1);
   await page.getByTestId("mode-dist").click();
-  await expect(path.getByTestId("legend-budget_beam")).toContainText(`${replay.rules["0.95"].budget_beam.dist.toLocaleString("en-US")} distances`);
-  await expect(path.getByTestId("saved-run-note")).toHaveText("Saved and live runs do the same work.");
+  await expect(path.getByTestId("legend-budget_beam")).toContainText(`${live.methods.budget_beam.stop.dist.toLocaleString("en-US")} distances`);
   expect(requests).toBe(2);
-  expect(requested.every(p => p === `/data/replays/${SSD}/${SSD_QUERY}.json`)).toBe(true);
+  expect(replays).toEqual([]);
 });
 
 test("Results: K1-c SSD edge targets preserve out of range, missing interval and the supplied tie", async ({page}) => {
@@ -2349,6 +2492,19 @@ test("Overview: the MS MARCO chart draws every curve target by graph, with its s
   expect(r3(point("msmarco1m_vamana_ssd", 0.98).time_speedup)).toEqual([1.932, 1.745, 2.094]);
   await expect(chart).toHaveAttribute("data-gaps", "0.90:Vamana, Vamana · SSD: out of range");
   await expect(chart).toHaveAttribute("data-points", /msmarco1m_nsg@0\.99=0\.9869:hollow/);
+  // The gap label starts at 0.90, just below the 1× line, not in the plot's corner.
+  // Plot wraps the label into lines (tspans); their text joins without the line break.
+  expect(await chart.locator("svg text").evaluateAll(list =>
+    list.filter(t => (t.textContent ?? "").replace(/\s+/g, "") === "Vamana,Vamana·SSD:outofrange").length)).toBe(1);
+  const geometry = await chart.locator("svg").evaluate(svg => {
+    const text = [...svg.querySelectorAll("text")].find(t => (t.textContent ?? "").replace(/\s+/g, "") === "Vamana,Vamana·SSD:outofrange")!.getBoundingClientRect();
+    const tick = [...svg.querySelectorAll('[aria-label="x-axis tick label"] text')].find(t => t.textContent === "0.90")!.getBoundingClientRect();
+    const one = [...svg.querySelectorAll('[aria-label="rule"] line')].map(l => l.getBoundingClientRect()).find(b => b.height < 1 && b.width > 100)!;
+    return {textLeft: text.left, tickMid: (tick.left + tick.right) / 2, textTop: text.top, oneY: one.top};
+  });
+  expect(Math.abs(geometry.textLeft - geometry.tickMid)).toBeLessThan(12);
+  expect(geometry.textTop - geometry.oneY).toBeGreaterThanOrEqual(0);
+  expect(geometry.textTop - geometry.oneY).toBeLessThan(14);
   await expect(card.getByTestId("graph-curves-sentence")).toHaveText(
     "On all three in-RAM graphs the speedup grows from 0.90 to 0.97 (from 0.92 on Vamana, out of range at 0.90) and peaks at 0.97 or 0.98; at 0.99 it falls.");
   // Graph colours are never a method's.
@@ -2430,7 +2586,10 @@ test("Live search: K1-c SSD uses the active cache check, whole-query timings and
   await expect(path.getByTestId("path-chart")).toHaveAttribute("data-axis", "dist");
   await expect(path.getByTestId("whole-query-timing")).toContainText(live.probe.path_reason);
   await expect(path.getByTestId("whole-query-timing")).toContainText(live.probe.note);
-  await expect(path.getByTestId("legend-budget_beam")).toContainText(`${live.probe.methods.budget_beam.total_us.toLocaleString("en-US")} µs`);
+  // The stop quotes the timed pass (the table's median), not the instrumented whole-query probe.
+  const bbTime = live.methods.budget_beam.time;
+  await expect(path.getByTestId("legend-budget_beam")).toContainText(`${(bbTime.median_ms * 1000).toFixed(1)} µs (timed, ${bbTime.runs} runs)`);
+  await expect(table.getByTestId("row-budget_beam").getByTestId("time-median")).toHaveText((bbTime.median_ms * 1000).toFixed(1));
   await expect(table).toContainText(live.timing_note);
   await expect(page.getByText(live.storage_note, {exact: true})).toBeVisible();
   expect(await occurrences(page, live.storage_note)).toBe(1);

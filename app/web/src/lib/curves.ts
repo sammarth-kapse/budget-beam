@@ -1,5 +1,5 @@
-// Budget Beam's recorded speedup at each recall target, and the sentences under the two
-// curve charts. Every value comes from a record (the export's recorded Budget Beam row, or
+// Budget Beam's recorded speedup at each recall target, and the sentence under each of the
+// two curve charts. Every value comes from a record (the export's recorded Budget Beam row, or
 // /api/overview's `curves`); the sentences only quote plotted values and only state a
 // trend every plotted value shows.
 import type { Doc, Ratio } from "./types";
@@ -26,36 +26,24 @@ export function exportCurve(doc: Doc, measure: "time" | "dist"): CurvePoint[] {
 const plotted = (points: CurvePoint[]) => points.filter((p): p is CurvePoint & {value: NonNullable<Ratio>} => p.status === "recorded" && !!p.value);
 const at = (p: {target: number}) => targetLabel(p.target);
 
-/** At most two sentences for one graph's two curves (2c). */
-export function savingSentences(time: CurvePoint[], dist: CurvePoint[]): string[] {
-  const pts = plotted(time);
-  if (!pts.length) return [];
-  const out: string[] = [];
+/** One trend sentence for the measure shown (2c, UI-3b): rise, peak and fall, or lowest
+ * and highest when the plotted values move both ways. `measure`: "time" or "distances". */
+export function savingSentence(points: CurvePoint[], measure: string): string | null {
+  const pts = plotted(points);
+  if (!pts.length) return null;
   const v = pts.map(p => p.value[0]);
-  if (pts.length === 1) out.push(`Only ${at(pts[0])} is in range: Budget Beam's saving there is ${times(v[0])} (time).`);
-  else {
-    const peak = v.indexOf(Math.max(...v));
-    const last = pts.length - 1;
-    const rises = v.slice(0, peak + 1).every((x, i, a) => i === 0 || x > a[i - 1]);
-    const falls = v.slice(peak).every((x, i, a) => i === 0 || x < a[i - 1]);
-    const first = `${times(v[0])} at ${at(pts[0])}`;
-    if (rises && peak === last) out.push(`Budget Beam's saving rises from ${first} to ${times(v[last])} at ${at(pts[last])} (time).`);
-    else if (rises && falls && peak > 0) out.push(`Budget Beam's saving rises from ${first} to a peak of ${times(v[peak])} at ${at(pts[peak])} (time), then falls to ${times(v[last])} at ${at(pts[last])}.`);
-    else if (falls && peak === 0) out.push(`Budget Beam's saving falls from ${first} to ${times(v[last])} at ${at(pts[last])} (time).`);
-    else {
-      const low = v.indexOf(Math.min(...v));
-      out.push(`Budget Beam's saving (time) is lowest at ${at(pts[low])}, ${times(v[low])}, and highest at ${at(pts[peak])}, ${times(v[peak])}.`);
-    }
-  }
-  // Distances fall more than time at every in-range target: the gap is the extra cost per distance.
-  const byTarget = new Map(plotted(dist).map(p => [p.target, p.value[0]]));
-  const pairs = pts.map(p => [p.value[0], byTarget.get(p.target)] as const);
-  if (pairs.every(([t, d]) => d !== undefined && d > t)) {
-    const little = pairs.every(([t, d]) => d! / t <= 1.1) ? " a little" : "";
-    const every = time.length === pts.length ? "at every target" : "at every target in range";
-    out.push(`Distances fall${little} more than time ${every}; the gap is Budget Beam's extra work per distance.`);
-  }
-  return out;
+  const saving = `Budget Beam's saving in ${measure}`;
+  if (pts.length === 1) return `Only ${at(pts[0])} is in range: ${saving} there is ${times(v[0])}.`;
+  const peak = v.indexOf(Math.max(...v));
+  const last = pts.length - 1;
+  const rises = v.slice(0, peak + 1).every((x, i, a) => i === 0 || x > a[i - 1]);
+  const falls = v.slice(peak).every((x, i, a) => i === 0 || x < a[i - 1]);
+  const first = `${times(v[0])} at ${at(pts[0])}`;
+  if (rises && peak === last) return `${saving} rises from ${first} to ${times(v[last])} at ${at(pts[last])}.`;
+  if (rises && falls && peak > 0) return `${saving} rises from ${first} to a peak of ${times(v[peak])} at ${at(pts[peak])}, then falls to ${times(v[last])} at ${at(pts[last])}.`;
+  if (falls && peak === 0) return `${saving} falls from ${first} to ${times(v[last])} at ${at(pts[last])}.`;
+  const low = v.indexOf(Math.min(...v));
+  return `${saving} is lowest at ${at(pts[low])}, ${times(v[low])}, and highest at ${at(pts[peak])}, ${times(v[peak])}.`;
 }
 
 const NUMBER = ["", "one", "two", "three", "four", "five"];

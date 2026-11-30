@@ -1,11 +1,11 @@
 // Results: one method comparison at exactly the target for the selected query group (All:
 // the published whole-benchmark records; any other group: its records from the groups
-// file), then how Budget Beam's saving changes with the recall target. Every number is
-// copied from a record or an export.
+// file), then how Budget Beam's saving changes with the recall target, then every method
+// across the recall targets. Every number is copied from a record or an export.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Doc, EmbeddingNotes, GroupsDoc, Target } from "@/lib/types";
 import { COLORS, SSD_EXPERIMENT, STYLE, TARGET_KEYS, benchmarkPopulation, capText, int, interval, labelOf, targetLabel, times, type Mode } from "@/lib/data";
-import { exportCurve, savingSentences, type CurveSeries } from "@/lib/curves";
+import { exportCurve, savingSentence, type CurveSeries } from "@/lib/curves";
 import { useExperimentData, useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { groupId, RESULTS_GROUPS, QueryGroups, type ResultsGroup } from "@/featu
 import { SpeedupChart } from "@/charts/SpeedupChart";
 import { GroupComparison } from "@/charts/GroupCharts";
 import { TargetCurve } from "@/charts/TargetCurve";
+import { MethodCurves } from "@/charts/MethodCurves";
 import { Loading, StorageNote } from "@/features/bits";
 import { screenText } from "@/lib/wording";
 
@@ -77,13 +78,19 @@ export function ResultsPage() {
           ? <Loading error={!!groupsError} text={groupsError ? `Group measurements unavailable. ${screenText(groupsError)}` : "Loading group measurements…"} />
           : <QueryGroups file={groups} doc={doc} target={target} group={group} onChange={setGroup} />}
         <MethodComparison doc={doc} groups={groups} groupsMissingReason={groupsMissingReason} target={target} mode={mode} group={group} shown={shown} base={base} />
-        <div className="border-t border-line" role="separator" />
-        <SavingCurve doc={doc} target={target} shown={shown} />
         {doc.disk_check && <Card data-testid="disk-check" className="pb-5">
           <CardHeader title="Measured vs modelled" />
           <p className="mx-6 mt-2 max-w-[85ch] text-sm text-muted">{doc.disk_check.what}</p>
           <p className="mx-6 mt-2 max-w-[85ch] text-sm">{doc.disk_check.summary.text}</p>
         </Card>}
+        <div className="border-t border-line" role="separator" />
+        <SavingCurve doc={doc} target={target} shown={shown} mode={mode} />
+        <div className="border-t border-line" role="separator" />
+        <Card data-testid="methods-across-targets" data-exp={doc.meta.experiment} className="pb-5">
+          <CardHeader title="Methods across recall targets" className="[&>div]:max-w-none"
+            description={`${shown} · each method's ${mode === "time" ? "time speedup over the fastest plain search" : "distance saving against fixed ef"} at each target, all test queries · quiet-machine records`} />
+          <div className="px-6 pt-3"><MethodCurves key={dataId} doc={doc} mode={mode} target={target} /></div>
+        </Card>
       </>}
     </PageBody>
   </div>;
@@ -156,25 +163,25 @@ function SsdPairs({file, target, record}: {file?: GroupsDoc | null; target: stri
   </div>;
 }
 
-const TIME_LABEL = "time vs the fastest plain search, quiet machine";
-const DIST_LABEL = "counted distances vs fixed ef";
-
-/** Budget Beam's recorded speedup at every target for the graph and embedding drawn. It does
- * not follow the target buttons or the Time / Distances switch; a thin line marks the target. */
-function SavingCurve({doc, target, shown}: {doc: Doc; target: string; shown: string}) {
-  const series: CurveSeries[] = useMemo(() => [
-    {id: "time", label: TIME_LABEL, short: "time", color: COLORS.bb, points: exportCurve(doc, "time")},
-    {id: "dist", label: DIST_LABEL, short: "distances", color: COLORS.trace, dashed: true, points: exportCurve(doc, "dist")},
-  ], [doc]);
-  const sentences = savingSentences(series[0].points, series[1].points);
+/** Budget Beam's recorded saving at every target for the graph and embedding drawn, in the
+ * measure the Time / Distances switch selects. It does not follow the target buttons; a thin
+ * line marks the selected target. */
+function SavingCurve({doc, target, shown, mode}: {doc: Doc; target: string; shown: string; mode: Mode}) {
+  const time = mode === "time";
+  const series: CurveSeries[] = useMemo(() => [time
+    ? {id: "time", label: "time speedup over the fastest plain search, quiet machine", short: "time", color: COLORS.bb, points: exportCurve(doc, "time")}
+    : {id: "dist", label: "distance saving: fixed ef's counted distances over Budget Beam's", short: "distances", color: COLORS.bb, points: exportCurve(doc, "dist")},
+  ], [doc, time]);
+  const sentence = savingSentence(series[0].points, time ? "time" : "distances");
   const targets = useMemo(() => TARGET_KEYS.map(Number), []);
-  return <Card data-testid="saving-curve" data-exp={doc.meta.experiment} className="pb-5">
-    <CardHeader title="How the saving changes with the recall target" className="[&>div]:max-w-none"
-      description={`${shown} · Budget Beam's recorded speedup at each target, all test queries · quiet-machine records`} />
+  return <Card data-testid="saving-curve" data-exp={doc.meta.experiment} data-mode={mode} className="pb-5">
+    <CardHeader title={`How the saving in ${time ? "time" : "distances"} changes with the recall target`} className="[&>div]:max-w-none"
+      description={`${shown} · Budget Beam's recorded ${time ? "time speedup" : "distance saving"} at each target, all test queries · quiet-machine records`} />
     <div className="px-6 pt-3">
-      <TargetCurve series={series} targets={targets} selected={Number(target)} yLabel="Budget Beam's speedup (×)" testId="saving-chart"
-        shape={s => s.id === "time" ? STYLE.budget_beam.shape : "circle"}
-        caption={sentences.length > 0 && <p className="mt-3 max-w-[85ch] text-sm text-muted" data-testid="saving-sentences">{sentences.join(" ")}</p>} />
+      <TargetCurve series={series} targets={targets} selected={Number(target)} testId="saving-chart"
+        yLabel={time ? "Time speedup vs fastest plain search (×)" : "Distance saving vs fixed ef (×)"}
+        shape={() => STYLE.budget_beam.shape}
+        caption={sentence && <p className="mt-3 max-w-[85ch] text-sm text-muted" data-testid="saving-sentences">{sentence}</p>} />
     </div>
   </Card>;
 }

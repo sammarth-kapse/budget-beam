@@ -30,24 +30,23 @@ export function Loading({ text, error, children }: { text: string; error?: boole
 const change = (a: number, b: number, less: string, more: string, same: string) =>
   b === a ? same : b < a ? `${Math.round((100 * (a - b)) / a)}% ${less}` : `${Math.round((100 * (b - a)) / a)}% ${more}`;
 
-export const LIVE_TIME_NOTE = "This time is the live probe of this query, made just now on this laptop: the instrumented " +
-  "pass with a clock at every checkpoint, median of its runs, warm cache. Live timings vary with machine load. The saved timing " +
-  "on Results is measured the same way, when its replay was made, so the two can differ. The distance counts do not vary.";
+export const LIVE_TIME_NOTE = "These times are the timed pass of this query, made just now on this laptop: each method's " +
+  "whole query, median of its runs, warm cache, the numbers in the table below. The path chart places each method on a " +
+  "separate instrumented pass with a clock at every checkpoint, which can differ. Live timings vary with machine load. " +
+  "The distance counts do not vary.";
 
 /** Describe the band above a search path: time on this laptop (when both times exist),
- * counted distances, and both methods' recall. `live`: the time is Live Search's one probe. */
-export function BandNote({ fixed, bb, reference = "fixed_matched", note, extra, time, live, saved }: {
+ * counted distances, and both methods' recall. `live`: the time is Live Search's timed pass
+ * (`runs` runs per method). */
+export function BandNote({ fixed, bb, reference = "fixed_matched", note, extra, time, live, runs }: {
   extra?: boolean; reference?: "fixed_matched" | "fixed"; note?: string; fixed: Stop | null; bb: Stop | null;
-  time?: { fixed: number | null | undefined; bb: number | null | undefined }; live?: boolean;
-  /** The saved run's times of the same query (Live): quoted after the live time, labelled. */
-  saved?: { fixed: number | null | undefined; bb: number | null | undefined };
+  time?: { fixed: number | null | undefined; bb: number | null | undefined }; live?: boolean; runs?: number;
 }) {
   if (!fixed || !bb) return <span className="text-muted">A stop comparison is unavailable at this target.</span>;
   const loss = extra ?? (bb.dist > fixed.dist || bb.recall < fixed.recall);
   const parts: string[] = [];
   const timed = time?.fixed != null && time.bb != null && time.fixed > 0;
-  if (timed) parts.push(`${change(time.fixed!, time.bb!, "less time", "more time", "same time")} ${live ? "(live, this laptop)" : "on this laptop"}`);
-  if (saved?.fixed != null && saved.bb != null && saved.fixed > 0) parts.push(`${change(saved.fixed, saved.bb, "less time", "more time", "same time")} (saved run)`);
+  if (timed) parts.push(`${change(time.fixed!, time.bb!, "less time", "more time", "same time")} ${live ? `(timed, ${runs ? `${runs} runs, ` : ""}this laptop)` : "on this laptop"}`);
   parts.push(change(fixed.dist, bb.dist, "fewer distances", "more distances", "same distance count"));
   const diff = bb.recall - fixed.recall;
   parts.push(`recall ${bb.recall.toFixed(1)} vs ${fixed.recall.toFixed(1)}${diff === 0 ? " (equal)" : ` (${Math.abs(diff).toFixed(1)} ${diff > 0 ? "higher" : "lower"})`}`);

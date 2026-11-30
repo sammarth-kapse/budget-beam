@@ -4,7 +4,7 @@
 import { memo } from "react";
 import { MatchInfo, NoteInfo, TuningInfo } from "@/features/NoteInfo";
 import { STYLE, type Mode } from "@/lib/data";
-import type { GroupId, GroupTarget, Method, Target } from "@/lib/types";
+import type { GroupId, GroupMetric, GroupTarget, Method, Target } from "@/lib/types";
 import { MATCHED, MATCH_NOTE, ruleText, screenText } from "@/lib/wording";
 import { CompareTable, comparisonName, type CompareRow } from "./SpeedupChart";
 
@@ -16,11 +16,26 @@ function reasonLine(status: string, detail: string) {
   return status === "unavailable" ? `Unavailable · ${text}` : text;
 }
 
+/** The cost and recall in words (the pre-UI-3 group wording). Groups selected by outcome
+ * have unequal recall, so no win / loss / tie verdict is given. */
+export function costAndRecall(ratio: number, metric: GroupMetric, mode: Mode): string {
+  const cost = mode === "time"
+    ? ratio > 1 ? "faster" : ratio < 1 ? "slower" : "same time"
+    : ratio > 1 ? "fewer distances" : ratio < 1 ? "more distances" : "same distances";
+  const {recall_mean: recall, denominator_recall_mean: reference} = metric;
+  if (recall == null || reference == null) return `${cost} · recall unavailable`;
+  const difference = recall - reference;
+  const change = Math.abs(difference) <= 0.001 + Number.EPSILON ? "same recall"
+    : difference > 0 ? "higher recall" : "lower recall";
+  return `${cost} · ${change}`;
+}
+
 export const GroupComparison = memo(function GroupComparison({block, id, target, mode, record}: {
   block: GroupTarget; id: GroupId; target: string; mode: Mode; record?: Target;
 }) {
   const group = block.groups[id];
-  // The same-night pairs are recorded for all test queries; every group's tuned note reads them.
+  // The same-night pairs are recorded for all test queries at equal recall; every group's tuned
+  // note quotes them, scoped to all test queries.
   const pairs = block.groups.all?.at_target;
   const matchNote = block.matched.status === "available" ? (block.matched.note ?? MATCH_NOTE) : undefined;
   const rows: CompareRow[] = [];
@@ -32,14 +47,14 @@ export const GroupComparison = memo(function GroupComparison({block, id, target,
     if (entry?.status === "available" && metric?.status === "available" && typeof metric.ratio === "number" && Number.isFinite(metric.ratio)) {
       const style = STYLE[method];
       rows.push({method, name: comparisonName(method, record), value: [metric.ratio, metric.low ?? null, metric.high ?? null],
-        verdict: metric.verdict, tuned: style.tuned, recall: [metric.recall_mean, metric.denominator_recall_mean],
+        reading: costAndRecall(metric.ratio, metric, mode), tuned: style.tuned, recall: [metric.recall_mean, metric.denominator_recall_mean],
         extra: style.tuned ? <TuningInfo method={method} pair={pairs?.[method]} target={target} mode={mode} />
           : method === "fixed_matched" && matchNote ? <MatchInfo note={matchNote} /> : undefined,
         below: metric.interval_note ? <p className="pb-2 text-sm text-muted">{screenText(metric.interval_note)}</p> : undefined});
       continue;
     }
     let status = (entry?.status === "available" ? metric?.status : entry?.status) ?? "unavailable";
-    let reason = (entry?.status === "available" ? metric?.reason ?? metric?.verdict : undefined) ?? entry?.reason ?? group.reason;
+    let reason = (entry?.status === "available" ? metric?.reason : undefined) ?? entry?.reason ?? group.reason;
     if (method === "fixed_matched" && status === "not_a_curve") {
       if (block.matched.status === "available") {
         replayReference = true;

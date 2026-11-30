@@ -12,9 +12,11 @@ interface Drawn extends CurvePoint { series: string; label: string; segment: str
 
 const MARGIN = { top: 30, right: 84, bottom: 40, left: 72 };
 
-export function TargetCurve({series, targets, selected, height = 300, yLabel, shape = () => "circle", testId, caption}: {
+/** `gapsAt`: "top" puts gap labels above the plot area; "one" starts them at the gap's own
+ * target, just below the 1× line (the y axis gains room for two lines there). */
+export function TargetCurve({series, targets, selected, height = 300, yLabel, shape = () => "circle", testId, caption, gapsAt = "top"}: {
   series: CurveSeries[]; targets: number[]; selected?: number; height?: number; yLabel: string;
-  shape?: (s: CurveSeries) => Shape; testId: string; caption?: ReactNode;
+  shape?: (s: CurveSeries) => Shape; testId: string; caption?: ReactNode; gapsAt?: "top" | "one";
 }) {
   const drawn: Drawn[] = series.flatMap(s => {
     let segment = 0;
@@ -31,7 +33,7 @@ export function TargetCurve({series, targets, selected, height = 300, yLabel, sh
     return [{target: t, text: out.length === series.length || series.length < 3 ? words : `${out.map(s => s.short).join(", ")}: ${words}`}];
   });
   const values = drawn.flatMap(d => [d.v, d.lo ?? d.v, d.hi ?? d.v]);
-  const yDomain: [number, number] = [Math.min(1, ...values) * 0.9, Math.max(1, ...values) * 1.04];
+  const yDomain: [number, number] = [Math.min(1, ...values) * (gapsAt === "one" && gaps.length ? 0.8 : 0.9), Math.max(1, ...values) * 1.04];
   const offset = (id: string) => {
     const i = series.findIndex(s => s.id === id);
     return (i - (series.length - 1) / 2) * (series.length > 2 ? 5 : 8);
@@ -44,8 +46,11 @@ export function TargetCurve({series, targets, selected, height = 300, yLabel, sh
     const marks: Plot.Markish[] = [
       Plot.ruleY([1], {stroke: COLORS.muted, strokeWidth: 1.5}),
       selected !== undefined ? Plot.ruleX([selected], {stroke: COLORS.control, strokeWidth: 1, strokeDasharray: "2 3"}) : null,
-      // Gap labels sit above the plot area, clear of the 1× rule and the axis.
-      Plot.text(gaps, {x: "target", y: yDomain[1], text: "text", dy: -10, fill: COLORS.muted, fontSize: 12, lineAnchor: "bottom"}),
+      // Gap labels sit above the plot area, clear of the 1× rule and the axis, or just above the 1× rule.
+      gapsAt === "one"
+        ? Plot.text(gaps, {x: "target", y: 1, text: "text", dx: -8, dy: 9, textAnchor: "start", lineAnchor: "top", lineWidth: 11,
+          fill: COLORS.muted, fontSize: 12, stroke: COLORS.surface, strokeWidth: 4, paintOrder: "stroke"})
+        : Plot.text(gaps, {x: "target", y: yDomain[1], text: "text", dy: -10, fill: COLORS.muted, fontSize: 12, lineAnchor: "bottom"}),
     ];
     for (const s of series) {
       const mine = drawn.filter(d => d.series === s.id);
@@ -71,7 +76,7 @@ export function TargetCurve({series, targets, selected, height = 300, yLabel, sh
       r: {type: "identity"},
       marks,
     });
-  }, [series, targets, selected, height, yLabel]);
+  }, [series, targets, selected, height, yLabel, gapsAt]);
   return <div className="w-full">
     <ul className="flex flex-wrap gap-x-6 gap-y-1 px-1 pb-2 text-sm" data-testid={`${testId}-legend`}>
       {series.map(s => <li key={s.id} className="inline-flex items-center gap-2" data-series={s.id}>
