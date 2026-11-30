@@ -189,9 +189,11 @@ def test_fixtures_copy_the_records_and_fill_no_missing_section(exp):
     assert ("reference_note" in meta["embedding"]) == (meta["graph"]["kind"] == "hnsw")
     kind = meta["graph"]["kind"]
     assert meta["sections"] == EB.sections(REPO, exp, kind)
+    # A string: a slice of the real export (since 46b7f2f). A dict: the records-only preview.
+    fixture = meta.get("fixture")
+    assert isinstance(fixture, str) or (isinstance(fixture, dict) and fixture.get("partial"))
     rec = doc["targets"]["0.95"]["recorded"]
-    if (meta.get("fixture") or {}).get("partial"):
-        assert rec == json.loads(json.dumps(recorded(REPO, exp, 0.95, None, meta["sections"])))
+    assert rec == json.loads(json.dumps(recorded(REPO, exp, 0.95, None, meta["sections"])))
     if meta["sections"]["authors"]["status"] == W.NOT_RUN_FOR_EMBEDDING:
         assert rec["authors"]["rows"] == []
 
