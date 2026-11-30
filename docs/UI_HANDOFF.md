@@ -1,5 +1,88 @@
 # Budget Beam UI handoff
 
+## November 30, 2026 · UI-3b: review fixes (Claude Code)
+
+**Live.**
+- The saved run is gone from the path chart: its dashed series, hollow markers, legend line and the "saved …" figures in the band note and method stops. The chart shows the live run only, as before UI-3. `lib/replay.ts` (used only by it) is deleted; the server's `/data/replays/` endpoint stays.
+- Every time in words is the timed pass's median, the table's number. The band note reads "73% more time (timed, 100 runs, this laptop)" and each method stop reads "212.7 µs (timed, 100 runs)". The instrumented probe only places the path and the markers on the x axis.
+- Guard: a method's marker is drawn only if its probe total is between the path's own clock at that method's stop and 1.25 times that clock. A stop between two checkpoints uses the clocks of the checkpoints on either side. Otherwise the marker and the band are left out, and one line says "This query's path and totals were timed separately and disagree; this laptop is not a quiet machine." No number is adjusted.
+
+**3c, why the probe disagreed (#2193 at 0.95, HNSW).** The live probe and the timed pass were run ten times each per phase in one process, with no other engine running, on a worker thread as the server does. This used a scratchpad script; it wrote no records and changed no timed code. Per-run medians in µs:
+
+| run | BB probe | BB timed | fixed probe | fixed timed | path at BB's stop (L 192) |
+| --- | --- | --- | --- | --- | --- |
+| 1 (first after load) | 314.8 | 208.4 | 123.8 | 122.9 | 202.2 |
+| 2 | 301.9 | 206.5 | 125.5 | 122.5 | 199.6 |
+| 3 | 309.4 | 208.6 | 125.2 | 122.8 | 202.7 |
+| 4 | 304.1 | 206.4 | 123.2 | 122.2 | 196.8 |
+| 5 | 301.1 | 206.3 | 123.1 | 121.3 | 198.3 |
+| 6 | 303.8 | 205.6 | 122.3 | 121.5 | 201.5 |
+| 7 | 305.8 | 205.5 | 123.1 | 121.5 | 202.4 |
+| 8 | 306.2 | 206.6 | 123.2 | 122.3 | 199.9 |
+| 9 | 311.6 | 207.1 | 123.8 | 122.8 | 200.5 |
+| 10 | 303.3 | 206.2 | 123.0 | 121.7 | 197.5 |
+
+Medians of the ten runs in each other phase:
+- QoS user-interactive: 304.9 / 205.8 / 123.1 / 121.8.
+- QoS background (forced onto the efficiency cores): 2,997 / 1,866 / 864 / 901.
+- During an NSG load: 331.0 / 212.7 / 128.3 / 125.2.
+- After the NSG load: 305.6 / 203.9 / 120.0 / 118.4.
+
+The gap is systematic, not noise: Budget Beam's probe is 1.53 times the path at its stop in every quiet run. It is not the first run after a load, not the efficiency cores (default and user-interactive QoS give identical numbers), and not the NSG load (which adds 0–30% to everything).
+
+The cause is the probe's run order. `demo/probe.py` interleaves the full-grid path (the plain search to L = 1024) with the rules in rotated order. Budget Beam is the first rule key, so it always runs right after the path, except in the one round in twelve where it opens the round. Its raw repetitions show exactly that: about 300 µs, with about 210 µs once every twelve.
+
+A controlled check confirmed it. Each pass was timed right after a chosen predecessor, 40 repetitions each, medians:
+
+| predecessor | BB timed | BB probe | fixed timed |
+| --- | --- | --- | --- |
+| itself | 193 | 197 | 124 |
+| fixed ef | 186 | 189 | 107 |
+| full-grid path, L 1024 | 299 | 304 | 181 |
+| plain fixed ef, L 1024 | 304 | 306 | 177 |
+| plain fixed ef, L 512 | 271 | 274 | 164 |
+
+The timed pass slows the same way. A large search evicts the vectors the next search reads, so it runs from colder caches. The instrumented loop is not slower in itself: on the same plan, without the path before it, it takes 202 µs.
+
+So the probe's totals compare Budget Beam cold against fixed ef warm, while the timed pass (no path in its rotation) compares both warm. Thread QoS would not fix this, and no change is proposed for it. A fix would belong in `demo/probe.py`, for example running the path in its own rounds after the rules, or discarding the run after it. That is timed-adjacent code and was left unchanged.
+
+**Results.**
+- Groups other than All give no win / loss / tie verdict. The ratio column is headed "Time ratio" or "Distance ratio". The last column gives the pre-UI-3 wording (`costAndRecall`, e.g. "slower · higher recall"). The status list no longer falls back to a verdict as a reason. HNSW 0.95 Hard: Budget Beam reads 0.56× · slower · higher recall (0.785 / 0.626). All keeps the records' verdicts. The tuned rows' tooltip still quotes the all-queries same-night pair (equal recall, scoped "All 2,500 test queries").
+- Budget Beam is the first row in every comparison; the other rows stay sorted by value.
+- Dot-and-interval tracks: the shared domain covers every value and interval end (the 0.3 floor is gone; ticks go down to 0.05), and each strip clips to its track. Recall target's 0.18× on Hard is inside its track.
+- "How the saving changes with the recall target" shows one series, the measure Time / Distances selects. The title, legend and axis name the measure, and there is one trend sentence. HNSW bge-small, time: "Budget Beam's saving in time rises from 1.13× at 0.90 to a peak of 1.63× at 0.98, then falls to 1.53× at 0.99." Distances: "… from 1.17× at 0.90 to a peak of 1.70× at 0.98, then falls to 1.58× at 0.99." Both were checked against `results/msmarco1m/pareto/*_budget_beam.json`.
+- New last card, "Methods across recall targets" (`charts/MethodCurves.tsx`):
+  - Each method's own recorded row at every target (`doc.targets[t].recorded.rows`): time speedup over the fastest plain search, or counted distances against fixed ef. Never absolute ms.
+  - The fixed-ef 1× line is labelled.
+  - Method picker chips: Budget Beam always; one-shot best tuned variant and fixed ef by default; nothing stored.
+  - Methods keep their colours and markers; tuned rows are hollow and dashed with a "tuned" badge. A missing interval is a hollow marker with no bar.
+  - Gaps sit in a lane per method aligned to the targets, with each gap's full status listed below the lane.
+  - On MS MARCO HNSW, one-shot best has rows at 0.90 to 0.95 and is "not timed (grid at32)" at 0.97. At 0.98 and 0.99 the record says "not timed (T2b times 0.90 to 0.97 only)": it has a counted rule there (`tuned/best/choice_0.98_one_shot_best.json`, `choice_0.99_…`) but no timed one. That is shown as recorded, rather than "no rule".
+- The SSD disk check now sits under the comparison, so the methods card is last.
+
+**Overview.** The "out of range" label starts at 0.90 just below the 1× line. The y axis gains room for two lines there.
+
+**Checks.**
+- Full Chrome e2e: 54 passed, 0 failed (1.8 min). Command: `BUDGET_BEAM_DATA=$HOME/bb-data PW_CHANNEL=chrome APP_PORT=18772 APP_SHOTS_DIR=$HOME/bb-data/app/shots/ui-3b`. Use a port no other server holds: the suite reuses a server already on its ports.
+- The first full run had 10 failures, all fixed:
+  - tests still expecting the old behaviour: the saving chart ignoring the switch; the Live note wording;
+  - a separator locator that now matches two dividers;
+  - text that Plot wraps into lines;
+  - the gap lane overflowing for a moment after a resize (now clipped);
+  - live tests expecting Budget Beam's marker. On real live runs the guard now hides it (see 3c), so they check "drawn, or named in the disagreement line" (`expectMarkers`).
+- `make test-app`: 178 passed, 5 skipped. Production build and `tsc` pass.
+- Every changed screen was checked at 1280 × 720, 1440 × 900 and 1920 × 1080 (Results All and Hard in both modes, the saving chart, the methods card, Overview's curves, Live's path card).
+
+**Remaining.**
+- With the guard, Budget Beam's marker is hidden on most live queries, because the probe always runs it right after the full-grid path (3c). The proposed fix is in `demo/probe.py` and needs the user's go-ahead.
+
+**Docs.** `app/README.md` and `docs/UI_CONTEXT.md` describe the state after this task:
+- no replay on Results or Live;
+- two resident engines plus one slot;
+- the beam logo and `LOGO_NAME`;
+- the three Results charts;
+- how Live times are quoted and guarded.
+
 ## November 30, 2026 · UI-3: one comparison, saving by target, resident engines, beam logo (Claude Code)
 
 Claude Code edited `app/web` for this task (user decision, Nov 30; dated line in `AGENTS.md`). Step 0 committed Codex's UI-EB frontend as found (`b372d11`), after `4f54280` fixed the stale bge-base fixture test. Two K1-c e2e tests failed at HEAD before Step 0 (they looked for the SSD note inside the group card and the search walk); both are rewritten here, not deleted.
