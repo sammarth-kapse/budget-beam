@@ -18,10 +18,17 @@ Endpoints (JSON):
   GET  /api/overview                        headline numbers copied from records (the SSD
                                             experiment in `separate`, below the four)
   GET  /api/experiments                     the five experiments (four graphs and the SSD
-                                            one), the loaded one, the state
-  POST /api/load {"experiment": <exp>}      load one experiment (read-only, in the background)
+                                            one); `ready` (every loaded one), `loading`,
+                                            `queued`, `resident` (loaded at start, never
+                                            evicted), `loaded` (the most recent), `info` and
+                                            `infos` (per ready experiment), `errors`
+  POST /api/load {"experiment": <exp>}      load one experiment (read-only, in the background):
+                                            a resident one into its own slot, any other into
+                                            the one extra slot, replacing what it held
   GET  /api/query?exp=&target=&query=       every method on one half-B query, live
-                                            (`demo.live.Live.query`); 409 while loading,
+                                            (`demo.live.Live.query`) on any ready experiment;
+                                            waits while another engine loads; 409 while its
+                                            own engine loads,
                                             422 with the reason when live and replay disagree;
                                             adds ranked results, the exact list and text
   POST /api/search {"experiment", "target", "text"[, "runs"]}

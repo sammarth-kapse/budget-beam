@@ -11,8 +11,9 @@ from fastapi.testclient import TestClient
 from app.server import __main__ as cli
 from app.server import main as server
 from app.server.engine import EXPERIMENTS, Engine
-from app.server.overview import TARGETS, overview
-from demo.wording import HEADLINE_GRAPHS, SSD_NOTE
+from app.server.overview import (CURVE_GRAPHS, CURVE_TARGETS, SEPARATE_DESCRIPTION,
+                                  SEPARATE_NOTE, TARGETS, overview)
+from demo.wording import HEADLINE_GRAPHS
 from demo.export import write
 from demo.load import REPO
 
@@ -104,7 +105,10 @@ def test_overview_copies_the_records():
     assert [e["id"] for e in doc["experiments"]] == list(HEADLINE_GRAPHS)
     # the SSD experiment is a separate, labelled row below the four, never in the headline
     assert [e["id"] for e in doc["separate"]] == ["msmarco1m_vamana_ssd"]
-    assert doc["separate"][0]["in_headline"] is False and SSD_NOTE in doc["separate"][0]["note"]
+    assert doc["separate"][0]["in_headline"] is False and doc["separate"][0]["note"] == SEPARATE_NOTE
+    assert doc["separate_note"] == SEPARATE_DESCRIPTION == ("A separate experiment, not part of "
+                                                            "the headline range.")
+    assert "not DiskANN" in SEPARATE_NOTE and "Nov 22" in SEPARATE_NOTE
     assert doc["separate"][0]["label"] == "MS MARCO 1M · Vamana · SSD, real reads"
     assert list(EXPERIMENTS) == list(HEADLINE_GRAPHS) + ["msmarco1m_vamana_ssd"]
     for e in doc["experiments"] + doc["separate"]:
@@ -121,6 +125,33 @@ def test_overview_copies_the_records():
             rule = json.loads((REPO / row["sources"][1]["path"]).read_text())
             assert row["vs_rule"] == {"rival": rule["rival"], "ratio": rule["ratio"],
                                       "verdict": rule["verdict"]}
+
+
+def test_overview_curves_copy_every_pareto_target():
+    """Task UI-3 (3b): Budget Beam's record at every curve target on the MS MARCO graphs."""
+    doc = overview(REPO)
+    assert doc["curve_targets"] == list(CURVE_TARGETS) == [0.9, 0.92, 0.95, 0.97, 0.98, 0.99]
+    assert [c["id"] for c in doc["curves"]] == list(CURVE_GRAPHS) == [
+        "msmarco1m", "msmarco1m_nsg", "msmarco1m_vamana", "msmarco1m_vamana_ssd"]
+    for curve in doc["curves"]:
+        assert curve["in_headline"] == (curve["id"] != "msmarco1m_vamana_ssd")
+        assert [p["target"] for p in curve["points"]] == list(CURVE_TARGETS)
+        for p in curve["points"]:
+            path = REPO / p["source"]["path"]
+            assert p["source"]["path"] == f"results/{curve['id']}/pareto/{p['target']}_budget_beam.json"
+            if not path.exists():
+                assert p["status"] == "no record"
+                continue
+            record = json.loads(path.read_text())
+            assert p["status"] == ("recorded" if record["target_in_range"] else "out of range")
+            assert p["time_speedup"] == record["time_speedup"]
+            assert p["dist_speedup_vs_fixed"] == record["dist_speedup_vs_fixed"]
+    point = {(c["id"], p["target"]): p for c in doc["curves"] for p in c["points"]}
+    rounded = lambda r: [None if v is None else round(v, 3) for v in r]  # noqa: E731
+    assert point["msmarco1m_vamana", 0.9]["status"] == "out of range"
+    assert rounded(point["msmarco1m_vamana", 0.92]["time_speedup"]) == [1.004, None, None]
+    assert rounded(point["msmarco1m_nsg", 0.99]["time_speedup"]) == [0.987, None, None]
+    assert rounded(point["msmarco1m_vamana_ssd", 0.98]["time_speedup"]) == [1.932, 1.745, 2.094]
 
 
 def _snapshot(root: Path) -> dict:
