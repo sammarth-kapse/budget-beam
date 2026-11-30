@@ -1,6 +1,7 @@
-import type { Doc, Query } from "./types";
+import { responseReason } from "./data";
+import type { Doc, EmbeddingNotes, Query } from "./types";
 
-export type Replay = Query & {meta?: {experiment: string; test_index: number; label: string; note?: string; probe_note?: string}};
+export type Replay = Query & {meta?: EmbeddingNotes & {experiment: string; test_index: number; label: string; note?: string; probe_note?: string}};
 
 export async function readReplay(doc: Doc, id: number, target: string, signal: AbortSignal): Promise<Replay> {
   const exp = doc.meta.experiment;
@@ -15,14 +16,16 @@ export async function readReplay(doc: Doc, id: number, target: string, signal: A
   } else {
     if (res.status === 404) query = doc.queries?.find(q => q.test_index === id);
     if (!query) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.error ?? `Replay request returned HTTP ${res.status}.`);
+      throw new Error(await responseReason(res, `Replay request returned HTTP ${res.status}.`));
     }
   }
   let encoding = doc.meta.path_encoding;
   if (!encoding) {
     const index = await fetch(`${base}/index.json`, {signal});
-    if (index.ok) encoding = (await index.json()).path_encoding;
+    if (!index.ok) throw new Error(await responseReason(index, `Replay index returned HTTP ${index.status}.`));
+    const metadata = await index.json();
+    if (metadata.experiment && metadata.experiment !== exp) throw new Error("The replay index belongs to a different experiment.");
+    encoding = metadata.path_encoding;
   }
   if (!encoding?.includes("hits as [[L, hits]] change points") || !encoding.includes("cumulative sum decodes")) {
     throw new Error("Missing or unsupported path encoding.");

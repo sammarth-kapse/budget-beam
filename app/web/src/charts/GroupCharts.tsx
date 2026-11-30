@@ -90,8 +90,9 @@ function reasonLine(status: string, detail: string) {
   return status === "unavailable" ? `Unavailable · ${text}` : text;
 }
 
-export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
+export const GroupChart = memo(function GroupChart({block, id, target, mode, embeddingNote, generalNote}: {
   block: GroupTarget; id: GroupId; target: string; mode: Mode;
+  embeddingNote?: string; generalNote?: string;
 }) {
   const group = block.groups[id];
   // The same-night pairs are recorded for all test queries; every group's tuned note reads them.
@@ -130,6 +131,8 @@ export const GroupChart = memo(function GroupChart({block, id, target, mode}: {
       Ratios are against each record's own plain-search baseline.
       {id !== "all" && " For groups selected by outcome, the ratios describe those particular queries."}
     </p>
+    {generalNote && <p className="px-6 pb-3 text-sm text-muted">{screenText(generalNote)}</p>}
+    {embeddingNote && <p className="px-6 pb-3 text-sm text-muted" data-testid="embedding-note">{embeddingNote}</p>}
     {numeric.length > 0 && <RatioPlot rows={numeric} mode={mode} all={id === "all"} matchNote={matchNote} pairs={pairs} target={target} />}
     {statusGroups.length > 0 && <div data-testid="group-statuses" className="mx-6 mt-3 space-y-2 border-t border-line pt-2">
       {statusGroups.map(([status, rows]) => <div key={status}>

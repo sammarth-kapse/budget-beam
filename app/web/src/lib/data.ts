@@ -163,3 +163,12 @@ export function tunedDetail(t: Target, m: Method): string {
 export function lossVsMatched(s: Stop, matched: Stop | null): boolean {
   return matched !== null && (s.dist > matched.dist || s.recall < matched.recall);
 }
+
+/** Saved-data endpoints return a JSON error when they can explain a failed request. */
+export async function responseReason(response: Response, fallback: string): Promise<string> {
+  const body = await response.json().catch(() => null);
+  for (const reason of [body?.reason, body?.error, body?.detail]) {
+    if (typeof reason === "string" && reason.trim()) return reason;
+  }
+  return fallback;
+}

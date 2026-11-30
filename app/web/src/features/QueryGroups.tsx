@@ -24,7 +24,8 @@ export const LEGACY_GROUPS = GROUPS.map(item => ({
     : item.id === "typical" ? "The saved example with the median distances saved against fixed ef (matched)." : item.definition,
 }));
 
-export const RESULTS_GROUPS = [...GROUPS.slice(0, 2), { id: "later_stop", label: "Later stop", key: "s", definition: "Budget Beam stops at a larger list size than fixed ef (matched), regardless of recall." }, ...GROUPS.slice(2)] as const;
+const LATER_STOP = { id: "later_stop", label: "Later stop", key: "s", definition: "Budget Beam stops at a larger list size than fixed ef (matched), regardless of recall." } as const;
+export const RESULTS_GROUPS = [...GROUPS.slice(0, 2), LATER_STOP, ...GROUPS.slice(2)] as const;
 
 export function hasMatch(record: Target) {
   return record.fixed_matched?.budget_beam_in_range && record.fixed_matched.list_size != null;
@@ -60,7 +61,9 @@ export function QueryGroups({ doc, target, group, onChange, file, storageNote }:
   file?: GroupsDoc | null; doc: Doc; target: string; group: ResultsGroup; onChange: (group: ResultsGroup) => void; storageNote?: string;
 }) {
   const record = doc.targets[target];
-  const choices = file ? RESULTS_GROUPS : LEGACY_GROUPS;
+  const choices = file ? RESULTS_GROUPS : group === "later_stop"
+    ? [...LEGACY_GROUPS.slice(0, 2), LATER_STOP, ...LEGACY_GROUPS.slice(2)]
+    : LEGACY_GROUPS;
   const selected = choices.find(item => item.id === group)!;
   const all = group === "all";
   const stats = file?.targets[target]?.groups[groupId[group]];

@@ -105,9 +105,14 @@ export interface AuthorRow {
   sources: Source[];
 }
 
-export interface SectionStatus { status: string; reason: string }
+export interface EmbeddingNotes {
+  embedding?: {note?: string; reference_note?: string};
+  embedding_note?: string;
+}
+
+export interface SectionStatus { status: string; reason?: string }
 export type RecordedSections = Partial<Record<
-  "authors" | "tuned_pareto" | "one_shot_best" | "k" | "holdout" | "loaded" | "tuned_counted", SectionStatus
+  "authors" | "tuned_pareto" | "one_shot_best" | "k" | "holdout" | "loaded" | "tuned_counted" | "realload" | "overhead" | "ssd", SectionStatus
 >>;
 
 export interface CacheProbe {
@@ -141,6 +146,7 @@ export interface Target {
       | { status: "recorded"; rival: Method; ratio: NonNullable<Ratio>; verdict: string | null }
       | { status: "out of range" | "no record"; reason: string };
     storage_note?: string;
+    embedding_note?: string;
     sections?: RecordedSections;
   };
 }
@@ -168,7 +174,7 @@ export interface Query {
 }
 
 export interface Doc {
-  meta: {
+  meta: EmbeddingNotes & {
     experiment: string;
     path_encoding?: string;
     method_notes?: {fixed_matched?: string};
@@ -356,7 +362,14 @@ export interface GroupTarget {
 export interface GroupsDoc {
   schema: "bb.groups/1";
   query_text?: Record<string, string>;
-  meta: {experiment: string; note?: string; sections?: RecordedSections; method_notes?: {fixed_matched?: string}; groups: Record<GroupId, {rule: string}>};
+  meta: EmbeddingNotes & {
+    experiment: string;
+    note?: string;
+    sections?: RecordedSections;
+    method_notes?: {fixed_matched?: string};
+    query_text?: {reason?: string};
+    groups: Record<GroupId, {rule: string}>;
+  };
   targets: Record<string, GroupTarget>;
 }
 

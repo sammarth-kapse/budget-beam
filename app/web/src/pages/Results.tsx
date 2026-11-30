@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Doc, GroupsDoc, GroupId, LiveTime, Method, ProbeRun, Query } from "@/lib/types";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Doc, EmbeddingNotes, GroupsDoc, GroupId, LiveTime, Method, ProbeRun, Query } from "@/lib/types";
 import { METHODS, PICKS, type PickName, type Target } from "@/lib/types";
 import { COLORS, SSD_EXPERIMENT, STYLE, capText, defaultShown, int, interval, benchmarkPopulation, pathOf, stopOf, targetLabel, TARGET_KEYS, times, us, type Mode } from "@/lib/data";
-import { useKeys, useStore } from "@/lib/store";
+import { useExperimentData, useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Card, CardHeader } from "@/components/ui/card";
-import { GraphSelect, ModeToggle, TargetButtons, useSharedKeys } from "@/features/controls";
+import { EmbeddingSelect, GraphSelect, ModeToggle, TargetButtons, useSharedKeys } from "@/features/controls";
 import { InfoPopover } from "@/features/Info";
 import { MethodTable, type Group } from "@/features/MethodTable";
 import { GroupChart } from "@/charts/GroupCharts";
@@ -66,48 +66,81 @@ export function timeDomainOf(queries: Query[]): [number, number] {
 const asTime = (r: ProbeRun | undefined): LiveTime | null =>
   r ? { median_ms: r.total_us / 1000, p10_ms: r.p10_us / 1000, p90_ms: r.p90_us / 1000, runs: r.runs } : null;
 
+function embeddingNoteOf(meta?: EmbeddingNotes) {
+  return meta?.embedding?.note ?? meta?.embedding_note;
+}
+
+function EmbeddingNote({note, className}: {note?: string; className: string}) {
+  return note ? <p className={`text-sm text-muted ${className}`} data-testid="embedding-note">{note}</p> : null;
+}
+
 export function ResultsPage() {
-  const { doc, docError, groups, groupsError, target, mode, exp } = useStore();
-  const [selection, setGroup] = useState<ResultsGroup>("all");
-  const group = !groups && selection === "later_stop" ? "all" : selection;
-  const [info, setInfo] = useState(false);
+  const {target, mode, exp, exports, resultsOnly} = useStore();
+  const [embedding, setEmbedding] = useState("small");
+  const eligible = ["msmarco1m", "msmarco1m_nsg", "msmarco1m_vamana"].includes(exp);
+  const base = eligible && embedding === "base";
+  const catalogEntry = base ? Object.entries(resultsOnly).find(([, entry]) => entry.sibling === exp) : undefined;
+  const dataId = base ? catalogEntry?.[0] : exp;
+  const {doc, docError, groups, groupsError, groupsMissingReason} = useExperimentData(dataId);
+  const error = docError || (exports && !dataId ? "Unavailable. The catalog lists no bge-base export for this graph." : "");
+  const graphRef = useRef<HTMLButtonElement>(null);
+  const [group, setGroup] = useState<ResultsGroup>("all");
+  const [infoFor, setInfoFor] = useState<string>();
+  const info = !!dataId && infoFor === dataId;
+  useEffect(() => setInfoFor(undefined), [dataId]);
   const shared = useSharedKeys();
   const record = doc?.targets[target];
   const ssd = exp === SSD_EXPERIMENT;
+  const exportEmbeddingNote = embeddingNoteOf(doc?.meta) ?? record?.recorded.embedding_note;
   const storageNote = ssd ? groups?.meta.note ?? doc?.meta.note : undefined;
+  const groupUnavailable = group === "later_stop" ? "Later stop unavailable." : "Group measurements unavailable.";
+  const groupBlock = groups?.targets[target];
+  const groupComparison = groupBlock?.groups[groupId[group]] && <GroupChart
+    block={groupBlock} id={groupId[group]} target={target} mode={mode}
+    embeddingNote={embeddingNoteOf(groups?.meta) ?? exportEmbeddingNote}
+    generalNote={base ? groups?.meta.note : undefined} />;
 
   useKeys(useCallback((key: string) => {
-    if (key === "escape") setInfo(false);
-    else if (key === "i") setInfo(v => !v);
+    if (key === "escape") setInfoFor(undefined);
+    else if (key === "i") setInfoFor(info ? undefined : dataId);
     else if (!shared(key)) {
       const next = RESULTS_GROUPS.find(item => item.key === key && (groups || item.id !== "later_stop"));
       if (next) setGroup(next.id);
     }
-  }, [groups, shared]));
+  }, [groups, shared, info, dataId]));
 
   return <div data-testid="page-results" data-exp={doc?.meta.experiment ?? ""} data-target={target} data-group={group} data-mode={mode}>
     <TopBar title="Results">
-      <GraphSelect /><TargetButtons /><ModeToggle />
-      {doc && record && <InfoPopover groups={groups} doc={doc} target={target} open={info} onOpenChange={setInfo} />}
+      <GraphSelect triggerRef={graphRef} />
+      <EmbeddingSelect visible={eligible} value={embedding} onChange={setEmbedding} graphRef={graphRef} />
+      <TargetButtons /><ModeToggle />
+      <div className="w-9">{doc && record && <InfoPopover groups={groups} doc={doc} target={target} open={info} onOpenChange={open => setInfoFor(open ? dataId : undefined)} />}</div>
     </TopBar>
-    <PageBody className="results-body gap-4 pt-4">
-      {!doc ? <Loading text={docError || `Loading the export of ${exp}…`} error={!!docError} /> : <>
+    <PageBody key={dataId ?? "unavailable"} className="results-body gap-4 pt-4">
+      {!doc ? <Loading text={error || (exports ? `Loading the export of ${dataId}…` : "Loading export catalog…")} error={!!error}>
+        <EmbeddingNote note={catalogEntry?.[1].note} className="px-6" />
+      </Loading> : <>
         {!record ? <>
-          <StorageNote note={doc.meta.note} className="px-6" />
-          <Loading text="Unavailable. This export has no record for the selected target." />
+          {!base && <StorageNote note={doc.meta.note} className="px-6" />}
+          <Loading text="Unavailable. This export has no record for the selected target." error>
+            <EmbeddingNote note={exportEmbeddingNote} className="px-6" />
+          </Loading>
         </> : <>
-          {groups === undefined && <StorageNote note={doc.meta.note} className="px-6" />}
+          {groups === undefined && !base && <StorageNote note={doc.meta.note} className="px-6" />}
           {groups === undefined
-            ? <Loading error={!!groupsError} text={groupsError || "Loading group measurements…"} />
+            ? <Loading error={!!groupsError} text={groupsError ? `${groupUnavailable} ${screenText(groupsError)}` : "Loading group measurements…"} />
             : <QueryGroups file={groups} doc={doc} target={target} group={group} onChange={setGroup} storageNote={storageNote} />}
-          {groups && groups.targets[target]?.groups[groupId[group]] && <div className="query-group-panels grid items-start gap-4">
-            <QueryReplay key={`${exp}/${target}/${group}`} doc={doc} file={groups} target={target} id={groupId[group]} mode={mode} />
-            <GroupChart block={groups.targets[target]} id={groupId[group]} target={target} mode={mode} />
+          {groupsMissingReason && <p role="status" className="px-6 text-sm text-muted">
+            {groupUnavailable} {screenText(groupsMissingReason)}
+          </p>}
+          {groupComparison && groups && <div className="query-group-panels grid items-start gap-4">
+            <QueryReplay key={`${dataId}/${target}/${group}`} doc={doc} file={groups} target={target} id={groupId[group]} mode={mode} />
+            {groupComparison}
           </div>}
-          {groups && !groups.targets[target]?.groups[groupId[group]] && <p className="px-6">Unavailable. The groups file has no record for this selection.</p>}
+          {groups && !groupComparison && <p className="px-6">Unavailable. The groups file has no record for this selection.</p>}
           <div className={groups === null ? "results-panels grid items-start gap-4" : undefined}>
-            {groups === null && <SavedExamples key={`${doc.meta.experiment}/${target}/${group}`}
-              doc={doc} target={target} group={group === "later_stop" ? "all" : group} mode={mode} />}
+            {groups === null && group !== "later_stop" && <SavedExamples key={`${doc.meta.experiment}/${target}/${group}`}
+              doc={doc} target={target} group={group} mode={mode} />}
             <PublishedBenchmark doc={doc} file={groups} target={target} mode={mode} />
           </div>
         </>}
@@ -117,6 +150,7 @@ export function ResultsPage() {
           <p className="mx-6 mt-2 max-w-[85ch] text-sm">{doc.disk_check.summary.text}</p>
         </Card>}
       </>}
+      {!record && groupComparison}
     </PageBody>
   </div>;
 }
@@ -134,18 +168,22 @@ function QueryReplay({doc, file, target, id, mode}: {doc: Doc; file: GroupsDoc; 
   const refMethod = block.matched.status === "available" ? "fixed_matched" : "fixed";
   const note = block.matched.note ?? file.meta.method_notes?.fixed_matched ?? doc.targets[target].fixed_matched?.note ?? doc.meta.method_notes?.fixed_matched;
   const [methods, setMethods] = useState(() => new Set<Method>(["budget_beam", refMethod]));
+  const embeddingNote = embeddingNoteOf(file.meta) ?? embeddingNoteOf(doc.meta) ?? doc.targets[target].recorded.embedding_note;
+  const textReason = selected != null && !file.query_text?.[String(selected)] ? file.meta.query_text?.reason : undefined;
   const label = (n: number) => doc.meta.experiment === "gist1m" ? `image descriptor #${n}` : `${file.query_text?.[String(n)] ?? "Query text unavailable"} · #${n}`;
   return <Card data-testid="query-card" data-query={selected ?? ""} className="pb-4">
     <CardHeader title={selected == null ? "Query replay" : `Query replay · #${selected}`} />
     <div className="px-6 py-3"><MemberPicker members={members} value={selected} label={label} onChange={select} /></div>
+    {textReason && doc.meta.experiment !== "gist1m" && <p className="px-6 pb-2 text-sm text-muted">{screenText(textReason)}</p>}
     {refMethod === "fixed" && <p className="px-6 pb-2 text-sm text-muted">Using fixed ef at its calibrated setting.
       {" "}{screenText(block.matched.reason ?? "The recall match is unavailable.")}</p>}
     {selected == null ? <>
+      <EmbeddingNote note={embeddingNote} className="px-6 pb-2" />
       <p role="status" className="px-6 text-sm text-muted">{group.status === "available"
       ? "Select a member to see its path and stopping decisions."
       : `${group.status === "empty" ? "Empty group" : "Unavailable"}. ${screenText(group.reason ?? "No members are available.")}`}</p></>
       : <MemberPath key={selected} doc={doc} target={target} selected={selected} mode={mode}
-          methods={methods} reference={refMethod} note={note} toggle={method => setMethods(current => {
+          methods={methods} reference={refMethod} note={note} embeddingNote={embeddingNote} toggle={method => setMethods(current => {
             const next = new Set(current);
             if (next.has(method)) next.delete(method); else next.add(method);
             return next;
@@ -158,9 +196,9 @@ function QueryReplay({doc, file, target, id, mode}: {doc: Doc; file: GroupsDoc; 
   </Card>;
 }
 
-function MemberPath({doc, target, selected, mode, methods, reference, toggle, note}: {
+function MemberPath({doc, target, selected, mode, methods, reference, toggle, note, embeddingNote}: {
   doc: Doc; target: string; selected: number; mode: Mode; methods: Set<Method>; reference: "fixed" | "fixed_matched";
-  toggle: (m: Method) => void; note?: string;
+  toggle: (m: Method) => void; note?: string; embeddingNote?: string;
 }) {
   const [result, setResult] = useState<Replay | string>();
   useEffect(() => {
@@ -171,15 +209,18 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
     return () => abort.abort();
   }, [doc, target, selected]);
   if (!result || typeof result === "string") return <>
+    <EmbeddingNote note={embeddingNote} className="px-6 pb-2" />
     <p role="status" className="px-6 text-sm text-muted">
       {result ? `Replay unavailable. ${screenText(result)}` : "Loading replay…"}</p>
   </>;
+  const replayNote = <EmbeddingNote note={embeddingNoteOf(result.meta) ?? embeddingNote} className="px-6 pb-2" />;
   const showTime = mode === "time";
   const probe = result.probe;
   const wholeQuery = probe?.path === null;
   const time = showTime && !wholeQuery;
   if (time && (!probe?.path?.stage_us.length || !probe.targets?.[target])) {
     return <>
+      {replayNote}
       <p role="status" className="px-6 text-sm text-muted">Time unavailable. This replay has no saved checkpoint or method timings for this target.</p></>;
   }
   const view = buildReplay(doc, target, [{name: "query", label: "", key: "", dash: "", query: result}], methods, time, true, reference, true);
@@ -188,10 +229,11 @@ function MemberPath({doc, target, selected, mode, methods, reference, toggle, no
     {showTime && wholeQuery && <WholeQueryTiming reason={probe.path_reason}
       note={result.meta?.label ?? doc.meta.storage?.time_label ?? doc.meta.probe?.note} />}
     <div className="space-y-1 px-6 pb-2 text-sm">
-      {time && <p className="text-muted">Saved timing for this query · this laptop, warm cache.</p>}
+      {time && <p className="text-muted">{embeddingNoteOf(result.meta) ? result.meta?.label : "Saved timing for this query · this laptop, warm cache."}</p>}
       <BandNote fixed={view.fixed} bb={view.bb} reference={reference} note={note} extra={view.band?.loss}
         time={wholeQuery ? undefined : {fixed: probe?.targets[target]?.[reference]?.total_us, bb: probe?.targets[target]?.budget_beam?.total_us}} />
     </div>
+    {replayNote}
     <div className="mx-4 rounded-lg bg-chrome pt-1">
       <PathChart series={view.series} markers={view.markers} checkpoints={view.checkpoints} band={view.band} domain={view.domain}
         k={doc.meta.k} height={258} axis={time ? "time" : "dist"} xLabel={time ? "cumulative time, µs (log scale)" : "distances computed (log scale)"} xFormat={cost} />
@@ -213,6 +255,8 @@ function PublishedBenchmark({ doc, file, target, mode }: { doc: Doc; file?: Grou
   return <Card data-testid="recorded-card" id="published-benchmark" className="scroll-mt-24 rounded-2xl pb-5">
     <CardHeader className="[&_h2]:text-lg [&_h2]:tracking-tight [&>div]:max-w-none" title="Published whole-benchmark comparison"
       description={`Speedup vs. ${mode === "time" ? "fastest plain search" : "fixed ef"} at exactly ${targetLabel(target)} mean recall${population != null ? ` across ${int(population)} test queries` : ""} · quiet-machine records`} />
+    {doc.meta.embedding?.reference_note && <p className="px-6 pt-2 text-sm text-muted" data-testid="embedding-reference-note">{doc.meta.embedding.reference_note}</p>}
+    <EmbeddingNote note={record.recorded.embedding_note ?? embeddingNoteOf(doc.meta)} className="px-6 pt-2" />
     {doc.meta.experiment === SSD_EXPERIMENT && mode === "time" && <SsdPairs file={file} target={target} record={record} />}
     <div className="overflow-x-auto pt-4" data-box="table-scroll"><SpeedupChart doc={doc} target={target} mode={mode} /></div>
   </Card>;
@@ -311,7 +355,8 @@ function SavedExamples({ doc, target, group, mode }: { doc: Doc; target: string;
         onClick={() => setOpen(v => !v)}>{open ? "Close replay" : "Open replay"}
         <ChevronDown aria-hidden="true" className={`motion-safe:transition-transform ${open ? "rotate-180" : ""}`} /></Button>}
     </div>
-    <StorageNote note={doc.meta.note} className="mx-6 mb-2" />
+    <StorageNote note={embeddingNoteOf(doc.meta) || record.recorded.embedding_note ? undefined : doc.meta.note} className="mx-6 mb-2" />
+    <EmbeddingNote note={embeddingNoteOf(doc.meta) ?? record.recorded.embedding_note} className="mx-6 mb-2" />
     <div id="saved-replay" hidden={!open}>
       {open && group === "all" && !!doc.queries?.length && <div className="flex flex-wrap items-center gap-3 px-6 pb-2">
         <label htmlFor="saved-replay-choice" className="text-sm text-muted">Saved replay</label>

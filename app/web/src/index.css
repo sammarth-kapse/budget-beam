@@ -69,6 +69,20 @@
 .plot [aria-label="x-axis tick label"] text, .plot [aria-label="y-axis tick label"] text { fill: rgb(var(--muted)); }
 .plot [aria-label="x-axis label"] text, .plot [aria-label="y-axis label"] text { fill: rgb(var(--muted)); }
 
+.embedding-slot {
+  width: 10.5rem;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.embedding-slot[data-visible="false"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 150ms ease, transform 150ms ease, visibility 0s 150ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .embedding-slot, .embedding-slot[data-visible="false"] { transition: none; }
+}
+
 /* Allow space for the benchmark's five columns after the drawer takes its share. */
 .results-body { container-type: inline-size; }
 @container (min-width: 1260px) {

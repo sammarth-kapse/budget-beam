@@ -22,7 +22,7 @@ export function InfoPopover({ doc, groups, target, open, onOpenChange }: { doc: 
         <div className="space-y-4">
           <section>
             <h3 className="font-semibold">Query replay and group records</h3>
-            <StorageNote note={doc.meta.note} className="mt-1" />
+            <StorageNote note={doc.meta.embedding || doc.meta.embedding_note || doc.targets[target].recorded.embedding_note ? undefined : doc.meta.note} className="mt-1" />
             <p className="mt-1 text-muted">The query path uses saved stops and counted distances. {doc.meta.storage?.time_label
               ? `Whole-query probe timings use ${doc.meta.storage.time_label}.`
               : "Its times were measured on this laptop, warm cache."}

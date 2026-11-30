@@ -2,7 +2,7 @@
 // one row per method, a Plot strip with its dot and interval on a shared log axis, and
 // the numbers in their own right-aligned columns. Rows without a dot say why.
 import * as Plot from "@observablehq/plot";
-import type { AuthorRow, Doc, Measure, Ratio, RecordedRow, RecordedSections } from "@/lib/types";
+import type { AuthorRow, Doc, Measure, Ratio, RecordedRow, RecordedSections, SectionStatus } from "@/lib/types";
 import { capText, COLORS, interval, STYLE, times, type Mode } from "@/lib/data";
 import { Swatch } from "@/components/Glyph";
 import { Badge } from "@/components/ui/card";
@@ -125,7 +125,7 @@ function useStripWidth() {
 export function SpeedupChart({ doc, target, mode }: { doc: Doc; target: string; mode: Mode }) {
   const rec = doc.targets[target].recorded;
   const authors = rec.authors?.rows ?? [];
-  const sections = {...rec.sections, ...doc.meta.sections};
+  const sections = {...doc.meta.sections, ...rec.sections};
   const authorsStatus = sections.authors ?? rec.authors;
   const domain = domainOf([...rec.rows, ...authors], mode);
   const [ref, width] = useStripWidth();
@@ -180,11 +180,11 @@ export function SpeedupChart({ doc, target, mode }: { doc: Doc; target: string; 
         </span>
         <span /><span /><span />
       </div>
-      {authors.length > 0 && <Authors target={target} mode={mode} rows={authors} domain={domain} width={width} />}
+      {authors.length > 0 && <Authors target={target} mode={mode} rows={authors} domain={domain} width={width} section={sections.authors} />}
       {authors.length === 0 && authorsStatus?.status && <div className="mx-6 mt-5 border-t border-line pt-4" data-testid="authors">
         <h3 className="font-semibold">The authors' code</h3>
         <p className="mt-1 text-sm text-muted" data-testid="recorded-section-authors">
-          {authorsStatus.status} · {screenText(authorsStatus.reason ?? "")}</p>
+          {authorsStatus.status}{authorsStatus.reason && ` · ${screenText(authorsStatus.reason)}`}</p>
       </div>}
       <AdditionalRecords sections={sections} />
     </div>
@@ -198,6 +198,9 @@ const ADDITIONAL_SECTIONS = [
   ["k", "Other values of k"],
   ["holdout", "Holdout comparison"],
   ["loaded", "Loaded benchmark"],
+  ["realload", "Real load"],
+  ["overhead", "Overhead"],
+  ["ssd", "SSD"],
 ] as const;
 
 function AdditionalRecords({sections}: {sections: RecordedSections}) {
@@ -208,7 +211,7 @@ function AdditionalRecords({sections}: {sections: RecordedSections}) {
     <dl className="mt-2 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
       {entries.map(({id, name, status, reason}) => <div key={id} data-testid={`recorded-section-${id}`}>
         <dt className="font-medium">{name}</dt>
-        <dd className="text-muted">{status} · {reason && screenText(reason)}</dd>
+        <dd className="text-muted">{status}{reason && ` · ${screenText(reason)}`}</dd>
       </div>)}
     </dl>
   </div>;
@@ -220,13 +223,16 @@ function authorNote(r: AuthorRow): string {
   return "Out of range";
 }
 
-function Authors({ target, mode, rows, domain, width }: {
-  target: string; mode: Mode; rows: AuthorRow[]; domain: [number, number]; width: number;
+function Authors({ target, mode, rows, domain, width, section }: {
+  target: string; mode: Mode; rows: AuthorRow[]; domain: [number, number]; width: number; section?: SectionStatus;
 }) {
   return (
     <div className="mt-6 border-t border-line pt-5" data-testid="authors">
       <div className="px-6">
         <h3 className="text-base font-semibold">The authors' code</h3>
+        {section && <p className="mt-1 text-sm text-muted" data-testid="recorded-section-authors">
+          {section.status}{section.reason && ` · ${screenText(section.reason)}`}
+        </p>}
         <p className="mt-0.5 max-w-[75ch] text-sm text-muted">Their graph and kernel, over their own plain HNSW at the mean recall each method reached for declared target {Number(target).toFixed(2)}. Ratios within their codebase only.</p>
       </div>
       <div className="mt-3">

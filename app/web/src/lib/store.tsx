@@ -2,14 +2,14 @@
 // every page), the exports, the server's engine state and the live answers.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Doc, GroupsDoc, Live, LiveAnswer, ServerState } from "./types";
-import type { Mode } from "./data";
+import { EXPERIMENTS, responseReason, type Mode } from "./data";
 
 const docs = new Map<string, Doc>();
 async function fetchDoc(name: string): Promise<Doc> {
   const hit = docs.get(name);
   if (hit) return hit;
   const res = await fetch(`/data/${name}.json`);
-  if (!res.ok) throw new Error(`/data/${name}.json: ${res.status}`);
+  if (!res.ok) throw new Error(await responseReason(res, `HTTP ${res.status} for ${name}`));
   const doc = (await res.json()) as Doc;
   if (doc.meta.experiment !== name) throw new Error("The export belongs to a different experiment.");
   docs.set(name, doc);
@@ -26,10 +26,8 @@ interface Store {
   setTarget: (t: string) => void;
   mode: Mode;
   setMode: Dispatch<SetStateAction<Mode>>;
-  doc: Doc | null;
-  groups: GroupsDoc | null | undefined;
-  groupsError: string;
-  docError: string;
+  resultsOnly: Record<string, {sibling: string; note?: string}>;
+  catalogError: string;
   server: ServerState | null;
   engine: EngineState;
   engineError: string | null;
@@ -46,8 +44,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [exp, setExpState] = useState("msmarco1m");
   const [target, setTarget] = useState("0.95");
   const [mode, setMode] = useState<Mode>("time");
-  const [doc, setDoc] = useState<Doc | null>(null);
-  const [docError, setDocError] = useState("");
+  const [resultsOnly, setResultsOnly] = useState<Store["resultsOnly"]>({});
+  const [catalogError, setCatalogError] = useState("");
   const [server, setServer] = useState<ServerState | null>(null);
   const [serverOff, setServerOff] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState<{exp: string; httpError?: string} | null>(null);
@@ -59,40 +57,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const queue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    fetch("/data/index.json").then((r) => r.json()).then((j: { exports: string[] }) => {
-      setExports(j.exports);
-      if (!j.exports.includes("msmarco1m") && j.exports.length) setExpState(j.exports[0]);
-    }).catch((e) => setDocError(String(e)));
-  }, []);
-
-  useEffect(() => {
-    if (!exports) return;
-    if (!exports.includes(exp)) { setDoc(null); setDocError(`${exp} has no export`); return; }
-    let on = true;
-    setDocError("");
-    fetchDoc(exp).then((d) => on && setDoc(d)).catch((e) => on && setDocError(String(e)));
-    return () => { on = false; };
-  }, [exp, exports]);
-
-  const [groupFile, setGroupFile] = useState<{exp: string; data?: GroupsDoc | null; error?: string}>();
-  useEffect(() => {
     const abort = new AbortController();
-    async function load() {
+    async function loadCatalog() {
       try {
-        const res = await fetch(`/data/groups/${exp}.json`, {signal: abort.signal});
+        const response = await fetch("/data/index.json", {signal: abort.signal});
+        if (!response.ok) throw new Error(await responseReason(response, `HTTP ${response.status}`));
+        const catalog = await response.json();
+        if (!Array.isArray(catalog.exports)) throw new Error("Missing export list.");
         if (abort.signal.aborted) return;
-        if (res.status === 404) { setGroupFile({exp, data: null}); return; }
-        if (!res.ok) throw new Error(`Group export returned HTTP ${res.status}`);
-        const data: GroupsDoc = await res.json();
-        if (data.schema !== "bb.groups/1" || data.meta.experiment !== exp) throw new Error("Unexpected group export");
-        if (!abort.signal.aborted) setGroupFile({exp, data});
-      } catch (e) {
-        if (!abort.signal.aborted) setGroupFile({exp, error: String(e)});
+        setResultsOnly(catalog.results_only ?? {});
+        setExports(catalog.exports);
+        const first = EXPERIMENTS.find(graph => catalog.exports.includes(graph.id));
+        if (first && !catalog.exports.includes("msmarco1m")) setExpState(first.id);
+      } catch (error) {
+        if (!abort.signal.aborted) setCatalogError(`Export catalog unavailable. ${error instanceof Error ? error.message : error}`);
       }
     }
-    load();
+    void loadCatalog();
     return () => abort.abort();
-  }, [exp]);
+  }, []);
 
   const poll = useCallback(async () => {
     const seq = ++polled.current;
@@ -200,15 +183,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setExp = useCallback((id: string) => {
     setLoadAttempt(null);
-    setDocError("");
     setExpState(id);
   }, []);
 
   const value = useMemo<Store>(() => ({
-    exports, exp, setExp, target, setTarget, mode, setMode, doc: doc?.meta.experiment === exp ? doc : null,
-    groups: groupFile?.exp === exp ? groupFile.data : undefined, groupsError: groupFile?.exp === exp ? groupFile.error ?? "" : "",
-    docError, server, engine, engineError, ensureLoaded, live, ask, liveKey,
-  }), [exports, exp, setExp, target, mode, doc, groupFile, docError, server, engine, engineError, ensureLoaded, live, ask, liveKey]);
+    exports, resultsOnly, catalogError, exp, setExp, target, setTarget, mode, setMode,
+    server, engine, engineError, ensureLoaded, live, ask, liveKey,
+  }), [exports, resultsOnly, catalogError, exp, setExp, target, mode, server, engine, engineError, ensureLoaded, live, ask, liveKey]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -216,6 +197,58 @@ export function useStore(): Store {
   const s = useContext(Ctx);
   if (!s) throw new Error("useStore outside StoreProvider");
   return s;
+}
+
+/** Load the recorded resources for the experiment actually displayed by this page. */
+export function useExperimentData(exp: string | undefined) {
+  const {exports, catalogError} = useStore();
+  const [exportFile, setExportFile] = useState<{exp: string; doc?: Doc; error?: string}>();
+  useEffect(() => {
+    if (!exp || !exports?.includes(exp)) return;
+    let active = true;
+    fetchDoc(exp).then(doc => {
+      if (active) setExportFile({exp, doc});
+    }).catch(error => {
+      if (active) setExportFile({exp, error: `Export unavailable. ${error instanceof Error ? error.message : error}`});
+    });
+    return () => { active = false; };
+  }, [exp, exports]);
+
+  const [groupFile, setGroupFile] = useState<{exp: string; data?: GroupsDoc | null; error?: string; missingReason?: string}>();
+  useEffect(() => {
+    if (!exp) return;
+    const abort = new AbortController();
+    async function load(exp: string) {
+      try {
+        const res = await fetch(`/data/groups/${exp}.json`, {signal: abort.signal});
+        if (abort.signal.aborted) return;
+        if (!res.ok) {
+          const reason = await responseReason(res, `Group export returned HTTP ${res.status}`);
+          if (!abort.signal.aborted) setGroupFile(res.status === 404
+            ? {exp, data: null, missingReason: reason}
+            : {exp, error: reason});
+          return;
+        }
+        const data: GroupsDoc = await res.json();
+        if (data.schema !== "bb.groups/1" || data.meta.experiment !== exp) throw new Error("Unexpected group export");
+        if (!abort.signal.aborted) setGroupFile({exp, data});
+      } catch (e) {
+        if (!abort.signal.aborted) setGroupFile({exp, error: String(e)});
+      }
+    }
+    void load(exp);
+    return () => abort.abort();
+  }, [exp]);
+
+  const currentExport = exportFile?.exp === exp ? exportFile : undefined;
+  const currentGroups = groupFile?.exp === exp ? groupFile : undefined;
+  return {
+    doc: currentExport?.doc ?? null,
+    docError: catalogError || (exp && exports && !exports.includes(exp) ? `Unavailable. ${exp} has no export.` : currentExport?.error ?? ""),
+    groups: currentGroups?.data,
+    groupsError: currentGroups?.error ?? "",
+    groupsMissingReason: currentGroups?.missingReason,
+  };
 }
 
 /** Page keys (ignored while typing in a field or with a modifier). */

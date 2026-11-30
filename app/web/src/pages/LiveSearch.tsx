@@ -8,7 +8,7 @@ import { Play } from "lucide-react";
 import type { CacheProbe, CuratedDoc, GroupTarget, LiveAnswer, Method } from "@/lib/types";
 import { METHODS } from "@/lib/types";
 import { int, labelOf, liveStopOf, pathOf, targetLabel, us } from "@/lib/data";
-import { useKeys, useStore } from "@/lib/store";
+import { useExperimentData, useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -74,7 +74,8 @@ export function LiveSearchPage() {
 }
 
 function LiveExperiment() {
-  const { doc, exp, groups, groupsError, target, mode, engine, engineError, server, ensureLoaded, live, ask, liveKey } = useStore();
+  const { exp, target, mode, engine, engineError, server, ensureLoaded, live, ask, liveKey } = useStore();
+  const {doc, groups, groupsError} = useExperimentData(exp);
   const [difficulty, setDifficulty] = useState<ResultsGroup>("all");
   const [curated, setCurated] = useState<CuratedDoc | "missing" | "error">();
   const [selection, setSelection] = useState<number | string | null>(null);
