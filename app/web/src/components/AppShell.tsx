@@ -34,10 +34,11 @@ function useNarrow(): boolean {
 function useEngineStatus() {
   const { engine, server } = useStore();
   const tone = engine === "ready" ? "bg-oneshot" : engine === "loading" ? "bg-accent animate-pulse" : engine === "error" ? "bg-ink" : "bg-grid";
+  const ready = server?.ready ?? (server?.loaded ? [server.loaded] : []);
   const text = engine === "off" ? "Live search off"
-    : server?.loading ? `Loading ${labelOf(server.loading)}`
-    : server?.loaded ? `Live: ${labelOf(server.loaded)}`
-    : engine === "error" ? "Live search failed" : "Live search idle";
+    : [ready.length ? `Live: ${ready.map(labelOf).join(", ")}` : "",
+       server?.loading ? `loading ${labelOf(server.loading)}` : ""].filter(Boolean).join(" · ")
+      || (engine === "error" ? "Live search failed" : "Live search idle");
   return { dot: <span className={cn("size-2 shrink-0 rounded-full", tone)} aria-hidden="true" />, text };
 }
 

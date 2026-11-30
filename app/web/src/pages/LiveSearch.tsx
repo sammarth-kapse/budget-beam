@@ -7,7 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Play } from "lucide-react";
 import type { CacheProbe, CuratedDoc, GroupTarget, LiveAnswer, Method } from "@/lib/types";
 import { METHODS } from "@/lib/types";
-import { int, labelOf, liveStopOf, pathOf, targetLabel, us } from "@/lib/data";
+import { COLORS, int, labelOf, liveStopOf, methodName, pathOf, targetLabel, us } from "@/lib/data";
+import { readReplay, type Replay } from "@/lib/replay";
 import { useExperimentData, useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ import { SearchWalk } from "@/features/SearchWalk";
 import { MethodStops } from "@/features/MethodStops";
 import { RankedResults } from "@/features/RankedResults";
 import { BandNote, Loading, StorageNote, WholeQueryTiming } from "@/features/bits";
-import { PathChart, type Band, type Marker } from "@/charts/PathChart";
+import { PathChart, type Band, type Marker, type Series } from "@/charts/PathChart";
 import { DecisionStrip } from "@/charts/DecisionStrip";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +49,8 @@ export function UpdatingChip({shown}: {shown: string}) {
 function EngineChip() {
   const { engine, engineError, server, exp } = useStore();
   const tone = engine === "ready" ? "bg-oneshot" : engine === "loading" || engine === "idle" ? "bg-accent motion-safe:animate-pulse" : "bg-ink";
-  const text = engine === "ready" ? `Live engine ready · ${labelOf(exp)}`
+  const other = server?.loading && server.loading !== exp ? ` · loading ${labelOf(server.loading)} in the background` : "";
+  const text = engine === "ready" ? `Live engine ready · ${labelOf(exp)}${other}`
     : engine === "off" ? "Live search off"
     : engine === "error" ? `Live search failed: ${engineError ?? ""}`
     : `Loading ${labelOf(server?.loading ?? exp)}${server?.progress ? `: ${server.progress}` : "…"}`;
@@ -68,13 +70,23 @@ function CacheCheck({probe}: {probe: CacheProbe}) {
   </p>;
 }
 
+/** Which line is which on the path chart when the saved run is drawn beside the live one. */
+function RunLegend({label, date}: {label?: string; date?: string}) {
+  return <ul className="flex flex-wrap gap-x-6 gap-y-1 px-6 pt-2 text-sm" data-testid="run-legend">
+    <li className="inline-flex items-center gap-2"><svg width="30" height="12" aria-hidden="true"><line x1="1" x2="29" y1="6" y2="6" stroke={COLORS.trace} strokeWidth="2.25" /></svg>
+      live · this laptop · now</li>
+    <li className="inline-flex items-center gap-2 text-muted"><svg width="30" height="12" aria-hidden="true"><line x1="1" x2="29" y1="6" y2="6" stroke={COLORS.trace} strokeOpacity="0.5" strokeWidth="1.75" strokeDasharray="6 4" /></svg>
+      saved run{label ? ` · ${label}` : ""}{date ? ` · recorded ${date}` : ""}</li>
+  </ul>;
+}
+
 export function LiveSearchPage() {
   const { exp } = useStore();
   return <LiveExperiment key={exp} />;
 }
 
 function LiveExperiment() {
-  const { exp, target, mode, engine, engineError, server, ensureLoaded, live, ask, liveKey } = useStore();
+  const { exp, target, mode, engine, engineError, server, ensureLoaded, engineOf, info: engineInfo, live, ask, liveKey } = useStore();
   const {doc, groups, groupsError} = useExperimentData(exp);
   const [difficulty, setDifficulty] = useState<ResultsGroup>("all");
   const [curated, setCurated] = useState<CuratedDoc | "missing" | "error">();
@@ -84,7 +96,7 @@ function LiveExperiment() {
   const available = server?.experiments?.map(item => item.id);
   const shared = useSharedKeys(available);
   useKeys(shared);
-  const info = engine === "ready" && server?.info?.experiment === exp ? server.info : null;
+  const info = engine === "ready" ? engineInfo : null;
   const cacheProbe = info?.storage?.cache_probe ?? info?.capabilities?.storage?.cache_probe;
   const storageNote = info?.note ?? info?.storage?.note ?? info?.capabilities?.storage?.note
     ?? (typeof curated === "object" ? curated.meta?.storage_note : undefined) ?? doc?.meta.note;
@@ -194,6 +206,21 @@ function LiveExperiment() {
   const dim = stale ? "opacity-60 motion-safe:transition-opacity" : undefined;
   const k = info?.k ?? doc?.meta.k ?? 10;
 
+  // The saved replay of the same test query (the run Results used to draw): a second series in
+  // Time mode. Typed text has none.
+  const [saved, setSaved] = useState<{key: string; replay?: Replay; error?: string}>();
+  const savedKey = typeof submitted === "number" && doc && answer ? `${doc.meta.experiment}/${submitted}/${answerTarget}` : null;
+  useEffect(() => {
+    if (!savedKey || !doc || typeof submitted !== "number") return;
+    const abort = new AbortController();
+    readReplay(doc, submitted, answerTarget, abort.signal)
+      .then(replay => { if (!abort.signal.aborted) setSaved({key: savedKey, replay}); })
+      .catch(error => { if (!abort.signal.aborted) setSaved({key: savedKey, error: String(error?.message ?? error)}); });
+    return () => abort.abort();
+  }, [savedKey, doc, submitted, answerTarget]);
+  const replay = saved?.key === savedKey ? saved?.replay : undefined;
+  const replayError = saved?.key === savedKey ? saved?.error : undefined;
+
   const reference = answer?.methods.fixed_matched?.stop ? "fixed_matched" : "fixed";
   const methods = useMemo(() => {
     const base = new Set<Method>([reference, "budget_beam"]);
@@ -221,21 +248,40 @@ function LiveExperiment() {
       ? timePath.stage_us.map((x, i) => ({ x, recall: timePath.hits[i] / k }))
       : pathOf(answer.path, k).map((p) => ({ x: p.dist, recall: p.recall }));
     const checkpoints = timePath ? path : answer.checkpoints.dist.map((d, i) => ({ x: d, recall: answer.checkpoints.hits[i] / k }));
+    // The saved run, in Time mode only: its own checkpoint clocks and each method's total.
+    const savedTargets = replay?.probe?.targets?.[answerTarget];
+    const savedStage = replay?.probe?.path?.stage_us;
+    const savedPath = timePath && replay && savedStage?.length
+      ? savedStage.map((x, i) => ({ x, recall: replay.checkpoints.hits[i] / k })) : null;
+    const savedX = (m: Method) => savedTargets?.[m]?.total_us ?? null;
     const xs = METHODS.map(xOf).filter((v): v is number => v !== null);
-    const lo = path[0].x, end = path[path.length - 1].x;
-    const hi = Math.max(...xs, lo);
-    const domain: [number, number] = timePath ? [Math.min(lo, ...xs) * 0.85, Math.max(hi * 1.15, lo * 3)] : [lo * 0.9, Math.min(end, Math.max(hi * 1.15, lo * 3))];
+    const savedXs = savedPath ? METHODS.map(savedX).filter((v): v is number => v !== null) : [];
+    const lo = Math.min(path[0].x, ...(savedPath ? [savedPath[0].x] : [])), end = path[path.length - 1].x;
+    const hi = Math.max(...xs, ...savedXs, lo);
+    const domain: [number, number] = timePath ? [Math.min(lo, ...xs, ...savedXs) * 0.85, Math.max(hi * 1.15, lo * 3)] : [lo * 0.9, Math.min(end, Math.max(hi * 1.15, lo * 3))];
     const markers: Marker[] = [...methods].flatMap((m) => {
       const s = stops[m].stop, x = xOf(m);
-      return s && x !== null ? [{ method: m, series: "q", x, recall: s.recall }] : [];
+      const live: Marker[] = s && x !== null ? [{ method: m, series: "q", x, recall: s.recall }] : [];
+      const stored = savedPath && live.length ? replay!.rules[answerTarget]?.[m] : null;
+      const sx = savedX(m);
+      return stored && sx !== null ? [...live, { method: m, series: "saved", x: sx, recall: stored.recall, saved: true }] : live;
     });
+    const series: Series[] = [{ name: "q", dash: "", points: path }, ...(savedPath ? [{ name: "saved", dash: "", points: savedPath, saved: true }] : [])];
+    const sameWork = !!replay && replay.checkpoints.dist.length === answer.checkpoints.dist.length
+      && replay.checkpoints.dist.every((d, i) => d === answer.checkpoints.dist[i]);
     const fixed = stops[reference].stop, bb = stops.budget_beam.stop;
     const fx = xOf(reference), bx = xOf("budget_beam");
     const band: Band | null = fixed && bb && fx !== null && bx !== null ? { x1: Math.min(fx, bx), x2: Math.max(fx, bx), loss: bb.dist > fixed.dist || bb.recall < fixed.recall } : null;
     const strip = (timePath?.stage_us ?? answer.checkpoints.dist).map((x, i) => ({ x, best: answer.checkpoints.best[i] }));
     const timeCell = (m: Method): TimeCell => answer.methods[m]?.time ?? null;
-    return { stops, domain, path, checkpoints, markers, band, fixed, bb, strip, timeCell, time: !!timePath };
-  }, [answer, mode, k, methods, reference]);
+    return { stops, domain, path, series, checkpoints, markers, band, fixed, bb, strip, timeCell, time: !!timePath,
+      savedLine: !!savedPath, savedX, sameWork };
+  }, [answer, mode, k, methods, reference, replay, answerTarget]);
+  const savedTimes = replay?.probe?.targets?.[answerTarget];
+  const savedNote = typeof submitted === "string" ? "No saved run for typed queries."
+    : replayError ? `Saved run unavailable: ${screenText(replayError)}`
+    : !replay ? "" : mode === "dist" ? (view?.sameWork ? "Saved and live runs do the same work." : "The saved run's counted work differs from the live run.")
+    : view?.savedLine ? "" : answer?.probe.path === null ? "The saved run has whole-query times only: they are at each method stop below." : "";
 
   const bbKnob = answer?.methods.budget_beam;
   const offline = engine === "off";
@@ -246,7 +292,7 @@ function LiveExperiment() {
       data-query={chosen ?? ""} data-live={engine === "ready" ? (active ? state?.kind ?? "pending" : "none") : `engine-${engine}`}
       data-shown-target={answer ? answerTarget : ""} data-updating={stale ? "true" : "false"} aria-busy={stale ? true : undefined}>
       <TopBar title="Live search">
-        <GraphSelect available={available} />
+        <GraphSelect available={available} status={engine === "off" ? undefined : engineOf} />
         <TargetButtons />
         <ModeToggle />
       </TopBar>
@@ -302,12 +348,14 @@ function LiveExperiment() {
 
         {offline ? <Loading error text="The live search is off: the server was started with --no-live. Start it without that flag to search queries live." />
           : engine === "error" ? <Loading error text={`The live engine failed to load: ${engineError ?? "unknown error"}`} />
-          : engine !== "ready" ? <Loading text={`Loading ${labelOf(server?.loading ?? exp)}${server?.progress ? `: ${server.progress}` : "…"} (about 15 to 25 s; one experiment is held at a time).`} />
+          : engine !== "ready" ? <Loading text={`Loading ${labelOf(server?.loading ?? exp)}${server?.progress ? `: ${server.progress}` : "…"} (about 15 to 25 s; MS MARCO HNSW and NSG stay loaded, any other graph takes the one extra slot).`} />
           : !active ? <p className="px-6 text-sm text-muted">Submit your query to see its results.</p>
           : state?.kind === "error" ? <Loading error text={screenText(state.error)}><p className="text-sm text-muted" data-testid="live-error">No verified result for this request.</p>
               {submitted != null && <Button variant="outline" onClick={() => request(target, submitted)}>Retry query</Button>}</Loading>
           : chosen == null ? <p className="px-6">{screenText(stats?.reason ?? "No sample queries in this group.")}</p>
-          : !answer || !view ? <Loading text={`Searching ${typeof chosen === "number" ? `query #${chosen}` : "custom text"} live and timing every method…`} />
+          : !answer || !view ? <Loading text={server?.loading
+              ? `Waiting for ${labelOf(server.loading)} to finish loading: live timings are never taken during a load.`
+              : `Searching ${typeof chosen === "number" ? `query #${chosen}` : "custom text"} live and timing every method…`} />
           : <>
             {stale && <p role="status" data-testid="live-updating" className="sr-only">
               Updating for target {targetLabel(target)}. The results below are for target {targetLabel(stale.target)} until the new search finishes.</p>}
@@ -320,10 +368,13 @@ function LiveExperiment() {
               {mode === "time" && wholeQuery && <WholeQueryTiming note={answer.probe.note} reason={answer.probe.path_reason} />}
               <div className="flex min-h-7 flex-wrap items-center gap-x-5 px-6 pt-3 text-sm">
                 <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} live
-                  time={wholeQuery ? undefined : {fixed: answer.probe.methods[reference]?.total_us, bb: answer.probe.methods.budget_beam?.total_us}} />
+                  time={wholeQuery ? undefined : {fixed: answer.probe.methods[reference]?.total_us, bb: answer.probe.methods.budget_beam?.total_us}}
+                  saved={mode === "time" && !wholeQuery && savedTimes ? {fixed: savedTimes[reference]?.total_us, bb: savedTimes.budget_beam?.total_us} : undefined} />
               </div>
+              {view.savedLine && replay && <RunLegend label={replay.meta?.label} date={replay.meta?.date} />}
+              {savedNote && <p className="px-6 pt-1 text-sm text-muted" data-testid="saved-run-note">{savedNote}</p>}
               <div className="mx-4 mb-4 mt-1 rounded-lg bg-chrome pt-1">
-                <PathChart series={[{ name: "q", dash: "", points: view.path }]} markers={view.markers} checkpoints={view.checkpoints} band={view.band}
+                <PathChart series={view.series} markers={view.markers} checkpoints={view.checkpoints} band={view.band}
                   domain={view.domain} k={k} height={340} axis={view.time ? "time" : "dist"}
                   xLabel={view.time ? "cumulative time, µs (log scale) · live, this laptop · warm cache" : "distances computed (log scale)"}
                   xFormat={view.time ? us : int} />
@@ -332,10 +383,11 @@ function LiveExperiment() {
               </div>
               {reference === "fixed" && <p className="px-6 text-sm text-muted">{screenText(answer.methods.fixed_matched?.status ?? "Recall match unavailable.")}</p>}
               <MethodStops methods={methods} reference={reference} time={mode === "time"} wholeQuery={wholeQuery} toggle={toggle}
-                note={answer.methods.fixed_matched?.note} entry={m => {
+                note={answer.methods.fixed_matched?.note} name={m => methodName(m, doc?.targets[answerTarget])} entry={m => {
                   const {stop, why} = view.stops[m];
                   const x = mode === "time" ? answer.probe.methods[m]?.total_us : stop?.dist;
-                  return {stop, x, eligibility: why, reason: !stop ? why || "No stop." : x == null ? "No timing." : ""};
+                  const savedTotal = mode === "time" ? savedTimes?.[m]?.total_us ?? null : null;
+                  return {stop, x, eligibility: why, reason: !stop ? why || "No stop." : x == null ? "No timing." : "", saved: savedTotal};
                 }} />
             </Card>
             <Card data-testid="table-card" className={cn("pb-2", dim)}>

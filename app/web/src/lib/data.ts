@@ -26,6 +26,7 @@ export const COLORS = {
   ink: "rgb(var(--ink))",
   muted: "rgb(var(--muted))",
   grid: "rgb(var(--grid))",
+  control: "rgb(var(--control))",
   trace: "rgb(var(--trace))",
   bb: "rgb(var(--accent))",
   fixed: "rgb(var(--fixed))",
@@ -33,16 +34,19 @@ export const COLORS = {
   recallTarget: "rgb(var(--recall-target))",
   patience: "rgb(var(--patience))",
   authors: "rgb(var(--authors))",
+  graphHnsw: "rgb(var(--graph-hnsw))",
+  graphNsg: "rgb(var(--graph-nsg))",
+  graphVamana: "rgb(var(--graph-vamana))",
 };
 
-export type Shape = "circle" | "diamond" | "triangle" | "square" | "tick" | "hexagon";
+export type Shape = "circle" | "diamond" | "beam" | "triangle" | "square" | "tick" | "hexagon";
 
 export interface MethodStyle { label: string; color: string; shape: Shape; hollow: boolean; tuned: boolean }
 
 export const STYLE: Record<Method, MethodStyle> = {
   fixed_matched: { label: MATCHED, color: COLORS.fixed, shape: "circle", hollow: false, tuned: false },
   fixed: { label: "fixed ef at its calibrated setting", color: COLORS.fixed, shape: "circle", hollow: true, tuned: false },
-  budget_beam: { label: "Budget Beam", color: COLORS.bb, shape: "diamond", hollow: false, tuned: false },
+  budget_beam: { label: "Budget Beam", color: COLORS.bb, shape: "beam", hollow: false, tuned: false },
   one_shot: { label: "One-shot (LAET-style)", color: COLORS.oneShot, shape: "triangle", hollow: false, tuned: false },
   one_shot_staged: { label: "One-shot, staged", color: COLORS.oneShot, shape: "square", hollow: false, tuned: false },
   one_shot_cap256: { label: "One-shot, cap 256", color: COLORS.oneShot, shape: "triangle", hollow: true, tuned: true },
@@ -151,12 +155,22 @@ export function capText(cap: unknown): string {
   return cap === "none" ? "no cap" : cap === null || cap === undefined ? "" : `cap ${cap}`;
 }
 
-/** The row label of a tuned one-shot names what its record chose (row, cap). */
+/** The row a best tuned one-shot's record chose (its cap is in methodName). */
 export function tunedDetail(t: Target, m: Method): string {
   const facts = (t.knobs[m]?.facts ?? {}) as Record<string, unknown>;
-  if (m === "one_shot_chosen") return capText(facts.cap);
-  if (m === "one_shot_best") return facts.row ? `${facts.row}, ${capText(facts.cap)}` : "";
-  return "";
+  return m === "one_shot_best" && facts.row ? String(facts.row) : "";
+}
+
+/** One name per method row everywhere: the two per-target tuned one-shots carry the cap their
+ * record chose ("One-shot, cap per target (128 here)", "One-shot, best tuned variant (cap 128)"). */
+export function methodName(m: Method, t?: Target | null): string {
+  const label = STYLE[m].label;
+  if (m !== "one_shot_chosen" && m !== "one_shot_best") return label;
+  const row = t?.recorded?.rows.find(r => r.method === m);
+  const facts = (t?.knobs?.[m]?.facts ?? {}) as Record<string, unknown>;
+  const cap = (m === "one_shot_chosen" ? row?.chosen_cap : row?.best_cap) ?? facts.cap;
+  if (cap === undefined || cap === null || cap === "") return label;
+  return m === "one_shot_chosen" ? `${label} (${cap === "none" ? "no cap" : cap} here)` : `${label} (${capText(cap)})`;
 }
 
 /** Worse than matched fixed ef on this query: more distances or lower recall. */

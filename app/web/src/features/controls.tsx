@@ -1,36 +1,45 @@
-// The top bars' shared controls: dataset / graph, recall target, Time | Distances.
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+// The top bars' shared controls: dataset / graph, embedding, recall target, Time | Distances.
+import type { RefObject } from "react";
 import { useStore } from "@/lib/store";
-import { EXPERIMENTS, TARGET_KEYS, targetLabel, type Mode } from "@/lib/data";
-import { Select } from "@/components/ui/select";
+import { EXPERIMENTS, TARGET_KEYS, labelOf, targetLabel, type Mode } from "@/lib/data";
+import { Select, type Option } from "@/components/ui/select";
 import { Segmented } from "@/components/ui/toggle-group";
+import { Tip } from "@/components/ui/tooltip";
 
-export function GraphSelect({ available, triggerRef }: { available?: string[]; triggerRef?: RefObject<HTMLButtonElement> } = {}) {
+/** The graph choice, in EXPERIMENTS order. `status`: a live-engine dot per entry (Live). */
+export function GraphSelect({ available, triggerRef, status }: {
+  available?: string[]; triggerRef?: RefObject<HTMLButtonElement>; status?: (id: string) => Option["status"];
+} = {}) {
   const { exp, setExp, exports } = useStore();
   const ids = available ?? exports;
+  // The trigger names the store's experiment itself, never whatever Radix last rendered.
   return (
-    <Select triggerRef={triggerRef} label="Dataset and graph" value={exp} onChange={setExp} testId="graph" className="min-w-[220px]"
-      options={EXPERIMENTS.map((e) => ({ value: e.id, label: e.label, disabled: ids !== null && !ids.includes(e.id) }))} />
+    <Select triggerRef={triggerRef} label="Dataset and graph" value={exp} onChange={setExp} testId="graph" className="w-[21rem]"
+      valueText={labelOf(exp)}
+      options={EXPERIMENTS.map((e) => ({ value: e.id, label: e.label, disabled: ids !== null && !ids.includes(e.id), status: status?.(e.id) }))} />
   );
 }
 
-export function EmbeddingSelect({visible, value, onChange, graphRef}: {
-  visible: boolean; value: string; onChange: (value: string) => void; graphRef: RefObject<HTMLButtonElement>;
-}) {
-  const slot = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  useLayoutEffect(() => {
-    if (!slot.current) return;
-    if (!visible && (open || slot.current.contains(document.activeElement))) graphRef.current?.focus();
-    slot.current.inert = !visible;
-    if (!visible) setOpen(false);
-  }, [visible, open, graphRef]);
+export const EMBEDDINGS = [
+  { value: "small", short: "bge-small", label: "bge-small (384-d)" },
+  { value: "base", short: "bge-base", label: "bge-base (768-d)" },
+] as const;
+export type Embedding = (typeof EMBEDDINGS)[number]["value"];
+export const EMBEDDING_ONLY = "bge-base was run on MS MARCO HNSW, NSG and Vamana only.";
 
-  return <div ref={slot} className="embedding-slot" data-visible={visible} aria-hidden={!visible}>
-    <span className="text-sm text-muted">Embedding</span>
-    <Select label="Embedding" testId="embedding" value={value} onChange={onChange} className="w-full"
-      open={visible && open} onOpenChange={setOpen}
-      options={[{value: "small", label: "bge-small (384-d)"}, {value: "base", label: "bge-base (768-d)"}]} />
+/** Always in the bar, so nothing shifts when the graph changes; disabled (reading
+ * bge-small, what is drawn) on graphs with no bge-base run. */
+export function EmbeddingSelect({enabled, value, onChange}: {
+  enabled: boolean; value: Embedding; onChange: (value: Embedding) => void;
+}) {
+  const shown = enabled ? value : "small";
+  const short = EMBEDDINGS.find(e => e.value === shown)!.short;
+  const select = <Select label="Embedding" testId="embedding" value={shown} onChange={v => onChange(v as Embedding)}
+    disabled={!enabled} className="w-[13.5rem]" valueText={<span><span className="text-muted">Embedding · </span>{short}</span>}
+    options={EMBEDDINGS.map(e => ({value: e.value, label: e.label}))} />;
+  return <div className="embedding-slot" data-enabled={enabled} data-testid="embedding-slot">
+    {enabled ? select : <Tip content={EMBEDDING_ONLY} side="bottom"><span tabIndex={0} className="inline-flex rounded-lg"
+      aria-label={`Embedding · bge-small. ${EMBEDDING_ONLY}`} data-testid="embedding-disabled">{select}</span></Tip>}
   </div>;
 }
 

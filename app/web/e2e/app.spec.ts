@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { screenText } from "../src/lib/wording";
+import { BEAM, LOGOS, LOGO_NAME, beamD, partMarkup } from "../src/lib/logo";
 
 const SHOTS = process.env.APP_SHOTS_DIR ?? join(process.env.BUDGET_BEAM_DATA ?? "data", "app", "shots");
 const LOAD = 240_000;  // loading an MS MARCO live engine takes 15 to 25 s, GIST1M about a minute
@@ -71,12 +72,19 @@ async function overlaps(page: Page): Promise<string[]> {
   });
 }
 
+/** How many times `text` occurs in the page's visible text. */
+async function occurrences(page: Page, text: string): Promise<number> {
+  return page.evaluate(t => document.body.innerText.split(t).length - 1, text);
+}
+
+const GRAPH_ORDER = ["MS MARCO 1M · HNSW", "MS MARCO 1M · NSG", "MS MARCO 1M · Vamana", "GIST1M · HNSW", "MS MARCO 1M · Vamana · SSD, real reads"];
+
 async function expectDrawer(page: Page, open: boolean) {
   await expect(page.getByTestId("nav-toggle")).toHaveAttribute("aria-expanded", String(open));
   await expect(page.getByTestId("nav")).toHaveCSS("width", open ? "232px" : "64px");
 }
 
-test("navigation: the diamond toggles the rail and desktop routes preserve its state", async ({ page }) => {
+test("navigation: the logo toggles the rail and desktop routes preserve its state", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("page-overview")).toBeVisible();
   await expectDrawer(page, false);
@@ -183,48 +191,48 @@ for (const size of SIZES) {
       await expect(page.getByTestId(id)).toBeVisible();
       await ready(page, path);
       if (path === "/results") {
-        await expect(page.getByTestId("decision-strip").locator("svg")).toBeVisible();
-        const bounds = await Promise.all(["path-chart", "decision-strip"].map(name => page.getByTestId(name).locator("svg").boundingBox()));
-        expect(bounds[0]!.x).toBe(bounds[1]!.x);
-        expect(bounds[0]!.width).toBe(bounds[1]!.width);
-        const rows = page.getByTestId("group-ratios").locator(".group-record");
-        expect(await rows.evaluateAll(elements => elements.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+        await expect(page.getByTestId("saving-chart").locator("svg")).toBeVisible();
+        await expect(page.getByTestId("query-card")).toHaveCount(0);
+        await expect(page.getByTestId("path-chart")).toHaveCount(0);
       }
+      if (path === "/") await expect(page.getByTestId("graph-curves").locator("svg")).toBeVisible();
       await expectDrawer(page, false);
       expect(await overlaps(page), `${path} at ${size.width}, drawer closed`).toEqual([]);
       await page.getByTestId("nav-toggle").click();
       await expectDrawer(page, true);
       expect(await overlaps(page), `${path} at ${size.width}, drawer open`).toEqual([]);
+      expect(await page.locator("[data-box=table-scroll]").evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1)),
+        `${path} at ${size.width}: a table scrolls sideways`).toBe(true);
+      await page.getByTestId("nav-toggle").click();
     }
   });
 }
 
-test("Results: the switch uses saved query timings and the corresponding recorded speedups", async ({ page }) => {
-  await page.route("**/data/groups/*.json", route => route.fulfill({status: 404, json: {error: "no groups file"}}));
+test("Results: the switch moves the comparison, never the saving-by-target chart", async ({ page }) => {
   await page.goto("/results");
   const d = await doc(page, "msmarco1m");
   const bb = d.targets["0.95"].recorded.rows.find((r: { method: string }) => r.method === "budget_beam");
   const row = page.getByTestId("speedup-row-budget_beam");
+  const curve = page.getByTestId("saving-chart");
   await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", "time");
   await expect(row).toHaveAttribute("data-value", bb.time.ratio[0].toFixed(4));
   await expect(page.getByTestId("note-oracle")).toHaveText("Distances only");
+  await expect(curve).toHaveAttribute("data-selected", "0.95");
+  const points = await curve.getAttribute("data-points");
   await page.getByTestId("mode-dist").click();
   await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", "dist");
   await expect(row).toHaveAttribute("data-value", bb.dist.ratio[0].toFixed(4));
-  const typical = d.queries.find((q: { test_index: number }) => q.test_index === d.targets["0.95"].picks.typical.test_index);
-  await expect(page.getByTestId("cost-budget_beam")).toHaveText(typical.rules["0.95"].budget_beam.dist.toLocaleString("en-US"));
-  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-axis", "dist");
+  await expect(curve).toHaveAttribute("data-points", points!);
   await page.keyboard.press("m");
   await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", "time");
-  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-axis", "time");
-  const saved = typical.probe.targets["0.95"].budget_beam.total_us;
-  await expect(page.getByTestId("row-budget_beam").getByTestId("time-median")).toHaveText(saved.toFixed(1));
-  await page.getByLabel("Saved replay", { exact: true }).selectOption("overlay");
-  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-axis", "time");
-  await expect(page.getByTestId("method-table")).toContainText("Time µs");
+  await page.keyboard.press("4");
+  await expect(page.getByTestId("page-results")).toHaveAttribute("data-target", "0.97");
+  await expect(curve).toHaveAttribute("data-points", points!);
+  await expect(curve).toHaveAttribute("data-selected", "0.97");
+  await expect(page.getByTestId("speedup").getByText("Above 1× means faster than the fastest plain search · log scale")).toBeVisible();
 });
 
-test("Results: exports without checkpoint times fall back to counted work", async ({ page }) => {
+test("Results: an export with a smaller saved population keeps the published population", async ({ page }) => {
   await page.route("**/data/groups/*.json", route => route.fulfill({status: 404, json: {error: "no groups file"}}));
   await page.route("**/data/msmarco1m.json", async (route) => {
     const response = await route.fetch();
@@ -240,26 +248,23 @@ test("Results: exports without checkpoint times fall back to counted work", asyn
   const source = original.targets["0.95"].recorded.rows
     .find((row: { method: string }) => row.method === "budget_beam").sources
     .find((s: { kind: string }) => s.kind === "pareto");
-  await expect(page.getByTestId("recorded-card")).toContainText(`${source.n_queries.toLocaleString("en-US")} test queries`);
-  await expect(page.getByTestId("no-times")).toBeVisible();
-  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-axis", "dist");
+  await expect(page.getByTestId("recorded-card").locator("header p")).toHaveText(
+    `at exactly 0.95 mean recall · all ${source.n_queries.toLocaleString("en-US")} test queries · quiet-machine records`);
   await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", "time");
 });
 
-test("Results: group counts, population means and individual replays have separate scopes", async ({ page }) => {
+test("Results: without a groups file, counts and population means keep their scopes", async ({ page }) => {
   await page.route("**/data/groups/*.json", route => route.fulfill({status: 404, json: {error: "no groups file"}}));
   await page.goto("/results");
   const d = await doc(page, "msmarco1m");
   const t = d.targets["0.95"];
   const results = page.getByTestId("page-results");
   const count = page.getByTestId("group-count");
-  const example = page.getByTestId("query-card");
   const benchmark = page.getByTestId("recorded-card");
   await expect(results).toHaveAttribute("data-group", "all");
   await expect(count).toHaveText(`${d.meta.n.toLocaleString("en-US")} test queries`);
-  await expect(example).toContainText(`Example query #${t.picks.typical.test_index}`);
-  await expect(page.getByTestId("path-chart").locator("svg")).toBeVisible();
-  await expect(page.getByTestId("decision-strip").locator("svg")).toBeVisible();
+  await expect(benchmark).toContainText("Published whole-benchmark comparison");
+  await expect(page.getByTestId("query-card")).toHaveCount(0);
   await expect(page.getByTestId("group-mean-budget_beam")).toBeHidden();
   await page.getByText("Whole-population averages", { exact: true }).click();
   for (const name of ["budget_beam", "fixed_matched"]) {
@@ -267,43 +272,21 @@ test("Results: group counts, population means and individual replays have separa
     await expect(row).toContainText(t.aggregates[name].recall_mean.toFixed(4));
     await expect(row).toContainText(t.aggregates[name].dist_mean.toLocaleString("en-US", { maximumFractionDigits: 1 }));
   }
-  for (const [key, name] of [["h", "hard"], ["l", "loss"], ["e", "easy"], ["t", "typical"]]) {
+  for (const [key, name, label] of [["h", "hard", "Hard"], ["l", "loss", "More work or lower recall"], ["e", "easy", "Easy"], ["t", "typical", "Typical savings"]]) {
     await page.keyboard.press(key);
     await expect(results).toHaveAttribute("data-group", name);
     if (["hard", "loss"].includes(name)) {
       await expect(count).toHaveText(`${t.picks[name].pool} of ${d.meta.n.toLocaleString("en-US")} queries`);
     } else {
-      await expect(page.getByRole("heading", { name: name === "easy" ? "Easy example" : "Typical example" })).toBeVisible();
+      await expect(page.getByLabel("Query group results").getByRole("heading", { name: label, exact: true })).toBeVisible();
       await expect(count).toHaveCount(0);
     }
-    await expect(example).toContainText(`Example query #${t.picks[name].test_index}`);
-    await expect(page.getByTestId("path-chart").locator("svg")).toBeVisible();
     await expect(page.getByTestId("group-mean-budget_beam")).toHaveCount(0);
-    await expect(benchmark).toContainText("Published whole-benchmark comparison");
+    await expect(benchmark).toContainText("Group measurements unavailable. no groups file");
+    await expect(page.getByTestId("speedup")).toHaveCount(0);
   }
-  await page.getByTestId("group-loss").click();
-  await expect(page.getByTestId("decision-strip")).toBeVisible();
-  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-band", "loss");
-  await expect(page.getByTestId("loss-budget_beam")).toBeVisible();
-  await page.keyboard.press("r");
-  await expect(example).toHaveAttribute("data-query", String(t.picks.loss.test_index));
   await page.keyboard.press("a");
-  await page.keyboard.press("r");
-  await expect(example).toHaveAttribute("data-query", String(d.meta.random.test_indices[0]));
-  await page.getByTestId("next-draw").click();
-  await expect(example).toHaveAttribute("data-query", String(d.meta.random.test_indices[1]));
-  await page.getByLabel("Saved replay", { exact: true }).selectOption("overlay");
-  const n = ["typical", "hard", "loss", "easy"].filter(p => t.picks[p]).length;
-  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-lines", String(n));
-  await expect(page.getByTestId("decision-strip")).toHaveCount(0);
-  await page.getByTestId("group-typical").click();
-  const chart = page.getByTestId("path-chart");
-  await expect(chart).toHaveAttribute("data-markers", /budget_beam/);
-  await expect(chart).not.toHaveAttribute("data-markers", /patience/);
-  await page.getByTestId("legend-patience").click();
-  await expect(chart).toHaveAttribute("data-markers", /patience/);
-  await page.getByTestId("legend-budget_beam").click();
-  await expect(chart).not.toHaveAttribute("data-markers", /budget_beam/);
+  await expect(page.getByTestId("speedup")).toBeVisible();
 });
 
 test("Results: Hard follows the selected graph and target, including an unavailable comparison", async ({ page }) => {
@@ -318,17 +301,18 @@ test("Results: Hard follows the selected graph and target, including an unavaila
     const d = await doc(page, exp);
     const p = d.targets["0.97"].picks.hard;
     await expect(page.getByTestId("group-count")).toHaveText(`${p.pool} of ${d.meta.n.toLocaleString("en-US")} queries`);
-    await expect(page.getByTestId("path-chart").locator("svg")).toBeVisible();
-    await expect(page.getByTestId("group-row-budget_beam").locator(".plot svg")).toBeVisible();
+    const card = page.getByTestId("recorded-card");
+    await expect(card.locator("header h2")).toHaveText(`Hard · ${p.pool.toLocaleString("en-US")} test queries`);
+    await expect(card.getByTestId("group-row-budget_beam").locator(".plot svg")).toBeVisible();
   }
   await page.getByTestId("target-0.98").click();
   await expect(page.getByTestId("group-count")).toHaveCount(0);
   await expect(page.getByTestId("group-availability")).toContainText(/calibrated range/i);
-  await expect(page.getByTestId("toggle-replay")).toHaveCount(0);
   await expect(page.getByTestId("recorded-card")).toContainText("0.98 mean recall");
+  await expect(page.getByTestId("recorded-card")).toContainText(/Unavailable\. .*calibrated range/i);
 });
 
-test("Results: stored pool without replay, missing count and empty pool", async ({ page }) => {
+test("Results: legacy pools, missing count and empty pool", async ({ page }) => {
   await page.route("**/data/groups/*.json", route => route.fulfill({status: 404, json: {error: "no groups file"}}));
   await page.route("**/data/msmarco1m.json", async route => {
     const data = await (await route.fetch()).json();
@@ -347,7 +331,6 @@ test("Results: stored pool without replay, missing count and empty pool", async 
   await page.goto("/results");
   await page.getByTestId("group-hard").click();
   await expect(page.getByTestId("group-count")).toContainText("17 of ");
-  await expect(page.getByTestId("toggle-replay")).toHaveCount(0);
   await page.getByTestId("group-loss").click();
   await expect(page.getByTestId("group-count")).toContainText("0 of ");
   await expect(page.getByTestId("group-availability")).toContainText("No queries in this group.");
@@ -355,7 +338,6 @@ test("Results: stored pool without replay, missing count and empty pool", async 
   await page.getByTestId("group-hard").click();
   await expect(page.getByTestId("group-count")).toHaveCount(0);
   await expect(page.getByTestId("group-availability")).toContainText("doesn't include a group count");
-  await expect(page.getByTestId("path-chart")).toBeVisible();
   await page.getByTestId("group-loss").click();
   await expect(page.getByTestId("group-count")).toContainText("19 of ");
   await page.getByTestId("target-0.9").click();
@@ -364,7 +346,7 @@ test("Results: stored pool without replay, missing count and empty pool", async 
   await page.getByTestId("target-0.92").click();
   await page.getByTestId("group-hard").click();
   await expect(page.getByTestId("group-availability")).toContainText("No queries in this group.");
-  await expect(page.getByTestId("query-card")).toContainText("No saved replay");
+  await expect(page.getByTestId("query-card")).toHaveCount(0);
 });
 
 test("Results: GIST1M at 0.98 keeps out-of-range rows; NSG has no authors' block", async ({ page }) => {
@@ -376,7 +358,9 @@ test("Results: GIST1M at 0.98 keeps out-of-range rows; NSG has no authors' block
   const rows = (await doc(page, "gist1m")).targets["0.98"].recorded.rows;
   await expect(page.locator("[data-testid^=speedup-row-]")).toHaveCount(rows.length);
   await expect(page.getByTestId("speedup-row-one_shot_cap256")).toContainText(/out of range/i);
-  await expect(page.getByTestId("group-ratios")).toContainText(/out of range/i);
+  await page.getByTestId("group-easy").click();
+  await expect(page.getByTestId("group-ratios").getByRole("heading", {name: "Out of range", exact: true})).toBeVisible();
+  await page.getByTestId("group-all").click();
   await expect(page.getByTestId("author-row-darth_ef1024")).toContainText(/refused/i);
   for (const exp of ["msmarco1m_nsg", "msmarco1m_vamana"]) {
     await page.getByTestId("graph").click();
@@ -385,6 +369,156 @@ test("Results: GIST1M at 0.98 keeps out-of-range rows; NSG has no authors' block
     await expect(page.getByTestId("speedup")).toBeVisible();
     await expect(page.getByTestId("authors")).toHaveCount(0);
   }
+});
+
+test("Results: the saving-by-target chart quotes the export's Budget Beam row at every target", async ({page}) => {
+  await page.goto("/results");
+  const d = await doc(page, "msmarco1m");
+  const card = page.getByTestId("saving-curve");
+  const chart = card.getByTestId("saving-chart");
+  await expect(card.locator("header h2")).toHaveText("How the saving changes with the recall target");
+  await expect(card.getByTestId("saving-chart-legend").locator("[data-series]"))
+    .toHaveText(["time vs the fastest plain search, quiet machine", "counted distances vs fixed ef"]);
+  await expect(chart).toHaveAttribute("aria-label", /^Budget Beam's speedup \(×\) at each recall target/);
+  await expect(chart.locator('[aria-label="y-axis label"]')).toHaveText("Budget Beam's speedup (×)");
+  type Row = {method: string; time: {ratio: number[]; in_range: boolean}; dist: {ratio: number[]; in_range: boolean}};
+  const pointsOf = (data: typeof d) => (["time", "dist"] as const).flatMap(m => Object.entries(data.targets).flatMap(([t, x]) => {
+    const r = (x as {recorded: {rows: Row[]}}).recorded.rows.find(row => row.method === "budget_beam")![m];
+    return r.in_range && r.ratio ? [`${m}@${Number(t).toFixed(2)}=${r.ratio[0].toFixed(4)}${r.ratio[1] === null ? ":hollow" : ""}`] : [];
+  }));
+  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(pointsOf(d));
+  // The export's row is the pareto record itself (the server copies results/<exp>/pareto/<t>_budget_beam.json).
+  const overview = await (await page.request.get("/api/overview")).json();
+  for (const p of overview.curves.find((c: {id: string}) => c.id === "msmarco1m").points) {
+    const row = d.targets[String(p.target)].recorded.rows.find((r: Row) => r.method === "budget_beam");
+    expect(row.time.ratio).toEqual(p.time_speedup);
+    expect(row.dist.ratio).toEqual(p.dist_speedup_vs_fixed);
+  }
+  await expect(card.getByTestId("saving-sentences")).toHaveText("Budget Beam's saving rises from 1.13× at 0.90 to a peak of 1.63× at 0.98 (time), " +
+    "then falls to 1.53× at 0.99. Distances fall a little more than time at every target; the gap is Budget Beam's extra work per distance.");
+  await expect(chart).toHaveAttribute("data-gaps", "");
+  // The target buttons move only the thin marker line; Time / Distances changes nothing here.
+  for (const key of ["0.9", "0.99"]) {
+    await page.getByTestId(`target-${key}`).click();
+    await expect(chart).toHaveAttribute("data-selected", Number(key).toFixed(2));
+  }
+  await page.getByTestId("mode-dist").click();
+  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(pointsOf(d));
+  // An out-of-range target is a gap, a point without an interval is hollow.
+  await chooseGraph(page, "msmarco1m_vamana");
+  await expect(card).toHaveAttribute("data-exp", "msmarco1m_vamana");
+  await expect(chart).toHaveAttribute("data-gaps", "0.90:out of range");
+  await expect(chart).toHaveAttribute("data-points", /time@0\.92=1\.0041:hollow/);
+  await expect(chart.locator("svg").getByText("no interval", {exact: true})).toHaveCount(1);
+  await expect(chart.locator("svg").getByText("out of range", {exact: true})).toHaveCount(1);
+  // The second sentence only where distances fall more than time at every target in range.
+  await chooseGraph(page, "msmarco1m_vamana_ssd");
+  await expect(card.getByTestId("saving-sentences")).not.toContainText("Distances fall");
+});
+
+test("Results: the graph label always names the experiment drawn (2d)", async ({page}) => {
+  await page.goto("/results");
+  const results = page.getByTestId("page-results");
+  const graph = page.getByTestId("graph");
+  const row = page.getByTestId("speedup-row-budget_beam");
+  const shown = page.getByTestId("comparison-graph");
+  const check = async (exp: string, name: string, embedding: string, value: string, interval: string) => {
+    await expect(results).toHaveAttribute("data-exp", exp);
+    await expect(graph).toHaveText(name);
+    await expect(page.getByTestId("embedding")).toHaveText(`Embedding · ${embedding}`);
+    await expect(shown).toHaveText(exp === "gist1m" || exp === SSD ? name : `${name} · ${embedding}`);
+    await expect(row).toContainText(value);
+    await expect(row).toContainText(interval);
+  };
+  const choose = async (embedding: string) => {
+    await page.getByTestId("embedding").click();
+    await page.getByTestId(`embedding-${embedding}`).click();
+  };
+  const hnsw = ["msmarco1m", "MS MARCO 1M · HNSW", "bge-small", "1.33×", "1.25–1.40"] as const;
+  const nsg = ["msmarco1m_nsg", "MS MARCO 1M · NSG", "bge-small", "1.41×", "1.36–1.50"] as const;
+  // The records: HNSW time_speedup [1.331, 1.255, 1.397], NSG [1.414, 1.356, 1.500] at 0.95.
+  for (const [exp, ratio] of [["msmarco1m", [1.331, 1.255, 1.397]], ["msmarco1m_nsg", [1.414, 1.356, 1.5]]] as const) {
+    const bb = (await doc(page, exp)).targets["0.95"].recorded.rows.find((r: {method: string}) => r.method === "budget_beam");
+    expect(bb.time.ratio.map((v: number) => Number(v.toFixed(3)))).toEqual(ratio);
+  }
+  await check(...hnsw);
+  await chooseGraph(page, "msmarco1m_nsg");
+  await check(...nsg);
+  await choose("base");
+  await expect(results).toHaveAttribute("data-exp", "msmarco1m_bgebase_nsg");
+  await expect(shown).toHaveText("MS MARCO 1M · NSG · bge-base");
+  await chooseGraph(page, "msmarco1m");
+  await expect(results).toHaveAttribute("data-exp", "msmarco1m_bgebase");
+  await expect(shown).toHaveText("MS MARCO 1M · HNSW · bge-base");
+  await chooseGraph(page, "gist1m");
+  await expect(results).toHaveAttribute("data-exp", "gist1m");
+  await expect(page.getByTestId("embedding")).toHaveText("Embedding · bge-small");
+  await expect(shown).toHaveText("GIST1M · HNSW");
+  await chooseGraph(page, "msmarco1m_nsg");
+  await expect(results).toHaveAttribute("data-exp", "msmarco1m_bgebase_nsg");
+  await choose("small");
+  await check(...nsg);
+  await chooseGraph(page, "msmarco1m");
+  await check(...hnsw);
+  // A shortcut typed while the graph select keeps focus after a mouse choice (the Nov 30 case):
+  // M switches Time / Distances and never moves the graph.
+  await expect(graph).toBeFocused();
+  await page.keyboard.press("m");
+  await expect(results).toHaveAttribute("data-mode", "dist");
+  await expect(results).toHaveAttribute("data-exp", "msmarco1m");
+  await expect(graph).toHaveText(hnsw[1]);
+  await page.keyboard.press("m");
+  await page.keyboard.press("3");
+  await check(...hnsw);
+  await page.keyboard.press("g");
+  await check(...nsg);
+});
+
+test("Results: the embedding control keeps its place on every graph, disabled where bge-base was not run", async ({page}) => {
+  await page.goto("/results");
+  const slot = page.getByTestId("embedding-slot");
+  const trigger = page.getByTestId("embedding");
+  const bar = page.getByTestId("topbar");
+  await expect(trigger).toHaveText("Embedding · bge-small");
+  await expect(bar.getByText("Embedding", {exact: true})).toHaveCount(0);
+  await page.getByTestId("graph").click();
+  await expect(page.getByRole("option")).toHaveText(GRAPH_ORDER);
+  await page.keyboard.press("Escape");
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    let first: {x: number; y: number; width: number; height: number} | null = null;
+    for (const exp of ["msmarco1m", "msmarco1m_nsg", "msmarco1m_vamana", "gist1m", SSD]) {
+      await chooseGraph(page, exp);
+      await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", exp);
+      const box = (await slot.boundingBox())!;
+      if (first) expect(box).toEqual(first); else first = box;
+      const enabled = !["gist1m", SSD].includes(exp);
+      if (enabled) await expect(trigger).toBeEnabled(); else await expect(trigger).toBeDisabled();
+      await expect(trigger).toHaveText("Embedding · bge-small");
+      // Every control in the bar is h-9 (36 px) with the same border and radius.
+      const controls = bar.locator("[role=combobox], [role=group], [data-testid=info-button]");
+      const styles = await controls.evaluateAll(els => els.map(el => {
+        const s = getComputedStyle(el);
+        return [el.getBoundingClientRect().height, s.borderTopWidth, s.borderTopColor, s.borderTopLeftRadius].join(" ");
+      }));
+      expect(new Set(styles).size, styles.join(" | ")).toBe(1);
+      expect(styles[0].startsWith("36 ")).toBe(true);
+      // The bar wraps only between whole controls: no control is taller than one line.
+      expect(await bar.locator("[role=group]").evaluateAll(groups => groups.every(g => {
+        const items = [...g.children].map(c => c.getBoundingClientRect().top);
+        return Math.max(...items) - Math.min(...items) < 1;
+      }))).toBe(true);
+    }
+  }
+  await chooseGraph(page, "gist1m");
+  await expect(page.getByTestId("graph")).toBeFocused();  // the closed list hands focus back first
+  await page.getByTestId("embedding-disabled").focus();
+  await expect(page.getByRole("tooltip")).toHaveText("bge-base was run on MS MARCO HNSW, NSG and Vamana only.");
+  await page.keyboard.press("Escape");
+  await chooseGraph(page, "msmarco1m");
+  await trigger.click();
+  await expect(page.getByRole("option")).toHaveText(["bge-small (384-d)", "bge-base (768-d)"]);
+  await page.keyboard.press("Escape");
 });
 
 test("Live search: the switch moves the path chart between live time and counted distances", async ({ page }) => {
@@ -507,64 +641,167 @@ test("Live search: Hard ranked lists, any test query by index, others refused, t
   await liveOk(page);
 });
 
-test("Live search: a graph switch shows the loading state, then answers", async ({ page }) => {
+test("Live search: HNSW and NSG are ready after start, so switching between them loads nothing", async ({ page }) => {
+  await expect.poll(async () => (await (await page.request.get("/api/experiments")).json()).ready ?? [], {timeout: LOAD})
+    .toEqual(expect.arrayContaining(["msmarco1m", "msmarco1m_nsg"]));
+  const state = await (await page.request.get("/api/experiments")).json();
+  expect(state.resident).toEqual(["msmarco1m", "msmarco1m_nsg"]);
+  expect(Object.keys(state.infos)).toEqual(expect.arrayContaining(["msmarco1m", "msmarco1m_nsg"]));
+  const loads: string[] = [];
+  page.on("request", r => { if (r.url().endsWith("/api/load")) loads.push(r.postData() ?? ""); });
   await page.goto("/live");
   await ready(page, "/live");
   await page.getByTestId("graph").click();
+  await expect(page.getByRole("option")).toHaveText(GRAPH_ORDER);
+  for (const id of ["msmarco1m", "msmarco1m_nsg"]) await expect(page.getByTestId(`graph-${id}`)).toHaveAttribute("data-engine", "ready");
   await page.getByTestId("graph-msmarco1m_nsg").click();
-  await expect(page.getByTestId("live-state")).toHaveAttribute("data-state", /loading|idle/);
-  await expect(page.getByTestId("search-walk")).toHaveCount(0);
-  await expect(page.getByTestId("loading")).toBeVisible();
+  await expect(page.getByTestId("live-state")).toHaveAttribute("data-state", "ready");
   await submitIndex(page, 2193);
   await expect(page.getByTestId("page-live")).toHaveAttribute("data-exp", "msmarco1m_nsg");
-  await page.getByTestId("graph").click();
-  await page.getByTestId("graph-msmarco1m").click();
+  await chooseGraph(page, "msmarco1m");
   await ready(page, "/live");
+  expect(loads).toEqual([]);
+  await expect(page.getByTestId("nav-engine")).toBeAttached();
 });
 
-test("Results: capture All and Hard with both group charts, then check the stacked layout", async ({ page }) => {
+test("Live search: the path chart draws the saved run beside the live one in Time, one line in Distances", async ({page}) => {
+  const replay = fixture("replay_msmarco1m_2193");
+  const fmt = (v: number) => (v < 10 ? String(Number(v.toFixed(1))) : Math.round(v).toLocaleString("en-US"));
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => {release = resolve;});
+  await page.route("**/data/replays/msmarco1m/2193.json", r => r.fulfill({json: replay}));
+  // A late saved run for an earlier query must never replace the current one.
+  await page.route("**/data/replays/msmarco1m/711.json", async r => { await gate; await r.fulfill({json: replay}).catch(() => {}); });
+  await page.goto("/live");
+  await submitIndex(page, 711);
+  await submitIndex(page, 2193);
+  release();
+  const path = page.getByTestId("path-card");
+  const chart = path.getByTestId("path-chart");
+  await expect(chart).toHaveAttribute("data-axis", "time");
+  await expect(chart).toHaveAttribute("data-lines", "2");
+  await expect(chart).toHaveAttribute("data-markers", "fixed_matched,budget_beam");
+  await expect(chart).toHaveAttribute("data-saved-markers", "fixed_matched,budget_beam");
+  const legend = path.getByTestId("run-legend");
+  await expect(legend).toContainText("live · this laptop · now");
+  await expect(legend).toContainText(`saved run · ${replay.meta.label} · recorded ${replay.meta.date}`);
+  await expect(path.getByTestId("band-note")).toContainText("(live, this laptop)");
+  await expect(path.getByTestId("band-note")).toContainText("(saved run)");
+  await expect(path.getByTestId("band-note")).toHaveAttribute("data-style", /saved|loss/);
+  const saved = replay.probe.targets["0.95"];
+  await expect(path.getByTestId("legend-budget_beam")).toContainText(`saved ${fmt(saved.budget_beam.total_us)} µs`);
+  await expect(path.getByTestId("legend-budget_beam")).toContainText("live ");
+  await expect(path.getByTestId("saved-run-note")).toHaveCount(0);
+  await page.getByTestId("mode-dist").click();
+  await expect(chart).toHaveAttribute("data-axis", "dist");
+  await expect(chart).toHaveAttribute("data-lines", "1");
+  await expect(chart).toHaveAttribute("data-saved-markers", "");
+  await expect(path.getByTestId("saved-run-note")).toHaveText("Saved and live runs do the same work.");
+  await expect(path.getByTestId("run-legend")).toHaveCount(0);
+  // A replay for another query is refused, a missing one is said, typed text has none.
+  await page.getByTestId("mode-time").click();
+  await page.route("**/data/replays/msmarco1m/1624.json", r => r.fulfill({json: replay}));
+  await submitIndex(page, 1624);
+  await expect(path.getByTestId("saved-run-note")).toContainText("Saved run unavailable: The replay belongs to a different experiment or test query.");
+  await expect(chart).toHaveAttribute("data-lines", "1");
+  // A 404 falls back to the export's stored entry, so use a test query the export does not store.
+  const exportDoc = await doc(page, "msmarco1m");
+  const members: number[] = (await (await page.request.get("/data/groups/msmarco1m.json")).json()).targets["0.95"].groups.all.members;
+  const unsaved = members.find(id => ![711, 1624, 2193].includes(id) && !exportDoc.queries.some((q: {test_index: number}) => q.test_index === id))!;
+  await page.route(`**/data/replays/msmarco1m/${unsaved}.json`, r => r.fulfill({status: 404, json: {error: `no saved replay for msmarco1m test query ${unsaved}`}}));
+  await submitIndex(page, unsaved);
+  await expect(path.getByTestId("saved-run-note")).toHaveText(`Saved run unavailable: no saved replay for msmarco1m test query ${unsaved}`);
+  const custom = fixture("live_msmarco1m_0.95_custom");
+  const text = "define seasickness symptoms";
+  await page.route("**/api/search", r => r.fulfill({json: {...custom, identity: {...custom.identity, target: 0.95,
+    text_sha256: createHash("sha256").update(text).digest("hex")}}}));
+  await page.getByTestId("query-index").fill(text);
+  await page.getByTestId("query-go").click();
+  await liveOk(page);
+  await expect(path.getByTestId("saved-run-note")).toHaveText("No saved run for typed queries.");
+  await expect(chart).toHaveAttribute("data-lines", "1");
+});
+
+test("logo: three candidates and the chart marker at 12 to 128 px on dark and light themes", async ({page}) => {
+  mkdirSync(SHOTS, {recursive: true});
+  const sizes = [12, 14, 16, 24, 48, 128];
+  const accent = "#F59E6E";
+  const r = 8.16;
+  const hex = Array.from({length: 6}, (_, i) => {
+    const a = (Math.PI / 3) * i + Math.PI / 6;
+    return `${(12 + Math.cos(a) * r * 1.05).toFixed(2)},${(12 + Math.sin(a) * r * 1.05).toFixed(2)}`;
+  }).join(" ");
+  const rows: [string, string][] = [
+    ...Object.entries(LOGOS).map(([name, parts]) => [`${name}${name === LOGO_NAME ? " (chosen: logo)" : ""}`,
+      parts.map(p => partMarkup(p, accent)).join("")] as [string, string]),
+    ["chart and table marker (chosen)", `<path d="${beamD(9)}" transform="translate(12 12)" fill="${accent}"/>`],
+    ["circle · fixed ef", `<circle cx="12" cy="12" r="${r}" fill="#72A8FF"/>`],
+    ["triangle · one-shot", `<path d="M12,${12 - r * 1.1} L${12 + r * 1.05},${12 + r * 0.75} L${12 - r * 1.05},${12 + r * 0.75} Z" fill="#5BD5A0"/>`],
+    ["hexagon · tuned one-shot", `<polygon points="${hex}" fill="none" stroke="#5BD5A0" stroke-width="2.2"/>`],
+    ["square · recall target", `<rect x="${12 - r * 0.85}" y="${12 - r * 0.85}" width="${r * 1.7}" height="${r * 1.7}" rx="1.5" fill="#ED91C6"/>`],
+  ];
+  const theme = (bg: string, ink: string, title: string) => `<section style="background:${bg};color:${ink};padding:20px 28px">
+    <h2 style="margin:0 0 8px;font-size:16px">${title}</h2><table><tr><th></th>${sizes.map(s => `<th>${s} px</th>`).join("")}</tr>
+    ${rows.map(([name, body]) => `<tr><th>${name}</th>${sizes.map(s => `<td><svg width="${s}" height="${s}" viewBox="0 0 24 24">${body}</svg></td>`).join("")}</tr>`).join("")}
+    </table></section>`;
+  await page.setViewportSize({width: 1500, height: 900});
+  await page.setContent(`<!doctype html><meta charset=utf-8><style>body{margin:0;font:14px system-ui}
+    td,th{padding:6px 12px;text-align:center;vertical-align:middle;font-weight:500}th:first-child{text-align:left;white-space:nowrap}</style>
+    ${theme("#17191C", "#E8EAED", "Dark theme (card surface)")}${theme("#FFFFFF", "#1B1D21", "Light theme")}`);
+  await page.screenshot({path: join(SHOTS, "logo-sheet.png"), fullPage: true});
+  expect(LOGO_NAME).toBe("beamStop");
+  expect(BEAM.bar).toBeGreaterThan(0);  // the marker's stop bar is centred on the value
+});
+
+test("Results: capture All and Hard; one comparison card, the saving card below a divider, no replay", async ({ page }) => {
   mkdirSync(SHOTS, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/results");
   await expectDrawer(page, false);
+  const groups = await (await page.request.get("/data/groups/msmarco1m.json")).json();
   for (const group of ["all", "hard"]) {
     if (group === "hard") await page.getByTestId("group-hard").click();
     await expect(page.getByTestId(`group-${group}`)).toHaveAttribute("aria-pressed", "true");
-    const groups = await (await page.request.get("/data/groups/msmarco1m.json")).json();
-    const expected = groups.targets["0.95"].groups[group];
-    await expect(page.getByTestId("group-count")).toContainText(expected.count.toLocaleString("en-US"));
-    const leftChart = page.getByTestId("query-card");
-    const rightChart = page.getByTestId("group-ratios");
-    await expect(leftChart.getByTestId("path-chart").locator("svg")).toBeVisible();
-    await expect(leftChart.getByTestId("decision-strip").locator("svg")).toBeVisible();
-    await expect(rightChart.getByTestId("group-row-budget_beam").locator(".plot svg")).toBeVisible();
+    await expect(page.getByTestId("group-count")).toContainText(groups.targets["0.95"].groups[group].count.toLocaleString("en-US"));
+    // One method comparison; the replay panel, its member picker, path and strip are gone.
+    await expect(page.getByTestId("recorded-card")).toHaveCount(1);
+    await expect(page.locator("[data-testid=group-plot], [data-testid=speedup]")).toHaveCount(1);
+    for (const gone of ["query-card", "member-picker", "path-chart", "decision-strip", "group-plot-ranked"]) {
+      await expect(page.getByTestId(gone)).toHaveCount(0);
+    }
+    const row = page.getByTestId(group === "all" ? "speedup-row-budget_beam" : "group-row-budget_beam");
+    await expect(row.locator(".plot svg")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    const left = (await leftChart.boundingBox())!;
-    const right = (await rightChart.boundingBox())!;
-    expect(left.x + left.width).toBeLessThan(right.x);
-    expect(left.y).toBe(right.y);
+    const card = (await page.getByTestId("recorded-card").boundingBox())!;
+    const rule = (await page.getByRole("separator").boundingBox())!;
+    const curve = (await page.getByTestId("saving-curve").boundingBox())!;
+    expect(rule.y).toBeGreaterThanOrEqual(card.y + card.height);
+    expect(curve.y).toBeGreaterThan(rule.y);
+    expect(Math.abs(card.width - curve.width)).toBeLessThan(2);
     await page.screenshot({ path: join(SHOTS, group === "all" ? "results.png" : "results_hard.png") });
     if (group === "all") await page.screenshot({ path: join(SHOTS, "results_full.png"), fullPage: true });
   }
   await page.setViewportSize({ width: 1000, height: 720 });
-  const left = (await page.getByTestId("query-card").boundingBox())!;
-  const right = (await page.getByTestId("group-ratios").boundingBox())!;
-  expect(right.y).toBeGreaterThanOrEqual(left.y + left.height);
   expect(await overlaps(page)).toEqual([]);
 });
 
-test("screenshots of every page at 1440 x 900", async ({ page }) => {
+test("screenshots of every page at 1280 x 720, 1440 x 900 and 1920 x 1080", async ({ page }) => {
   mkdirSync(SHOTS, { recursive: true });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  for (const [path, id] of PAGES) {
-    if (path === "/results") continue; // Captured by the Results layout test.
-    await page.goto(path);
-    await expect(page.getByTestId(id)).toBeVisible();
-    await ready(page, path);
-    await expectDrawer(page, false);
-    const name = path === "/" ? "overview" : path.slice(1);
-    await page.screenshot({ path: join(SHOTS, `${name}.png`) });
-    if (path === "/live") await page.screenshot({ path: join(SHOTS, `${name}_full.png`), fullPage: true });
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    for (const [path, id] of PAGES) {
+      await page.goto(path);
+      await expect(page.getByTestId(id)).toBeVisible();
+      await ready(page, path);
+      const name = path === "/" ? "overview" : path.slice(1);
+      if (path === "/live") await submitIndex(page, 2193);
+      if (path === "/") await expect(page.getByTestId("graph-curves").locator("svg")).toBeVisible();
+      if (path === "/results") await expect(page.getByTestId("saving-chart").locator("svg")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: join(SHOTS, `${name}_${size.width}x${size.height}.png`), fullPage: true });
+      if (size.width === 1440 && path !== "/results") await page.screenshot({ path: join(SHOTS, `${name}.png`) });
+      if (size.width === 1440 && path === "/live") await page.screenshot({ path: join(SHOTS, "live_full.png"), fullPage: true });
+    }
   }
 });
 
@@ -615,199 +852,80 @@ async function dismissNote(page: Page, trigger: Locator) {
   await expect(trigger).toHaveCSS("outline-style", "solid");
 }
 
-async function pickMember(page: Page, id: number) {
-  const picker = page.getByTestId("member-picker");
-  await picker.press("Enter");
-  const search = page.getByRole("searchbox", {name: "Search group members"});
-  await expect(search).toBeFocused();
-  await search.fill(`#${id}`);
-  await page.getByLabel("Matching test queries").selectOption(String(id));
-  await page.getByLabel("Matching test queries").press("Enter");
-  await expect(picker).toBeFocused();
-  await expect(page.getByTestId("query-card")).toHaveAttribute("data-query", String(id));
-}
-
-test("Results: source fields, path stops, marker defaults and group members", async ({page}) => {
+test("Results: All reads the published rows, Hard its group records with both mean recalls", async ({page}) => {
   expect((await (await page.request.get("/api/health")).json()).live).toBe(false);
   const records = fixture("groups_at_target_msmarco1m_0.95");
   const membership = fixture("groups_msmarco1m_0.95").targets["0.95"];
-  const replay = fixture("replay_msmarco1m_2193");
-  await page.route("**/data/replays/msmarco1m/2193.json", route => route.fulfill({json: replay}));
   await page.goto("/results");
   const exportDoc = await doc(page, "msmarco1m");
-  const card = page.getByTestId("query-card");
-  const path = page.getByTestId("path-chart");
-  const group = page.getByTestId("group-ratios");
+  const card = page.getByTestId("recorded-card");
   await expect(page.getByTestId("group-count")).toHaveText("2,500 test queries");
-  await expect(card).toHaveAttribute("data-query", "711");
   for (const mode of ["time", "dist"]) {
     await page.getByTestId(`mode-${mode}`).press("Space");
-    await expect(path).toHaveAttribute("data-axis", mode);
+    await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", mode);
     for (const method of membership.methods) {
       const metric = records.groups.all.at_target[method][mode];
-      const row = group.locator(`[data-method="${method}"]`);
-      await expect(row).toBeVisible();
-      if (metric?.ratio == null) continue;
-      await expect(row).toContainText(`${metric.ratio.toFixed(metric.ratio < 1 ? 3 : 2)}×`);
-      if (metric.low != null && metric.high != null) await expect(row).toContainText(`${metric.low.toFixed(2)}–${metric.high.toFixed(2)}`);
-      const published = exportDoc.targets["0.95"].recorded.rows.find((r: {method: string}) => r.method === method)?.[mode]?.ratio;
-      if (published) {
-        for (const [i, key] of ["ratio", "low", "high"].entries()) {
-          if (published[i] == null) expect(metric[key]).toBeNull();
-          else expect(metric[key]).toBeCloseTo(published[i], 9);
-        }
-        await expect(page.getByTestId(`speedup-row-${method}`)).toHaveAttribute("data-value", published[0].toFixed(4));
+      const published = exportDoc.targets["0.95"].recorded.rows.find((r: {method: string}) => r.method === method)?.[mode];
+      if (metric?.ratio == null || !published?.ratio) continue;
+      // The group record over all test queries and the published record hold the same numbers.
+      for (const [i, key] of ["ratio", "low", "high"].entries()) {
+        if (published.ratio[i] == null) expect(metric[key]).toBeNull();
+        else expect(metric[key]).toBeCloseTo(published.ratio[i], 9);
       }
+      await expect(card.getByTestId(`speedup-row-${method}`)).toHaveAttribute("data-value", published.ratio[0].toFixed(4));
     }
-    if (mode === "time") await expect(group.getByTestId("group-row-budget_beam")).toContainText("1.33×");
+    await expect(card.getByTestId("group-plot")).toHaveCount(0);
+    if (mode === "time") await expect(card.getByTestId("speedup-row-budget_beam")).toContainText("1.33×");
   }
   await page.getByTestId("group-hard").click();
-  await expect(card).toHaveAttribute("data-query", "2193");
-  await expect(page.getByTestId("member-picker")).toContainText("define seasickness");
   await expect(page.getByTestId("group-count")).toContainText("101 of");
-  await expect(path).toHaveAttribute("data-markers", "fixed_matched,budget_beam");
-  for (const m of ["budget_beam", "fixed_matched"]) {
-    const stop = replay.rules["0.95"][m];
-    await expect(path.locator("title").filter({hasText: `${stop.dist.toLocaleString("en-US")}, recall ${stop.recall.toFixed(1)}`})).toHaveCount(1);
-  }
-  await expect(page.getByTestId("decision-strip")).toHaveAttribute("data-stop", String(replay.decisions["0.95"].indexOf("0")));
-  await expect(page.getByTestId("band-note")).toContainText(/% more time on this laptop · 61% more distances · recall 1\.0 vs 0\.5 \(0\.5 higher\)/);
-  await page.getByTestId("mode-time").press("Enter");
+  await expect(card.locator("header h2")).toHaveText("Hard · 101 test queries");
+  await expect(card.getByTestId("speedup")).toHaveCount(0);
+  const group = card.getByTestId("group-ratios");
+  await expect(group).toContainText("Mean recall");
   for (const mode of ["dist", "time"]) {
     await page.getByTestId(`mode-${mode}`).click();
-    for (const size of SIZES) {
-      await page.setViewportSize(size);
-      const strip = page.getByTestId("decision-strip").locator("svg");
-      const bars = strip.locator('line[aria-label="Evaluated checkpoint"]');
-      await expect(bars).toHaveCount(12);
-      await expect(strip.locator('line[aria-label="Checkpoint after stop"]')).toHaveCount(0);
-      await expect(strip.locator('rect[aria-label="After stop · not evaluated"]')).toHaveCount(3);
-      await expect(page.getByTestId("decision-strip")).toHaveAttribute("data-after", "12,13,14");
-      await expect(strip.locator("text")).toHaveText([/^λ /, "stop", "After stop · not evaluated"]);
-      // Read the stop bar and its label from one render (a resize redraws the SVG).
-      await expect.poll(() => strip.evaluate(svg => {
-        const bars = svg.querySelectorAll('line[aria-label="Evaluated checkpoint"]');
-        const label = [...svg.querySelectorAll("text")].find(t => t.textContent === "stop");
-        return label?.getAttribute("transform")?.startsWith(`translate(${bars[bars.length - 1]?.getAttribute("x1")},`);
-      })).toBe(true);
-      expect(Number(await bars.last().getAttribute("y2"))).toBeLessThan(Number(await bars.last().getAttribute("y1")));
-      const positions = await bars.evaluateAll(lines => lines.map(line => Number(line.getAttribute("x1"))));
-      const interval = positions[1] - positions[0];
-      expect(interval).toBeGreaterThan(0);
-      positions.slice(1).forEach((position, i) => expect(position - positions[i]).toBeCloseTo(interval, 5));
+    for (const method of membership.methods) {
+      const metric = records.groups.hard.at_target[method]?.[mode];
+      if (metric?.ratio == null) continue;
+      const row = group.getByTestId(`group-row-${method}`);
+      await expect(row).toHaveAttribute("data-value", metric.ratio.toFixed(4));
+      await expect(row).toContainText(`${metric.ratio.toFixed(2)}×`);
+      await expect(row).toContainText(`${metric.recall_mean.toFixed(3)} / ${metric.denominator_recall_mean.toFixed(3)}`);
+      if (metric.verdict) await expect(row).toContainText(metric.verdict);
     }
   }
-  const hard = records.groups.hard.at_target.budget_beam.time;
-  const row = group.getByTestId("group-row-budget_beam");
-  await expect(row).toContainText(`${hard.ratio.toFixed(3)}×`);
-  await expect(row).toContainText(`${hard.recall_mean.toFixed(3)} / ${hard.denominator_recall_mean.toFixed(3)}`);
-  await expect(row.getByRole("button", {name: "Details for Budget Beam"})).toHaveCount(0);
-  const before = await group.innerText();
-  await page.getByTestId("legend-patience").press("Space");
-  await expect(path).toHaveAttribute("data-markers", /patience/);
-  const unsaved = membership.groups.hard.members.find((id: number) => !exportDoc.queries.some((q: {test_index: number}) => q.test_index === id));
-  await pickMember(page, unsaved);
-  await expect(path.locator("svg")).toBeVisible();
-  await card.getByRole("button", {name: "Random", exact: true}).press("Space");
-  expect(membership.groups.hard.members).toContain(Number(await card.getAttribute("data-query")));
-  await expect(path.locator("svg")).toBeVisible();
-  expect(await group.innerText()).toBe(before);
-  await expect(page.getByTestId("speedup-row-budget_beam")).toContainText("1.33×");
-  await page.reload();
-  await page.getByTestId("group-hard").click();
-  await expect(path).toHaveAttribute("data-markers", "fixed_matched,budget_beam");
 });
 
-test("Results: the terminal checkpoint marks the stop without a decision bar", async ({page}) => {
-  const replay = fixture("replay_msmarco1m_2193");
-  const target = "0.95";
-  const evaluated = replay.checkpoints.best.length - 1;
-  replay.decisions[target] = "1".repeat(evaluated) + "-";
-  const exportDoc = await doc(page, "msmarco1m");
-  replay.rules[target].budget_beam.stop = exportDoc.meta.grid.at(-1);
-  await page.route("**/data/replays/msmarco1m/2193.json", route => route.fulfill({json: replay}));
-  await page.goto("/results");
-  await page.getByTestId("group-hard").click();
+test("Live search: the decision strip marks the stop, including a stop at the last checkpoint", async ({page}) => {
+  const live = fixture("live_msmarco1m_0.95_2193");
+  const grid = (await doc(page, "msmarco1m")).meta.grid;
+  const terminal = structuredClone(live);
+  const last = terminal.checkpoints.dist.length - 1;
+  terminal.decisions = "1".repeat(last) + "-";
+  terminal.methods.budget_beam.stop = {...terminal.methods.budget_beam.stop, stop: grid[last], dist: terminal.checkpoints.dist[last]};
+  let answer = live;
+  await page.route("**/api/query?**", r => r.fulfill({json: answer}));
+  await page.goto("/live");
+  await page.getByTestId("mode-dist").click();
+  await submitIndex(page, 2193);
   const strip = page.getByTestId("decision-strip");
-  await expect(strip).toHaveAttribute("data-stop", String(evaluated));
-  const bars = strip.locator('line[aria-label="Evaluated checkpoint"]');
-  await expect(bars).toHaveCount(evaluated);
-  const stop = strip.locator("svg").getByText("stop", {exact: true});
-  await expect(stop).toBeVisible();
-  const lastBarX = Number(await bars.last().getAttribute("x1"));
-  const stopX = await stop.evaluate(node => {
-    const transform = node.getAttribute("transform");
-    return Number(transform?.match(/translate\(([^, ]+)/)?.[1] ?? node.getAttribute("x"));
-  });
-  expect(stopX).toBeGreaterThan(lastBarX);
-});
-
-test("Results: after-stop bars skip missing scores and the final checkpoint", async ({page}) => {
-  const replay = fixture("replay_msmarco1m_2193");
-  const target = "0.95";
-  expect(replay.decisions[target]).toBe("111111111110000000-");
-  await page.route("**/data/replays/msmarco1m/2193.json", route => route.fulfill({json: replay}));
-  await page.goto("/results");
-  await page.getByTestId("group-hard").click();
-  const strip = page.getByTestId("decision-strip");
-  await expect(strip).toHaveAttribute("data-stop", "11");
-  await expect(strip).toHaveAttribute("data-after", "12,13,14");
-  const after = strip.locator('svg rect[aria-label="After stop · not evaluated"]');
-  await expect(after).toHaveCount(3);
-  expect(await after.first().evaluate(el => getComputedStyle(el).fill)).toBe("none");
-  const stopBar = strip.locator('line[aria-label="Evaluated checkpoint"]').last();
-  expect(Number(await stopBar.getAttribute("y1")) - Number(await stopBar.getAttribute("y2"))).toBeGreaterThan(4);
-
-  const edited = fixture("replay_msmarco1m_2193");
-  const grid = edited.checkpoints.best.length;
-  edited.decisions[target] = "1".repeat(grid - 3) + "00-";
-  edited.rules[target].budget_beam.stop = (await doc(page, "msmarco1m")).meta.grid[grid - 3];
-  edited.checkpoints.best[2] = null;
-  await page.unroute("**/data/replays/msmarco1m/2193.json");
-  await page.route("**/data/replays/msmarco1m/2193.json", route => route.fulfill({json: edited}));
+  const svg = strip.locator("svg");
+  await expect(strip).toHaveAttribute("data-stop", String(live.decisions.indexOf("0")));
+  await expect(svg.getByText("stop", {exact: true})).toHaveCount(1);
+  expect(await svg.locator('line[aria-label="Evaluated checkpoint"]').count()).toBeGreaterThan(0);
+  answer = terminal;
   await page.reload();
-  await page.getByTestId("group-hard").click();
-  await expect(strip).toHaveAttribute("data-stop", String(grid - 3));
-  await expect(strip).toHaveAttribute("data-after", String(grid - 2));
-  await expect(after).toHaveCount(1);
-  await expect(strip.locator('line[aria-label="Evaluated checkpoint"]')).toHaveCount(grid - 3);
-  expect(await strip.locator("svg text").filter({hasText: "After stop · not evaluated"})
-    .evaluate(el => getComputedStyle(el).textAnchor)).toBe("end");
-});
-
-test("Results: GIST saved examples and missing replays leave the group intact", async ({page}) => {
-  const data = await doc(page, "gist1m");
-  const groupFile = await (await page.request.get("/data/groups/gist1m.json")).json();
-  const groups = groupFile.targets["0.95"].groups.all;
-  const saved = new Set<number>(data.queries.map((q: {test_index: number}) => q.test_index));
-  const outside = groups.members.find((id: number) => !saved.has(id));
-  const stored = groups.members.find((id: number) => saved.has(id));
-  // Model a group export served with an incomplete replay store. Use a real
-  // absent filename and let the unmodified backend answer the replay request.
-  const missing = Math.max(...groups.members) + 1;
-  groups.members.push(missing);
-  await page.route("**/data/groups/gist1m.json", route => route.fulfill({json: groupFile}));
-  await page.goto("/results");
-  await page.getByTestId("graph").click();
-  await page.getByTestId("graph-gist1m").click();
-  await pickMember(page, outside);
-  await expect(page.getByTestId("member-picker")).toContainText(`image descriptor #${outside}`);
-  await expect(page.getByTestId("decision-strip").locator("svg")).toBeVisible();
-  const before = await page.getByTestId("group-ratios").innerText();
-  await page.route(`**/data/replays/gist1m/${stored}.json`, route => route.fulfill({status: 404, json: {error: "Missing saved example file."}}));
-  await pickMember(page, stored);
-  await expect(page.getByTestId("decision-strip").locator("svg")).toBeVisible();
-  expect((await page.request.get(`/data/replays/gist1m/${missing}.json`)).status()).toBe(404);
-  await pickMember(page, missing);
-  await expect(page.getByTestId("query-card")).toContainText(/Replay unavailable.*no saved replay/i);
-  await expect(page.getByTestId("decision-strip")).toHaveCount(0);
-  expect(await page.getByTestId("group-ratios").innerText()).toBe(before);
+  await page.getByTestId("mode-dist").click();
+  await submitIndex(page, 2193);
+  await expect(strip).toHaveAttribute("data-stop", String(last));
+  await expect(svg.getByText("stop", {exact: true})).toHaveCount(1);
+  await expect(svg.locator('line[aria-label="Checkpoint after stop"]')).toHaveCount(0);
 });
 
 test("Results: group eligibility, missing interval, oracle and absent records", async ({page}) => {
   const data = fixture("groups_msmarco1m_0.95");
-  const group = data.targets["0.95"].groups.all;
-  group.representative = {test_index: 711, in_group: true};
+  const group = data.targets["0.95"].groups.typical_savings;
   const metric = group.at_target.budget_beam.time;
   metric.low = metric.high = null;
   metric.interval_note = "Too few resampled queries for an interval.";
@@ -816,33 +934,29 @@ test("Results: group eligibility, missing interval, oracle and absent records", 
   data.targets["0.95"].groups.hard = fixture("groups_edge_cases").eligible_empty.groups.hard;
   await page.route("**/data/groups/msmarco1m.json", route => route.fulfill({json: data}));
   await page.goto("/results");
-  await expect(page.getByTestId("query-card")).toHaveAttribute("data-query", "711");
-  const row = page.getByTestId("group-row-budget_beam");
+  await page.getByTestId("group-typical").click();
+  const card = page.getByTestId("group-ratios");
+  const row = card.getByTestId("group-row-budget_beam");
   await expect(row).toContainText(metric.interval_note);
+  await expect(row).toContainText("no interval");
   await expect(row.locator('[aria-label="dot"]')).toHaveCount(1);
-  expect((await methodIds(page.getByTestId("group-plot").locator('[data-method="one_shot_best"], [data-method="one_shot_chosen"]'))).slice(0, 2))
+  expect((await methodIds(card.getByTestId("group-plot").locator('[data-method="one_shot_best"], [data-method="one_shot_chosen"]'))).slice(0, 2))
     .toEqual(["one_shot_best", "one_shot_chosen"]);
-  await expect(page.getByTestId("group-row-patience").getByTestId("status-reason"))
+  await expect(card.getByTestId("group-row-patience").getByTestId("status-reason"))
     .toHaveText("Unavailable · This group record has no estimate for this measure");
-  const oracle = page.getByTestId("group-row-oracle");
+  const oracle = card.getByTestId("group-row-oracle");
   await expect(oracle.getByTestId("status-reason")).toContainText(group.at_target.oracle.time.reason);
   await expect(oracle.getByRole("button", {name: /^Details for /})).toHaveCount(0);
   await page.getByTestId("mode-dist").click();
-  await expect(page.getByTestId("group-row-oracle")).toHaveAttribute("data-status", "available");
+  await expect(card.getByTestId("group-row-oracle")).toHaveAttribute("data-status", "available");
   await page.getByTestId("group-hard").click();
-  await expect(page.getByTestId("member-picker")).toBeDisabled();
-  await expect(page.getByTestId("query-card")).toContainText("Empty group");
+  await expect(page.getByTestId("recorded-card")).toContainText("Empty group");
   await page.getByTestId("graph").click();
   await page.getByTestId("graph-msmarco1m_vamana").click();
   await page.getByTestId("target-0.9").click();
-  await expect(page.getByTestId("query-card")).toContainText(/Unavailable.*calibrated range/);
-  await expect(page.getByTestId("member-picker")).toBeDisabled();
-  await page.getByTestId("group-easy").click();
-  await expect(page.getByTestId("legend-fixed")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("legend-fixed_matched")).toHaveCount(0);
-  await expect(page.getByTestId("query-card")).toContainText("fixed ef at its calibrated setting");
+  await expect(page.getByTestId("recorded-card")).toContainText(/Unavailable.*calibrated range/);
+  await page.getByTestId("group-all").click();
   await expect(page.getByTestId("speedup-row-one_shot_best")).toContainText("rival_choice reached nothing on calibration queries");
-  await expect(page.getByTestId("legend-one_shot_chosen")).toContainText("no cap reaches the target on calibration queries");
 });
 
 for (const generation of ["legacy", "current"]) {
@@ -867,8 +981,7 @@ for (const generation of ["legacy", "current"]) {
     }
     await page.route("**/data/groups/msmarco1m.json", route => route.fulfill({json: groups}));
     await page.goto("/results");
-    const comparison = page.getByTestId("group-ratios");
-    await expect(comparison.getByTestId("group-note")).toHaveText("Ratios are against each record's own plain-search baseline.");
+    const comparison = page.getByTestId("recorded-card");
     await expect(comparison).not.toContainText("Counted replays");
     const summary = page.getByLabel("Query group results");
     await expect(summary).toContainText(population);
@@ -877,7 +990,8 @@ for (const generation of ["legacy", "current"]) {
     await info.press("Enter");
     const lines = page.getByTestId("info");
     await expect(lines.getByText("Query groups", {exact: true})).toBeVisible();
-    await expect(lines).toContainText("Examples and draws");
+    await expect(lines).not.toContainText("Examples and draws");
+    await expect(lines).toContainText("Saving by recall target");
     await expect(lines).not.toContainText(/made at|committed in/);
     await expect(lines).not.toContainText(/half[ -][ab]\b|held-out|never used to train or tune/i);
     await expect(lines).not.toContainText("hard pick pool");
@@ -885,84 +999,14 @@ for (const generation of ["legacy", "current"]) {
     await page.getByTestId("group-hard").click();
     await expect(summary).toContainText("found more true neighbours");
     await expect(summary).not.toContainText("hard pick pool");
-    await page.getByText("How the representative was chosen").click();
-    const pickRule = page.getByTestId("query-card").locator("details").filter({hasText: "How the representative was chosen"});
-    await expect(pickRule).toContainText("the median by extra distances");
-    await expect(pickRule).toContainText(matching);
-    await expect(pickRule).not.toContainText("hard pick pool");
-    const legend = page.getByRole("group", {name: "Method stops"});
-    const matchInfo = legend.getByRole("button", {name: "How fixed ef is matched"});
+    await expect(page.getByTestId("group-note")).toContainText("Ratios are against each record's own plain-search baseline.");
+    await expect(comparison).not.toContainText(/Counted replays|hard pick pool/);
+    const matchInfo = page.getByTestId("group-reference").getByRole("button", {name: "How fixed ef is matched"});
     await matchInfo.press("Enter");
-    await expect(page.getByRole("dialog")).toHaveText(matching);
+    await expect(page.getByRole("dialog")).toContainText(matching);
     await dismissNote(page, matchInfo);
   });
 }
-
-test("Results: delayed replay responses cannot replace a newer selection", async ({page}) => {
-  const data = fixture("groups_msmarco1m_0.95");
-  const all = data.targets["0.95"].groups.all;
-  all.representative = {test_index: 711, in_group: true};
-  await page.route("**/data/groups/msmarco1m.json", async route => {
-    const groups = await (await route.fetch()).json();
-    groups.targets["0.95"] = data.targets["0.95"];
-    await route.fulfill({json: groups});
-  });
-  let release!: () => void;
-  const gate = new Promise<void>(resolve => {release = resolve;});
-  let started!: () => void;
-  const pending = new Promise<void>(resolve => {started = resolve;});
-  let finished!: () => void;
-  const delivered = new Promise<void>(resolve => {finished = resolve;});
-  await page.route("**/data/replays/msmarco1m/711.json", async route => {
-    started();
-    await gate;
-    try { await route.fulfill({status: 500, json: {error: "obsolete replay error"}}); } finally { finished(); }
-  });
-  await page.goto("/results");
-  await pending;
-  await page.getByTestId("group-hard").click();
-  await pickMember(page, 1624);
-  await page.getByTestId("target-0.97").click();
-  await page.getByTestId("graph").click();
-  await page.getByTestId("graph-msmarco1m_nsg").click();
-  const expected = (await (await page.request.get("/data/groups/msmarco1m_nsg.json")).json()).targets["0.97"].groups.hard.representative.test_index;
-  const card = page.getByTestId("query-card");
-  await expect(card).toHaveAttribute("data-query", String(expected));
-  await expect(page.getByTestId("decision-strip").locator("svg")).toBeVisible();
-  const before = await card.innerText();
-  const stops = await page.getByTestId("path-chart").locator("title").allTextContents();
-  const decision = await page.getByTestId("decision-strip").getAttribute("data-stop");
-  release();
-  await delivered;
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  expect(await card.innerText()).toBe(before);
-  expect(await page.getByTestId("path-chart").locator("title").allTextContents()).toEqual(stops);
-  await expect(page.getByTestId("decision-strip")).toHaveAttribute("data-stop", decision!);
-});
-
-test("Results: identical text, wrong identity and absent probe retain the selected ID", async ({page}) => {
-  const data = fixture("groups_msmarco1m_0.95");
-  const replay = fixture("replay_msmarco1m_2193");
-  data.query_text["711"] = data.query_text["2193"];
-  data.targets["0.95"].groups.all.representative = {test_index: -1, in_group: false};
-  await page.route("**/data/groups/msmarco1m.json", route => route.fulfill({json: data}));
-  await page.route("**/data/replays/msmarco1m/711.json", route => route.fulfill({json: replay}));
-  delete replay.probe;
-  await page.route("**/data/replays/msmarco1m/2193.json", route => route.fulfill({json: replay}));
-  await page.goto("/results");
-  // An invalid representative falls back to the group's first member by test index.
-  const first = Math.min(...data.targets["0.95"].groups.all.members);
-  await expect(page.getByTestId("query-card")).toHaveAttribute("data-query", String(first));
-  await expect(page.getByTestId("default-member")).toBeVisible();
-  await pickMember(page, 711);
-  await expect(page.getByTestId("query-card")).toContainText("different experiment or test query");
-  await pickMember(page, 2193);
-  await expect(page.getByTestId("query-card")).toContainText("Time unavailable");
-  await expect(page.getByTestId("path-chart")).toHaveCount(0);
-  await expect(page.getByTestId("group-ratios")).toHaveAttribute("data-mode", "time");
-  await page.getByTestId("mode-dist").press("Space");
-  await expect(page.getByTestId("decision-strip").locator("svg")).toBeVisible();
-});
 
 test("Results: missing groups preserve the legacy count contract", async ({page}) => {
   const source = await doc(page, "msmarco1m");
@@ -1035,77 +1079,65 @@ test("Results: one ranked list per group with tuned notes at presentation sizes"
   await page.goto("/results");
   const card = page.getByTestId("group-ratios");
   const plot = card.getByTestId("group-plot");
-  await expect(page.getByTestId("legend-one_shot_best")).toHaveAccessibleName(/One-shot, best tuned variant/);
-  await expect(page.getByTestId("speedup-row-one_shot_best")).toContainText("One-shot, best tuned variant");
+  // One name per row: the cap each tuned record chose, from the record.
+  const rows = (await doc(page, "msmarco1m")).targets["0.95"].recorded.rows;
+  const cap = (m: string, key: string) => rows.find((r: {method: string}) => r.method === m)[key];
+  await expect(page.getByTestId("speedup-row-one_shot_best").getByTestId("method-name"))
+    .toHaveText(`One-shot, best tuned variant (cap ${cap("one_shot_best", "best_cap")})`);
+  await expect(page.getByTestId("speedup-row-one_shot_chosen").getByTestId("method-name"))
+    .toHaveText(`One-shot, cap per target (${cap("one_shot_chosen", "chosen_cap")} here)`);
 
   for (const size of SIZES) {
     await page.setViewportSize(size);
-    for (const id of ["all", "hard"]) {
-      await page.getByTestId(`group-${id}`).press("Enter");
-      const recordsByMethod = records[id].at_target;
-      for (const mode of ["time", "dist"]) {
-        await page.getByTestId(`mode-${mode}`).press("Space");
-        await expect(card).toHaveAttribute("data-mode", mode);
-        // Decreasing raw ratio; Array.prototype.sort is stable, so exact ties keep source order.
-        const available = methods.filter(m => typeof recordsByMethod[m][mode]?.ratio === "number")
-          .sort((a, b) => recordsByMethod[b][mode].ratio - recordsByMethod[a][mode].ratio);
-        expect(await methodIds(plot.locator("[data-method]"))).toEqual(available);
-        await expect(card.getByTestId("group-plot-tuned")).toHaveCount(0);
-        await expect(card).not.toContainText("Tuned per target");
-        await expect(card.getByRole("button", {name: /^(Details|Record) for /})).toHaveCount(0);
-        for (const m of available) {
-          const row = plot.getByTestId(`group-row-${m}`);
-          await expect(row.getByRole("button", {name: /^Tuning note for /})).toHaveCount(tuned.includes(m) ? 1 : 0);
-        }
-        if (mode === "time" && id === "all") {
-          // Two records display the same rounded ratio; the raw values order them.
-          expect(available.slice(0, 2)).toEqual(["one_shot_best", "budget_beam"]);
-          for (const m of ["budget_beam", "one_shot_best"]) await expect(plot.getByTestId(`group-row-${m}`)).toContainText("1.33×");
-        }
-        const best = plot.getByTestId("group-row-one_shot_best");
-        const note = best.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
-        await note.focus();
-        const scope = " All 2,500 test queries at exactly 0.95 mean recall, quiet-machine records.";
-        await expect(page.getByRole("tooltip")).toHaveText(`Settings chosen per target on calibration queries. ${pairText.one_shot_best[mode]}${scope}`);
-        await note.press("Escape");
-        await expect(page.getByRole("tooltip")).toHaveCount(0);
-        await expect(best).toContainText(" · tuned");
-        const chosen = plot.getByTestId("group-row-one_shot_chosen").getByRole("button", {name: /^Tuning note for /});
-        await chosen.focus();
-        await expect(page.getByRole("tooltip")).toHaveText(`Settings chosen per target on calibration queries. ${pairText.one_shot_chosen[mode]}${scope}`);
-        await page.mouse.move(0, 0);
-        const cap256 = plot.getByTestId("group-row-one_shot_cap256").getByRole("button", {name: /^Tuning note for /});
-        await cap256.focus();
-        await expect(page.getByRole("tooltip")).toHaveText("Settings chosen per target on calibration queries.");
-        await cap256.press("Escape");
-        await expect(page.getByRole("tooltip")).toHaveCount(0);
-        await expect(card.getByTestId("group-statuses").locator("[data-method]")).toHaveCount(methods.length - available.length - 1);
-        expect((await methodIds(card.locator("[data-method]"))).sort()).toEqual([...methods].sort());
-        await expect(plot.getByTestId("group-row-fixed")).toContainText("fixed ef (plain search)");
-        await expect(card.getByTestId("group-reference")).toHaveText("Replay reference · fixed ef (matched)");
-        for (const m of available) {
-          const row = plot.getByTestId(`group-row-${m}`);
-          await expect(row.locator("[aria-label=dot]")).toHaveCount(1);
-          const metric = recordsByMethod[m][mode];
-          if (metric.low != null && metric.high != null) await expect(row).toContainText(`${metric.low.toFixed(2)}–${metric.high.toFixed(2)}`);
-          if (id === "all") await expect(row).toContainText(metric.verdict);
-          else await expect(row).not.toContainText(/\b(win|tie|loss)\b/);
-        }
-        if (id === "hard") {
-          const beam = plot.getByTestId("group-row-budget_beam");
-          const fixed = plot.getByTestId("group-row-fixed");
-          await expect(beam).toContainText(mode === "time" ? "slower · higher recall" : "more distances · higher recall");
-          await expect(fixed).toContainText(mode === "time" ? "same time · same recall" : "same distances · same recall");
-          if (mode === "time") {
-            await expect(beam).toContainText("0.565×");
-            await expect(beam).toContainText("0.785 / 0.626");
-          }
-        }
-        expect(await plot.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-        expect(await plot.locator("[data-method] > div").evaluateAll(cells =>
-          cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1))).toBe(true);
-        expect(await card.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
+    await page.getByTestId("group-hard").press("Enter");
+    const recordsByMethod = records.hard.at_target;
+    for (const mode of ["time", "dist"]) {
+      await page.getByTestId(`mode-${mode}`).press("Space");
+      await expect(card).toHaveAttribute("data-mode", mode);
+      // Decreasing raw ratio; Array.prototype.sort is stable, so exact ties keep source order.
+      const available = methods.filter(m => typeof recordsByMethod[m][mode]?.ratio === "number")
+        .sort((a, b) => recordsByMethod[b][mode].ratio - recordsByMethod[a][mode].ratio);
+      expect(await methodIds(plot.locator("[data-method]"))).toEqual(available);
+      await expect(card.getByRole("button", {name: /^(Details|Record) for /})).toHaveCount(0);
+      for (const m of available) {
+        const row = plot.getByTestId(`group-row-${m}`);
+        await expect(row.getByRole("button", {name: /^Tuning note for /})).toHaveCount(tuned.includes(m) ? 1 : 0);
+        await expect(row.locator("[aria-label=dot]")).toHaveCount(1);
+        const metric = recordsByMethod[m][mode];
+        if (metric.low != null && metric.high != null) await expect(row).toContainText(`${metric.low.toFixed(2)}–${metric.high.toFixed(2)}`);
+        if (metric.verdict) await expect(row).toContainText(metric.verdict);
       }
+      const best = plot.getByTestId("group-row-one_shot_best");
+      const note = best.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
+      await note.focus();
+      const scope = " All 2,500 test queries at exactly 0.95 mean recall, quiet-machine records.";
+      await expect(page.getByRole("tooltip")).toHaveText(`Settings chosen per target on calibration queries. ${pairText.one_shot_best[mode]}${scope}`);
+      await note.press("Escape");
+      await expect(page.getByRole("tooltip")).toHaveCount(0);
+      await expect(best.getByText("tuned", {exact: true})).toBeVisible();
+      const chosen = plot.getByTestId("group-row-one_shot_chosen").getByRole("button", {name: /^Tuning note for /});
+      await chosen.focus();
+      await expect(page.getByRole("tooltip")).toHaveText(`Settings chosen per target on calibration queries. ${pairText.one_shot_chosen[mode]}${scope}`);
+      await page.mouse.move(0, 0);
+      const cap256 = plot.getByTestId("group-row-one_shot_cap256").getByRole("button", {name: /^Tuning note for /});
+      await cap256.focus();
+      await expect(page.getByRole("tooltip")).toHaveText("Settings chosen per target on calibration queries.");
+      await cap256.press("Escape");
+      await expect(page.getByRole("tooltip")).toHaveCount(0);
+      await expect(card.getByTestId("group-statuses").locator("[data-method]")).toHaveCount(methods.length - available.length - 1);
+      expect((await methodIds(card.locator("[data-method]"))).sort()).toEqual([...methods].sort());
+      await expect(plot.getByTestId("group-row-fixed")).toContainText("Fixed ef (plain search)");
+      await expect(card.getByTestId("group-reference")).toHaveText("Group reference · fixed ef (matched)");
+      if (mode === "time") {
+        const beam = plot.getByTestId("group-row-budget_beam");
+        const hard = recordsByMethod.budget_beam.time;
+        await expect(beam).toContainText(`${hard.ratio.toFixed(2)}×`);
+        await expect(beam).toContainText("0.785 / 0.626");
+      }
+      expect(await card.locator("[data-box=table-scroll]").evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      expect(await plot.locator("[data-method] > div > span").evaluateAll(cells =>
+        cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1))).toBe(true);
+      expect(await card.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
     }
   }
   for (const [target, mode, text] of [
@@ -1115,7 +1147,7 @@ test("Results: one ranked list per group with tuned notes at presentation sizes"
     ["0.90", "dist", "Counted on the same night as Budget Beam, the two are level in distances: 1.01× (0.99–1.02)."]]) {
     await page.getByTestId(`mode-${mode}`).click();
     await page.getByTestId(`target-${target === "0.90" ? "0.9" : target}`).click();
-    await page.getByTestId("group-all").press("Enter");
+    await page.getByTestId("group-easy").press("Enter");
     const tip = card.getByRole("button", {name: "Tuning note for One-shot, best tuned variant"});
     await tip.focus();
     await expect(page.getByRole("tooltip")).toContainText(text);
@@ -1124,6 +1156,7 @@ test("Results: one ranked list per group with tuned notes at presentation sizes"
   }
   await page.getByTestId("mode-time").click();
   await page.getByTestId("target-0.95").click();
+  await page.getByTestId("group-hard").press("Enter");
   const reference = card.getByTestId("group-reference").getByRole("button");
   await reference.press("Enter");
   const matchDetails = page.getByRole("dialog");
@@ -1135,7 +1168,10 @@ test("Results: one ranked list per group with tuned notes at presentation sizes"
 
 test("Results: unavailable methods keep their reasons and out-of-range methods come last", async ({page}) => {
   await page.goto("/results");
+  // Group All shows the published rows; Easy keeps the same statuses with its own records.
+  await page.getByTestId("group-easy").click();
   const card = page.getByTestId("group-ratios");
+  const published = page.getByTestId("recorded-card");
   for (const [exp, target] of [["msmarco1m", "0.98"], ["gist1m", "0.99"]]) {
     if (exp === "gist1m") {
       await page.getByTestId("graph").click();
@@ -1143,10 +1179,10 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
       await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", exp);
     }
     await page.getByTestId(`target-${target}`).click();
-    await expect(card).toContainText(`at exactly ${target} mean recall`);
+    await expect(published).toContainText(`at exactly ${target} mean recall`);
     const data = (await (await page.request.get(`/data/groups/${exp}.json`)).json()).targets[target];
     const methods: string[] = data.methods;
-    const records = data.groups.all.at_target;
+    const records = data.groups.easy.at_target;
     const list = card.getByTestId("group-statuses");
     const rows = list.locator("[data-method]");
     const outOfRange = methods.filter(m => records[m].status === "out_of_range");
@@ -1156,7 +1192,7 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
     await expect(card).not.toContainText(/vs_fixed_matched|not a curve/i);
     if (exp === "msmarco1m") {
       expect(await methodIds(rows)).toEqual(["one_shot_best", "one_shot_chosen", "oracle", ...outOfRange]);
-      await expect(list.getByTestId("group-row-one_shot_best")).toContainText("One-shot, best tuned variant · tuned");
+      await expect(list.getByTestId("group-row-one_shot_best")).toContainText(/One-shot, best tuned variant.* · tuned/);
       await expect(list.getByTestId("group-row-one_shot_cap256")).toContainText(" · tuned");
       await expect(list.getByTestId("group-row-one_shot_best").getByTestId("status-reason"))
         .toHaveText("Not timed (the tuned rules were timed at 0.90 to 0.97 only)");
@@ -1164,7 +1200,7 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
       await expect(list.getByTestId("group-row-oracle").getByTestId("status-reason")).toContainText("never timed");
     } else {
       await expect(card.getByTestId("group-plot")).toHaveCount(0);
-      await expect(list.getByTestId("group-row-fixed")).toContainText("fixed ef (plain search)");
+      await expect(list.getByTestId("group-row-fixed")).toContainText("Fixed ef (plain search)");
       await expect(card.getByTestId("group-reference")).toHaveCount(0);
     }
     for (const method of await methodIds(rows)) {
@@ -1192,8 +1228,8 @@ test("Results: unavailable methods keep their reasons and out-of-range methods c
       await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", exp);
     }
     await page.getByTestId(`target-${target}`).click();
-    await page.getByTestId("group-all").press("Enter");
-    await expect(card).toContainText(`at exactly ${target === "0.9" ? "0.90" : target} mean recall`);
+    await page.getByTestId("group-easy").press("Enter");
+    await expect(published).toContainText(`at exactly ${target === "0.9" ? "0.90" : target} mean recall`);
     const row = card.getByTestId("group-statuses").getByTestId(`group-row-${method}`);
     await expect(row).toHaveAttribute("data-status", status);
     await expect(row.getByTestId("status-reason")).toHaveText(text);
@@ -1658,7 +1694,7 @@ test("Results: category tooltip delay, dismissal and published subtitle at prese
   for (const size of SIZES) {
     await page.setViewportSize(size);
     const subtitle = page.getByTestId("recorded-card").locator("header p");
-    await expect(subtitle).toContainText("quiet-machine records");
+    await expect(subtitle).toHaveText("at exactly 0.95 mean recall · all 2,500 test queries · quiet-machine records");
     expect(await subtitle.evaluate(el => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
   }
 });
@@ -1840,7 +1876,7 @@ test("Live search: ranked and exact passages start at one position with one visi
     await page.getByTestId(`mode-${mode}`).click();
     const band = page.getByTestId("band-note");
     // The live value is kept, labelled as live; its note says why it can differ from Results.
-    await expect(band).toContainText(/\d+% (less|more) time \(live, this laptop\) · \d+% (fewer|more) distances · recall 1\.0 vs 0\.5 \(0\.5 higher\)/);
+    await expect(band).toContainText(/\d+% (less|more) time \(live, this laptop\) · (?:\d+% (?:less|more) time \(saved run\) · )?\d+% (fewer|more) distances · recall 1\.0 vs 0\.5 \(0\.5 higher\)/);
     await expect(band).not.toContainText("on this laptop");
     const about = band.getByRole("button", {name: "About the live time"});
     await about.press("Enter");
@@ -1856,40 +1892,6 @@ test("Live search: ranked and exact passages start at one position with one visi
   await expect(long.locator('[data-testid="passage-text"]')).not.toHaveClass(/line-clamp-2/);
   await long.press("Enter");
   await expect(long).toHaveAttribute("aria-expanded", "false");
-});
-
-test("Results: every available group opens on its representative, or its first member when it has none", async ({page}) => {
-  await page.goto("/results");
-  const card = page.getByTestId("query-card");
-  // Representatives are always members now: Easy at MS MARCO HNSW 0.99 opens on its own.
-  const hnsw = await (await page.request.get("/data/groups/msmarco1m.json")).json();
-  const easy = hnsw.targets["0.99"].groups.easy;
-  expect(easy.representative.test_index).toBe(3853);
-  expect(easy.members).toContain(3853);
-  await page.getByTestId("target-0.99").click();
-  await page.getByTestId("group-easy").click();
-  await expect(card).toHaveAttribute("data-query", "3853");
-  await expect(card.getByTestId("default-member")).toHaveCount(0);
-  await expect(card).toContainText("How the representative was chosen");
-  await expect(page.getByTestId("path-chart").locator("svg")).toBeVisible();
-  for (const [exp, target, group, key] of [["msmarco1m_nsg", "0.99", "all", "all"], ["gist1m", "0.98", "all", "all"]]) {
-    const groups = await (await page.request.get(`/data/groups/${exp}.json`)).json();
-    const members: number[] = groups.targets[target].groups[key].members;
-    if (exp !== "msmarco1m") {
-      await page.getByTestId("graph").click();
-      await page.getByTestId(`graph-${exp}`).click();
-      await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", exp);
-    }
-    await page.getByTestId(`target-${target}`).click();
-    await page.getByTestId(`group-${group}`).click();
-    await expect(card).toHaveAttribute("data-query", String(Math.min(...members)));
-    await expect(card.getByTestId("default-member")).toContainText("first member by test index");
-    await expect(page.getByTestId("path-chart").locator("svg")).toBeVisible();
-  }
-  await page.getByTestId("target-0.97").click();
-  await page.getByTestId("group-easy").click();
-  await expect(card).toHaveAttribute("data-query", /\d+/);
-  await expect(card.getByTestId("default-member")).toHaveCount(0);
 });
 
 async function loadTestSources(page: Page) {
@@ -2153,9 +2155,6 @@ test("Results: K1-c SSD records, sections, and measured vs modelled measurements
   const cap = benchmark.getByTestId("ssd-tuned-cap");
   await expect(cap).toContainText("cap 48");
   await expect(cap).toContainText("1.006× [0.98–1.03] · tie");
-  const absent = page.getByTestId("group-row-one_shot_best");
-  await expect(absent).toHaveAttribute("data-status", "not_run_for_this_graph");
-  await expect(absent).toContainText(groups.targets["0.95"].groups.all.at_target.one_shot_best.reason);
   const capRow = benchmark.getByTestId("speedup-row-one_shot_chosen");
   await expect(capRow).toHaveAttribute("data-value", chosen.time.ratio[0].toFixed(4));
   for (const [name, status] of Object.entries<{status: string; reason: string}>(saved.meta.sections)) {
@@ -2173,70 +2172,92 @@ test("Results: K1-c SSD records, sections, and measured vs modelled measurements
   await expect(capRow.getByTestId("note-one_shot_chosen")).toContainText(screenText(chosen.counted.reason));
   await page.getByTestId("mode-time").click();
   await expect(capRow).toHaveAttribute("data-value", chosen.time.ratio[0].toFixed(4));
+  await page.getByTestId("group-easy").click();
+  const absent = page.getByTestId("group-row-one_shot_best");
+  await expect(absent).toHaveAttribute("data-status", "not_run_for_this_graph");
+  await expect(absent).toContainText(groups.targets["0.95"].groups.easy.at_target.one_shot_best.reason);
 });
 
-test("Results: K1-c SSD replay uses the separate endpoint and ignores a late response after switching graphs", async ({page}) => {
-  const {saved, replay, groups} = await ssdSources(page);
+test("Live search: K1-c SSD saved run uses the separate replay endpoint and ignores a late response after switching graphs", async ({page}) => {
+  const {saved, replay, groups, live} = await ssdSources(page);
+  const note = saved.meta.note;
   await page.emulateMedia({reducedMotion: "reduce"});
   expect(saved).not.toHaveProperty("queries");
+  // The SSD note: visible once on each SSD page, wherever it is placed.
+  await page.goto("/results");
+  await chooseGraph(page, SSD);
+  await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", SSD);
+  await expect(page.getByText(note, {exact: true})).toBeVisible();
+  expect(await occurrences(page, note)).toBe(1);
+  await page.getByTestId("group-hard").click();
+  expect(await occurrences(page, note)).toBe(1);
+  await page.goto("/");
+  const overviewNote = (await (await page.request.get("/api/overview")).json()).separate.find((e: {id: string}) => e.id === SSD).note;
+  await expect(page.getByText(overviewNote, {exact: true})).toBeVisible();
+  expect(await occurrences(page, overviewNote)).toBe(1);
+
+  // Live, with the engine state served by the test: SSD and its RAM sibling, one at a time.
+  const experiments = [SSD_RAM, SSD].map(id => ({id, label: id === SSD ? SSD_LABEL : "MS MARCO 1M · Vamana"}));
+  let loaded = SSD;
+  await page.route("**/api/experiments", r => r.fulfill({json: {
+    loaded, ready: [loaded], loading: null, queued: [], error: null, experiments,
+    info: {experiment: loaded, k: 10, half_b_indices: [SSD_QUERY], capabilities: {
+      walk: true, ...(loaded === SSD ? {storage: groups.meta.storage} : {})}},
+  }}));
+  await page.route("**/api/load", r => {
+    loaded = r.request().postDataJSON().experiment;
+    return r.fulfill({status: 202, json: {ready: [loaded], loading: null, queued: []}});
+  });
+  await page.route(`**/data/curated/${SSD}.json`, r => r.fulfill({status: 404, json: {}}));
+  await page.route("**/api/query?**", r => r.fulfill({json: live}));
   let release!: () => void;
   const delayed = new Promise<void>(resolve => {release = resolve;});
   let replaySettled!: () => void;
   const lateReplaySettled = new Promise<void>(resolve => {replaySettled = resolve;});
+  const requested: string[] = [];
+  page.on("request", r => { if (r.url().includes("/data/replays/")) requested.push(new URL(r.url()).pathname); });
   let requests = 0;
   const url = `**/data/replays/${SSD}/${SSD_QUERY}.json`;
   await page.route(url, async r => {
     if (++requests === 1) {
       await delayed;
-      await r.fulfill({json: replay}).catch(() => {}); // The previous selection may abort.
+      await r.fulfill({json: replay}).catch(() => {}); // The previous graph's page may abort.
       replaySettled();
     } else {
       await r.fulfill({json: replay});
     }
   });
-  await page.goto("/results");
+  await page.goto("/live");
   await chooseGraph(page, SSD);
-  const groupComparison = page.getByTestId("group-ratios");
-  await expect(groupComparison.getByTestId("storage-note")).toHaveText(groups.meta.note);
-  const requested = page.waitForRequest(url);
-  await pickMember(page, SSD_QUERY);
-  await requested;
+  await ready(page, "/live");
+  await expect(page.getByText(note, {exact: true})).toBeVisible();
+  expect(await occurrences(page, note)).toBe(1);
+  await submitIndex(page, SSD_QUERY);
+  await expect.poll(() => requests).toBe(1);
   await chooseGraph(page, SSD_RAM);
-  await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", SSD_RAM);
-  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-axis", "time");
+  await expect(page.getByTestId("page-live")).toHaveAttribute("data-exp", SSD_RAM);
   release();
   await lateReplaySettled;
-  await expect(page.getByTestId("storage-note")).toHaveCount(0);
-  await expect(page.getByText(saved.meta.note, {exact: true})).toHaveCount(0);
-  await expect(groupComparison.getByTestId("group-note")).toHaveText("Ratios are against each record's own plain-search baseline.");
-  await expect(groupComparison).not.toContainText("Counted replays");
-  await expect(page.getByTestId("disk-check")).toHaveCount(0);
+  // The late SSD replay reaches nothing on the RAM graph's page.
+  await expect(page.getByTestId("path-card")).toHaveCount(0);
+  await expect(page.getByTestId("saved-run-note")).toHaveCount(0);
+  expect(await occurrences(page, note)).toBe(0);
   await chooseGraph(page, SSD);
-  await expect(page.getByTestId("group-count")).toContainText(String(groups.targets["0.95"].groups.all.count.toLocaleString("en-US")));
-  await pickMember(page, SSD_QUERY);
-  const card = page.getByTestId("query-card");
-  await expect(card.getByTestId("storage-note")).toHaveText(replay.meta.note);
-  await expect(card.getByTestId("path-chart")).toHaveAttribute("data-axis", "dist");
-  const timing = card.getByTestId("whole-query-timing");
-  await expect(timing).toContainText(replay.probe.path_reason);
-  await expect(timing).toContainText(replay.meta.label);
+  await ready(page, "/live");
+  await submitIndex(page, SSD_QUERY);
+  const path = page.getByTestId("path-card");
+  await expect(path.getByTestId("path-chart")).toHaveAttribute("data-axis", "dist");
+  await expect(path.getByTestId("path-chart")).toHaveAttribute("data-lines", "1");
+  await expect(path.getByTestId("saved-run-note")).toHaveText("The saved run has whole-query times only: they are at each method stop below.");
   const total = replay.probe.targets["0.95"].budget_beam.total_us;
-  await expect(card.getByTestId("legend-budget_beam")).toContainText(`${total.toLocaleString("en-US")} µs`);
-  for (const size of SIZES) {
-    await page.setViewportSize(size);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    for (const scope of [card, page.getByTestId("group-ratios"), page.getByTestId("recorded-card"), page.getByTestId("disk-check")]) {
-      await assertNoteWrap(scope, saved.meta.note);
-    }
-    const scroll = page.getByTestId("recorded-card").locator("[data-box=table-scroll]");
-    expect(await scroll.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    expect(await overlaps(page)).toEqual([]);
-    expect(await card.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
-  }
+  const fmt = (v: number) => v.toLocaleString("en-US", {maximumFractionDigits: 3});
+  await expect(path.getByTestId("legend-budget_beam")).toContainText(`live ${fmt(live.probe.methods.budget_beam.total_us)} µs · saved ${fmt(total)} µs`);
+  expect(await occurrences(page, note)).toBe(1);
   await page.getByTestId("mode-dist").click();
-  await expect(card.getByTestId("legend-budget_beam")).toContainText(`${replay.rules["0.95"].budget_beam.dist.toLocaleString("en-US")} distances`);
-  await expect(timing).toHaveCount(0);
+  await expect(path.getByTestId("legend-budget_beam")).toContainText(`${replay.rules["0.95"].budget_beam.dist.toLocaleString("en-US")} distances`);
+  await expect(path.getByTestId("saved-run-note")).toHaveText("Saved and live runs do the same work.");
   expect(requests).toBe(2);
+  expect(requested.every(p => p === `/data/replays/${SSD}/${SSD_QUERY}.json`)).toBe(true);
 });
 
 test("Results: K1-c SSD edge targets preserve out of range, missing interval and the supplied tie", async ({page}) => {
@@ -2260,48 +2281,83 @@ test("Results: K1-c SSD edge targets preserve out of range, missing interval and
   await expect(best).toContainText("0.97× [0.80–1.16] · tie");
 });
 
-test("Overview: K1-c SSD stays separate with keyboard selection and fitted tables at presentation sizes", async ({page}) => {
+test("Overview: K1-c SSD stays separate; its table fits on one line per cell at presentation sizes", async ({page}) => {
   const overview = await (await page.request.get("/api/overview")).json();
   const ssd = overview.separate.find((item: {id: string}) => item.id === SSD);
   expect(overview.experiments).toHaveLength(4);
   expect(ssd.in_headline).toBe(false);
-  await page.route("**/api/overview", route => route.fulfill({json: {...overview, experiments: [...overview.experiments, ssd]}}));
-  await ssdSources(page);
+  expect(overview.separate_note).toBe("A separate experiment, not part of the headline range.");
+  expect(ssd.note).toBe("The same Vamana graph, but every node the search expands is read from the SSD, uncached, one read at a time. " +
+    "Distances still use vectors in memory, so this measures real disk reads on our search, not DiskANN. Quiet-machine records, Nov 22.");
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("/");
-  const graph = page.getByRole("combobox", {name: "Dataset and graph"});
+  await expect(page.getByRole("combobox", {name: "Dataset and graph"})).toHaveCount(0);
+  await expect(page.locator("[data-selected]")).toHaveCount(0);
   const headline = page.getByTestId("headline");
   const separate = page.getByTestId(`overview-separate-${SSD}`);
+  const table = separate.getByRole("table");
+  await expect(table.getByRole("columnheader")).toHaveText(["Target", "Time speedup", "Distances", "Best other rule", "vs. that rule", "Verdict"]);
   const row = separate.getByTestId(`separate-${SSD}-0.95`);
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await graph.press("Enter");
-    await expect(page.getByRole("option")).toHaveCount(5);
-    await page.keyboard.press("End");
-    await expect(page.getByRole("option", {name: SSD_LABEL, exact: true})).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(graph).toBeFocused();
-    await expect(graph).toHaveCSS("outline-style", "solid");
-    await expect(graph).toHaveText(SSD_LABEL);
-    await expect(row).toHaveAttribute("data-selected", "true");
-    await expect(separate).toContainText(overview.separate_note);
-    await assertNoteWrap(separate, ssd.note);
-    await expect(row).toContainText("1.28×");
-    await expect(row).toContainText("1.003–1.17");
-    await expect(row).toContainText("win");
+    await expect(separate.locator("header p")).toHaveText(overview.separate_note);
+    await expect(separate.getByTestId("storage-note")).toHaveText(ssd.note);
+    expect(await occurrences(page, ssd.note)).toBe(1);
+    await expect(row).toContainText("1.28× [1.21–1.36]");
+    await expect(row).toContainText("1.03× [1.003–1.17]");
+    await expect(row.getByTestId("verdict")).toHaveText("win");
     await expect(headline).not.toContainText(SSD_LABEL);
     await expect(headline.locator("tbody tr")).toHaveCount(overview.experiments.flatMap((e: {rows: unknown[]}) => e.rows).length);
+    // No cell wraps: each cell's text sits on one line.
+    expect(await table.locator("th, td").evaluateAll(cells => cells.every(cell => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      const tops = [...range.getClientRects()].map(r => r.top);
+      return !tops.length || Math.max(...tops) - Math.min(...tops) < 8;
+    }))).toBe(true);
     expect(await page.locator("[data-box=table-scroll]").evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
     expect(await overlaps(page)).toEqual([]);
-    await chooseGraph(page, SSD_RAM);
-    await expect(row).toHaveAttribute("data-selected", "false");
-    await expect(separate.getByTestId("storage-note")).toBeVisible();
   }
   await page.getByTestId("nav-load-test").click();
   const load = page.getByTestId("page-load-test");
   await expect(load.getByRole("group", {name: "Dataset"}).getByRole("radio")).toHaveCount(2);
   await expect(load.getByRole("option", {name: SSD_LABEL})).toHaveCount(0);
+});
+
+test("Overview: the MS MARCO chart draws every curve target by graph, with its sentence", async ({page}) => {
+  const overview = await (await page.request.get("/api/overview")).json();
+  await page.goto("/");
+  const card = page.getByTestId("overview-curves");
+  await expect(card.locator("header h2")).toHaveText("MS MARCO 1M (bge-small): time speedup at each recall target, by graph");
+  const chart = card.getByTestId("graph-curves");
+  await expect(chart.locator("svg")).toBeVisible();
+  const legend = card.getByTestId("graph-curves-legend");
+  await expect(legend.locator("[data-series]")).toHaveText(["HNSW", "NSG", "Vamana", "Vamana · SSD, real reads (separate experiment)"]);
+  expect(await legend.locator('[data-series="msmarco1m_vamana_ssd"] line').getAttribute("stroke-dasharray")).toBe("6 4");
+  expect(await legend.locator('[data-series="msmarco1m_vamana"] line').getAttribute("stroke-dasharray")).toBeNull();
+  // Every point and interval is the server's copy of the pareto record; gaps and hollow points follow it.
+  type Point = {target: number; status: string; time_speedup: [number, number | null, number | null]};
+  const expected = overview.curves.flatMap((c: {id: string; points: Point[]}) => c.points.filter(p => p.status === "recorded")
+    .map(p => `${c.id}@${p.target.toFixed(2)}=${p.time_speedup[0].toFixed(4)}${p.time_speedup[1] === null ? ":hollow" : ""}`));
+  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(expected);
+  const point = (id: string, t: number) => overview.curves.find((c: {id: string}) => c.id === id).points.find((p: Point) => p.target === t);
+  const r3 = (r: (number | null)[]) => r.map(v => v === null ? null : Number(v.toFixed(3)));
+  expect(point("msmarco1m_vamana", 0.9).status).toBe("out of range");
+  expect(r3(point("msmarco1m_vamana", 0.92).time_speedup)).toEqual([1.004, null, null]);
+  expect(r3(point("msmarco1m_nsg", 0.99).time_speedup)).toEqual([0.987, null, null]);
+  expect(r3(point("msmarco1m_vamana_ssd", 0.98).time_speedup)).toEqual([1.932, 1.745, 2.094]);
+  await expect(chart).toHaveAttribute("data-gaps", "0.90:Vamana, Vamana · SSD: out of range");
+  await expect(chart).toHaveAttribute("data-points", /msmarco1m_nsg@0\.99=0\.9869:hollow/);
+  await expect(card.getByTestId("graph-curves-sentence")).toHaveText(
+    "On all three in-RAM graphs the speedup grows from 0.90 to 0.97 (from 0.92 on Vamana, out of range at 0.90) and peaks at 0.97 or 0.98; at 0.99 it falls.");
+  // Graph colours are never a method's.
+  const tokens = await page.evaluate(() => {
+    const s = getComputedStyle(document.documentElement);
+    return ["--graph-hnsw", "--graph-nsg", "--graph-vamana", "--accent", "--fixed", "--one-shot", "--recall-target", "--patience", "--authors", "--trace"]
+      .map(v => s.getPropertyValue(v).trim());
+  });
+  expect(new Set(tokens).size).toBe(tokens.length);
 });
 
 test("Live search: K1-c SSD uses the active cache check, whole-query timings and untimed walk", async ({page}) => {
@@ -2376,7 +2432,8 @@ test("Live search: K1-c SSD uses the active cache check, whole-query timings and
   await expect(path.getByTestId("whole-query-timing")).toContainText(live.probe.note);
   await expect(path.getByTestId("legend-budget_beam")).toContainText(`${live.probe.methods.budget_beam.total_us.toLocaleString("en-US")} µs`);
   await expect(table).toContainText(live.timing_note);
-  await expect(walk.getByTestId("storage-note")).toHaveText(live.storage_note);
+  await expect(page.getByText(live.storage_note, {exact: true})).toBeVisible();
+  expect(await occurrences(page, live.storage_note)).toBe(1);
   await walk.getByRole("button", {name: "Search walk"}).press("Enter");
   await expect(walk).toContainText("Untimed search walk in RAM.");
   await expect(walk.locator("canvas")).toHaveCount(2);
@@ -2386,7 +2443,9 @@ test("Live search: K1-c SSD uses the active cache check, whole-query timings and
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.evaluate(() => window.scrollTo(0, 0));
-    for (const card of [path, table, walk, ranked]) await assertNoteWrap(card, live.storage_note);
+    await assertNoteWrap(page.getByTestId("query-picker"), live.storage_note);
+    expect(await occurrences(page, live.storage_note)).toBe(1);
+    for (const card of [path, table, walk, ranked]) await expect(card.getByTestId("storage-note")).toHaveCount(0);
     const scroll = table.locator("[data-box=table-scroll]");
     expect(await scroll.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     expect(await overlaps(page)).toEqual([]);

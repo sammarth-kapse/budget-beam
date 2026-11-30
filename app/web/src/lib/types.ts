@@ -263,6 +263,13 @@ export interface ServerState {
   load_seconds: number | null;
   experiments: { id: string; label: string }[];
   info: EngineInfo | null;
+  /** Task UI-3 (additive): every loaded experiment, the resident ones (loaded at start and
+   * never evicted), loads waiting their turn, per-experiment info and load errors. */
+  ready?: string[];
+  resident?: string[];
+  queued?: string[];
+  infos?: Record<string, EngineInfo>;
+  errors?: Record<string, string>;
 }
 
 export type Live =
@@ -288,12 +295,23 @@ export interface OverviewExperiment {
   note?: string;
 }
 
+/** Budget Beam's pareto record at one curve target (task UI-3, copied by the server). */
+export interface OverviewCurvePoint {
+  target: number;
+  status: "recorded" | "out of range" | "no record";
+  time_speedup: Ratio;
+  dist_speedup_vs_fixed: Ratio;
+  source: Source;
+}
+export interface OverviewCurve { id: string; label: string; in_headline: boolean; points: OverviewCurvePoint[] }
 export interface Overview {
   note: string;
   targets: number[];
   experiments: OverviewExperiment[];
   separate?: OverviewExperiment[];
   separate_note?: string;
+  curve_targets?: number[];
+  curves?: OverviewCurve[];
 }
 
 export type GroupId = "all" | "hard" | "more_work_or_lower_recall" | "easy" | "typical_savings" | "later_stop";

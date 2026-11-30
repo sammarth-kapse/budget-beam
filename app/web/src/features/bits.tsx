@@ -36,15 +36,18 @@ export const LIVE_TIME_NOTE = "This time is the live probe of this query, made j
 
 /** Describe the band above a search path: time on this laptop (when both times exist),
  * counted distances, and both methods' recall. `live`: the time is Live Search's one probe. */
-export function BandNote({ fixed, bb, reference = "fixed_matched", note, extra, time, live }: {
+export function BandNote({ fixed, bb, reference = "fixed_matched", note, extra, time, live, saved }: {
   extra?: boolean; reference?: "fixed_matched" | "fixed"; note?: string; fixed: Stop | null; bb: Stop | null;
   time?: { fixed: number | null | undefined; bb: number | null | undefined }; live?: boolean;
+  /** The saved run's times of the same query (Live): quoted after the live time, labelled. */
+  saved?: { fixed: number | null | undefined; bb: number | null | undefined };
 }) {
   if (!fixed || !bb) return <span className="text-muted">A stop comparison is unavailable at this target.</span>;
   const loss = extra ?? (bb.dist > fixed.dist || bb.recall < fixed.recall);
   const parts: string[] = [];
   const timed = time?.fixed != null && time.bb != null && time.fixed > 0;
   if (timed) parts.push(`${change(time.fixed!, time.bb!, "less time", "more time", "same time")} ${live ? "(live, this laptop)" : "on this laptop"}`);
+  if (saved?.fixed != null && saved.bb != null && saved.fixed > 0) parts.push(`${change(saved.fixed, saved.bb, "less time", "more time", "same time")} (saved run)`);
   parts.push(change(fixed.dist, bb.dist, "fewer distances", "more distances", "same distance count"));
   const diff = bb.recall - fixed.recall;
   parts.push(`recall ${bb.recall.toFixed(1)} vs ${fixed.recall.toFixed(1)}${diff === 0 ? " (equal)" : ` (${Math.abs(diff).toFixed(1)} ${diff > 0 ? "higher" : "lower"})`}`);

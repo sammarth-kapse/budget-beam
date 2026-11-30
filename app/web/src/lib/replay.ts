@@ -1,7 +1,7 @@
 import { responseReason } from "./data";
 import type { Doc, EmbeddingNotes, Query } from "./types";
 
-export type Replay = Query & {meta?: EmbeddingNotes & {experiment: string; test_index: number; label: string; note?: string; probe_note?: string}};
+export type Replay = Query & {meta?: EmbeddingNotes & {experiment: string; test_index: number; label: string; note?: string; probe_note?: string; date?: string}};
 
 export async function readReplay(doc: Doc, id: number, target: string, signal: AbortSignal): Promise<Replay> {
   const exp = doc.meta.experiment;

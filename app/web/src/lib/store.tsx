@@ -32,6 +32,10 @@ interface Store {
   engine: EngineState;
   engineError: string | null;
   ensureLoaded: () => void;
+  /** The engine state of any experiment (the graph menu's dots). */
+  engineOf: (id: string) => "ready" | "loading" | "idle";
+  /** This experiment's engine info (half-B indices, capabilities), once it is ready. */
+  info: ServerState["info"];
   live: Map<string, Live>;
   ask: (target: string, query: number | string, stillWanted?: () => boolean) => void;
   liveKey: (target: string, query: number | string) => string;
@@ -91,28 +95,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   useEffect(() => { poll(); }, [poll]);
+  const busy = !!server?.loading || !!server?.queued?.length;
   useEffect(() => {
-    if (!server?.loading) return;
+    if (!busy) return;
     const id = window.setInterval(poll, 600);
     return () => window.clearInterval(id);
-  }, [server?.loading, poll]);
+  }, [busy, poll]);
 
-  const engineError = loadAttempt?.exp === exp
-    ? loadAttempt.httpError ?? server?.error ?? null : null;
+  // Several experiments can be ready at once (HNSW and NSG stay loaded); older servers only
+  // report the one loaded.
+  const isReady = useCallback((id: string) => !!server && (server.ready ? server.ready.includes(id) : server.loaded === id), [server]);
+  const isLoading = useCallback((id: string) => !!server && (server.loading === id || !!server.queued?.includes(id)), [server]);
+  const engineError = (loadAttempt?.exp === exp ? loadAttempt.httpError : undefined)
+    ?? server?.errors?.[exp] ?? (loadAttempt?.exp === exp && !server?.errors ? server?.error ?? null : null);
   const engine: EngineState = serverOff ? "off" : !server ? "idle"
+    : isReady(exp) ? "ready"
     : engineError ? "error"
-    : server.loaded === exp ? "ready"
-    : server.loading ? "loading"
-    : loadAttempt?.exp === exp ? "loading" : "idle";
+    : isLoading(exp) || loadAttempt?.exp === exp ? "loading" : "idle";
+  const engineOf = useCallback((id: string) => isReady(id) ? "ready" as const : isLoading(id) ? "loading" as const : "idle" as const, [isReady, isLoading]);
+  const info = server?.infos?.[exp] ?? (server?.info?.experiment === exp ? server.info : null);
 
   const ensureLoaded = useCallback(() => {
-    if (serverOff || !server || server.loaded === exp || server.loading || loadRequestPending || posting.current || loadAttempt?.exp === exp) return;
+    if (serverOff || !server || isReady(exp) || isLoading(exp) || loadRequestPending || posting.current || loadAttempt?.exp === exp) return;
+    if (!server.ready && server.loading) return;  // an older one-slot server loads one at a time
     const attempt = {exp};
     posting.current = true;
     setLoadRequestPending(true);
     ++polled.current;
-    // A previous load's error and cache probe may still be in the last snapshot.
-    setServer(state => state && {...state, loaded: null, info: null, error: null, progress: ""});
     setLoadAttempt(attempt);
     async function load() {
       try {
@@ -120,9 +129,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           body: JSON.stringify({experiment: exp})});
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
-        if (body.loading && body.loading !== exp) {
-          setLoadAttempt(current => current === attempt ? null : current);
-        }
+        // A one-slot server only says what it is loading; a resident-slot server lists the queue too.
+        const accepted = body.ready ? body.ready.includes(exp) || body.loading === exp || body.queued?.includes(exp)
+          : !(body.loading && body.loading !== exp);
+        if (!accepted) setLoadAttempt(current => current === attempt ? null : current);
       } catch (e) {
         setLoadAttempt(current => current === attempt ? {...attempt, httpError: String((e as Error).message ?? e)} : current);
       } finally {
@@ -132,7 +142,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     }
     void load();
-  }, [exp, server, serverOff, loadAttempt, loadRequestPending, poll]);
+  }, [exp, server, serverOff, loadAttempt, loadRequestPending, poll, isReady, isLoading]);
 
   const liveKey = useCallback((t: string, q: number | string) => JSON.stringify([exp, t, q]), [exp]);
 
@@ -188,8 +198,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(() => ({
     exports, resultsOnly, catalogError, exp, setExp, target, setTarget, mode, setMode,
-    server, engine, engineError, ensureLoaded, live, ask, liveKey,
-  }), [exports, resultsOnly, catalogError, exp, setExp, target, mode, server, engine, engineError, ensureLoaded, live, ask, liveKey]);
+    server, engine, engineError, ensureLoaded, engineOf, info, live, ask, liveKey,
+  }), [exports, resultsOnly, catalogError, exp, setExp, target, mode, server, engine, engineError, ensureLoaded, engineOf, info, live, ask, liveKey]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -256,8 +266,10 @@ export function useKeys(onKey: (key: string) => void) {
   useEffect(() => {
     const on = (ev: KeyboardEvent) => {
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      const el = document.activeElement;
-      if (el instanceof HTMLSelectElement || el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.getAttribute?.("role") === "combobox") return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el instanceof HTMLSelectElement || el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return;
+      // An open select's list keeps its own keys; a closed select trigger passes shortcuts on.
+      if (el?.closest?.('[role="listbox"]') || (el?.getAttribute?.("role") === "combobox" && el.getAttribute("aria-expanded") === "true")) return;
       onKey(ev.key.toLowerCase());
     };
     window.addEventListener("keydown", on);

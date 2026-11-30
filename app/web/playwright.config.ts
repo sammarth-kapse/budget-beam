@@ -31,7 +31,7 @@ export default defineConfig({
   webServer: [false, true].map(noLive => {
     const serverPort = noLive ? port + 1 : port;
     return {
-      command: `./.venv/bin/python -m app.server --port ${serverPort} ${noLive ? "--no-live" : "--load ''"}`,
+      command: `./.venv/bin/python -m app.server --port ${serverPort}${noLive ? " --no-live" : ""}`,  // live: HNSW and NSG load at start
       cwd: fileURLToPath(new URL("../..", import.meta.url)),
       url: `http://127.0.0.1:${serverPort}/api/health`,
       reuseExistingServer: true,

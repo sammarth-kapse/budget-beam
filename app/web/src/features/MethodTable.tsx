@@ -3,7 +3,7 @@
 // The method cell toggles that method's stop marker in the path chart.
 import type { GroupRecord, LiveTime, Method, Stop, Target } from "@/lib/types";
 import { METHODS } from "@/lib/types";
-import { int, lossVsMatched, STYLE, tunedDetail, type Mode } from "@/lib/data";
+import { int, lossVsMatched, methodName, STYLE, tunedDetail, type Mode } from "@/lib/data";
 import { Swatch } from "@/components/Glyph";
 import { Badge } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -57,7 +57,7 @@ export function MethodTable({ groups, target, targetKey, mode, methods, onToggle
           className="group inline-flex items-center gap-2.5 rounded-md py-1 pr-1 text-left">
           <Swatch shape={style.shape} color={style.color} hollow={style.hollow} dim={!on} />
           <span className="flex flex-col leading-tight">
-            <span className={cn(on ? "text-ink" : "text-muted", m === "budget_beam" && "font-semibold", "group-hover:underline decoration-muted/60")}>{style.label}</span>
+            <span className={cn(on ? "text-ink" : "text-muted", m === "budget_beam" && "font-semibold", "group-hover:underline decoration-muted/60")}>{methodName(m, target)}</span>
             {detail && <span className="text-sm font-normal text-muted">{detail}</span>}
           </span>
           {style.tuned && <Badge tone="tuned">tuned</Badge>}

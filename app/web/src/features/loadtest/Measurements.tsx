@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import * as Plot from "@observablehq/plot";
 import { FONT, logTicks, usePlot } from "@/charts/usePlot";
-import { Swatch } from "@/components/Glyph";
+import { Swatch, plotSymbol } from "@/components/Glyph";
 import { CardHeader } from "@/components/ui/card";
 import { COLORS, STYLE, int, times } from "@/lib/data";
 import { screenText } from "@/lib/wording";
@@ -70,7 +70,7 @@ function LatencyPlot({loop, methods, x, metric, selected, values}: {
       const {shape, color, hollow} = style(m.id);
       const valid = points.filter(p => p[metric] != null);
       return [Plot.line(points, {x, y: p => p[metric] ?? NaN, stroke: color, strokeDasharray: hollow ? "5 3" : undefined}),
-        Plot.dot(valid.filter(p => !p.overloaded), {x, y: metric, symbol: shape === "tick" || shape === "hexagon" ? "circle" : shape, r: 4.5, stroke: color, fill: hollow ? COLORS.surface : color}),
+        Plot.dot(valid.filter(p => !p.overloaded), {x, y: metric, symbol: shape === "hexagon" ? "circle" : plotSymbol(shape), r: 4.5, stroke: color, fill: hollow ? COLORS.surface : color}),
         Plot.dot(valid.filter(p => p.overloaded), {x, y: metric, symbol: "cross", r: 5, stroke: color, fill: hollow ? COLORS.surface : color})];
     })],
   }), [loop, methods, x, metric, selected, values]);

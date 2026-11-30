@@ -23,6 +23,10 @@
   --authors: 103 216 235;
   --trace: 204 209 217;
   --loss: 250 173 160;
+  /* Graphs on the Overview's curve chart: never a method colour. */
+  --graph-hnsw: 181 122 232;
+  --graph-nsg: 196 160 58;
+  --graph-vamana: 224 96 92;
   --hatch-saved: rgb(var(--accent) / 0.33);
   --hatch-loss: rgb(var(--trace) / 0.37);
   color-scheme: dark;
@@ -69,43 +73,13 @@
 .plot [aria-label="x-axis tick label"] text, .plot [aria-label="y-axis tick label"] text { fill: rgb(var(--muted)); }
 .plot [aria-label="x-axis label"] text, .plot [aria-label="y-axis label"] text { fill: rgb(var(--muted)); }
 
-.embedding-slot {
-  width: 10.5rem;
-  transition: opacity 150ms ease, transform 150ms ease;
-}
-.embedding-slot[data-visible="false"] {
-  visibility: hidden;
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity 150ms ease, transform 150ms ease, visibility 0s 150ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  .embedding-slot, .embedding-slot[data-visible="false"] { transition: none; }
-}
+/* The embedding control keeps its place on every graph, so the bar never shifts. */
+.embedding-slot { width: 13.5rem; flex: none; }
 
-/* Allow space for the benchmark's five columns after the drawer takes its share. */
 .results-body { container-type: inline-size; }
-@container (min-width: 1260px) {
-  .results-benchmark-link { display: none; }
-  .results-panels { grid-template-columns: minmax(0, 0.9fr) minmax(722px, 1.1fr); }
-}
 
 .query-control {
   @apply max-w-full rounded-lg border border-control bg-chrome px-3 py-1.5 text-ink;
-}
-
-.group-record {
-  display: grid;
-  grid-template-columns: minmax(8rem, 1.15fr) minmax(6rem, 1fr) 5.5rem 7.5rem;
-  align-items: center;
-  column-gap: .65rem;
-  padding: .45rem 1.25rem;
-  border-bottom: 1px solid rgb(var(--line));
-}
-.group-records { overflow-x: auto; }
-.group-record { min-width: 36rem; }
-@container (min-width: 1200px) {
-  .query-group-panels { grid-template-columns: minmax(0, .9fr) minmax(620px, 1.1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
