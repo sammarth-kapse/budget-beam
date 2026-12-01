@@ -1,5 +1,32 @@
 # Budget Beam UI handoff
 
+## November 30, 2026 · UI-3c: run order of the live timings (Claude Code)
+
+- **Probe (`demo/probe.py`).** Each rule's runs are back to back after one discarded warm-up. The rules' block order rotates per call. The path comes after the rules, one block per checkpoint: for checkpoint i, the plain search over grid[:i+1], 30 runs after one warm-up. stage_us[i] is that block's median total. Values are kept as measured; if they are not non-decreasing, `probe.path_note` reads "checkpoint times measured separately; not monotone at L …", and Live shows it under the path card (`path-note`). Every ProbeMismatch check runs on every repetition, warm-ups included. The path's work is checked against the cached trace at each checkpoint.
+- **Timed loop (`demo/live.py` `time_methods`).** Same blocks: each method's 100 runs back to back after one warm-up, the order rotated per query; same medians and p10 / p90; TIMING_NOTE updated. The export and replay notes describe the new order for any future export.
+- **Why.** In both the interleaved probe and the timed loop, a run right after a larger search (L 512 / 1024) ran on flushed caches. With the path last as one full-grid run, the path itself became the slow one (its clock at L 192 rose to ~290 µs against Budget Beam's 195 µs).
+- **Check (#2193 at 0.95, HNSW, 5 live calls, worker thread, nothing else running; warm cache; nothing written):**
+
+| call | method | L | probe µs | timed µs | path at stop µs | probe / timed | probe / path | guard |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Budget Beam | 192 | 197.4 | 196.3 | 188.7 | 1.006 | 1.046 | drawn |
+| 1 | fixed ef | 100 | 108.3 | 108.0 | 101.3–126.3 | 1.003 | 1.069 / 0.858 | drawn |
+| 2 | Budget Beam | 192 | 196.1 | 191.3 | 186.7 | 1.025 | 1.050 | drawn |
+| 2 | fixed ef | 100 | 108.6 | 108.4 | 101.2–126.0 | 1.002 | 1.074 / 0.862 | drawn |
+| 3 | Budget Beam | 192 | 197.2 | 192.2 | 187.2 | 1.026 | 1.053 | drawn |
+| 3 | fixed ef | 100 | 108.0 | 108.8 | 101.3–126.1 | 0.993 | 1.067 / 0.857 | drawn |
+| 4 | Budget Beam | 192 | 196.6 | 191.6 | 186.8 | 1.026 | 1.052 | drawn |
+| 4 | fixed ef | 100 | 108.5 | 108.9 | 100.9–126.0 | 0.996 | 1.075 / 0.861 | drawn |
+| 5 | Budget Beam | 192 | 196.4 | 191.7 | 186.7 | 1.025 | 1.052 | drawn |
+| 5 | fixed ef | 100 | 108.3 | 108.1 | 101.1–126.4 | 1.002 | 1.072 / 0.857 | drawn |
+
+  fixed ef stops at L 100, between checkpoints 96 and 128: both clocks are given. The guard (`LiveSearch.tsx`, unchanged) passes on every call.
+- **Stored times.** Probe times stored before UI-3c have a run-order bias (a rule after the L 1024 path ran ~1.5x slow); not shown in the app; regenerate before any use. The same holds for the live timed medians in stored live fixtures (`demo/fixtures/live_*.json`). Nothing was regenerated.
+- **Guard (`app/web/src/lib/guard.ts`, moved out of `LiveSearch.tsx`).** Lower bound now `GUARD_BELOW` = 0.95 x the path's clock at the checkpoint at or below the stop (was 1.0); upper bound unchanged, `GUARD_ABOVE` = 1.25 x the checkpoint at or above. Why: the path is a staged search and carries resume overhead, so a plain search stopping between checkpoints can finish a little under it. On #711 at 0.95, fixed ef (L 100) measured 0.997 to 1.004 of the path's clock at L 96 over 3 calls and tripped the old bound on one. 5% = the probe-to-timed noise measured in UI-3c. The boundary test ("guard: …" in `app.spec.ts`): 0.949 trips, 0.95 and 0.997 draw, 1.25 draws, 1.251 trips. The mocked guard test's "below" total moved from 140 to 137 µs (0.942 x 145.48).
+- **e2e.** The three Live tests that UI-3b relaxed are strict again: on #711 and on #2193 at 0.95 (Time mode), Budget Beam's marker (and fixed ef's) is drawn and there is no `path-disagree` line. The third ("missing match…") serves the stored fixture `live_msmarco1m_vamana_0.9_2193.json`, made before UI-3c's run order, whose probe trips the guard (Budget Beam 101.6 µs against a path clock of 48.5 µs at L 16). It asserts the refusal in Time mode and the drawn marker in Distance mode.
+- **Tests.** `demo/tests/test_demo_probe_order.py` (10): block order, warm-ups discarded, per-checkpoint path blocks, a non-monotone path kept and named, rotation per call, a wrong stop raising on a warm-up and on a kept run, a path checkpoint off the trace raising, SSD totals, and the timed loop's order and checks. `test_demo_export` accepts a non-monotone path only with its note.
+- **Remaining.** Regenerate the exports, replays and live fixtures before any probe time from them is used.
+
 ## November 30, 2026 · UI-3b: review fixes (Claude Code)
 
 **Live.**

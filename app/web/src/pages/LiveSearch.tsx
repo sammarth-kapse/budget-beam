@@ -24,6 +24,7 @@ import { DecisionStrip } from "@/charts/DecisionStrip";
 import { cn } from "@/lib/utils";
 
 import { screenText } from "@/lib/wording";
+import { agrees, pathClock } from "@/lib/guard";
 
 const NO_MEMBERS: number[] = [];
 const sameQuery = (a: number | string | null, b: number | string | null) => a !== null && a === b;
@@ -67,16 +68,6 @@ function CacheCheck({probe}: {probe: CacheProbe}) {
     This load’s cache check · {probe.cache_bypassed ? "cache bypassed" : "cache bypass unconfirmed"} · {int(probe.n_reads)} reads ·{" "}
     median read {ms(probe.read_ms_p50)}, mean read {ms(probe.read_ms_mean)}, median re-read {ms(probe.repeat_ms_p50)}
   </p>;
-}
-
-/** The path's own clock at list size `stop`: [time at the last checkpoint at or below it,
- * time at the first checkpoint at or above it] (equal when `stop` is a checkpoint). */
-function pathClock(path: {list: number[] | null; stage_us: number[]}, stop: number): [number, number] | null {
-  const list = path.list;
-  if (!list?.length) return null;
-  let lo = -1, hi = -1;
-  list.forEach((l, i) => { if (l <= stop) lo = i; if (l >= stop && hi < 0) hi = i; });
-  return lo < 0 || hi < 0 ? null : [path.stage_us[lo], path.stage_us[hi]];
 }
 
 export function LiveSearchPage() {
@@ -233,14 +224,13 @@ function LiveExperiment() {
       : pathOf(answer.path, k).map((p) => ({ x: p.dist, recall: p.recall }));
     const checkpoints = timePath ? path : answer.checkpoints.dist.map((d, i) => ({ x: d, recall: answer.checkpoints.hits[i] / k }));
     // The probe's total places a marker on the path only where it agrees with the path's own
-    // clock at that stop: not below it and at most 1.25 times it. Otherwise the marker is not
-    // drawn (no number is adjusted) and one line says the two runs disagree.
+    // clock at that stop (`lib/guard.ts`). Otherwise the marker is not drawn (no number is
+    // adjusted) and one line says the two runs disagree.
     const disagree = new Set<Method>();
     if (timePath) for (const m of METHODS) {
       const x = xOf(m), s = stops[m].stop;
       if (x === null || !s) continue;
-      const at = pathClock(timePath, s.stop);
-      if (!at || x < at[0] || x > 1.25 * at[1]) disagree.add(m);
+      if (!agrees(x, pathClock(timePath, s.stop))) disagree.add(m);
     }
     const shownX = (m: Method) => (disagree.has(m) ? null : xOf(m));
     const xs = METHODS.map(shownX).filter((v): v is number => v !== null);
@@ -353,6 +343,8 @@ function LiveExperiment() {
                 <BandNote reference={reference} note={answer.methods.fixed_matched?.note} fixed={view.fixed} bb={view.bb} live runs={timedRuns}
                   time={{fixed: timedUs(reference), bb: timedUs("budget_beam")}} />
               </div>
+              {view.time && answer.probe.path_note && <p className="px-6 pt-1 text-sm text-muted" data-testid="path-note">
+                {screenText(answer.probe.path_note)}.</p>}
               {view.disagree.length > 0 && <p className="px-6 pt-1 text-sm text-muted" data-testid="path-disagree" data-methods={view.disagree.join(",")}>
                 This query's path and totals were timed separately and disagree; this laptop is not a quiet machine.</p>}
               <div className="mx-4 mb-4 mt-1 rounded-lg bg-chrome pt-1">

@@ -213,6 +213,8 @@ export interface Probe {
   note: string;
   path: (CheckpointProbe & { dist: number[]; hits: number[] }) | null;
   path_reason?: string;
+  /** Each checkpoint timed as its own run: set when the times are not non-decreasing. */
+  path_note?: string;
   storage_note?: string;
   methods: Partial<Record<Method, ProbeRun>>;
 }

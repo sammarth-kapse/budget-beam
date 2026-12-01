@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { screenText } from "../src/lib/wording";
 import { BEAM, LOGOS, LOGO_NAME, beamD, partMarkup } from "../src/lib/logo";
+import { GUARD_ABOVE, GUARD_BELOW, agrees, pathClock } from "../src/lib/guard";
 
 const SHOTS = process.env.APP_SHOTS_DIR ?? join(process.env.BUDGET_BEAM_DATA ?? "data", "app", "shots");
 const LOAD = 240_000;  // loading an MS MARCO live engine takes 15 to 25 s, GIST1M about a minute
@@ -39,16 +40,10 @@ async function submitIndex(page: Page, id: number) {
   await liveOk(page);
 }
 
-/** Live path markers: each method is drawn, or (UI-3b guard) named in the one line saying its
- * probe total disagrees with the path's own clock at its stop; never both, nothing else drawn. */
-async function expectMarkers(page: Page, methods: string[]) {
-  const chart = page.getByTestId("path-chart");
-  await expect.poll(async () => {
-    const drawn = ((await chart.getAttribute("data-markers")) ?? "").split(",").filter(Boolean);
-    const note = page.getByTestId("path-disagree");
-    const hidden = (await note.count()) ? ((await note.getAttribute("data-methods")) ?? "").split(",") : [];
-    return methods.every(m => drawn.includes(m) !== hidden.includes(m)) && drawn.every(m => methods.includes(m));
-  }).toBe(true);
+/** Live path markers (UI-3c): every method drawn, exactly these, and no disagreement line. */
+async function expectMarkers(page: Page, markers: string | RegExp) {
+  await expect(page.getByTestId("path-chart")).toHaveAttribute("data-markers", markers);
+  await expect(page.getByTestId("path-disagree")).toHaveCount(0);
 }
 
 async function liveOk(page: Page) {
@@ -647,9 +642,9 @@ test("Live search: the switch moves the path chart between live time and counted
   await submitIndex(page, 711);
   const chart = page.getByTestId("path-chart");
   await expect(page.getByTestId("page-live")).toHaveAttribute("data-mode", "time");
-  await expectMarkers(page, ["fixed_matched", "budget_beam"]);
+  await expectMarkers(page, "fixed_matched,budget_beam");
   await page.getByTestId("path-card").getByTestId("legend-patience").click();
-  await expectMarkers(page, ["fixed_matched", "budget_beam", "patience"]);
+  await expectMarkers(page, /^(?=.*patience)(?=.*budget_beam)(?=.*fixed_matched)/);
   await expect(chart).toHaveAttribute("data-axis", "time");
   await expect(chart).toContainText("live, this laptop");
   await expect(page.getByTestId("path-card")).toContainText("Checkpoint times measured on this laptop");
@@ -828,10 +823,10 @@ test("Live search: the live run only; the band note and method stops quote the t
   await expect(path.getByTestId("band-note")).toContainText(`73% more time (timed, 100 runs, this laptop)`);
   await expect(path.getByTestId("legend-budget_beam")).toContainText("212.7 µs (timed, 100 runs)");
   await expect(path.getByTestId("legend-fixed_matched")).toContainText("123.2 µs (timed, 100 runs)");
-  // A probe total below the path's clock at the stop is refused the same way.
+  // A probe total under 0.95 x the path's clock at the stop (137 against 145.48 µs) is refused.
   await path.getByTestId("legend-one_shot_chosen").click();
   await expect(chart).toHaveAttribute("data-markers", "one_shot_chosen,fixed_matched");
-  answer = {...fixed, probe: {...fixed.probe, methods: {...fixed.probe.methods, one_shot_chosen: {...fixed.probe.methods.one_shot_chosen, total_us: 140}}}};
+  answer = {...fixed, probe: {...fixed.probe, methods: {...fixed.probe.methods, one_shot_chosen: {...fixed.probe.methods.one_shot_chosen, total_us: 137}}}};
   await submitIndex(page, 2193);
   await expect(page.getByTestId("path-disagree")).toHaveAttribute("data-methods", "budget_beam,one_shot_chosen");
   await expect(chart).toHaveAttribute("data-markers", "fixed_matched");
@@ -842,6 +837,19 @@ test("Live search: the live run only; the band note and method stops quote the t
   await expect(chart).toHaveAttribute("data-markers", "one_shot_chosen,fixed_matched,budget_beam");
   await expect(chart).toHaveAttribute("data-band", /saved|loss/);
   expect(replays).toEqual([]);
+});
+
+test("guard: a probe total is drawn from 0.95 x the clock below its stop to 1.25 x the clock above", () => {
+  expect([GUARD_BELOW, GUARD_ABOVE]).toEqual([0.95, 1.25]);
+  const path = {list: [96, 128], stage_us: [100, 200]};
+  const below = pathClock(path, 100)!, above = pathClock(path, 128)!;
+  expect(below).toEqual([100, 200]);
+  expect(agrees(94.9, below)).toBe(false);   // 0.949 x the clock below
+  expect(agrees(95, below)).toBe(true);      // 0.95
+  expect(agrees(99.7, below)).toBe(true);    // 0.997
+  expect(agrees(250, above)).toBe(true);     // 1.25 x the clock above
+  expect(agrees(250.2, above)).toBe(false);  // 1.251
+  expect(agrees(100, pathClock(path, 1024))).toBe(false);  // no checkpoint above the stop
 });
 
 test("logo: three candidates and the chart marker at 12 to 128 px on dark and light themes", async ({page}) => {
@@ -1607,7 +1615,8 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
   await expect(page.getByTestId("query-index")).toHaveValue("");
   await submitIndex(page, 2193);
   await expect(open).toHaveAttribute("aria-expanded", "false");
-  await expectMarkers(page, ["fixed_matched", "budget_beam"]);
+  await expect(page.getByTestId("page-live")).toHaveAttribute("data-mode", "time");
+  await expectMarkers(page, "fixed_matched,budget_beam");
   await page.getByTestId("ranked-results").getByRole("button", {name: "Ranked results"}).click();
   await expect(page.getByTestId("ranked-results").getByLabel("Method")).toHaveValue("budget_beam");
 });
@@ -1637,7 +1646,11 @@ test("Live search: missing match requests calibrated fixed ef and isolates a wro
   await expect(card).toContainText(live.methods.fixed_matched.status);
   await expect(card).toContainText("different query or target");
   await expect(card.locator("canvas")).toHaveCount(0);
-  await expectMarkers(page, ["fixed", "budget_beam"]);
+  // live_msmarco1m_vamana_0.9_2193.json was made before UI-3c's run order: the guard refuses
+  // Budget Beam's total in time; in distances its marker is drawn.
+  await expect(page.getByTestId("path-disagree")).toHaveAttribute("data-methods", "budget_beam");
+  await page.getByTestId("mode-dist").click();
+  await expectMarkers(page, /budget_beam/);
 });
 
 test("Live search: draft changes make no query requests and late answers stay hidden", async ({page}) => {
