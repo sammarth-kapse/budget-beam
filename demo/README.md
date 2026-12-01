@@ -132,14 +132,17 @@ method with the untimed live search (`rules.run_rule`, the C++ policies) and che
 work and recall equal the replay; checks every stop, distance count, expansion count, recall,
 model-call count, decision and the path equal the export's stored replay when the query is
 stored; then times each method on that query with `TimedSearch.run_pass` (the timed loop of
-the recorded runs), 100 runs per method in rotated order, and returns the median and p10 /
-p90. These are warm-cache times (the same query again) on a machine that is not quiet; the
+the recorded runs), 100 runs per method, each method's runs back to back after one
+discarded warm-up, the methods' order rotated per query (UI-3c), and returns the median and
+p10 / p90. These are warm-cache times (the same query again) on a machine that is not quiet; the
 screen labels them "live on this laptop". For the app's time axis (task U1) it also runs the
 plain staged search over the whole grid and each method on the instrumented pass with a
-clock at every checkpoint (`TimedSearch.run_instrumented_stages`), 30 rounds in rotated
-order, checking the plain search's work at every checkpoint against the cached trace and
+clock at every checkpoint (`TimedSearch.run_instrumented_stages`): each rule's 30 runs back to
+back after one warm-up, then each checkpoint of the path as its own run (the plain search up
+to it, 30 runs after one warm-up; times kept as measured, `path_note` names any dip), checking the plain search's work at every checkpoint against the cached trace and
 each method's stop against the checked search (`probe` in the answer). Any disagreement is an HTTP 422 with the reason,
-never a number. A load whose rivals' records differ from the export's (read there, not here,
+never a number. Probe times stored before UI-3c have a run-order bias (a rule after the
+L 1024 path ran ~1.5x slow); not shown in the app; regenerate before any use. A load whose rivals' records differ from the export's (read there, not here,
 or the reverse) is refused.
 
 ## The screen (`demo/web`)
@@ -215,7 +218,7 @@ PYTHONPATH=python ./.venv/bin/python -m demo.replays --exp msmarco1m --estimate 
 PYTHONPATH=python ./.venv/bin/python -m demo.fixtures
 ```
 
-- `demo/replays.py` writes `$BUDGET_BEAM_DATA/demo/replays/<exp>/<test_index>.json` for every test query (the export's `queries[]` entry, made by the export's own `query_entry`, plus `meta`) and `index.json`. Probe times are 30 instrumented rounds per query: warm cache, this laptop, not a recorded result. Counted fields must equal the export's stored queries. Served at `/data/replays/<exp>/<test_index>.json`.
+- `demo/replays.py` writes `$BUDGET_BEAM_DATA/demo/replays/<exp>/<test_index>.json` for every test query (the export's `queries[]` entry, made by the export's own `query_entry`, plus `meta`) and `index.json`. Probe times are 30 instrumented runs per query and block (`probe.py`'s order; before UI-3c, rounds in rotated order): warm cache, this laptop, not a recorded result. Counted fields must equal the export's stored queries. Served at `/data/replays/<exp>/<test_index>.json`.
 - `demo/at_target.py` and `demo/quiet_runs.py` give every group `at_target`: each method at the operating point its committed record uses for exactly the target mean recall over all test queries, the group's mean time and distances there, and the ratio over that record's fixed ef. Inputs are the saved quiet-run timings (`pareto_timings.npz`, `tuned_timings.npz`, `tuned_caps_timed_timings.npz`) and their records. The intervals are the record's draws restricted to the group. For all test queries every estimate and interval must equal the committed record (else no file).
 - Contract and real values: `docs/CLAUDE_TO_CODEX_UI_HANDOFF.md` section R2.1.
 

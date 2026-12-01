@@ -332,7 +332,13 @@ def test_stored_queries_carry_instrumented_checkpoint_times(demo_doc):
     for q in demo_doc["queries"]:
         path = q["probe"]["path"]
         assert path["list"] == grid and len(path["stage_us"]) == len(grid)
-        assert all(b >= a for a, b in zip(path["stage_us"], path["stage_us"][1:]))
+        # Each checkpoint is timed as its own run: kept as measured, a dip is named.
+        dips = [f"L {grid[i + 1]}" for i, (a, b) in enumerate(zip(path["stage_us"], path["stage_us"][1:]))
+                if b < a]
+        if dips:
+            assert q["probe"]["path_note"].endswith("not monotone at " + ", ".join(dips))
+        else:
+            assert "path_note" not in q["probe"]
         for key, rules in q["rules"].items():
             times = q["probe"]["targets"][key]
             for m, stop in rules.items():

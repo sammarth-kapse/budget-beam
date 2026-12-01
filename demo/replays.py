@@ -12,7 +12,8 @@ Each file is an export `queries[]` entry plus `meta` (run count, label, commit).
 Counted fields come from the counted replays (`export.replay_targets`, each stop checked
 against the untimed live search); for every query the export stores, they must equal
 the export's entry exactly, or nothing more is written. Probe times come from the
-instrumented pass (`probe.py`), `runs` rounds per query in rotated order: warm cache
+instrumented pass (`probe.py`: each rule's runs back to back after a warm-up, each path
+checkpoint as its own run; before UI-3c, rounds in rotated order): warm cache
 (the same query again), this laptop, not a quiet machine, never a recorded result.
 Reads the experiment's caches (never builds them); writes only the replays folder.
 `--estimate N` times N queries' entries, prints the projected run time and writes

@@ -11,14 +11,16 @@ from `methods.MethodTable` (the holdout step's readers). For a query it:
    and, where the export stored this query, checks every stop, distance count,
    expansion count, recall and model-call count equals the stored one;
 3. times each method on this query: `TimedSearch.run_pass`, the timed loop of the
-   recorded runs, called once per method per round for `runs` rounds in rotated
-   order. Each run is the same query again, so its data is in the CPU caches
-   (warm), unlike the recorded runs' cold passes. Every timed run must end at the
+   recorded runs: each method's `runs` runs back to back after one discarded warm-up,
+   the methods' block order rotated per query (`time_methods`). Each run is the same
+   query again, so its data is in the CPU caches (warm), unlike the recorded runs'
+   cold passes. Every timed run must end at the
    checked stop with the checked work;
 4. for the app's time axis, runs the plain staged search over the whole grid and
    each method on the instrumented pass with a clock at every checkpoint
    (`TimedSearch.run_instrumented_stages`, cpp/src/probed_query.cpp; never the timed
-   loop), `PROBE_RUNS` rounds in rotated order. The plain search's work at every
+   loop), each rule's `PROBE_RUNS` runs back to back after a warm-up, then each
+   checkpoint of the path as its own run (`probe.py`). The plain search's work at every
    checkpoint must equal the cached trace's, and each method must stop where the
    checked search did. Its times are slower than the timed loop's (extra clocks)
    and are shown only as "live, this laptop".
@@ -29,6 +31,7 @@ a number. Nothing is written anywhere.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import importlib.util
 import json
 import os
@@ -48,7 +51,8 @@ from .hits import ORDER, TIE_POLICY, attach_text, exact_reference, ranked
 from .load import REPO, open_read_only
 from .matched import matched_fixed
 from .methods import METHODS, MethodTable
-from .probe import PROBE_RUNS, ProbeMismatch, on_ssd, probe, timed_session
+from .probe import (PROBE_RUNS, ProbeMismatch, block_order, on_ssd, probe, run_blocks,
+                    timed_session)
 from .rules import horizon_scores, run_rule
 from .embedding import SIBLINGS
 from .ssd import storage_block
@@ -56,26 +60,32 @@ from .text import TextStore
 from .wording import MATCHED_NOTE, METHOD_NOTES, SSD_NOTE
 
 MIN_RUNS = 100
+_time_calls = itertools.count()  # rotates the methods' block order from one call to the next
 METHOD_NOTE_FIELDS = {m: {"note": note} for m, note in METHOD_NOTES.items()}
 PROBE_NOTE = ("live, this laptop: cumulative time at each checkpoint from the instrumented "
               "pass (TimedSearch.run_instrumented_stages: clocks at every checkpoint, never "
-              "in the timed loop), median of {runs} runs of this query in rotated order; "
-              "warm caches, not a quiet machine, a little slower than the timed loop")
-TIMING_NOTE = ("live on this laptop: the same query searched {runs} times per method in "
-               "rotated order (TimedSearch.run_pass, the recorded runs' timed loop); warm "
+              "in the timed loop), median of {runs} runs of this query, each rule's runs back "
+              "to back after one warm-up; the path last, each checkpoint timed as its own run "
+              "(the plain search up to it); warm caches, not a quiet machine, a little slower "
+              "than the timed loop")
+TIMING_NOTE = ("live on this laptop: the same query searched {runs} times per method, "
+               "each method's runs back to back after one warm-up, the methods' order rotated "
+               "per query (TimedSearch.run_pass, the recorded runs' timed loop); warm "
                "caches, not a quiet machine; median and p10 / p90 in ms")
 
 
 # An SSD experiment (task K1-b): both passes run on the SSD search (bb/ssd_timed_search.h).
-SSD_TIMING_NOTE = ("live on this laptop: the same query searched {runs} times per method in "
-                   "rotated order on the SSD search (SsdTimedSearch.run_pass, the K1 records' "
+SSD_TIMING_NOTE = ("live on this laptop: the same query searched {runs} times per method, "
+                   "each method's runs back to back after one warm-up, on the SSD search "
+                   "(SsdTimedSearch.run_pass, the K1 records' "
                    "timed loop: every expanded node read from the SSD file, uncached); warm "
                    "cache except the node file, which is read uncached from SSD; not a quiet "
                    "machine; median and p10 / p90 in ms")
 SSD_PROBE_NOTE = ("live, this laptop: each method's whole-query time from the SSD search's "
                   "instrumented pass (SsdTimedSearch.run_instrumented_pass: no clock at each "
                   "checkpoint, so stage_us is null and the plain path is not probed), median "
-                  "of {runs} runs of this query in rotated order; warm cache except the node "
+                  "of {runs} runs of this query, each rule's runs back to back after one "
+                  "warm-up; warm cache except the node "
                   "file, which is read uncached from SSD; not a quiet machine")
 
 CUSTOM_MAX_CHARS = 1000
@@ -434,29 +444,7 @@ class Live:
         return True
 
     def _time(self, query: np.ndarray, plans: dict, stops: dict, runs: int) -> dict:
-        query = np.ascontiguousarray(query, np.float32)
-        keys = {}
-        for m, (curve, knob, schedule, policy) in plans.items():
-            keys.setdefault((curve, knob), (m, schedule, policy))
-        order = list(keys)
-        seconds: dict = {key: [] for key in order}
-        for r in range(runs):
-            shift = r % len(order)
-            for key in order[shift:] + order[:shift]:
-                m, schedule, policy = keys[key]
-                out = self.session.run_pass(query, schedule, policy)
-                if int(out["final_list"][0]) != stops[m]["stop"] or \
-                        int(out["work"][0, 0]) != stops[m]["dist"]:
-                    raise LiveMismatch(f"{m}: a timed run stopped elsewhere than the checked "
-                                       "search")
-                seconds[key].append(float(out["seconds"][0]))
-        out = {}
-        for m, (curve, knob, _, _) in plans.items():
-            ms = np.asarray(seconds[curve, knob]) * 1e3
-            out[m] = {"median_ms": float(np.median(ms)), "p10_ms": float(np.percentile(ms, 10)),
-                      "p90_ms": float(np.percentile(ms, 90)), "runs": len(ms)}
-        return out
-
+        return time_methods(self.session, query, plans, stops, runs)
 
     def _probe(self, query: np.ndarray, plans: dict, stops: dict, cached: Traces,
                runs: int = PROBE_RUNS) -> dict:
@@ -473,6 +461,33 @@ class Live:
         if self.storage:
             out["storage_note"] = SSD_NOTE
         return out
+
+
+def time_methods(session, query: np.ndarray, plans: dict, stops: dict, runs: int,
+                 shift: int | None = None) -> dict:
+    """Each method's `runs` timed runs (`run_pass`, the recorded runs' timed loop) back to back
+    after one discarded warm-up, as in the record timing; the methods' block order rotates
+    from one call to the next. Every run, warm-ups included, must end at the checked stop."""
+    query = np.ascontiguousarray(query, np.float32)
+    keys = {}
+    for m, (curve, knob, schedule, policy) in plans.items():
+        keys.setdefault((curve, knob), (m, schedule, policy))
+    shift = next(_time_calls) if shift is None else shift
+
+    def one(key):
+        m, schedule, policy = keys[key]
+        out = session.run_pass(query, schedule, policy)
+        if int(out["final_list"][0]) != stops[m]["stop"] or \
+                int(out["work"][0, 0]) != stops[m]["dist"]:
+            raise LiveMismatch(f"{m}: a timed run stopped elsewhere than the checked search")
+        return float(out["seconds"][0])
+    seconds = run_blocks(block_order(list(keys), shift), runs, one)
+    out = {}
+    for m, (curve, knob, _, _) in plans.items():
+        ms = np.asarray(seconds[curve, knob]) * 1e3
+        out[m] = {"median_ms": float(np.median(ms)), "p10_ms": float(np.percentile(ms, 10)),
+                  "p90_ms": float(np.percentile(ms, 90)), "runs": len(ms)}
+    return out
 
 
 def load_timed(experiment: str, config: Path | None = None, progress=print) -> tuple[Live, float]:

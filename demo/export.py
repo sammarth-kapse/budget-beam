@@ -51,14 +51,15 @@ DECISION_CODES = ("per checkpoint: 1 = Budget Beam's best score >= its price (co
 RANDOM_SEED, RANDOM_DRAWS = 0, 12
 PROBE_NOTE = ("cumulative time at each checkpoint from the instrumented pass "
               "(TimedSearch.run_instrumented_stages: clocks at every checkpoint, never in the "
-              "timed loop), median of {runs} runs per stored query in rotated order, measured "
+              "timed loop), median of {runs} runs per stored query, each rule's runs back to "
+              "back after one warm-up, each checkpoint of the path as its own run, measured "
               "once when this export was made: warm caches, this machine, not a quiet run, a "
               "little slower than the timed loop; not a recorded result")
 SSD_PROBE_NOTE = ("each rule's whole-query time from the SSD search's instrumented pass "
                   "(SsdTimedSearch.run_instrumented_pass: every expanded node read from the "
                   "SSD file, uncached; no clock at each checkpoint, so stage_us is null and the "
-                  "plain path is not probed), median of {runs} runs per stored query in "
-                  "rotated order, measured once when this export was made: warm cache except "
+                  "plain path is not probed), median of {runs} runs per stored query, each "
+                  "rule's runs back to back after one warm-up, measured once when this export was made: warm cache except "
                   "the node file, which is read uncached from SSD, this laptop; not a quiet "
                   "run; not a recorded result")
 
@@ -217,8 +218,9 @@ def query_entry(rp: Replayed, session, test_index: int, runs: int = PROBE_RUNS) 
     vector = ws.bundle.test[[test_index]]
     got = probe(session, grid, vector, {}, {}, traces.work[i], runs=runs)
     q["probe"] = {"path": got["path"], "targets": {}}
-    if "path_reason" in got:
-        q["probe"]["path_reason"] = got["path_reason"]
+    for note in ("path_reason", "path_note"):
+        if note in got:
+            q["probe"][note] = got[note]
     for key, by_method in rp.runs.items():
         q["rules"][key] = {m: (entry(by_method[m], i) if m in by_method else None)
                            for m in METHODS}
