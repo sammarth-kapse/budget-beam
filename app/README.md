@@ -6,8 +6,8 @@ stay in `demo/` (`export.py`, `live.py`, ...), imported by the server.
 
 | Page | What it shows | Where the numbers come from |
 | --- | --- | --- |
-| Overview | What Budget Beam is; headline time speedups at 0.95 and 0.97 on every graph with the paired ratio over the best other rule; Budget Beam's time speedup at every recall target on each MS MARCO graph; the SSD experiment's table | copied from `results/<exp>/pareto/` by the server (`app/server/overview.py`) |
-| Results | Three charts, no replay: the method comparison at exactly the target (All: the published records; other groups: their group records), how Budget Beam's saving changes with the recall target, and every method across the recall targets | the export's published comparison and group records |
+| Overview | What Budget Beam is, headline time speedups and paired ratios over the best other rule at 0.95 and 0.97, Budget Beam's time speedup across recall targets on the three in-RAM MS MARCO graphs (HNSW, NSG and Vamana), and the separate SSD experiment's table | copied from `results/<exp>/pareto/` by the server (`app/server/overview.py`) |
+| Results | Two charts. The method comparison at exactly the target uses the published records for All and group records for other groups. "Methods across recall targets" shows the published rows across targets. | the export's published comparison and group records |
 | Live search | A test query or supported typed text, with ranked results, a paired search walk, path chart, decision strip and method table | the server's live answer only (`demo/live.py`), labelled "live, this laptop" |
 | Load test | MS MARCO and GIST1M capacity, timetable latency and N-user latency from the default stored run. The recorded timetable has its own section and load control. | B1/B2 read-only endpoints under `/api/loadtest`. Both sections work with `--no-live`. |
 
@@ -149,16 +149,18 @@ the page. The logo is chosen in `app/web/src/lib/logo.ts`: `LOGO_NAME` picks one
 (`app/web/index.html`), the method swatches and Budget Beam's chart marker use the simplified
 beam mark (`BEAM`, `beamPath`, `beamD` in the same file).
 
-Results opens on All queries and has three charts, top to bottom, with dividers between:
-the method comparison at exactly the target (Budget Beam first, the other rows by value; All
-gives each record's verdict, every other group, selected by outcome and so at unequal recall,
-gives its time or distance ratio with the cost and recall in words, such as "slower · higher
-recall", and no verdict); how Budget Beam's saving changes with the recall target, in the
-measure Time / Distances selects, with one trend sentence; and "Methods across recall
-targets", each method's own recorded row at every target as a ratio against plain search in
-that row's run (never absolute ms, which differ between quiet runs), with a method picker
-(Budget Beam always; one-shot best tuned variant and the fixed-ef 1× line by default, back on
-reload) and labelled gaps (out of range, not timed, no record).
+Results opens on All queries and has two charts with a divider between them. The method
+comparison at exactly the target lists Budget Beam first and ranks the other rows by value.
+All gives each record's verdict. Outcome groups compare at their achieved recalls and give
+the time or distance ratio with the cost and recall in words, such as "slower · higher recall".
+Verdicts apply only to All.
+
+"Methods across recall targets" shows each method's own recorded ratio against plain search
+in that row's run. Time / Distances selects the measure, and a thin vertical line marks the
+selected target. Budget Beam is always shown. The best tuned one-shot variant and the
+fixed-ef 1× line are shown by default, and reload restores those defaults. The chart labels
+gaps such as out of range, not timed and no record. Hollow markers without a bar show values
+with no interval.
 
 On Results, A, T, H, S (Later stop), L and E select groups and I opens the group and sampling guide. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph.
 

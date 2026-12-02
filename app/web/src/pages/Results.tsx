@@ -1,11 +1,9 @@
 // Results: one method comparison at exactly the target for the selected query group (All:
 // the published whole-benchmark records; any other group: its records from the groups
-// file), then how Budget Beam's saving changes with the recall target, then every method
-// across the recall targets. Every number is copied from a record or an export.
-import { useCallback, useEffect, useMemo, useState } from "react";
+// file), then methods across the recall targets. Every number comes from a record or export.
+import { useCallback, useEffect, useState } from "react";
 import type { Doc, EmbeddingNotes, GroupsDoc, Target } from "@/lib/types";
-import { COLORS, SSD_EXPERIMENT, STYLE, TARGET_KEYS, benchmarkPopulation, capText, int, interval, labelOf, targetLabel, times, type Mode } from "@/lib/data";
-import { exportCurve, savingSentence, type CurveSeries } from "@/lib/curves";
+import { SSD_EXPERIMENT, STYLE, benchmarkPopulation, capText, int, interval, labelOf, targetLabel, times, type Mode } from "@/lib/data";
 import { useExperimentData, useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -14,7 +12,6 @@ import { InfoPopover } from "@/features/Info";
 import { groupId, RESULTS_GROUPS, QueryGroups, type ResultsGroup } from "@/features/QueryGroups";
 import { SpeedupChart } from "@/charts/SpeedupChart";
 import { GroupComparison } from "@/charts/GroupCharts";
-import { TargetCurve } from "@/charts/TargetCurve";
 import { MethodCurves } from "@/charts/MethodCurves";
 import { Loading, StorageNote } from "@/features/bits";
 import { screenText } from "@/lib/wording";
@@ -83,8 +80,6 @@ export function ResultsPage() {
           <p className="mx-6 mt-2 max-w-[85ch] text-sm text-muted">{doc.disk_check.what}</p>
           <p className="mx-6 mt-2 max-w-[85ch] text-sm">{doc.disk_check.summary.text}</p>
         </Card>}
-        <div className="border-t border-line" role="separator" />
-        <SavingCurve doc={doc} target={target} shown={shown} mode={mode} />
         <div className="border-t border-line" role="separator" />
         <Card data-testid="methods-across-targets" data-exp={doc.meta.experiment} className="pb-5">
           <CardHeader title="Methods across recall targets" className="[&>div]:max-w-none"
@@ -161,27 +156,4 @@ function SsdPairs({file, target, record}: {file?: GroupsDoc | null; target: stri
       </div>
     </dl>
   </div>;
-}
-
-/** Budget Beam's recorded saving at every target for the graph and embedding drawn, in the
- * measure the Time / Distances switch selects. It does not follow the target buttons; a thin
- * line marks the selected target. */
-function SavingCurve({doc, target, shown, mode}: {doc: Doc; target: string; shown: string; mode: Mode}) {
-  const time = mode === "time";
-  const series: CurveSeries[] = useMemo(() => [time
-    ? {id: "time", label: "time speedup over the fastest plain search, quiet machine", short: "time", color: COLORS.bb, points: exportCurve(doc, "time")}
-    : {id: "dist", label: "distance saving: fixed ef's counted distances over Budget Beam's", short: "distances", color: COLORS.bb, points: exportCurve(doc, "dist")},
-  ], [doc, time]);
-  const sentence = savingSentence(series[0].points, time ? "time" : "distances");
-  const targets = useMemo(() => TARGET_KEYS.map(Number), []);
-  return <Card data-testid="saving-curve" data-exp={doc.meta.experiment} data-mode={mode} className="pb-5">
-    <CardHeader title={`How the saving in ${time ? "time" : "distances"} changes with the recall target`} className="[&>div]:max-w-none"
-      description={`${shown} · Budget Beam's recorded ${time ? "time speedup" : "distance saving"} at each target, all test queries · quiet-machine records`} />
-    <div className="px-6 pt-3">
-      <TargetCurve series={series} targets={targets} selected={Number(target)} testId="saving-chart"
-        yLabel={time ? "Time speedup vs fastest plain search (×)" : "Distance saving vs fixed ef (×)"}
-        shape={() => STYLE.budget_beam.shape}
-        caption={sentence && <p className="mt-3 max-w-[85ch] text-sm text-muted" data-testid="saving-sentences">{sentence}</p>} />
-    </div>
-  </Card>;
 }

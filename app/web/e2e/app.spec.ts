@@ -198,7 +198,7 @@ for (const size of SIZES) {
       await expect(page.getByTestId(id)).toBeVisible();
       await ready(page, path);
       if (path === "/results") {
-        await expect(page.getByTestId("saving-chart").locator("svg")).toBeVisible();
+        await expect(page.getByTestId("method-chart").locator("svg")).toBeVisible();
         await expect(page.getByTestId("query-card")).toHaveCount(0);
         await expect(page.getByTestId("path-chart")).toHaveCount(0);
       }
@@ -215,29 +215,44 @@ for (const size of SIZES) {
   });
 }
 
-test("Results: the switch moves the comparison and the saving-by-target chart's measure, never its targets", async ({ page }) => {
+test("Results: the switch moves the comparison and the methods chart's measure, never its targets", async ({ page }) => {
   await page.goto("/results");
   const d = await doc(page, "msmarco1m");
   const bb = d.targets["0.95"].recorded.rows.find((r: { method: string }) => r.method === "budget_beam");
   const row = page.getByTestId("speedup-row-budget_beam");
-  const curve = page.getByTestId("saving-chart");
+  const curve = page.getByTestId("method-chart");
   await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", "time");
   await expect(row).toHaveAttribute("data-value", bb.time.ratio[0].toFixed(4));
   await expect(page.getByTestId("note-oracle")).toHaveText("Distances only");
-  await expect(curve).toHaveAttribute("data-selected", "0.95");
+  const selectedMark = 'line[aria-label="selected recall target"]';
+  const selectedLine = curve.locator(selectedMark);
+  const expectLineAt = async (target: string) => {
+    await expect(selectedLine).toHaveCount(1);
+    await expect.poll(() => curve.evaluate((chart, {selectedMark, target}) => {
+      const line = chart.querySelector(selectedMark);
+      const ticks = chart.querySelectorAll('[aria-label="x-axis tick label"] text');
+      const tick = [...ticks].find(t => t.textContent === target);
+      if (!line || !tick) return Infinity;
+      const {left, right} = tick.getBoundingClientRect();
+      return Math.abs(line.getBoundingClientRect().left - (left + right) / 2);
+    }, {selectedMark, target})).toBeLessThan(2);
+  };
+  await expectLineAt("0.95");
+  const initialX = await selectedLine.getAttribute("x1");
   const points = await curve.getAttribute("data-points");
-  expect(points).toMatch(/^time@0\.90=/);
+  expect(points).toMatch(/^budget_beam@0\.90=/);
   await page.getByTestId("mode-dist").click();
   await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", "dist");
   await expect(row).toHaveAttribute("data-value", bb.dist.ratio[0].toFixed(4));
-  await expect(curve).toHaveAttribute("data-points", /^dist@0\.90=/);
-  await expect(curve).toHaveAttribute("data-selected", "0.95");
+  await expect.poll(() => curve.getAttribute("data-points")).toContain(`budget_beam@0.95=${bb.dist.ratio[0].toFixed(4)}`);
+  await expectLineAt("0.95");
   await page.keyboard.press("m");
   await expect(page.getByTestId("speedup")).toHaveAttribute("data-mode", "time");
   await page.keyboard.press("4");
   await expect(page.getByTestId("page-results")).toHaveAttribute("data-target", "0.97");
   await expect(curve).toHaveAttribute("data-points", points!);
-  await expect(curve).toHaveAttribute("data-selected", "0.97");
+  await expectLineAt("0.97");
+  await expect(selectedLine).not.toHaveAttribute("x1", initialX!);
   await expect(page.getByTestId("speedup").getByText("Above 1× means faster than the fastest plain search · log scale")).toBeVisible();
 });
 
@@ -380,58 +395,6 @@ test("Results: GIST1M at 0.98 keeps out-of-range rows; NSG has no authors' block
   }
 });
 
-test("Results: the saving-by-target chart shows the measure the Time / Distances switch selects, from the export's Budget Beam row", async ({page}) => {
-  await page.goto("/results");
-  const d = await doc(page, "msmarco1m");
-  const card = page.getByTestId("saving-curve");
-  const chart = card.getByTestId("saving-chart");
-  type Row = {method: string; time: {ratio: number[]; in_range: boolean}; dist: {ratio: number[]; in_range: boolean}};
-  const pointsOf = (data: typeof d, m: "time" | "dist") => Object.entries(data.targets).flatMap(([t, x]) => {
-    const r = (x as {recorded: {rows: Row[]}}).recorded.rows.find(row => row.method === "budget_beam")![m];
-    return r.in_range && r.ratio ? [`${m}@${Number(t).toFixed(2)}=${r.ratio[0].toFixed(4)}${r.ratio[1] === null ? ":hollow" : ""}`] : [];
-  });
-  // Time: one series, named by the title, the legend and the axis.
-  await expect(card).toHaveAttribute("data-mode", "time");
-  await expect(card.locator("header h2")).toHaveText("How the saving in time changes with the recall target");
-  await expect(card.getByTestId("saving-chart-legend").locator("[data-series]")).toHaveText(["time speedup over the fastest plain search, quiet machine"]);
-  await expect(chart.locator('[aria-label="y-axis label"]')).toHaveText("Time speedup vs fastest plain search (×)");
-  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(pointsOf(d, "time"));
-  // The export's row is the pareto record itself (the server copies results/<exp>/pareto/<t>_budget_beam.json).
-  const overview = await (await page.request.get("/api/overview")).json();
-  for (const p of overview.curves.find((c: {id: string}) => c.id === "msmarco1m").points) {
-    const row = d.targets[String(p.target)].recorded.rows.find((r: Row) => r.method === "budget_beam");
-    expect(row.time.ratio).toEqual(p.time_speedup);
-    expect(row.dist.ratio).toEqual(p.dist_speedup_vs_fixed);
-  }
-  await expect(card.getByTestId("saving-sentences")).toHaveText(
-    "Budget Beam's saving in time rises from 1.13× at 0.90 to a peak of 1.63× at 0.98, then falls to 1.53× at 0.99.");
-  await expect(chart).toHaveAttribute("data-gaps", "");
-  // The target buttons move only the thin marker line.
-  for (const key of ["0.9", "0.99"]) {
-    await page.getByTestId(`target-${key}`).click();
-    await expect(chart).toHaveAttribute("data-selected", Number(key).toFixed(2));
-  }
-  // Distances: the other measure, its own title, legend, axis and sentence (dist_speedup_vs_fixed).
-  await page.getByTestId("mode-dist").click();
-  await expect(card).toHaveAttribute("data-mode", "dist");
-  await expect(card.locator("header h2")).toHaveText("How the saving in distances changes with the recall target");
-  await expect(card.getByTestId("saving-chart-legend").locator("[data-series]")).toHaveText(["distance saving: fixed ef's counted distances over Budget Beam's"]);
-  await expect(chart.locator('[aria-label="y-axis label"]')).toHaveText("Distance saving vs fixed ef (×)");
-  expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(pointsOf(d, "dist"));
-  await expect(card.getByTestId("saving-sentences")).toHaveText(
-    "Budget Beam's saving in distances rises from 1.17× at 0.90 to a peak of 1.70× at 0.98, then falls to 1.58× at 0.99.");
-  await expect(card.getByTestId("saving-sentences")).not.toContainText("time");
-  // An out-of-range target is a gap, a point without an interval is hollow; error bars stay.
-  await page.getByTestId("mode-time").click();
-  await chooseGraph(page, "msmarco1m_vamana");
-  await expect(card).toHaveAttribute("data-exp", "msmarco1m_vamana");
-  await expect(chart).toHaveAttribute("data-gaps", "0.90:out of range");
-  await expect(chart).toHaveAttribute("data-points", /time@0\.92=1\.0041:hollow/);
-  await expect(chart.locator("svg").getByText("no interval", {exact: true})).toHaveCount(1);
-  await expect(chart.locator("svg").getByText("out of range", {exact: true})).toHaveCount(1);
-  await expect(chart).toHaveAttribute("data-selected", "0.99");
-});
-
 test("Results: methods across recall targets copy each method's recorded row at every target", async ({page}) => {
   await page.goto("/results");
   const d = await doc(page, "msmarco1m");
@@ -439,10 +402,12 @@ test("Results: methods across recall targets copy each method's recorded row at 
   const curves = card.getByTestId("method-curves");
   const chart = card.getByTestId("method-chart");
   await expect(card.locator("header h2")).toHaveText("Methods across recall targets");
-  // The last card, after the saving chart and a divider.
-  const order = await page.getByTestId("page-results").evaluate(el => [...el.querySelectorAll('[data-testid="recorded-card"], [data-testid="saving-curve"], [role="separator"], [data-testid="methods-across-targets"]')]
+  await expect(card).toHaveCount(1);
+  await expect(page.getByRole("heading", {name: /^How the saving/})).toHaveCount(0);
+  // One divider separates the comparison and methods cards.
+  const order = await page.getByTestId("page-results").evaluate(el => [...el.querySelectorAll('[data-testid="recorded-card"], [role="separator"], [data-testid="methods-across-targets"]')]
     .map(n => n.getAttribute("data-testid") ?? n.getAttribute("role")));
-  expect(order).toEqual(["recorded-card", "separator", "saving-curve", "separator", "methods-across-targets"]);
+  expect(order).toEqual(["recorded-card", "separator", "methods-across-targets"]);
   // Defaults: Budget Beam (always), one-shot best tuned variant and the fixed-ef 1× line.
   await expect(chart).toHaveAttribute("data-shown", "budget_beam,one_shot_best");
   await expect(chart).toHaveAttribute("data-fixed-line", "1");
@@ -883,7 +848,7 @@ test("logo: three candidates and the chart marker at 12 to 128 px on dark and li
   expect(BEAM.bar).toBeGreaterThan(0);  // the marker's stop bar is centred on the value
 });
 
-test("Results: capture All and Hard; one comparison card, the saving card below a divider, no replay", async ({ page }) => {
+test("Results: capture All and Hard; one comparison card, the methods card below a divider, no replay", async ({ page }) => {
   mkdirSync(SHOTS, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/results");
@@ -903,8 +868,8 @@ test("Results: capture All and Hard; one comparison card, the saving card below 
     await expect(row.locator(".plot svg")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const card = (await page.getByTestId("recorded-card").boundingBox())!;
-    const rule = (await page.getByRole("separator").first().boundingBox())!;
-    const curve = (await page.getByTestId("saving-curve").boundingBox())!;
+    const rule = (await page.getByRole("separator").boundingBox())!;
+    const curve = (await page.getByTestId("methods-across-targets").boundingBox())!;
     expect(rule.y).toBeGreaterThanOrEqual(card.y + card.height);
     expect(curve.y).toBeGreaterThan(rule.y);
     expect(Math.abs(card.width - curve.width)).toBeLessThan(2);
@@ -926,7 +891,7 @@ test("screenshots of every page at 1280 x 720, 1440 x 900 and 1920 x 1080", asyn
       const name = path === "/" ? "overview" : path.slice(1);
       if (path === "/live") await submitIndex(page, 2193);
       if (path === "/") await expect(page.getByTestId("graph-curves").locator("svg")).toBeVisible();
-      if (path === "/results") await expect(page.getByTestId("saving-chart").locator("svg")).toBeVisible();
+      if (path === "/results") await expect(page.getByTestId("method-chart").locator("svg")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: join(SHOTS, `${name}_${size.width}x${size.height}.png`), fullPage: true });
       if (size.width === 1440 && path !== "/results") await page.screenshot({ path: join(SHOTS, `${name}.png`) });
@@ -1134,7 +1099,7 @@ for (const generation of ["legacy", "current"]) {
     const lines = page.getByTestId("info");
     await expect(lines.getByText("Query groups", {exact: true})).toBeVisible();
     await expect(lines).not.toContainText("Examples and draws");
-    await expect(lines).toContainText("Saving by recall target");
+    await expect(lines).toContainText("Methods across recall targets");
     await expect(lines).not.toContainText(/made at|committed in/);
     await expect(lines).not.toContainText(/half[ -][ab]\b|held-out|never used to train or tune/i);
     await expect(lines).not.toContainText("hard pick pool");
@@ -2481,7 +2446,7 @@ test("Overview: K1-c SSD stays separate; its table fits on one line per cell at 
   await expect(load.getByRole("option", {name: SSD_LABEL})).toHaveCount(0);
 });
 
-test("Overview: the MS MARCO chart draws every curve target by graph, with its sentence", async ({page}) => {
+test("Overview: the MS MARCO chart draws the three in-RAM graphs, with its sentence", async ({page}) => {
   const overview = await (await page.request.get("/api/overview")).json();
   await page.goto("/");
   const card = page.getByTestId("overview-curves");
@@ -2489,28 +2454,29 @@ test("Overview: the MS MARCO chart draws every curve target by graph, with its s
   const chart = card.getByTestId("graph-curves");
   await expect(chart.locator("svg")).toBeVisible();
   const legend = card.getByTestId("graph-curves-legend");
-  await expect(legend.locator("[data-series]")).toHaveText(["HNSW", "NSG", "Vamana", "Vamana · SSD, real reads (separate experiment)"]);
-  expect(await legend.locator('[data-series="msmarco1m_vamana_ssd"] line').getAttribute("stroke-dasharray")).toBe("6 4");
+  await expect(legend.locator("[data-series]")).toHaveText(["HNSW", "NSG", "Vamana"]);
+  await expect(legend).not.toContainText("SSD");
   expect(await legend.locator('[data-series="msmarco1m_vamana"] line').getAttribute("stroke-dasharray")).toBeNull();
   // Every point and interval is the server's copy of the pareto record; gaps and hollow points follow it.
   type Point = {target: number; status: string; time_speedup: [number, number | null, number | null]};
-  const expected = overview.curves.flatMap((c: {id: string; points: Point[]}) => c.points.filter(p => p.status === "recorded")
-    .map(p => `${c.id}@${p.target.toFixed(2)}=${p.time_speedup[0].toFixed(4)}${p.time_speedup[1] === null ? ":hollow" : ""}`));
+  const graphIds = ["msmarco1m", "msmarco1m_nsg", "msmarco1m_vamana"];
+  const expected = overview.curves.filter((c: {id: string}) => graphIds.includes(c.id))
+    .flatMap((c: {id: string; points: Point[]}) => c.points.filter(p => p.status === "recorded")
+      .map(p => `${c.id}@${p.target.toFixed(2)}=${p.time_speedup[0].toFixed(4)}${p.time_speedup[1] === null ? ":hollow" : ""}`));
   expect((await chart.getAttribute("data-points"))!.split(",")).toEqual(expected);
   const point = (id: string, t: number) => overview.curves.find((c: {id: string}) => c.id === id).points.find((p: Point) => p.target === t);
   const r3 = (r: (number | null)[]) => r.map(v => v === null ? null : Number(v.toFixed(3)));
   expect(point("msmarco1m_vamana", 0.9).status).toBe("out of range");
   expect(r3(point("msmarco1m_vamana", 0.92).time_speedup)).toEqual([1.004, null, null]);
   expect(r3(point("msmarco1m_nsg", 0.99).time_speedup)).toEqual([0.987, null, null]);
-  expect(r3(point("msmarco1m_vamana_ssd", 0.98).time_speedup)).toEqual([1.932, 1.745, 2.094]);
-  await expect(chart).toHaveAttribute("data-gaps", "0.90:Vamana, Vamana · SSD: out of range");
+  await expect(chart).toHaveAttribute("data-gaps", "0.90:Vamana: out of range");
   await expect(chart).toHaveAttribute("data-points", /msmarco1m_nsg@0\.99=0\.9869:hollow/);
   // The gap label starts at 0.90, just below the 1× line, not in the plot's corner.
   // Plot wraps the label into lines (tspans); their text joins without the line break.
   expect(await chart.locator("svg text").evaluateAll(list =>
-    list.filter(t => (t.textContent ?? "").replace(/\s+/g, "") === "Vamana,Vamana·SSD:outofrange").length)).toBe(1);
+    list.filter(t => (t.textContent ?? "").replace(/\s+/g, "") === "Vamana:outofrange").length)).toBe(1);
   const geometry = await chart.locator("svg").evaluate(svg => {
-    const text = [...svg.querySelectorAll("text")].find(t => (t.textContent ?? "").replace(/\s+/g, "") === "Vamana,Vamana·SSD:outofrange")!.getBoundingClientRect();
+    const text = [...svg.querySelectorAll("text")].find(t => (t.textContent ?? "").replace(/\s+/g, "") === "Vamana:outofrange")!.getBoundingClientRect();
     const tick = [...svg.querySelectorAll('[aria-label="x-axis tick label"] text')].find(t => t.textContent === "0.90")!.getBoundingClientRect();
     const one = [...svg.querySelectorAll('[aria-label="rule"] line')].map(l => l.getBoundingClientRect()).find(b => b.height < 1 && b.width > 100)!;
     return {textLeft: text.left, tickMid: (tick.left + tick.right) / 2, textTop: text.top, oneY: one.top};

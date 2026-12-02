@@ -74,7 +74,7 @@ export function MethodCurves({ doc, mode, target }: { doc: Doc; mode: Mode; targ
 
   const ref = usePlot(width => {
     const marks: Plot.Markish[] = [
-      Plot.ruleX([Number(target)], { stroke: COLORS.control, strokeWidth: 1, strokeDasharray: "2 3" }),
+      Plot.ruleX([Number(target)], { ariaLabel: () => "selected recall target", stroke: COLORS.control, strokeWidth: 1, strokeDasharray: "2 3" }),
       fixedLine ? Plot.ruleY([1], { stroke: STYLE.fixed.color, strokeWidth: 2 }) : null,
       fixedLine ? Plot.text([1], { x: targets[targets.length - 1], y: 1, text: () => "Fixed ef (plain search) · 1×", dx: 22, textAnchor: "start",
         lineWidth: 7, lineHeight: 1.15, fill: COLORS.ink, fontSize: 12 }) : null,

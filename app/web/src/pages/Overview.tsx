@@ -88,26 +88,25 @@ function SeparateTable({experiment}: {experiment: OverviewExperiment}) {
   </div>;
 }
 
-// Method-free graph names and colours (never a method's); the SSD run is Vamana's, dashed.
-const GRAPH_SERIES: Record<string, {short: string; label: string; color: string; dashed?: boolean}> = {
+// Graph names and colours for the three in-RAM series.
+const GRAPH_SERIES: Record<string, {short: string; label: string; color: string}> = {
   msmarco1m: {short: "HNSW", label: "HNSW", color: COLORS.graphHnsw},
   msmarco1m_nsg: {short: "NSG", label: "NSG", color: COLORS.graphNsg},
   msmarco1m_vamana: {short: "Vamana", label: "Vamana", color: COLORS.graphVamana},
-  msmarco1m_vamana_ssd: {short: "Vamana · SSD", label: "Vamana · SSD, real reads (separate experiment)", color: COLORS.graphVamana, dashed: true},
 };
 
 function GraphCurves({curves, targets}: {curves: OverviewCurve[]; targets: number[]}) {
-  const series: CurveSeries[] = useMemo(() => curves.map(c => ({
+  const series: CurveSeries[] = useMemo(() => curves.filter(c => c.in_headline).map(c => ({
     id: c.id, ...(GRAPH_SERIES[c.id] ?? {short: c.label, label: c.label, color: COLORS.muted}),
     points: c.points.map(p => ({target: p.target, status: p.status, value: p.status === "recorded" ? p.time_speedup : null})),
   })), [curves]);
-  const sentence = graphsSentence(series.filter(s => curves.find(c => c.id === s.id)?.in_headline), targets);
+  const sentence = graphsSentence(series, targets);
   return <Card className="pb-5" data-testid="overview-curves">
     <CardHeader title="MS MARCO 1M (bge-small): time speedup at each recall target, by graph"
       className="[&>div]:max-w-none"
       description="Budget Beam's search time against the fastest plain search at exactly equal mean recall, all test queries · quiet-machine records" />
     <div className="px-6 pt-3">
-      <TargetCurve series={series} targets={targets} yLabel="time speedup over the fastest plain search (×)" testId="graph-curves" height={320} gapsAt="one"
+      <TargetCurve series={series} targets={targets} yLabel="time speedup over the fastest plain search (×)" testId="graph-curves" height={320}
         caption={sentence && <p className="mt-3 max-w-[85ch] text-sm text-muted" data-testid="graph-curves-sentence">{sentence}</p>} />
     </div>
   </Card>;

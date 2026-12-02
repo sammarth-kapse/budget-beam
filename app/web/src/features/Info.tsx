@@ -29,8 +29,8 @@ export function InfoPopover({ doc, groups, target, open, onOpenChange }: { doc: 
             <p className="mt-1 text-muted">A group's comparison reads each method's quiet-machine record at exactly {targetLabel(target)} mean recall over all test queries, measured on the group's members. Groups picked by outcome have their own mean recalls, shown beside each ratio.</p>
           </section>
           <section>
-            <h3 className="font-semibold">Saving by recall target</h3>
-            <p className="mt-1 text-muted">Budget Beam's published row at every target, from the same records. It does not change with the target or the Time / Distances switch.</p>
+            <h3 className="font-semibold">Methods across recall targets</h3>
+            <p className="mt-1 text-muted">Each method's published row at every target, in the measure selected by Time / Distances. A thin line marks the selected target.</p>
           </section>
         </div>
         <section>

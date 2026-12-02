@@ -1,50 +1,16 @@
-// Budget Beam's recorded speedup at each recall target, and the sentence under each of the
-// two curve charts. Every value comes from a record (the export's recorded Budget Beam row, or
-// /api/overview's `curves`); the sentences only quote plotted values and only state a
-// trend every plotted value shows.
-import type { Doc, Ratio } from "./types";
-import { TARGET_KEYS, targetLabel, times } from "./data";
+// Overview's Budget Beam speedups and chart sentence. The values come from the
+// recorded curves in /api/overview.
+import type { Ratio } from "./types";
+import { targetLabel } from "./data";
 
 export type PointStatus = "recorded" | "out of range" | "no record";
 export interface CurvePoint { target: number; status: PointStatus; value: Ratio }
 export interface CurveSeries {
-  id: string; label: string; short: string; color: string; dashed?: boolean; points: CurvePoint[];
-}
-
-/** The export's recorded Budget Beam row at every target, one measure. */
-export function exportCurve(doc: Doc, measure: "time" | "dist"): CurvePoint[] {
-  return TARGET_KEYS.map(key => {
-    const row = doc.targets[key]?.recorded.rows.find(r => r.method === "budget_beam");
-    const m = row?.[measure];
-    const target = Number(key);
-    if (!row || !m) return {target, status: "no record", value: null};
-    if (!m.in_range) return {target, status: "out of range", value: null};
-    return {target, status: m.ratio ? "recorded" : "no record", value: m.ratio};
-  });
+  id: string; label: string; short: string; color: string; points: CurvePoint[];
 }
 
 const plotted = (points: CurvePoint[]) => points.filter((p): p is CurvePoint & {value: NonNullable<Ratio>} => p.status === "recorded" && !!p.value);
 const at = (p: {target: number}) => targetLabel(p.target);
-
-/** One trend sentence for the measure shown (2c, UI-3b): rise, peak and fall, or lowest
- * and highest when the plotted values move both ways. `measure`: "time" or "distances". */
-export function savingSentence(points: CurvePoint[], measure: string): string | null {
-  const pts = plotted(points);
-  if (!pts.length) return null;
-  const v = pts.map(p => p.value[0]);
-  const saving = `Budget Beam's saving in ${measure}`;
-  if (pts.length === 1) return `Only ${at(pts[0])} is in range: ${saving} there is ${times(v[0])}.`;
-  const peak = v.indexOf(Math.max(...v));
-  const last = pts.length - 1;
-  const rises = v.slice(0, peak + 1).every((x, i, a) => i === 0 || x > a[i - 1]);
-  const falls = v.slice(peak).every((x, i, a) => i === 0 || x < a[i - 1]);
-  const first = `${times(v[0])} at ${at(pts[0])}`;
-  if (rises && peak === last) return `${saving} rises from ${first} to ${times(v[last])} at ${at(pts[last])}.`;
-  if (rises && falls && peak > 0) return `${saving} rises from ${first} to a peak of ${times(v[peak])} at ${at(pts[peak])}, then falls to ${times(v[last])} at ${at(pts[last])}.`;
-  if (falls && peak === 0) return `${saving} falls from ${first} to ${times(v[last])} at ${at(pts[last])}.`;
-  const low = v.indexOf(Math.min(...v));
-  return `${saving} is lowest at ${at(pts[low])}, ${times(v[low])}, and highest at ${at(pts[peak])}, ${times(v[peak])}.`;
-}
 
 const NUMBER = ["", "one", "two", "three", "four", "five"];
 const list = (items: string[]) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;

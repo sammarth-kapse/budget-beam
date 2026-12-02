@@ -1,5 +1,18 @@
 # Budget Beam UI handoff
 
+## December 1, 2026 · UI-3d
+
+- Overview plots the three in-RAM MS MARCO graphs from `/api/overview`. The 0.90 gap names Vamana. The trend sentence and separate SSD card keep their existing wording.
+- Results has the comparison and "Methods across recall targets", with one divider. The methods chart uses its existing thin vertical line for the selected target. The Results info popover describes the remaining chart.
+- Removed the standalone saving card, its trend sentence and unused helpers. `TargetCurve.tsx` still draws the Overview chart.
+- Updated Playwright coverage for the three Overview series, the two Results cards and the selected-target line’s position before and after a target change.
+- The production build passed. `make test-app` passed with 188 passed and 5 skipped. Playwright discovered 54 tests. Browser verification remains pending in regular macOS Terminal because the Codex sandbox blocks native browser launches.
+
+```sh
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
+  APP_SHOTS_DIR="$HOME/bb-data/app/shots/r3d" npm --prefix app/web run e2e
+```
+
 ## November 30, 2026 · UI-3c: run order of the live timings (Claude Code)
 
 - **Probe (`demo/probe.py`).** Each rule's runs are back to back after one discarded warm-up. The rules' block order rotates per call. The path comes after the rules, one block per checkpoint: for checkpoint i, the plain search over grid[:i+1], 30 runs after one warm-up. stage_us[i] is that block's median total. Values are kept as measured; if they are not non-decreasing, `probe.path_note` reads "checkpoint times measured separately; not monotone at L …", and Live shows it under the path card (`path-note`). Every ProbeMismatch check runs on every repetition, warm-ups included. The path's work is checked against the cached trace at each checkpoint.
