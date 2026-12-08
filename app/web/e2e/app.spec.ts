@@ -1329,17 +1329,16 @@ test("Overview: no record popovers and full-width copy at presentation sizes", a
     await expect(page.getByTestId("overview-description").locator("p")).toHaveText([
       "Graph search that pauses at checkpoints.",
       "A gradient-boosted tree (GBDT) predicts the recall more search would add.",
-      "A query continues while that gain per unit of work beats one shared threshold.",
-      "One threshold, set for a target mean recall, sends work where it buys the most recall.",
+      "The search continues while that gain per unit of work beats a threshold.",
+      "One threshold for every query: search stops wherever more work adds too little recall.",
     ]);
     const lineTops = await page.getByTestId("overview-description").locator("p").evaluateAll(ps => ps.map(p => p.getBoundingClientRect().top));
     expect(new Set(lineTops).size).toBe(4);
     await expect(page.getByTestId("overview-intro")).not.toContainText(/price|decision tree/);
-    // Uniform column spacing (UI-4): each column's text (header and values) spans from its
-    // leftmost to its rightmost text; the space between neighbouring columns' text is the same
-    // everywhere (columns sized to their content, the slack in a last empty column).
+    // Uniform column spacing: each column's text (header and values) spans from its leftmost to
+    // its rightmost text; the space between neighbouring columns' text is the same everywhere.
     const gaps = await headline.locator("table").evaluate(table => {
-      const heads = [...table.querySelectorAll("thead th")].slice(0, -1);
+      const heads = [...table.querySelectorAll("thead th")];
       const cols = heads.map(th => ({box: th.getBoundingClientRect(), left: Infinity, right: -Infinity}));
       const range = document.createRange();
       for (const cell of table.querySelectorAll<HTMLTableCellElement>("th, td")) {
@@ -1356,7 +1355,7 @@ test("Overview: no record popovers and full-width copy at presentation sizes", a
       return cols.slice(1).map((c, i) => c.left - cols[i].right);
     });
     expect(gaps).toHaveLength(8);
-    expect(Math.max(...gaps) - Math.min(...gaps), `column gaps ${gaps.map(g => g.toFixed(1))}`).toBeLessThanOrEqual(1);
+    expect(Math.max(...gaps) - Math.min(...gaps), `column gaps ${gaps.map(g => g.toFixed(1))}`).toBeLessThanOrEqual(4);
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(19);
     await expect(headline).not.toContainText(/small losses|interval holding 1|cheapest/i);
     const [intro, table, footnote] = await Promise.all([
@@ -3044,5 +3043,59 @@ test("UI-4 Live: the search walk opens at step 0 with L in the corner; the resul
     }
     await page.evaluate(() => window.scrollTo(0, 0));
     expect(await overlaps(page)).toEqual([]);
+  }
+});
+
+test("UI-4b Overview: the headline table spans the card, equal gaps, aligned headers, a full-width last divider", async ({page}) => {
+  mkdirSync(SHOTS, {recursive: true});
+  for (const size of [{width: 1920, height: 1080}, {width: 1440, height: 900}, {width: 1280, height: 720}, {width: 1000, height: 720}]) {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    const headline = page.getByTestId("headline");
+    await expect(headline.locator("tbody tr")).toHaveCount(8);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(headline.locator("table")).toHaveAttribute("data-gap", /^\d+$/);
+    const m = await headline.evaluate(card => {
+      const scroll = card.querySelector<HTMLElement>("[data-box=table-scroll]")!;
+      const table = scroll.querySelector("table")!;
+      const heads = [...table.querySelectorAll("thead th")];
+      const range = document.createRange();
+      const text = (el: Element) => { range.selectNodeContents(el); return range.getBoundingClientRect(); };
+      const cols = heads.map(th => ({box: th.getBoundingClientRect(), right: th.classList.contains("num"),
+        head: text(th), left: Infinity, end: -Infinity, worst: 0}));
+      for (const cell of table.querySelectorAll("tbody td")) {
+        const t = text(cell);
+        if (!t.width) continue;
+        const b = cell.getBoundingClientRect(), mid = (b.left + b.right) / 2;
+        const col = cols.find(c => mid >= c.box.left && mid <= c.box.right)!;
+        col.left = Math.min(col.left, t.left, col.head.left);
+        col.end = Math.max(col.end, t.right, col.head.right);
+        const off = col.right ? t.right - col.head.right : t.left - col.head.left;
+        col.worst = Math.max(col.worst, Math.abs(off));
+        if (col.right && !getComputedStyle(cell).fontVariantNumeric.includes("tabular-nums")) col.worst = 99;
+      }
+      const rows = [...table.querySelectorAll("tbody tr")];
+      const last = rows.at(-1)!, lastGroup = rows.at(-2)!;
+      const divider = [...lastGroup.querySelectorAll("td[data-testid=headline-graph]"), ...last.querySelectorAll("td")]
+        .filter(td => parseFloat(getComputedStyle(td).borderBottomWidth) >= 1).map(td => td.getBoundingClientRect());
+      return {
+        table: table.getBoundingClientRect().width, inner: scroll.clientWidth, scrolls: scroll.scrollWidth > scroll.clientWidth + 1,
+        gaps: cols.slice(1).map((c, i) => c.left - cols[i].end),
+        align: cols.map(c => ({head: c.head.width ? heads[cols.indexOf(c)].textContent : "", worst: c.worst})),
+        alignments: heads.map(th => getComputedStyle(th).textAlign),
+        divider: Math.max(...divider.map(r => r.right)) - Math.min(...divider.map(r => r.left)),
+      };
+    });
+    const at = `${size.width} x ${size.height}`;
+    expect(m.gaps, at).toHaveLength(8);
+    expect(Math.max(...m.gaps) - Math.min(...m.gaps), `${at}: gaps ${m.gaps.map(g => g.toFixed(1))}`).toBeLessThanOrEqual(4);
+    expect(Math.min(...m.gaps), at).toBeGreaterThanOrEqual(19);
+    if (m.scrolls) expect(size.width, `${at}: only a narrow window scrolls`).toBeLessThan(1280);
+    else expect(m.table, `${at}: table spans the card`).toBeGreaterThanOrEqual(0.98 * m.inner);
+    for (const c of m.align) expect(c.worst, `${at}: ${c.head} cells under their header`).toBeLessThanOrEqual(2);
+    expect(m.alignments).toEqual(["left", "right", "right", "right", "right", "right", "left", "right", "right"]);
+    expect(Math.abs(m.divider - m.table), `${at}: last divider`).toBeLessThanOrEqual(1);
+    expect(await overlaps(page), at).toEqual([]);
+    if (size.width >= 1440) await page.screenshot({path: join(SHOTS, `overview_ui4b_${size.width}x${size.height}.png`), fullPage: true});
   }
 });

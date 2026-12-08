@@ -65,10 +65,14 @@
   .data-table th:first-child, .data-table td:first-child { @apply pl-6; }
   .data-table th:last-child, .data-table td:last-child { @apply pr-6; }
   .data-table tbody tr:hover td { @apply bg-hover/60; }
-  /* Overview's headline: columns sized to their content, one gap between every pair (the last, empty column takes the rest of the width). */
-  .headline-table th, .headline-table td { @apply px-2.5 2xl:px-4; }
-  /* A row under a spanning Graph cell starts with its Target cell: not the table's first column. */
-  .headline-table td:first-child:not([rowspan]) { @apply pl-2.5 2xl:pl-4; }
+  /* Overview's headline: full width, one gap (--gap, set by the page from the measured column
+     contents) between every pair of neighbouring columns, 24 px at the card's edges. */
+  .headline-table th, .headline-table td { padding-left: calc(var(--gap, 20px) / 2); padding-right: calc(var(--gap, 20px) / 2); }
+  .headline-table th:first-child, .headline-table td[data-testid=headline-graph] { padding-left: 1.5rem; }
+  .headline-table td:first-child:not([data-testid=headline-graph]) { padding-left: calc(var(--gap, 20px) / 2); }
+  .headline-table th:last-child, .headline-table td:last-child { padding-right: 1.5rem; }
+  /* The last group's divider runs under every column, its Graph cell included. */
+  .headline-table tr:last-child td { border-bottom-width: 1px; }
 }
 
 /* Observable Plot: the app's type and colours on every chart. */

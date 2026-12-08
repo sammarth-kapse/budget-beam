@@ -1,7 +1,7 @@
 // Overview (the recorded summary): what Budget Beam is, the headline numbers and the speedup at
 // every recall target on the in-RAM MS MARCO graphs, all copied from the committed pareto
 // records by the server (app/server/overview.py). The SSD experiment is on Results and Live.
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import type { OverviewCurve, OverviewExperiment, OverviewRow } from "@/lib/types";
 import { COLORS, interval, targetLabel, times } from "@/lib/data";
@@ -31,15 +31,55 @@ function Cells({ row }: { row: OverviewRow }) {
   </>;
 }
 
+const MIN_GAP = 20;
+const EDGE = 24;
+
+/** The column a cell sits in: a body row without its own Graph cell starts at column 1. */
+function columnOf(cell: HTMLTableCellElement) {
+  const row = cell.parentElement as HTMLTableRowElement;
+  const shifted = row.parentElement?.tagName === "TBODY" && row.cells[0]?.dataset.testid !== "headline-graph";
+  return cell.cellIndex + (shifted ? 1 : 0);
+}
+
+/** Spreads the columns across the card: one gap between every pair of neighbouring columns'
+ * content (at least MIN_GAP, past which the table scrolls sideways). Table layout alone would
+ * share the slack in proportion to column widths. */
+function useEqualGaps() {
+  const box = useRef<HTMLDivElement>(null);
+  const table = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current!, t = table.current!;
+    const layout = () => {
+      const widths: number[] = [];
+      const range = document.createRange();
+      for (const cell of t.querySelectorAll<HTMLTableCellElement>("th, td")) {
+        range.selectNodeContents(cell);
+        const col = columnOf(cell);
+        widths[col] = Math.max(widths[col] ?? 0, range.getBoundingClientRect().width);
+      }
+      const content = widths.reduce((a, w) => a + w, 0);
+      const gap = Math.max(MIN_GAP, Math.floor((el.clientWidth - 2 * EDGE - content - 1) / (widths.length - 1)));
+      t.style.setProperty("--gap", `${gap}px`);
+      t.dataset.gap = String(gap);
+    };
+    layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(el);
+    document.fonts.addEventListener("loadingdone", layout);
+    return () => { observer.disconnect(); document.fonts.removeEventListener("loadingdone", layout); };
+  }, []);
+  return {box, table};
+}
+
 function HeadlineTable({experiments}: {experiments: OverviewExperiment[]}) {
-  return <div className="overflow-x-auto pt-3" data-box="table-scroll">
-    <table className="data-table headline-table" aria-label="Headline graph results">
+  const {box, table} = useEqualGaps();
+  return <div ref={box} className="overflow-x-auto pt-3" data-box="table-scroll">
+    <table ref={table} className="data-table headline-table" aria-label="Headline graph results">
       <thead><tr>
         <th scope="col">Graph</th><th scope="col" className="num">Target</th>
         <th scope="col" className="num">Time speedup</th><th scope="col" className="num">95% interval</th>
         <th scope="col" className="num">Distances</th><th scope="col" className="num">95% interval</th>
         <th scope="col">Best other rule</th><th scope="col" className="num">vs. best other rule</th><th scope="col" className="num">95% interval</th>
-        <th aria-hidden="true" className="w-full" />
       </tr></thead>
       <tbody>
         {experiments.flatMap(e => e.rows.map((row, i) =>
@@ -49,7 +89,6 @@ function HeadlineTable({experiments}: {experiments: OverviewExperiment[]}) {
               {e.label.split(" · ").map(part => <span key={part} className="block">{part}</span>)}</td>}
             <td className="num">{targetLabel(row.target)}</td>
             <Cells row={row} />
-            <td aria-hidden="true" />
           </tr>))}
       </tbody>
     </table>
@@ -93,8 +132,8 @@ export function OverviewPage() {
           <div className="mt-1 text-muted" data-testid="overview-description">
             <p>Graph search that pauses at checkpoints.</p>
             <p>A gradient-boosted tree (GBDT) predicts the recall more search would add.</p>
-            <p>A query continues while that gain per unit of work beats one shared threshold.</p>
-            <p>One threshold, set for a target mean recall, sends work where it buys the most recall.</p>
+            <p>The search continues while that gain per unit of work beats a threshold.</p>
+            <p>One threshold for every query: search stops wherever more work adds too little recall.</p>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => go("/results")} data-testid="go-results">Results <ArrowRight strokeWidth={1.75} /></Button>

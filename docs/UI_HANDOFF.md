@@ -1,5 +1,13 @@
 # Budget Beam UI handoff
 
+## December 8, 2026 · UI-4b: Overview description and full-width headline table (Claude Code)
+
+- The Overview description's last two lines now read "The search continues while that gain per unit of work beats a threshold." and "One threshold for every query: search stops wherever more work adds too little recall."
+- The headline table spans the card. The page measures each column's content (header and cells) and sets one gap (`--gap`, at least 20 px) between every pair of neighbouring columns, 24 px at the card's edges; table layout alone would share the slack in proportion to column widths. Below 20 px gaps the table scrolls sideways (about 1,000 px wide windows). Alignment is unchanged: Graph and Best other rule left, numbers and intervals right in tabular figures; the graph name still spans its two rows. The empty filler column is gone, and the last group's divider now runs under every column (the last row keeps its bottom border).
+- Docs: AGENTS.md's screen-words rule no longer requires the "quiet-machine records" label: recorded numbers on Overview and Results come only from committed records; live numbers appear only on Live and the search walk, never beside recorded results, labelled "live, this laptop". `docs/UI_CONTEXT.md` now describes UI-4 (no SSD card on Overview, per-page defaults and first samples, the walk at step 0, "threshold", the four description lines, the full-width table, the group lines).
+- Tests: the Overview copy check has the new lines; a new e2e test checks at 1920 × 1080, 1440 × 900, 1280 × 720 and 1000 × 720 that the table is at least 98% of the card's inner width (or scrolls, below 1280 only), gaps are equal within 4 px, every header's edge is within 2 px of its cells', number cells use tabular figures, and the last divider is as wide as the table.
+- Checks (Dec 8, Playwright with installed Chrome): production build; `make test` 617 passed, 1 skipped; `make test-app` 188 passed, 5 skipped; `npm --prefix app/web run e2e` 60 passed. Overview viewed at 1920 × 1080 and 1440 × 900 (and 1280 × 720 with the drawer open, 1000 × 720): gaps 119 px, 66 px, 25 px and 20 px (scrolling), no overlaps. Screenshots: `$BUDGET_BEAM_DATA/app/shots/ui4b/overview_ui4b_*.png` (the e2e run's other screenshots are in the same folder).
+
 ## December 8, 2026 · UI-4: wording, defaults and layout (Claude Code)
 
 Wording, defaults and layout only: no number, record, export or chart value changed. Screen text says "threshold" for Budget Beam's stopping rule wherever it said "price" (code identifiers and data fields keep `price`).
@@ -11,7 +19,6 @@ Wording, defaults and layout only: no number, record, export or chart value chan
 - Tests: new e2e checks for the Overview copy and column gaps (equal within 1 px, at least 19 px), the SSD card's absence and no gap, Results' default on load and reload with the group lines and no quiet-machine wording, Live's default on load and reload apart from Results, the Hard and Easy first samples, walk step 0 with its L label (attribute, label and canvas pixels) and L following the step, and header/cell text edges within 2 px in both result tables. Tests written for MS MARCO HNSW at 0.95 on Results now select it (`gotoResults`). The no-overlap checks are unchanged; the SSD card's overlap check now covers the headline.
 - Screenshots (1920 × 1080, with 1440 × 900 in a subfolder): `$BUDGET_BEAM_DATA/app/shots/ui4/`.
 - Checks (Dec 8, Playwright with installed Chrome): `make build`; production build; `make test` 617 passed, 1 skipped; `make test-app` 188 passed, 5 skipped; `npm --prefix app/web run e2e` 59 passed. Overview, Results (All and Hard), Live, the ranked table and the walk at steps 0 and 60 viewed at 1920 × 1080 and 1440 × 900: no overlapping labels; no "price" in any screen text, tooltip or label.
-- Remaining: `docs/UI_CONTEXT.md` still describes the Overview SSD table and the walk opening at its last step, and AGENTS.md's wording rule ("recorded timings are 'quiet-machine records'") conflicts with this request on Overview and Results; both are outside this task's paths and were left as they are.
 
 ## December 1, 2026 · UI-3e
 
