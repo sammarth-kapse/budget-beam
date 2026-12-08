@@ -1,5 +1,5 @@
 // Budget Beam's decision at each checkpoint: the C++ policy's best predicted gain per
-// distance (bars) against its price (dashed), and where it stopped, on the path chart's x axis.
+// distance (bars) against its threshold (the price knob, dashed), and where it stopped, on the path chart's x axis.
 import * as Plot from "@observablehq/plot";
 import { COLORS, priceText } from "@/lib/data";
 import { MARGIN } from "./PathChart";
@@ -56,11 +56,11 @@ export function DecisionStrip({ points, codes, price, out, domain }: {
   return (
     <div className="mt-3 border-t border-line pt-4">
       <p className="pr-2 text-sm text-muted" style={{ paddingLeft: MARGIN.left }}>
-        {out ? "Budget Beam is out of range at this target (its price chosen on calibration queries misses it): no price or stop drawn."
-          : "Budget Beam at each checkpoint: predicted gain per distance (bars) against its price λ (dashed). It stops at the first bar below."}
+        {out ? "Budget Beam is out of range at this target (its threshold chosen on calibration queries misses it): no threshold or stop drawn."
+          : "Budget Beam at each checkpoint: predicted gain per distance (bars) against its threshold λ (dashed). It stops at the first bar below."}
       </p>
       <div ref={ref} className="plot w-full" style={{ height }} data-testid="decision-strip" data-stop={out ? "" : String(stopIndex)}
-        role="img" aria-label="Budget Beam's predicted gain per distance at each checkpoint against its price" />
+        role="img" aria-label="Budget Beam's predicted gain per distance at each checkpoint against its threshold" />
     </div>
   );
 }

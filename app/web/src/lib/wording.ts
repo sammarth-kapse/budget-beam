@@ -12,7 +12,8 @@ export function screenText(value: string): string {
     .replace(/half[ -]B|held-out/gi, "test queries")
     .replace(/every test query (?=\()/gi, "all test queries ")
     .replace(/test quer(?:y|ies)(?:, | \()(?:never used to train or tune|not used to train the model or choose its settings)\)?/gi, POPULATION)
-    .replace(/half[ -]A (knob|knobs|price|cap)/gi, "$1 chosen on calibration queries")
+    .replace(/half[ -]A price/gi, "threshold chosen on calibration queries")
+    .replace(/half[ -]A (knob|knobs|cap)/gi, "$1 chosen on calibration queries")
     .replace(/half[ -]A/gi, "calibration queries")
     .replace(/matched fixed ef/gi, MATCHED);
 }

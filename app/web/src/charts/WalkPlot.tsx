@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { walkReason, walkResultAt, type Point, type Walk, type WalkRun } from "@/lib/walk";
+import { walkListAt, walkReason, walkResultAt, type Point, type Walk, type WalkRun } from "@/lib/walk";
 import { Swatch } from "@/components/Glyph";
 import { int, STYLE } from "@/lib/data";
 
@@ -45,8 +45,19 @@ export function paintWalk(canvas: HTMLCanvasElement, scene: Scene, run: WalkRun,
   const current = expansions[count - 1], stopped = count === expansions.length;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(scene.base, 0, 0);
   ctx.scale(2, 2);
+  // The current list size, large and faint in the bottom-right corner, under every node and edge.
+  const list = walkListAt(run, count);
+  if (list !== null) {
+    ctx.save();
+    ctx.font = `600 52px "IBM Plex Sans", ui-sans-serif, sans-serif`;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "rgba(214, 221, 228, 0.2)";
+    ctx.fillText(`L ${list}`, WIDTH - 14, HEIGHT - 14);
+    ctx.restore();
+  }
+  ctx.drawImage(scene.base, 0, 0, WIDTH, HEIGHT);
   ctx.strokeStyle = ctx.fillStyle = color;
   ctx.lineWidth = 1;
   ctx.globalAlpha = 0.42;
@@ -91,10 +102,11 @@ export function paintWalk(canvas: HTMLCanvasElement, scene: Scene, run: WalkRun,
   }
   ctx.strokeStyle = "#fff";
   ctx.lineWidth = 2;
+  // Step 0 marks the entry point, the first node to expand.
   const p = scene.points.get(current?.node ?? run.start.entry);
   if (p) {
     if (stopped) ctx.strokeRect(p.x - 9, p.y - 9, 18, 18);
-    else if (current) {ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.stroke();}
+    else {ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.stroke();}
   }
   const {x, y} = scene.query;
   ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y);
@@ -110,6 +122,7 @@ export function WalkPlot({scene, run, step, k}: {
   const current = expansions?.[count - 1];
   const stopped = count === expansions?.length;
   const result = walkResultAt(run, count);
+  const list = walkListAt(run, count);
   const label = STYLE[run.method].label;
   useLayoutEffect(() => {
     if (ref.current) paintWalk(ref.current, scene, run, count, getComputedStyle(ref.current).color);
@@ -117,13 +130,14 @@ export function WalkPlot({scene, run, step, k}: {
   return <figure className="min-w-0" data-testid={`walk-${run.method}`}>
     <figcaption className="mb-2 flex items-center gap-2 font-medium"><Swatch {...STYLE[run.method]} />{label}{STYLE[run.method].tuned && " · tuned"}</figcaption>
     {expansions ? <>
-      <canvas ref={ref} width={WIDTH * 2} height={HEIGHT * 2} aria-label={`${label} search walk`} role="img"
+      <canvas ref={ref} width={WIDTH * 2} height={HEIGHT * 2} aria-label={`${label} search walk${list === null ? "" : `, L ${list}`}`} role="img"
+        data-list-size={list ?? ""} data-step={count}
         style={{color: STYLE[run.method].color}} className="block h-auto w-full rounded-lg bg-chrome" />
-      <p className="mt-2 tabular-nums">{expansions.length ? stopped ? "Stopped" : "Searching" : "No expansions"} · step {current?.step ?? 0}
+      <p className="mt-2 tabular-nums">{expansions.length ? stopped ? "Stopped" : count ? "Searching" : "Not started" : "No expansions"} · step {current?.step ?? 0}
         {" · "}{int(current?.dist_so_far ?? run.start.dist)} distances · {current?.hits_so_far ?? run.start.hits}/{k} hits</p>
       <p className="text-sm text-muted">{result
         ? `${result.kind === "final" ? "Final" : "Provisional"} top ${k}${result.list_size == null ? "" : ` · L ${result.list_size}`} · ${result.hits}/${result.ranked.length} true neighbours`
-        : "No checkpoint results at this step."}</p>
+        : count ? "No checkpoint results at this step." : "No results yet."}</p>
       {result && <span className="sr-only" data-testid="walk-ranked-ids">Returned IDs: {result.ranked.map(hit => `${hit.id} (${hit.within_kth ? "true neighbour" : "miss"})`).join(", ")}</span>}
     </> : <p>Unavailable. {walkReason(run.status)}</p>}
   </figure>;

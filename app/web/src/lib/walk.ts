@@ -41,6 +41,14 @@ export function walkResultAt(run: WalkRun, step: number) {
   };
 }
 
+/** The list size L the walk runs with at `step`: the L of the first checkpoint at or after it
+ * (each checkpoint's snapshot closes its stage), so at step 0, before any expansion, the first
+ * stage's L. Without snapshots, the stop's L. */
+export function walkListAt(run: WalkRun, step: number): number | null {
+  const at = (run.snapshots ?? []).find(snapshot => snapshot.after_step >= Math.max(step, 1));
+  return at?.list_size ?? run.stop?.final_list ?? null;
+}
+
 export async function readWalk(identity: Identity, submitted: string | number, right: Method, signal: AbortSignal) {
   const {experiment, target} = identity;
   const methods = ["budget_beam", right];

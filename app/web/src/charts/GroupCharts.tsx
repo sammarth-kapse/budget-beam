@@ -68,13 +68,11 @@ export const GroupComparison = memo(function GroupComparison({block, id, target,
     missing.get(status)!.push({method, reason: reason ?? "This group record has no estimate for this measure."});
   }
   const statusGroups = [...missing].sort(([a], [b]) => Number(a === "out_of_range") - Number(b === "out_of_range"));
-  const reference = rows[0] && group.at_target?.[rows[0].method]?.denominator?.what;
 
   return <div data-testid="group-ratios" data-mode={mode}>
     {rows.length > 0 && <div className="overflow-x-auto" data-box="table-scroll">
       <CompareTable rows={rows} mode={mode} recall testId="group-plot" rowTestId="group-row" />
     </div>}
-    {reference && <p className="px-6 pt-3 text-sm text-muted">Reference · {reference}.</p>}
     {statusGroups.length > 0 && <div data-testid="group-statuses" className="mx-6 mt-3 space-y-2 border-t border-line pt-2">
       {statusGroups.map(([status, list]) => <div key={status}>
         {status === "out_of_range" && <h3 className="mb-1 text-sm font-medium text-muted">Out of range</h3>}

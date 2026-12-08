@@ -1,4 +1,4 @@
-import { MATCHED, POPULATION, screenText } from "@/lib/wording";
+import { MATCHED, screenText } from "@/lib/wording";
 import { Tip, TooltipProvider } from "@/components/ui/tooltip";
 import { MatchInfo } from "./NoteInfo";
 import { int } from "@/lib/data";
@@ -9,16 +9,26 @@ export type QueryGroup = "all" | PickName;
 export type ResultsGroup = QueryGroup | "later_stop";
 export const groupId: Record<ResultsGroup, GroupId> = {later_stop: "later_stop", all: "all", hard: "hard", loss: "more_work_or_lower_recall", easy: "easy", typical: "typical_savings"};
 
+// One plain line per group: which test queries it holds (UI-4).
 export const GROUPS = [
-  { id: "all", label: "All queries", key: "a", definition: `All ${POPULATION} for this graph.` },
-  { id: "hard", label: "Hard", key: "h", definition: "Budget Beam searched longer and found more true neighbours than fixed ef (matched)." },
-  { id: "loss", label: "More work or lower recall", key: "l", definition: "Budget Beam computed more distances, retrieved fewer true neighbours, or did both compared with fixed ef (matched). Each query counts once." },
-  { id: "easy", label: "Easy", key: "e", definition: "The quarter of queries needing the fewest plain-search distances to reach their best recorded recall. Ties are ordered by test index." },
-  { id: "typical", label: "Typical savings", key: "t", definition: "The middle half of queries by distances saved against fixed ef (matched)." },
+  { id: "all", label: "All queries", key: "a", definition: "every test query for this graph." },
+  { id: "hard", label: "Hard", key: "h", definition: `Budget Beam stops after ${MATCHED} and gains recall.` },
+  { id: "loss", label: "More work or lower recall", key: "l", definition: `Budget Beam loses to ${MATCHED} in distances or recall.` },
+  { id: "easy", label: "Easy", key: "e", definition: "the quarter of queries plain search finishes with the fewest distances." },
+  { id: "typical", label: "Typical savings", key: "t", definition: `the middle half of queries by distances saved against ${MATCHED}.` },
 ] as const;
 
-const LATER_STOP = { id: "later_stop", label: "Later stop", key: "s", definition: "Budget Beam stops at a larger list size than fixed ef (matched), regardless of recall." } as const;
+const LATER_STOP = { id: "later_stop", label: "Later stop", key: "s", definition: `Budget Beam stops after ${MATCHED}, whatever the recall.` } as const;
 export const RESULTS_GROUPS = [...GROUPS.slice(0, 2), LATER_STOP, ...GROUPS.slice(2)] as const;
+
+/** Groups chosen by the outcome they compare: their ratios describe those queries only. */
+export const OUTCOME_GROUPS: readonly ResultsGroup[] = ["hard", "later_stop", "loss", "typical"];
+export const OUTCOME_NOTE = "Groups are chosen by outcome; ratios describe these queries, not a kind of query.";
+
+/** "Hard: Budget Beam stops after …": a group's one line. */
+export function groupLine(item: {label: string; definition: string}) {
+  return `${item.label}: ${item.definition}`;
+}
 
 export function hasMatch(record: Target) {
   return record.fixed_matched?.budget_beam_in_range && record.fixed_matched.list_size != null;
@@ -62,7 +72,7 @@ export function QueryGroups({ doc, target, group, onChange, file }: {
   const title = selected.label;
   return <header className="border-b border-line px-6 pb-3" aria-label="Query group results">
     <div role="group" aria-label="Query group" className="flex max-w-full flex-wrap gap-1">
-      <TooltipProvider skipDelayDuration={0}>{choices.map(item => <Tip key={item.id} content={item.definition} side="bottom" delay={2000}><button aria-pressed={group === item.id}
+      <TooltipProvider skipDelayDuration={0}>{choices.map(item => <Tip key={item.id} content={groupLine(item)} side="bottom" delay={2000}><button aria-pressed={group === item.id}
         data-testid={`group-${item.id}`} aria-keyshortcuts={item.key.toUpperCase()}
         className="choice rounded-lg px-3 py-1.5 font-medium motion-reduce:transition-none"
         onClick={() => onChange(item.id)}>{item.label}</button></Tip>)}</TooltipProvider>
@@ -75,7 +85,7 @@ export function QueryGroups({ doc, target, group, onChange, file }: {
             {int(count)}{all ? " test queries" : ` of ${int(doc.meta.n)} queries`}
           </span>}
         </h2>
-        <p className="max-w-[85ch] text-sm text-muted">{selected.definition}</p>
+        <p className="max-w-[85ch] text-sm text-muted" data-testid="group-line">{groupLine(selected)}</p>
         <div className="text-sm text-muted" data-testid="group-availability">
           {count === 0 && <p>No queries in this group.</p>}
           {stats?.reason && <p>{screenText(stats.reason)}</p>}

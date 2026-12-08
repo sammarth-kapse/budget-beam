@@ -9,7 +9,7 @@ import { PageBody, TopBar } from "@/components/AppShell";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EMBEDDINGS, EmbeddingSelect, GraphSelect, ModeToggle, TargetButtons, useSharedKeys, type Embedding } from "@/features/controls";
 import { InfoPopover } from "@/features/Info";
-import { groupId, RESULTS_GROUPS, QueryGroups, type ResultsGroup } from "@/features/QueryGroups";
+import { groupId, OUTCOME_GROUPS, OUTCOME_NOTE, RESULTS_GROUPS, QueryGroups, type ResultsGroup } from "@/features/QueryGroups";
 import { SpeedupChart } from "@/charts/SpeedupChart";
 import { GroupComparison } from "@/charts/GroupCharts";
 import { MethodCurves } from "@/charts/MethodCurves";
@@ -74,7 +74,7 @@ export function ResultsPage() {
         {groups === undefined
           ? <Loading error={!!groupsError} text={groupsError ? `Group measurements unavailable. ${screenText(groupsError)}` : "Loading group measurements…"} />
           : <QueryGroups file={groups} doc={doc} target={target} group={group} onChange={setGroup} />}
-        <MethodComparison doc={doc} groups={groups} groupsMissingReason={groupsMissingReason} target={target} mode={mode} group={group} shown={shown} base={base} />
+        <MethodComparison doc={doc} groups={groups} groupsMissingReason={groupsMissingReason} target={target} mode={mode} group={group} shown={shown} />
         {doc.disk_check && <Card data-testid="disk-check" className="pb-5">
           <CardHeader title="Measured vs modelled" />
           <p className="mx-6 mt-2 max-w-[85ch] text-sm text-muted">{doc.disk_check.what}</p>
@@ -83,7 +83,7 @@ export function ResultsPage() {
         <div className="border-t border-line" role="separator" />
         <Card data-testid="methods-across-targets" data-exp={doc.meta.experiment} className="pb-5">
           <CardHeader title="Methods across recall targets" className="[&>div]:max-w-none"
-            description={`${shown} · each method's ${mode === "time" ? "time speedup over the fastest plain search" : "distance saving against fixed ef"} at each target, all test queries · quiet-machine records`} />
+            description={`${shown} · each method's ${mode === "time" ? "time speedup over the fastest plain search" : "distance saving against fixed ef"} at each target, all test queries`} />
           <div className="px-6 pt-3"><MethodCurves key={dataId} doc={doc} mode={mode} target={target} /></div>
         </Card>
       </>}
@@ -92,41 +92,32 @@ export function ResultsPage() {
 }
 
 /** The one method comparison: All reads the published records, any other group its own. */
-function MethodComparison({doc, groups, groupsMissingReason, target, mode, group, shown, base}: {
-  doc: Doc; groups?: GroupsDoc | null; groupsMissingReason?: string; target: string; mode: Mode; group: ResultsGroup; shown: string; base: boolean;
+function MethodComparison({doc, groups, groupsMissingReason, target, mode, group, shown}: {
+  doc: Doc; groups?: GroupsDoc | null; groupsMissingReason?: string; target: string; mode: Mode; group: ResultsGroup; shown: string;
 }) {
   const record = doc.targets[target];
   const all = group === "all";
   const block = groups?.targets[target];
   const stats = block?.groups[groupId[group]];
   const population = benchmarkPopulation(record);
-  const embeddingNote = record.recorded.embedding_note ?? embeddingNoteOf(doc.meta);
   const title = all ? "Published whole-benchmark comparison"
     : `${stats?.label ?? RESULTS_GROUPS.find(g => g.id === group)!.label}${stats?.count == null ? "" : ` · ${int(stats.count)} test queries`}`;
   const description = all
-    ? `at exactly ${targetLabel(target)} mean recall · all ${population != null ? `${int(population)} ` : ""}test queries · quiet-machine records`
-    : `at exactly ${targetLabel(target)} mean recall on all test queries · this group's queries · quiet-machine records`;
+    ? `at exactly ${targetLabel(target)} mean recall · all ${population != null ? `${int(population)} ` : ""}test queries`
+    : `at exactly ${targetLabel(target)} mean recall on all test queries · this group's queries`;
   return <Card data-testid="recorded-card" id="published-benchmark" data-group={group} data-shown={shown} className="scroll-mt-24 rounded-2xl pb-5">
     <CardHeader className="[&_h2]:text-lg [&_h2]:tracking-tight [&>div]:max-w-none" title={title} description={description} />
     <p className="px-6 pt-1 text-sm text-muted" data-testid="comparison-graph">{shown}</p>
-    {doc.meta.embedding?.reference_note && <p className="px-6 pt-2 text-sm text-muted" data-testid="embedding-reference-note">{doc.meta.embedding.reference_note}</p>}
-    <EmbeddingNote note={embeddingNote} className="px-6 pt-2" />
     {all ? <>
       {doc.meta.experiment === SSD_EXPERIMENT && mode === "time" && <SsdPairs file={groups} target={target} record={record} />}
       <div className="overflow-x-auto pt-4" data-box="table-scroll"><SpeedupChart doc={doc} target={target} mode={mode} /></div>
     </> : !groups ? <p role="status" className="px-6 pt-4 text-sm text-muted">
       {groups === null ? `Group measurements unavailable. ${screenText(groupsMissingReason ?? "No groups file for this experiment.")}` : "Loading group measurements…"}
     </p> : !block || !stats ? <p className="px-6 pt-4">Unavailable. The groups file has no record for this selection.</p> : <>
-      <p className="px-6 pt-2 text-sm text-muted" data-testid="group-note">
-        Ratios are against each record's own plain-search baseline. For groups selected by outcome, the ratios describe those particular queries, so the mean recalls differ.
-      </p>
-      {base && groups.meta.note && <p className="px-6 pt-2 text-sm text-muted">{screenText(groups.meta.note)}</p>}
       {stats.status !== "available" && <p role="status" className="px-6 pt-2 text-sm text-muted">
         {stats.status === "empty" ? "Empty group" : "Unavailable"}. {screenText(stats.reason ?? "No members are available.")}</p>}
       <div className="pt-4"><GroupComparison block={block} id={groupId[group]} target={target} mode={mode} record={record} /></div>
-      <p className="mx-6 mt-4 border-t border-line pt-3 text-sm text-muted" data-testid="whole-benchmark-only">
-        The authors' code{doc.meta.experiment === SSD_EXPERIMENT ? ", the SSD pairs" : ""} and the additional benchmark records are whole-benchmark records: select All queries to see them.
-      </p>
+      {OUTCOME_GROUPS.includes(group) && <p className="mx-6 mt-4 border-t border-line pt-3 text-sm text-muted" data-testid="group-note">{OUTCOME_NOTE}</p>}
     </>}
   </Card>;
 }

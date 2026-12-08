@@ -22,8 +22,8 @@ function Passage({hit}: {hit: RankedHit}) {
 }
 
 function Hits({rows, exact = false}: {rows: RankedHit[]; exact?: boolean}) {
-  return <div className="overflow-x-auto"><table className="data-table w-full">
-    <thead><tr><th>Rank</th><th>Base row ID</th><th>Squared L2</th>{!exact && <><th>Tie-aware hit</th><th>In exact list</th></>}<th>Passage</th></tr></thead>
+  return <div className="overflow-x-auto"><table className="data-table w-full" data-testid={exact ? "exact-table" : "ranked-table"}>
+    <thead><tr><th className="num">Rank</th><th className="num">Base row ID</th><th className="num">Squared L2</th>{!exact && <><th>Tie-aware hit</th><th>In exact list</th></>}<th><span className="pl-6">Passage</span></th></tr></thead>
     <tbody>{rows.map(hit => <tr key={hit.id}><td className="num">{hit.rank}</td><td className="num">{hit.id}</td>
       <td className="num">{hit.distance.toFixed(4)}</td>{!exact && <><td>{hit.within_kth ? "Yes" : "No"}</td><td>{hit.in_exact_list ? "Yes" : "No"}</td></>}
       <td className="min-w-48 max-w-[65ch] !whitespace-normal"><Passage hit={hit} /></td></tr>)}</tbody>

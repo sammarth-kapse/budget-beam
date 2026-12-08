@@ -38,12 +38,13 @@ export function MatchInfo({note}: {note?: string}) {
 }
 
 /** A tuned method's note. For the paired tuned one-shots it adds the committed same-night
- * pair with Budget Beam (`pair`: group all's at_target record at this target), in `mode`. */
-export function TuningInfo({method, pair, target, mode}: {method: Method; pair?: GroupRecord; target?: string; mode: Mode}) {
+ * pair with Budget Beam (`pair`: group all's at_target record at this target), in `mode`.
+ * `recorded`: say the pair is a quiet-machine record (Live search, beside live timings). */
+export function TuningInfo({method, pair, target, mode, recorded = false}: {method: Method; pair?: GroupRecord; target?: string; mode: Mode; recorded?: boolean}) {
   const paired = (PAIRED as readonly string[]).includes(method);
   const count = pair?.pair_vs_budget_beam?.n_queries;
   const scope = paired && pair?.pair_vs_budget_beam && target
-    ? ` ${count ? `All ${count.toLocaleString("en-US")}` : "All"} test queries at exactly ${targetLabel(target)} mean recall, quiet-machine records.` : "";
+    ? ` ${count ? `All ${count.toLocaleString("en-US")}` : "All"} test queries at exactly ${targetLabel(target)} mean recall${recorded ? ", quiet-machine records" : ""}.` : "";
   const note = <>Settings chosen per target on calibration queries.{paired && <> {pairSentence(pair, mode)}{scope}</>}</>;
   return <Tip side="top" content={note}>
     <button type="button" aria-label={`Tuning note for ${STYLE[method].label}`}

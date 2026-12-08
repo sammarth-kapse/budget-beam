@@ -109,13 +109,6 @@ export function MethodCurves({ doc, mode, target }: { doc: Doc; mode: Mode; targ
     });
   }, [series, target, fixedLine, mode, targets], { fitTicks: true });
 
-  // The gaps, one lane per shown method with any, aligned to the chart's x positions.
-  const gapLines = gapLanes.map(({method, missing}) => {
-    const byStatus = new Map<string, number[]>();
-    for (const g of missing) byStatus.set(g.status, [...(byStatus.get(g.status) ?? []), g.target]);
-    return { method, text: [...byStatus].map(([status, ts]) => `${ts.map(targetLabel).join(", ")} ${status}`).join("; ") };
-  });
-
   const toggle = (m: Method) => setChosen(current => {
     const next = new Set(current);
     if (next.has(m)) next.delete(m); else next.add(m);
@@ -148,13 +141,5 @@ export function MethodCurves({ doc, mode, target }: { doc: Doc; mode: Mode; targ
             hollow={STYLE[m].hollow || m === "oracle"} size={14} /></span>} />
       </div>)}
     </div>
-    {gapLines.length > 0 && <ul className="mt-2 space-y-0.5 text-sm text-muted" data-testid="method-gap-notes">
-      {gapLines.map(l => <li key={l.method} data-method={l.method}>{name(l.method)}: {l.text}.</li>)}
-    </ul>}
-    <p className="mt-2 text-sm text-muted" data-testid="method-curves-note">
-      {mode === "time" ? "Each point is that method's own record at that target, against plain search in the same timed run."
-        : "Each point is that method's own record at that target, against fixed ef's counted distances in the same run."}
-      {drawn.some(d => d.hollow) && " A hollow marker with no bar has no interval."}
-    </p>
   </div>;
 }

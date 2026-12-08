@@ -65,6 +65,10 @@
   .data-table th:first-child, .data-table td:first-child { @apply pl-6; }
   .data-table th:last-child, .data-table td:last-child { @apply pr-6; }
   .data-table tbody tr:hover td { @apply bg-hover/60; }
+  /* Overview's headline: columns sized to their content, one gap between every pair (the last, empty column takes the rest of the width). */
+  .headline-table th, .headline-table td { @apply px-2.5 2xl:px-4; }
+  /* A row under a spanning Graph cell starts with its Target cell: not the table's first column. */
+  .headline-table td:first-child:not([rowspan]) { @apply pl-2.5 2xl:pl-4; }
 }
 
 /* Observable Plot: the app's type and colours on every chart. */

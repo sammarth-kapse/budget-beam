@@ -10,6 +10,20 @@ export type TargetKey = (typeof TARGET_KEYS)[number];
 export type Mode = "time" | "dist";
 
 export const SSD_EXPERIMENT = "msmarco1m_vamana_ssd";
+/** What Results and Live search open on, on every load and reload; each page then keeps its own
+ * graph and target while the app stays open (Time / Distances is shared). */
+export const PAGE_DEFAULTS = {
+  results: { exp: "msmarco1m_nsg", target: "0.97" },
+  live: { exp: "msmarco1m", target: "0.95" },
+} as const satisfies Record<string, { exp: string; target: TargetKey }>;
+export type PageScope = keyof typeof PAGE_DEFAULTS;
+/** Live search: the sample moved to the top of its Difficulty's list, and selected when that
+ * Difficulty is chosen, wherever the list holds it at the graph and target (matched on its
+ * text); nothing is added to a list. */
+export const LIVE_FIRST_SAMPLE: Partial<Record<string, string>> = {
+  hard: "how big is a nether portal?",
+  easy: "define pragmatic idealism",
+};
 export const EXPERIMENTS: { id: string; label: string; dataset: string; graph: string }[] = [
   { id: "msmarco1m", label: "MS MARCO 1M · HNSW", dataset: "MS MARCO 1M", graph: "HNSW" },
   { id: "msmarco1m_nsg", label: "MS MARCO 1M · NSG", dataset: "MS MARCO 1M", graph: "NSG" },

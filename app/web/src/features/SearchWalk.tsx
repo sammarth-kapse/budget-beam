@@ -67,7 +67,8 @@ function WalkRequest({answer, submitted, right}: Props & {right: Method}) {
 function Comparison({walk, right}: {walk: Walk; right: Method}) {
   const pair = [walk.methods.budget_beam!, walk.methods[right]!];
   const last = Math.max(...pair.map(m => m.expansions?.length ?? 0));
-  const [step, setStep] = useState(last);
+  // Step 0: nothing searched yet (the entry point only); step 1 is the first expansion.
+  const [step, setStep] = useState(0);
   const scene = useMemo(() => prepareWalk(walk), [walk]);
   return <>
     {walk.storage_note && <p className="text-sm text-muted">Untimed search walk in RAM.</p>}

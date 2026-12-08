@@ -6,7 +6,7 @@ stay in `demo/` (`export.py`, `live.py`, ...), imported by the server.
 
 | Page | What it shows | Where the numbers come from |
 | --- | --- | --- |
-| Overview | What Budget Beam is, headline time speedups and paired ratios over the best other rule at 0.95 and 0.97, Budget Beam's time speedup across recall targets on the three in-RAM MS MARCO graphs (HNSW, NSG and Vamana), and the separate SSD experiment's table | copied from `results/<exp>/pareto/` by the server (`app/server/overview.py`) |
+| Overview | What Budget Beam is, headline time speedups and paired ratios over the best other rule at 0.95 and 0.97, and Budget Beam's time speedup across recall targets on the three in-RAM MS MARCO graphs (HNSW, NSG and Vamana). The SSD experiment is on Results and Live search, not Overview | copied from `results/<exp>/pareto/` by the server (`app/server/overview.py`) |
 | Results | Two charts. The method comparison at exactly the target uses the published records for All and group records for other groups. "Methods across recall targets" shows the published rows across targets. | the export's published comparison and group records |
 | Live search | A test query or supported typed text, with ranked results, a paired search walk, path chart, decision strip and method table | the server's live answer only (`demo/live.py`), labelled "live, this laptop" |
 | Load test | MS MARCO and GIST1M capacity, timetable latency and N-user latency from the default stored run. The recorded timetable has its own section and load control. | B1/B2 read-only endpoints under `/api/loadtest`. Both sections work with `--no-live`. |
@@ -149,11 +149,18 @@ the page. The logo is chosen in `app/web/src/lib/logo.ts`: `LOGO_NAME` picks one
 (`app/web/index.html`), the method swatches and Budget Beam's chart marker use the simplified
 beam mark (`BEAM`, `beamPath`, `beamD` in the same file).
 
+Results opens on MS MARCO 1M · NSG at target 0.97 and Live search on MS MARCO 1M · HNSW at 0.95, on
+every load and reload (`PAGE_DEFAULTS` in `app/web/src/lib/data.ts`). Each of the two pages then
+keeps its own graph and target while the app stays open; Time / Distances is shared.
+
 Results opens on All queries and has two charts with a divider between them. The method
 comparison at exactly the target lists Budget Beam first and ranks the other rows by value.
 All gives each record's verdict. Outcome groups compare at their achieved recalls and give
 the time or distance ratio with the cost and recall in words, such as "slower · higher recall".
-Verdicts apply only to All.
+Verdicts apply only to All. Every group has one plain line saying which queries it holds; under
+the chart of Hard, Later stop, More work or lower recall and Typical savings one shared line says
+"Groups are chosen by outcome; ratios describe these queries, not a kind of query."
+
 
 "Methods across recall targets" shows each method's own recorded ratio against plain search
 in that row's run. Time / Distances selects the measure, and a thin vertical line marks the
@@ -164,7 +171,9 @@ with no interval.
 
 On Results, A, T, H, S (Later stop), L and E select groups and I opens the group and sampling guide. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph.
 
-Live Search opens empty. Choose a sample, enter a test query ID, or type supported custom text, then press Search or Enter. The optional difficulty filter selects the curated sample list. When the curated file is missing, the list shows the current category's members. Random sample draws from the full membership of the selected category for the active graph and target. No filter uses the All group. A draw outside the curated list appears as a temporary option. Random sample fills the draft for Search to submit.
+Live Search opens empty. Choosing Hard selects "how big is a nether portal?" and Easy selects
+"define pragmatic idealism", each moved to the top of its list wherever that list holds it at
+that graph and target (otherwise the list keeps its order and nothing is selected). Choose a sample, enter a test query ID, or type supported custom text, then press Search or Enter. The optional difficulty filter selects the curated sample list. When the curated file is missing, the list shows the current category's members. Random sample draws from the full membership of the selected category for the active graph and target. No filter uses the All group. A draw outside the curated list appears as a temporary option. Random sample fills the draft for Search to submit.
 
 After a search, changing the target reruns the same submitted query. The result cards stay open, keep their method choices and scroll position, and show "Updating · showing <old target>" until the new answer arrives. Answers for a target that is no longer active are never shown. An edited or unsent draft is not searched until Search is pressed. A successful test-query search sets Difficulty from the query's membership at that graph and target: the current category if the query belongs to it, otherwise the first one in display order that holds it, otherwise No filter. Typed text uses No filter.
 
@@ -172,7 +181,9 @@ The note above the Live search path gives the time difference from the timed pas
 
 The group comparison lists every method at every target. A tuned rule with no timed row, or no rule, follows the numeric rows with its plain reason on the row ("Not timed (rule on the at32 grid)", "Unavailable · no rule chosen at this target"). The tuning notes of the best tuned one-shot and the one-shot at its per-target cap quote the same-night pair with Budget Beam from the groups file (`groups.all.at_target[method].pair_vs_budget_beam`), from Budget Beam's side in the active Time / Distances mode, or the reason there is none.
 
-Ranked results and Search walk start collapsed. The walk opens at the final expansion. Use the slider or Previous and Next to step through provisional rankings and see each method stop. Hollow rings mark provisional results and triangles mark returned true neighbours at each method's stop. The path chart and method table follow.
+Ranked results and Search walk start collapsed. The walk opens at step 0: the entry point only,
+nothing searched and no results; step 1 is the first expansion. Each plot shows the current list
+size L, large and faint in its bottom-right corner, behind the nodes and edges. Use the slider or Previous and Next to step through provisional rankings and see each method stop. Hollow rings mark provisional results and triangles mark returned true neighbours at each method's stop. The path chart and method table follow.
 
 ## Honesty rules (as in `demo/README.md`)
 

@@ -1,8 +1,10 @@
-// App-wide state: the chosen experiment, target and Time | Distances switch (shared by
-// every page), the exports, the server's engine state and the live answers.
+// App-wide state: the chosen experiment and target (one pair per page, Results and Live search,
+// each opening on PAGE_DEFAULTS), the Time | Distances switch (shared), the exports, the
+// server's engine state and the live answers.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Doc, GroupsDoc, Live, LiveAnswer, ServerState } from "./types";
-import { EXPERIMENTS, responseReason, type Mode } from "./data";
+import { EXPERIMENTS, PAGE_DEFAULTS, responseReason, type Mode, type PageScope } from "./data";
+import { useRoute } from "./router";
 
 const docs = new Map<string, Doc>();
 async function fetchDoc(name: string): Promise<Doc> {
@@ -45,8 +47,15 @@ const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [exports, setExports] = useState<string[] | null>(null);
-  const [exp, setExpState] = useState("msmarco1m");
-  const [target, setTarget] = useState("0.95");
+  // Results reads its own pair; every other page (Live search, and the engine dot in the rail)
+  // reads Live search's.
+  const { path } = useRoute();
+  const scope: PageScope = path === "/results" ? "results" : "live";
+  const [selections, setSelections] = useState<Record<PageScope, {exp: string; target: string}>>(() => ({
+    results: {...PAGE_DEFAULTS.results}, live: {...PAGE_DEFAULTS.live},
+  }));
+  const {exp, target} = selections[scope];
+  const setTarget = useCallback((t: string) => setSelections(s => ({...s, [scope]: {...s[scope], target: t}})), [scope]);
   const [mode, setMode] = useState<Mode>("time");
   const [resultsOnly, setResultsOnly] = useState<Store["resultsOnly"]>({});
   const [catalogError, setCatalogError] = useState("");
@@ -72,7 +81,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setResultsOnly(catalog.results_only ?? {});
         setExports(catalog.exports);
         const first = EXPERIMENTS.find(graph => catalog.exports.includes(graph.id));
-        if (first && !catalog.exports.includes("msmarco1m")) setExpState(first.id);
+        if (first) setSelections(s => Object.fromEntries(Object.entries(s).map(([page, pick]) =>
+          [page, catalog.exports.includes(pick.exp) ? pick : {...pick, exp: first.id}])) as typeof s);
       } catch (error) {
         if (!abort.signal.aborted) setCatalogError(`Export catalog unavailable. ${error instanceof Error ? error.message : error}`);
       }
@@ -193,13 +203,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setExp = useCallback((id: string) => {
     setLoadAttempt(null);
-    setExpState(id);
-  }, []);
+    setSelections(s => ({...s, [scope]: {...s[scope], exp: id}}));
+  }, [scope]);
 
   const value = useMemo<Store>(() => ({
     exports, resultsOnly, catalogError, exp, setExp, target, setTarget, mode, setMode,
     server, engine, engineError, ensureLoaded, engineOf, info, live, ask, liveKey,
-  }), [exports, resultsOnly, catalogError, exp, setExp, target, mode, server, engine, engineError, ensureLoaded, engineOf, info, live, ask, liveKey]);
+  }), [exports, resultsOnly, catalogError, exp, setExp, target, setTarget, mode, server, engine, engineError, ensureLoaded, engineOf, info, live, ask, liveKey]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

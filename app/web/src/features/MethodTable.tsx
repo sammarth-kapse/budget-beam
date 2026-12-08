@@ -62,7 +62,7 @@ export function MethodTable({ groups, target, targetKey, mode, methods, onToggle
           </span>
           {style.tuned && <Badge tone="tuned">tuned</Badge>}
         </button>{m === "fixed_matched" && <MatchInfo note={matchedNote ?? target.fixed_matched?.note} />}
-        {live && style.tuned && <TuningInfo method={m} pair={pairs?.[m]} target={targetKey} mode={mode} />}
+        {live && style.tuned && <TuningInfo method={m} pair={pairs?.[m]} target={targetKey} mode={mode} recorded />}
       </td>
     );
   };

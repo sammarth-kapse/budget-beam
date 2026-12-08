@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Play } from "lucide-react";
 import type { CacheProbe, CuratedDoc, GroupTarget, LiveAnswer, Method } from "@/lib/types";
 import { METHODS } from "@/lib/types";
-import { int, labelOf, liveStopOf, methodName, pathOf, targetLabel, us } from "@/lib/data";
+import { LIVE_FIRST_SAMPLE, int, labelOf, liveStopOf, methodName, pathOf, targetLabel, us } from "@/lib/data";
 import { useExperimentData, useKeys, useStore } from "@/lib/store";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ import { screenText } from "@/lib/wording";
 import { agrees, pathClock } from "@/lib/guard";
 
 const NO_MEMBERS: number[] = [];
+const sameText = (a: string | undefined, b: string) => !!a && a.trim().toLowerCase() === b;
 const sameQuery = (a: number | string | null, b: number | string | null) => a !== null && a === b;
 
 /** The Difficulty a searched test query belongs to at this target: the current category if
@@ -103,8 +104,6 @@ function LiveExperiment() {
   const allMembers = targetGroups?.all.members ?? legacyMembers ?? NO_MEMBERS;
   const curatedTarget = typeof curated === "object" ? curated.targets[target] : undefined;
   const list = group === "all" ? curatedTarget?.all : curatedTarget?.groups[group];
-  const ids = list?.status === "available" ? list.ids
-    : curated === "missing" ? stats?.members ?? (group === "all" ? allMembers : NO_MEMBERS) : NO_MEMBERS;
   // The query of the last explicit search. It survives a target change, which reruns it; any
   // new selection or edit clears it, so only Search starts a new query.
   const [submitted, setSubmitted] = useState<number | string | null>(null);
@@ -134,6 +133,18 @@ function LiveExperiment() {
   const curatedText = useMemo(() => new Map(Object.values(curatedTarget?.groups ?? {}).flatMap(group =>
     (group.items ?? []).map(item => [item.test_index, item.text] as const))), [curatedTarget]);
   const queryText = (id: number) => groups?.query_text?.[id] ?? curatedText.get(id);
+  // The sample list of a Difficulty, with its LIVE_FIRST_SAMPLE (when listed here) moved to the top.
+  const samplesOf = (d: ResultsGroup) => {
+    const g = groupId[d];
+    const st = targetGroups?.[g];
+    const curatedList = g === "all" ? curatedTarget?.all : curatedTarget?.groups[g];
+    const listed = curatedList?.status === "available" ? curatedList.ids
+      : curated === "missing" ? st?.members ?? (g === "all" ? allMembers : NO_MEMBERS) : NO_MEMBERS;
+    const text = LIVE_FIRST_SAMPLE[d];
+    const first = text === undefined || descriptor ? undefined : listed.find(id => sameText(queryText(id), text));
+    return {ids: first === undefined ? listed : [first, ...listed.filter(id => id !== first)], first};
+  };
+  const ids = samplesOf(difficulty).ids;
   const optionText = (id: number) => descriptor ? `Image descriptor #${id}` : queryText(id) ?? `Test query #${id} · text unavailable`;
   const temporary = typeof chosen === "number" && !ids.includes(chosen) ? chosen : null;
   const queryLabel = typeof chosen === "number" ? `${descriptor ? "Image descriptor" : "Test query"} #${chosen}` : "";
@@ -292,8 +303,11 @@ function LiveExperiment() {
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <label>Difficulty <select className="query-control" value={difficulty} disabled={!groups && !curatedTarget}
                 onChange={e => {
-                  setDifficulty(e.target.value as ResultsGroup);
-                  if (typeof chosen === "number") selectSample(null);
+                  const next = e.target.value as ResultsGroup;
+                  setDifficulty(next);
+                  const first = samplesOf(next).first;
+                  if (first !== undefined) selectSample(first);
+                  else if (typeof chosen === "number") selectSample(null);
                 }}>
                 {RESULTS_GROUPS.map(g => <option key={g.id} value={g.id}>{g.id === "all" ? "No filter" : g.label}</option>)}
               </select></label>
@@ -374,7 +388,6 @@ function LiveExperiment() {
               </div>
             </Card>
           </>}
-        {!storageNote && !answer?.storage_note && <p className="text-sm text-muted" data-testid="footer">Live on this laptop: warm caches, not a quiet machine. These numbers never appear on the Results page, and no recorded result comes from them.</p>}
       </PageBody>
     </div>
   );
