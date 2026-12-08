@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { screenText } from "../src/lib/wording";
 import { BEAM, LOGOS, LOGO_NAME, beamD, partMarkup } from "../src/lib/logo";
 import { GUARD_ABOVE, GUARD_BELOW, agrees, pathClock } from "../src/lib/guard";
+import { TARGET_KEYS } from "../src/lib/data";
 
 const SHOTS = process.env.APP_SHOTS_DIR ?? join(process.env.BUDGET_BEAM_DATA ?? "data", "app", "shots");
 const LOAD = 240_000;  // loading an MS MARCO live engine takes 15 to 25 s, GIST1M about a minute
@@ -77,6 +78,78 @@ async function overlaps(page: Page): Promise<string[]> {
     if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) out.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${document.documentElement.clientWidth}`);
     return out;
   });
+}
+
+/** Check rendered text fragments, including wrapped lines, throughout the card. */
+async function expectNoTextOverlap(locator: Locator) {
+  const collisions = await locator.evaluate(async root => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    type Box = { left: number; right: number; top: number; bottom: number };
+    const unclipped = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+    const clipping = new Map<Element, Box | null>();
+    const styles = new Map<Element, CSSStyleDeclaration>();
+    const styleOf = (el: Element) => {
+      if (!styles.has(el)) styles.set(el, getComputedStyle(el));
+      return styles.get(el)!;
+    };
+    const clipOf = (el: Element): Box | null => {
+      if (clipping.has(el)) return clipping.get(el)!;
+      const style = styleOf(el);
+      let box = el.parentElement && el !== root ? clipOf(el.parentElement) : unclipped;
+      if (style.display === "none" || style.opacity === "0" || style.contentVisibility === "hidden") box = null;
+      // Ignore the viewport but respect clipping inside the card.
+      if (box && el instanceof HTMLElement && (style.overflowX !== "visible" || style.overflowY !== "visible")) {
+        const rect = el.getBoundingClientRect();
+        const left = rect.left + el.clientLeft, top = rect.top + el.clientTop;
+        box = {
+          left: style.overflowX === "visible" ? box.left : Math.max(box.left, left),
+          right: style.overflowX === "visible" ? box.right : Math.min(box.right, left + el.clientWidth),
+          top: style.overflowY === "visible" ? box.top : Math.max(box.top, top),
+          bottom: style.overflowY === "visible" ? box.bottom : Math.min(box.bottom, top + el.clientHeight),
+        };
+      }
+      clipping.set(el, box);
+      return box;
+    };
+    const boxes: (Box & { text: string; node: Node })[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement!;
+      const text = (node.textContent ?? "").trim();
+      if (!text || el.closest("script, style, title, desc, defs, template") || styleOf(el).visibility !== "visible") continue;
+      const closed = el.closest("details:not([open])");
+      if (closed && !closed.querySelector(":scope > summary")?.contains(el)) continue;
+      const clip = clipOf(el);
+      if (!clip) continue;
+      range.selectNodeContents(node);
+      const rects = [...range.getClientRects()];
+      // Plain SVG text and individual tspans have their own rendered box.
+      if (el instanceof SVGTextContentElement && (!el.childElementCount || !rects.length)) {
+        rects.splice(0, rects.length, el.getBoundingClientRect());
+      }
+      for (const rect of rects) {
+        const left = Math.max(rect.left, clip.left), right = Math.min(rect.right, clip.right);
+        const top = Math.max(rect.top, clip.top), bottom = Math.min(rect.bottom, clip.bottom);
+        if (right - left > 1 && bottom - top > 1) boxes.push({left, right, top, bottom, text, node});
+      }
+    }
+    const failures: string[] = [];
+    boxes.sort((a, b) => a.left - b.left);
+    for (let i = 0; i < boxes.length; i++) {
+      const a = boxes[i];
+      for (let j = i + 1; j < boxes.length && boxes[j].left < a.right - 1; j++) {
+        const b = boxes[j];
+        const width = Math.min(a.right, b.right) - b.left;
+        const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (a.node !== b.node && width > 1 && height > 1)
+          failures.push(`"${a.text}" overlaps "${b.text}" by ${width.toFixed(1)} × ${height.toFixed(1)} px`);
+      }
+    }
+    return failures;
+  });
+  expect(collisions, collisions.join("\n")).toEqual([]);
 }
 
 /** How many times `text` occurs in the page's visible text. */
@@ -459,6 +532,102 @@ test("Results: methods across recall targets copy each method's recorded row at 
   await expect(page.getByTestId("method-chart")).toHaveAttribute("data-shown", "budget_beam,one_shot_best");
 });
 
+test("Results: NSG bge-small Time keeps the 0.98 not timed and 0.99 no rule labels apart", async ({page}) => {
+  await page.setViewportSize({width: 1280, height: 720});
+  await page.goto("/results");
+  await chooseGraph(page, "msmarco1m_nsg");
+  const results = page.getByTestId("page-results");
+  await expect(results).toHaveAttribute("data-exp", "msmarco1m_nsg");
+  await expect(results).toHaveAttribute("data-mode", "time");
+  await expect(page.getByTestId("embedding")).toHaveText("Embedding · bge-small");
+  const lane = results.getByTestId("method-gaps").locator('[data-method="one_shot_best"]');
+  const labels = lane.locator("[data-gap]");
+  const note = results.getByTestId("method-gap-notes").locator('[data-method="one_shot_best"]');
+  await expect(labels).toHaveText(["not timed", "no rule"]);
+  await expect(note).toHaveText("One-shot, best tuned variant: 0.98 not timed (T2b times 0.90 to 0.97 only); 0.99 no rule (rival_choice reached nothing on calibration queries).");
+  await expectNoTextOverlap(lane);
+  const [first, second] = await labels.evaluateAll(nodes => nodes.map(node => {
+    const {left, right} = node.getBoundingClientRect();
+    return {left, right};
+  }));
+  expect(second.left - first.right).toBeGreaterThanOrEqual(4);
+
+  await page.setViewportSize({width: 480, height: 720});
+  await expect(labels).toHaveText(["0.98 not timed / 0.99 no rule"]);
+  await expectNoTextOverlap(lane);
+  const {label, bounds} = await lane.evaluate(node => {
+    const {left, right} = node.querySelector("[data-gap]")!.getBoundingClientRect();
+    const bounds = node.getBoundingClientRect();
+    return {label: {left, right}, bounds: {left: bounds.left, right: bounds.right}};
+  });
+  expect(label.left).toBeGreaterThanOrEqual(bounds.left);
+  expect(label.right).toBeLessThanOrEqual(bounds.right);
+
+  // Constrain just this lane to exercise the fallback when the merged label is too wide.
+  await lane.evaluate(node => { (node as HTMLElement).style.width = "130px"; });
+  await expect(labels).toHaveText(["not timed", "no rule"]);
+  const [firstRow, secondRow] = await labels.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top));
+  expect(secondRow - firstRow).toBeGreaterThanOrEqual(16);
+  await expectNoTextOverlap(lane);
+});
+
+test("Results: comparison and methods text fit every graph, embedding, measure and target", async ({page}) => {
+  await page.setViewportSize(SIZES[0]);
+  await page.goto("/results");
+  const results = page.getByTestId("page-results");
+  const comparison = results.getByTestId("recorded-card");
+  const methods = results.getByTestId("methods-across-targets");
+  const chart = methods.getByTestId("method-chart");
+  await expect(chart.locator("svg")).toBeVisible();
+  await page.getByTestId("graph").click();
+  const options = page.getByRole("option");
+  await expect(options).toHaveText(GRAPH_ORDER);
+  const graphIds = await options.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-testid")!.slice("graph-".length)));
+  await page.keyboard.press("Escape");
+  for (const graph of graphIds) {
+    await chooseGraph(page, graph);
+    const embedding = page.getByTestId("embedding");
+    const embeddings = await embedding.isEnabled() ? ["small", "base"] : ["small"];
+    for (const variant of embeddings) {
+      if (embeddings.length > 1) {
+        await embedding.click();
+        await page.getByTestId(`embedding-${variant}`).click();
+      }
+      const exp = variant === "small" ? graph : graph.replace("msmarco1m", "msmarco1m_bgebase");
+      await expect(results).toHaveAttribute("data-exp", exp);
+      await expect(chart.locator("svg")).toBeVisible();
+      const moreMethods = methods.getByTestId("method-picker").locator('button[aria-pressed="false"]');
+      while (await moreMethods.count()) await moreMethods.first().click();
+      await expect(chart).toHaveAttribute("data-fixed-line", "1");
+      for (const size of [SIZES[0], SIZES[2]]) {
+        await page.setViewportSize(size);
+        // Measure the chart drawn at this width, never the one React is replacing: a detached
+        // or not yet redrawn SVG gives stale or all-zero boxes.
+        await expect.poll(() => chart.evaluate(el => {
+          const svg = el.querySelector("svg");
+          return !!svg && svg.isConnected && Math.abs(svg.getBoundingClientRect().width - Math.floor(el.getBoundingClientRect().width)) < 1;
+        })).toBe(true);
+        await expect.poll(() => chart.locator("svg").evaluate(svg => {
+          const label = [...svg.querySelectorAll("text")].find(text => /^Fixed ef \(plain\s*search\) · 1×$/.test(text.textContent ?? ""))!;
+          const markers = [...svg.querySelectorAll('[aria-label="dot"] > path, [aria-label="dot"] > circle')];
+          return label.getBoundingClientRect().left - Math.max(...markers.map(marker => marker.getBoundingClientRect().right));
+        })).toBeGreaterThanOrEqual(4);
+        for (const mode of ["time", "dist"]) {
+          await page.getByTestId(`mode-${mode}`).click();
+          for (const target of TARGET_KEYS) {
+            await test.step(`${exp} · ${size.width}×${size.height} · ${mode} · ${target}`, async () => {
+              await page.getByTestId(`target-${target}`).click();
+              await expect(results).toHaveAttribute("data-target", target);
+              await expect(results).toHaveAttribute("data-mode", mode);
+              await Promise.all([expectNoTextOverlap(comparison), expectNoTextOverlap(methods)]);
+            });
+          }
+        }
+      }
+    }
+  }
+});
+
 test("Results: Budget Beam leads every comparison; other rows by value; every mark stays inside its track", async ({page}) => {
   await page.goto("/results");
   const card = page.getByTestId("recorded-card");
@@ -618,6 +787,7 @@ test("Live search: the switch moves the path chart between live time and counted
   await page.getByTestId("mode-dist").click();
   await expect(chart).toHaveAttribute("data-axis", "dist");
   await expect(chart).toContainText("distances computed");
+  await expectNoTextOverlap(page.getByTestId("path-card"));
   const d = await doc(page, "msmarco1m");
   const typical = d.queries.find((q: { test_index: number }) => q.test_index === d.targets["0.95"].picks.typical.test_index);
   await expect(page.getByTestId("cost-budget_beam")).toHaveText(typical.rules["0.95"].budget_beam.dist.toLocaleString("en-US"));
@@ -889,8 +1059,15 @@ test("screenshots of every page at 1280 x 720, 1440 x 900 and 1920 x 1080", asyn
       await expect(page.getByTestId(id)).toBeVisible();
       await ready(page, path);
       const name = path === "/" ? "overview" : path.slice(1);
-      if (path === "/live") await submitIndex(page, 2193);
-      if (path === "/") await expect(page.getByTestId("graph-curves").locator("svg")).toBeVisible();
+      if (path === "/live") {
+        await submitIndex(page, 2193);
+        await expectNoTextOverlap(page.getByTestId("path-card"));
+      }
+      if (path === "/") {
+        await expect(page.getByTestId("graph-curves").locator("svg")).toBeVisible();
+        await expectNoTextOverlap(page.getByTestId("overview-curves"));
+        await expectNoTextOverlap(page.getByTestId(`overview-separate-${SSD}`));
+      }
       if (path === "/results") await expect(page.getByTestId("method-chart").locator("svg")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: join(SHOTS, `${name}_${size.width}x${size.height}.png`), fullPage: true });
@@ -2471,19 +2648,18 @@ test("Overview: the MS MARCO chart draws the three in-RAM graphs, with its sente
   expect(r3(point("msmarco1m_nsg", 0.99).time_speedup)).toEqual([0.987, null, null]);
   await expect(chart).toHaveAttribute("data-gaps", "0.90:Vamana: out of range");
   await expect(chart).toHaveAttribute("data-points", /msmarco1m_nsg@0\.99=0\.9869:hollow/);
-  // The gap label starts at 0.90, just below the 1× line, not in the plot's corner.
-  // Plot wraps the label into lines (tspans); their text joins without the line break.
-  expect(await chart.locator("svg text").evaluateAll(list =>
-    list.filter(t => (t.textContent ?? "").replace(/\s+/g, "") === "Vamana:outofrange").length)).toBe(1);
-  const geometry = await chart.locator("svg").evaluate(svg => {
-    const text = [...svg.querySelectorAll("text")].find(t => (t.textContent ?? "").replace(/\s+/g, "") === "Vamana:outofrange")!.getBoundingClientRect();
-    const tick = [...svg.querySelectorAll('[aria-label="x-axis tick label"] text')].find(t => t.textContent === "0.90")!.getBoundingClientRect();
-    const one = [...svg.querySelectorAll('[aria-label="rule"] line')].map(l => l.getBoundingClientRect()).find(b => b.height < 1 && b.width > 100)!;
-    return {textLeft: text.left, tickMid: (tick.left + tick.right) / 2, textTop: text.top, oneY: one.top};
+  // The annotation has its own lane, directly aligned to the corresponding tick.
+  const gap = card.getByTestId("graph-curves-annotations").locator('[data-gap="0.90:Vamana: out of range"]');
+  await expect(gap).toHaveText("Vamana: out of range");
+  const geometry = await card.evaluate(card => {
+    const text = card.querySelector('[data-gap="0.90:Vamana: out of range"]')!.getBoundingClientRect();
+    const tick = [...card.querySelectorAll('[aria-label="x-axis tick label"] text')].find(t => t.textContent === "0.90")!.getBoundingClientRect();
+    const plot = card.querySelector('[data-testid="graph-curves"]')!.getBoundingClientRect();
+    return {textMid: (text.left + text.right) / 2, tickMid: (tick.left + tick.right) / 2, textTop: text.top, plotBottom: plot.bottom};
   });
-  expect(Math.abs(geometry.textLeft - geometry.tickMid)).toBeLessThan(12);
-  expect(geometry.textTop - geometry.oneY).toBeGreaterThanOrEqual(0);
-  expect(geometry.textTop - geometry.oneY).toBeLessThan(14);
+  expect(Math.abs(geometry.textMid - geometry.tickMid)).toBeLessThan(2);
+  expect(geometry.textTop - geometry.plotBottom).toBeGreaterThanOrEqual(0);
+  expect(geometry.textTop - geometry.plotBottom).toBeLessThan(14);
   await expect(card.getByTestId("graph-curves-sentence")).toHaveText(
     "On all three in-RAM graphs the speedup grows from 0.90 to 0.97 (from 0.92 on Vamana, out of range at 0.90) and peaks at 0.97 or 0.98; at 0.99 it falls.");
   // Graph colours are never a method's.

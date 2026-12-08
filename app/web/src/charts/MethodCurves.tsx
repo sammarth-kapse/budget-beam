@@ -11,10 +11,11 @@ import { Swatch, plotSymbol } from "@/components/Glyph";
 import { Badge } from "@/components/ui/card";
 import { screenText } from "@/lib/wording";
 import { comparisonName } from "./SpeedupChart";
-import { FONT, usePlot, useWidth } from "./usePlot";
+import { FONT, usePlot } from "./usePlot";
+import { ChartLabelLane } from "./ChartLabelLane";
 
 export const DEFAULT_METHODS: Method[] = ["budget_beam", "one_shot_best", "fixed"];
-const MARGIN = { top: 18, right: 120, bottom: 40, left: 72 };
+const MARGIN = { top: 18, right: 120, bottom: 46, left: 72 };
 const HEIGHT = 320;
 
 export interface MethodPoint { target: number; value: [number, number | null, number | null] | null; status: string }
@@ -30,11 +31,9 @@ export function pointOf(row: RecordedRow | undefined, mode: Mode, target: number
   return { target, value: [m.ratio[0], m.ratio[1] ?? null, m.ratio[2] ?? null], status: "recorded" };
 }
 
-/** A gap's short label in the chart; its full status is in the line under the strip. */
-function short(status: string): string {
-  if (/^not timed/i.test(status)) return "not timed";
-  if (/^not run for this graph/i.test(status)) return "not run";
-  return status;
+/** Chart words for the four recognized statuses. The notes show the full status. */
+function gapLabel(status: string): string {
+  return /^(not timed|no rule|out of range|no record)\b/i.exec(status.trim())?.[0].toLowerCase() ?? "unavailable";
 }
 
 export function MethodCurves({ doc, mode, target }: { doc: Doc; mode: Mode; target: string }) {
@@ -64,7 +63,12 @@ export function MethodCurves({ doc, mode, target }: { doc: Doc; mode: Mode; targ
       return [{ method: s.method, target: p.target, v, lo, hi, hollow: lo === null || hi === null, segment: `${s.method}-${segment}` }];
     });
   });
-  const gaps = series.flatMap(s => s.points.filter(p => !p.value).map(p => ({ method: s.method, target: p.target, status: p.status })));
+  const gapLanes = useMemo(() => series.flatMap(s => {
+    const missing = s.points.filter(p => !p.value);
+    return missing.length ? [{ method: s.method, missing,
+      labels: missing.map(p => ({ target: p.target, text: gapLabel(p.status), detail: p.status })) }] : [];
+  }), [series]);
+  const gaps = gapLanes.flatMap(lane => lane.missing.map(p => ({ ...p, method: lane.method })));
   const values = drawn.flatMap(d => [d.v, d.lo ?? d.v, d.hi ?? d.v]);
   const yDomain: [number, number] = [Math.min(1, ...values) * 0.94, Math.max(1, ...values) * 1.04];
   const offset = (m: Method) => {
@@ -76,8 +80,8 @@ export function MethodCurves({ doc, mode, target }: { doc: Doc; mode: Mode; targ
     const marks: Plot.Markish[] = [
       Plot.ruleX([Number(target)], { ariaLabel: () => "selected recall target", stroke: COLORS.control, strokeWidth: 1, strokeDasharray: "2 3" }),
       fixedLine ? Plot.ruleY([1], { stroke: STYLE.fixed.color, strokeWidth: 2 }) : null,
-      fixedLine ? Plot.text([1], { x: targets[targets.length - 1], y: 1, text: () => "Fixed ef (plain search) · 1×", dx: 22, textAnchor: "start",
-        lineWidth: 7, lineHeight: 1.15, fill: COLORS.ink, fontSize: 12 }) : null,
+      fixedLine ? Plot.text([1], { frameAnchor: "right", y: 1, text: () => "Fixed ef (plain\nsearch) · 1×",
+        dx: 24, textAnchor: "start", lineHeight: 1.35, fill: COLORS.ink, fontSize: 12 }) : null,
     ];
     for (const s of series) {
       const style = STYLE[s.method];
@@ -97,25 +101,19 @@ export function MethodCurves({ doc, mode, target }: { doc: Doc; mode: Mode; targ
     return Plot.plot({
       width, height: HEIGHT, marginTop: MARGIN.top, marginRight: MARGIN.right, marginBottom: MARGIN.bottom, marginLeft: MARGIN.left, style: FONT,
       x: { domain: [targets[0] - 0.006, targets[targets.length - 1] + 0.006], ticks: targets, tickFormat: (t: number) => targetLabel(t),
-        label: "recall target (mean recall@10 on all test queries)", labelAnchor: "center", labelArrow: "none", labelOffset: 34 },
+        label: "recall target (mean recall@10 on all test queries)", labelAnchor: "center", labelArrow: "none", labelOffset: 40 },
       y: { domain: yDomain, grid: true, ticks: 6, tickFormat: (v: number) => `${Number(v.toFixed(2))}×`,
         label: mode === "time" ? "Time speedup vs fastest plain search (×)" : "Distance saving vs fixed ef (×)", labelAnchor: "center", labelArrow: "none", labelOffset: 60 },
       r: { type: "identity" },
       marks,
     });
-  }, [series, target, fixedLine, mode, targets]);
+  }, [series, target, fixedLine, mode, targets], { fitTicks: true });
 
   // The gaps, one lane per shown method with any, aligned to the chart's x positions.
-  const [laneRef, laneWidth] = useWidth<HTMLDivElement>();
-  const xPx = (t: number) => {
-    const [d0, d1] = [targets[0] - 0.006, targets[targets.length - 1] + 0.006];
-    return MARGIN.left + ((t - d0) / (d1 - d0)) * (laneWidth - MARGIN.left - MARGIN.right);
-  };
-  const gapMethods = shown.filter(m => gaps.some(g => g.method === m));
-  const gapLines = gapMethods.map(m => {
+  const gapLines = gapLanes.map(({method, missing}) => {
     const byStatus = new Map<string, number[]>();
-    for (const g of gaps.filter(g => g.method === m)) byStatus.set(g.status, [...(byStatus.get(g.status) ?? []), g.target]);
-    return { method: m, text: [...byStatus].map(([status, ts]) => `${ts.map(targetLabel).join(", ")} ${status}`).join("; ") };
+    for (const g of missing) byStatus.set(g.status, [...(byStatus.get(g.status) ?? []), g.target]);
+    return { method, text: [...byStatus].map(([status, ts]) => `${ts.map(targetLabel).join(", ")} ${status}`).join("; ") };
   });
 
   const toggle = (m: Method) => setChosen(current => {
@@ -143,13 +141,11 @@ export function MethodCurves({ doc, mode, target }: { doc: Doc; mode: Mode; targ
       data-points={drawn.map(d => `${d.method}@${targetLabel(d.target)}=${d.v.toFixed(4)}${d.hollow ? ":hollow" : ""}`).join(",")}
       data-gaps={gaps.map(g => `${g.method}@${targetLabel(g.target)}:${g.status}`).join(",")}
       aria-label={`${mode === "time" ? "Time speedup over the fastest plain search" : "Distance saving against fixed ef"} at each recall target: ${shown.map(name).join("; ")}`} />
-    <div ref={laneRef} className="w-full overflow-hidden" data-testid="method-gaps">
-      {laneWidth > 0 && gapMethods.map(m => <div key={m} className="relative h-6 border-t border-line/60 text-sm text-muted" data-method={m}>
-        <span className="absolute inset-y-0 left-0 flex items-center" style={{ width: MARGIN.left - 8 }} title={name(m)}>
-          <Swatch shape={m === "oracle" ? "circle" : STYLE[m].shape} color={m === "oracle" ? COLORS.ink : STYLE[m].color} hollow={STYLE[m].hollow || m === "oracle"} size={14} />
-        </span>
-        {gaps.filter(g => g.method === m).map(g => <span key={g.target} className="absolute inset-y-0 flex -translate-x-1/2 items-center whitespace-nowrap text-xs"
-          style={{ left: xPx(g.target) }} title={`${name(m)} at ${targetLabel(g.target)}: ${g.status}`} data-gap={`${targetLabel(g.target)}:${g.status}`}>{short(g.status)}</span>)}
+    <div data-testid="method-gaps">
+      {gapLanes.map(({method: m, labels}) => <div key={m} className="border-t border-line/60" data-method={m}>
+        <ChartLabelLane targets={targets} margin={MARGIN} labels={labels}
+          swatch={<span title={name(m)}><Swatch shape={m === "oracle" ? "circle" : STYLE[m].shape} color={m === "oracle" ? COLORS.ink : STYLE[m].color}
+            hollow={STYLE[m].hollow || m === "oracle"} size={14} /></span>} />
       </div>)}
     </div>
     {gapLines.length > 0 && <ul className="mt-2 space-y-0.5 text-sm text-muted" data-testid="method-gap-notes">

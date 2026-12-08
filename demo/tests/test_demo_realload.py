@@ -46,10 +46,12 @@ def repo(tmp_path_factory):
 @pytest.fixture(scope="module")
 def complete(demo_ws, repo, tmp_path_factory):
     root = tmp_path_factory.mktemp("loadtest")
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(M, "CAPACITY_N", 3000)
-        folder = R.run(demo_ws, tiny("full"), progress=lambda s: None, repo=repo, root=root,
-                       quiet=fake_quiet)
+    # The production n (CAPACITY_N, 30,000 requests, about 0.25 s here). At 3,000 (about
+    # 24 ms) a slowdown elsewhere on the machine during the capacity runs could cut fixed ef's
+    # capacity, and every open-loop rate with it, so far that load 2.5 was not overloaded
+    # (seen once in `make test-app`).
+    folder = R.run(demo_ws, tiny("full"), progress=lambda s: None, repo=repo, root=root,
+                   quiet=fake_quiet)
     return root, folder
 
 

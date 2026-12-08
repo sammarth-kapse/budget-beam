@@ -1,5 +1,23 @@
 # Budget Beam UI handoff
 
+## December 1, 2026 · UI-3e
+
+- On MS MARCO NSG with bge-small in Time mode, the gap lane centered the full 0.99 one-shot best reason on its tick. It extended into the 0.98 “not timed” label.
+- The lane now maps record status prefixes to “not timed”, “no rule”, “out of range” and “no record”. Other statuses display “unavailable”. The full reasons still appear below the chart.
+- The chart measures label boxes after layout and again when the lane width or fonts change. Labels with less than 4 px between them merge if their combined text fits. Otherwise the lane adds a row. Overview uses the same layout for its gap and missing-interval annotations beneath the plot. The fixed-ef 1× label sits in the methods plot’s right margin. Axes skip crowded tick labels, and comparison row text and the axis caption can wrap.
+- Playwright’s `expectNoTextOverlap` reports both texts when their visible boxes overlap by more than 1 px in each dimension. It checks both Results cards at 1280 × 720 and 1920 × 1080 across all graph, available embedding, measure and target combinations, with all methods enabled. It also checks the Overview chart and SSD card and the Live path card. The NSG regression covers separate labels, a merged label and the extra-row fallback.
+- Verified on December 8 (Claude Code, Playwright with installed Chrome, outside any sandbox). Fixes:
+  - The tick fitter hid the 0.95 x tick on Overview (1920 × 1080): the axis title's text box sat 1 px into the tick row. Ticks are now crowded only when within 4 px side by side and overlapping by over 1 px vertically (`usePlot.ts`), and both target charts give the x-axis title 6 px more room (`marginBottom` 46, `labelOffset` 40).
+  - The e2e clearance check of the fixed-ef 1× label measured the chart React was replacing (0 px after the embedding switch; at 1920 it read the 1280 layout). It now waits for the SVG drawn at the viewport's width and polls the clearance (still ≥ 4 px).
+  - `test_checkpoint_times_come_from_the_instrumented_pass` asserted a monotone path, which UI-3c dropped (each checkpoint is its own block, kept as measured, a dip named in `path_note`). It is timing-dependent on the tiny synthetic graph, not shared state. The test now checks the contract: no dip and no note, or exactly the dips named.
+  - `test_demo_realload` failed once (load 2.5 not flagged overloaded): the test measured capacity with 3,000 requests (about 24 ms), so a slowdown elsewhere could cut every open-loop rate. Alone, 20 measurements vary by 5% at 3,000 and 1% at 30,000. The test now uses the production `CAPACITY_N` (30,000); the assertion is unchanged.
+- Checks: production build; `make test-app` twice (run 1: 187 passed, 5 skipped, the realload failure above; run 2: 188 passed, 5 skipped), then both changed test files (19 passed); `npm --prefix app/web run e2e`: 56 passed. Overview, Results and the Live path card viewed at 1920 × 1080 and 1440 × 900: no overlapping labels.
+
+```sh
+BUDGET_BEAM_DATA="$HOME/bb-data" PW_CHANNEL=chrome APP_PORT=18772 \
+  APP_SHOTS_DIR="$HOME/bb-data/app/shots/r3e" npm --prefix app/web run e2e
+```
+
 ## December 1, 2026 · UI-3d
 
 - Overview plots the three in-RAM MS MARCO graphs from `/api/overview`. The 0.90 gap names Vamana. The trend sentence and separate SSD card keep their existing wording.

@@ -89,7 +89,16 @@ def test_checkpoint_times_come_from_the_instrumented_pass(exported, live):
     path = probe["path"]
     assert path["list"] == list(live.grid) and path["dist"] == got["checkpoints"]["dist"]
     assert path["hits"] == got["checkpoints"]["hits"]
-    assert np.all(np.diff(path["stage_us"]) >= 0) and path["runs"] == PROBE_RUNS
+    assert path["runs"] == PROBE_RUNS and len(path["stage_us"]) == len(live.grid)
+    # Each checkpoint is timed as its own block (UI-3c), so neighbouring checkpoints a few
+    # microseconds apart can dip; a dip is kept as measured and named, never smoothed.
+    dips = [f"L {live.grid[i]}" for i in range(1, len(live.grid))
+            if path["stage_us"][i] < path["stage_us"][i - 1]]
+    if dips:
+        assert probe["path_note"] == ("checkpoint times measured separately; not monotone at "
+                                      + ", ".join(dips))
+    else:
+        assert "path_note" not in probe
     for m, run in got["methods"].items():
         if run["stop"] is None:
             assert m not in probe["methods"], m

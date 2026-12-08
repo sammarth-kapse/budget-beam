@@ -74,7 +74,7 @@ export function PathChart({ series, markers, checkpoints, band, domain, xLabel, 
     chart.insertAdjacentHTML("afterbegin", HATCH);
     chart.querySelector('g[aria-label="rect"] rect')?.setAttribute("fill", `url(#${band?.loss ? "hatch-loss" : "hatch-saved"})`);
     return chart;
-  }, [series, markers, checkpoints, band, domain, xLabel, k, height]);
+  }, [series, markers, checkpoints, band, domain, xLabel, k, height], { fitTicks: true });
   return (
     <div ref={ref} className="plot w-full" style={{ height }} data-testid={testId} data-lines={series.length} data-axis={axis}
       data-markers={dots.map((d) => (single ? d.method : `${d.method}-${d.series}`)).concat(oracles.map((o) => (single ? "oracle" : `oracle-${o.series}`))).join(",")}

@@ -87,28 +87,13 @@ export function Strip({ v, domain, width, color, shape, hollow, big, dashed }: S
   return <div ref={ref} className="plot" style={{ width, height: ROW_H }} />;
 }
 
-/** Ticks at least 36 px apart (1 always kept), left to right. */
-function spaced(domain: [number, number], width: number): number[] {
-  const inner = width - 2 * PAD;
-  const px = (t: number) => (Math.log(t / domain[0]) / Math.log(domain[1] / domain[0])) * inner;
-  const all = TICKS.filter((t) => t >= domain[0] && t <= domain[1]);
-  const out: number[] = [];
-  for (const t of all) {
-    const near = out.length ? px(t) - px(out[out.length - 1]) : Infinity;
-    if (t === 1) {
-      while (out.length && px(1) - px(out[out.length - 1]) < 36) out.pop();
-      out.push(t);
-    } else if (near >= 36 && (t < 1 || px(t) - px(1) >= 36)) out.push(t);
-  }
-  return out;
-}
-
 export function Axis({ domain, width }: { domain: [number, number]; width: number }) {
   const ref = usePlot(() => Plot.plot({
     width, height: 26, marginLeft: PAD, marginRight: PAD, marginTop: 0, marginBottom: 20, style: FONT,
-    x: { type: "log", domain, ticks: spaced(domain, width), tickFormat: (t: number) => (t === 1 ? "1×" : String(t)), label: null, tickSize: 4 },
+    x: { type: "log", domain, ticks: TICKS.filter(t => t >= domain[0] && t <= domain[1]),
+      tickFormat: (t: number) => (t === 1 ? "1×" : String(t)), label: null, tickSize: 4 },
     marks: [Plot.ruleX([1], { stroke: COLORS.muted, strokeWidth: 1.5 })],
-  }), [domain, width]);
+  }), [domain, width], { fitTicks: true });
   return <div ref={ref} className="plot" style={{ width, height: 26 }} />;
 }
 
@@ -161,14 +146,14 @@ export function CompareTable({rows, mode, recall, testId, rowTestId, domain: giv
             <div className={grid}>
               <span className={`flex min-w-0 items-center gap-2 py-1 ${ours ? "font-semibold" : ""}`}>
                 <Swatch shape={oracle ? "circle" : style.shape} color={style.color} hollow={style.hollow || oracle} />
-                <span className="whitespace-normal leading-tight" data-testid="method-name">{r.name}</span>
-                {r.tuned && <Badge tone="tuned" title="Chosen on calibration queries. a labelled tuned row, never the headline">tuned</Badge>}
+                <span className="min-w-0 whitespace-normal leading-tight [overflow-wrap:anywhere]" data-testid="method-name">{r.name}</span>
+                {r.tuned && <Badge className="shrink-0" tone="tuned" title="Chosen on calibration queries. a labelled tuned row, never the headline">tuned</Badge>}
                 {r.extra}
               </span>
               <span className="relative flex min-w-0 items-center">
                 {width > 0 && v && <Strip v={v} domain={domain} width={width} color={style.color} shape={oracle ? "circle" : style.shape === "tick" ? "circle" : style.shape}
                   hollow={style.hollow || oracle} big={ours} dashed={oracle} />}
-                {!v && r.note && <span className="block min-w-0 px-3 py-1 text-sm text-muted" data-testid={`note-${r.method}`} title={r.note.full}>{r.note.short}</span>}
+                {!v && r.note && <span className="block min-w-0 px-3 py-1 text-sm text-muted [overflow-wrap:anywhere]" data-testid={`note-${r.method}`} title={r.note.full}>{r.note.short}</span>}
               </span>
               <span className={`num ${ours ? "font-semibold text-accent" : ""}`}>{v ? times(v[0]) : ""}</span>
               <span className="num text-muted">{interval(v)}</span>
@@ -182,9 +167,9 @@ export function CompareTable({rows, mode, recall, testId, rowTestId, domain: giv
       })}
       <div className={`${grid} px-6 pt-1`}>
         <span />
-        <span className="flex flex-col">
+        <span className="flex min-w-0 flex-col">
           {width > 0 && <Axis domain={domain} width={width} />}
-          <span className="whitespace-nowrap pt-1 text-center text-sm text-muted">{mode === "time" ? "Above 1× means faster than the fastest plain search" : "Above 1× means fewer distances than fixed ef"} · log scale</span>
+          <span className="pt-1 text-center text-sm text-muted">{mode === "time" ? "Above 1× means faster than the fastest plain search" : "Above 1× means fewer distances than fixed ef"} · log scale</span>
         </span>
         <span /><span />{recall && <span />}<span />
       </div>
@@ -282,13 +267,13 @@ function Authors({ target, mode, rows, domain, section }: {
                 <span className="flex min-w-0 items-center gap-2">
                   <Swatch shape="square" color={COLORS.authors} hollow={false} />
                   <span className="flex min-w-0 flex-col leading-tight">
-                    <span className="truncate">{r.label.replace(/, efSearch 1024$/, "")}</span>
-                    {r.setting.startsWith("not") && <span className="truncate text-sm text-muted" title="efSearch 1024: not the authors' setting">efSearch 1024 · not their setting</span>}
+                    <span className="[overflow-wrap:anywhere]">{r.label.replace(/, efSearch 1024$/, "")}</span>
+                    {r.setting.startsWith("not") && <span className="text-sm text-muted" title="efSearch 1024: not the authors' setting">efSearch 1024 · not their setting</span>}
                   </span>
                 </span>
                 <span className="relative flex min-w-0 items-center">
                   {width > 0 && v && <Strip v={v} domain={domain} width={width} color={COLORS.authors} shape="square" hollow={false} />}
-                  {!v && <span className="block min-w-0 px-3 py-1 text-sm text-muted" title={r.copied?.refused ?? undefined}><span className="truncate">{authorNote(r)}</span></span>}
+                  {!v && <span className="block min-w-0 px-3 py-1 text-sm text-muted [overflow-wrap:anywhere]" title={r.copied?.refused ?? undefined}>{authorNote(r)}</span>}
                 </span>
                 <span className="num">{v ? times(v[0]) : ""}</span>
                 <span className="num text-muted">{v && recall !== undefined ? recall.toFixed(3) : ""}</span>

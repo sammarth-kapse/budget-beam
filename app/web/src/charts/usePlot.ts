@@ -16,16 +16,44 @@ export function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] 
   return [ref, width];
 }
 
-export function usePlot(make: (width: number) => Element | null, deps: DependencyList) {
+/** Keep the axis titles and the 1× reference legible even when ticks crowd the axis. */
+function fitAxisTicks(chart: Element) {
+  const axis = (part: string) => chart.querySelectorAll<SVGTextElement>(
+    `[aria-label="x-axis ${part}"] text, [aria-label="y-axis ${part}"] text`);
+  const ticks = [...axis("tick label")];
+  ticks.sort((a, b) => Number(b.textContent === "1×") - Number(a.textContent === "1×"));
+  const boxes = [...axis("label")].map(label => label.getBoundingClientRect());
+  const frame = chart.getBoundingClientRect();
+  for (const tick of ticks) {
+    const box = tick.getBoundingClientRect();
+    // Crowded: closer than 4 px side by side and overlapping by over 1 px vertically (as the
+    // e2e text check), so an axis title just under a row of ticks hides none of them.
+    const crowded = box.left < frame.left || box.right > frame.right || boxes.some(other =>
+      box.left < other.right + 4 && box.right + 4 > other.left &&
+      Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1);
+    tick.style.visibility = crowded ? "hidden" : "";
+    if (!crowded) boxes.push(box);
+  }
+}
+
+export function usePlot(make: (width: number) => Element | null, deps: DependencyList, {fitTicks = false} = {}) {
   const [ref, width] = useWidth<HTMLDivElement>();
   useEffect(() => {
     const el = ref.current;
     if (!el || width <= 0) return;
     const chart = make(width);
     el.replaceChildren(...(chart ? [chart] : []));
-    return () => { chart?.remove(); };
+    const fit = () => { if (chart) fitAxisTicks(chart); };
+    if (fitTicks) {
+      fit();
+      document.fonts.addEventListener("loadingdone", fit);
+    }
+    return () => {
+      chart?.remove();
+      if (fitTicks) document.fonts.removeEventListener("loadingdone", fit);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, ...deps]);
+  }, [width, fitTicks, ...deps]);
   return ref;
 }
 

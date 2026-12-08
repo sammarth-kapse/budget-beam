@@ -7,10 +7,11 @@ import { COLORS, interval, targetLabel, times } from "@/lib/data";
 import type { CurvePoint, CurveSeries } from "@/lib/curves";
 import { Swatch, plotSymbol } from "@/components/Glyph";
 import { FONT, usePlot } from "./usePlot";
+import { ChartLabelLane } from "./ChartLabelLane";
 
 interface Drawn extends CurvePoint { series: string; label: string; segment: string; v: number; lo: number | null; hi: number | null; hollow: boolean }
 
-const MARGIN = { top: 30, right: 84, bottom: 40, left: 72 };
+const MARGIN = { top: 30, right: 84, bottom: 46, left: 72 };
 
 export function TargetCurve({series, targets, height, yLabel, testId, caption}: {
   series: CurveSeries[]; targets: number[]; height: number; yLabel: string;
@@ -38,14 +39,11 @@ export function TargetCurve({series, targets, height, yLabel, testId, caption}: 
   };
   const noInterval = targets.flatMap(t => {
     const hollow = drawn.filter(d => d.target === t && d.hollow);
-    return hollow.length ? [{target: t, v: Math.min(...hollow.map(d => d.v))}] : [];
+    return hollow.length ? [{target: t, text: "no interval", detail: hollow.map(d => d.label).join(", ") + " · no interval"}] : [];
   });
+  const annotations = [...gaps, ...noInterval].sort((a, b) => a.target - b.target);
   const ref = usePlot(width => {
-    const marks: Plot.Markish[] = [
-      Plot.ruleY([1], {stroke: COLORS.muted, strokeWidth: 1.5}),
-      Plot.text(gaps, {x: "target", y: 1, text: "text", dx: -8, dy: 9, textAnchor: "start", lineAnchor: "top", lineWidth: 11,
-        fill: COLORS.muted, fontSize: 12, stroke: COLORS.surface, strokeWidth: 4, paintOrder: "stroke"}),
-    ];
+    const marks: Plot.Markish[] = [Plot.ruleY([1], {stroke: COLORS.muted, strokeWidth: 1.5})];
     for (const s of series) {
       const mine = drawn.filter(d => d.series === s.id);
       const dx = offset(s.id);
@@ -59,18 +57,16 @@ export function TargetCurve({series, targets, height, yLabel, testId, caption}: 
           title: (d: Drawn) => `${s.label} at ${targetLabel(d.target)}: ${times(d.v)}${d.hollow ? " (no interval)" : ` [${interval([d.v, d.lo, d.hi])}]`}`}),
       );
     }
-    marks.push(Plot.text(noInterval, {x: "target", y: "v", text: () => "no interval", dx: 12, dy: 14, textAnchor: "start", fill: COLORS.muted, fontSize: 12,
-      stroke: COLORS.surface, strokeWidth: 4, paintOrder: "stroke"}));
     return Plot.plot({
       width, height, marginTop: MARGIN.top, marginRight: MARGIN.right, marginBottom: MARGIN.bottom, marginLeft: MARGIN.left, style: FONT,
       x: {domain: [targets[0] - 0.006, targets[targets.length - 1] + 0.006], ticks: targets, tickFormat: (t: number) => targetLabel(t),
-        label: "recall target (mean recall@10 on all test queries)", labelAnchor: "center", labelArrow: "none", labelOffset: 34},
+        label: "recall target (mean recall@10 on all test queries)", labelAnchor: "center", labelArrow: "none", labelOffset: 40},
       y: {domain: yDomain, grid: true, ticks: 6, tickFormat: (v: number) => `${Number(v.toFixed(2))}×`,
         label: yLabel, labelAnchor: "center", labelArrow: "none", labelOffset: 60},
       r: {type: "identity"},
       marks,
     });
-  }, [series, targets, height, yLabel]);
+  }, [series, targets, height, yLabel], { fitTicks: true });
   return <div className="w-full">
     <ul className="flex flex-wrap gap-x-6 gap-y-1 px-1 pb-2 text-sm" data-testid={`${testId}-legend`}>
       {series.map(s => <li key={s.id} className="inline-flex items-center gap-2" data-series={s.id}>
@@ -86,6 +82,9 @@ export function TargetCurve({series, targets, height, yLabel, testId, caption}: 
       data-points={drawn.map(d => `${d.series}@${targetLabel(d.target)}=${d.v.toFixed(4)}${d.hollow ? ":hollow" : ""}`).join(",")}
       data-gaps={gaps.map(g => `${targetLabel(g.target)}:${g.text}`).join(",")}
       aria-label={`${yLabel} at each recall target: ${series.map(s => s.label).join("; ")}`} />
+    {annotations.length > 0 && <div data-testid={`${testId}-annotations`}>
+      <ChartLabelLane labels={annotations} targets={targets} margin={MARGIN} />
+    </div>}
     {caption}
     <details className="mt-2 text-sm text-muted">
       <summary className="w-fit cursor-pointer">Values</summary>
