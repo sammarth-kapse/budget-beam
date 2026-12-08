@@ -149,7 +149,7 @@ the page. The logo is chosen in `app/web/src/lib/logo.ts`: `LOGO_NAME` picks one
 (`app/web/index.html`), the method swatches and Budget Beam's chart marker use the simplified
 beam mark (`BEAM`, `beamPath`, `beamD` in the same file).
 
-Results opens on MS MARCO 1M · NSG at target 0.97 and Live search on MS MARCO 1M · HNSW at 0.95, on
+Results opens on MS MARCO 1M · NSG at target 0.95 and Live search on MS MARCO 1M · HNSW at 0.97, on
 every load and reload (`PAGE_DEFAULTS` in `app/web/src/lib/data.ts`). Each of the two pages then
 keeps its own graph and target while the app stays open; Time / Distances is shared.
 
@@ -172,8 +172,9 @@ with no interval.
 On Results, A, T, H, S (Later stop), L and E select groups and I opens the group and sampling guide. On both Results and Live Search, 1 to 6 select targets, M switches the measurement mode and G selects the next graph.
 
 Live Search opens empty. Choosing Hard selects "how big is a nether portal?" and Easy selects
-"define pragmatic idealism", each moved to the top of its list wherever that list holds it at
-that graph and target (otherwise the list keeps its order and nothing is selected). Choose a sample, enter a test query ID, or type supported custom text, then press Search or Enter. The optional difficulty filter selects the curated sample list. When the curated file is missing, the list shows the current category's members. Random sample draws from the full membership of the selected category for the active graph and target. No filter uses the All group. A draw outside the curated list appears as a temporary option. Random sample fills the draft for Search to submit.
+"define pragmatic idealism", each pinned at the top of its list wherever the groups file counts
+it as a member of that group at that graph and target, ahead of the curated samples (kept whole,
+in order, without a duplicate); otherwise the curated list shows unchanged and nothing is selected. Choose a sample, enter a test query ID, or type supported custom text, then press Search or Enter. The optional difficulty filter selects the curated sample list. When the curated file is missing, the list shows the current category's members. Random sample draws from the full membership of the selected category for the active graph and target. No filter uses the All group. A draw outside the curated list appears as a temporary option. Random sample fills the draft for Search to submit.
 
 After a search, changing the target reruns the same submitted query. The result cards stay open, keep their method choices and scroll position, and show "Updating · showing <old target>" until the new answer arrives. Answers for a target that is no longer active are never shown. An edited or unsent draft is not searched until Search is pressed. A successful test-query search sets Difficulty from the query's membership at that graph and target: the current category if the query belongs to it, otherwise the first one in display order that holds it, otherwise No filter. Typed text uses No filter.
 

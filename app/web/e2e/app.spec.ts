@@ -2890,23 +2890,23 @@ test("Live search: K1-c SSD uses the active cache check, whole-query timings and
 
 // UI-4 -----------------------------------------------------------------------------------------
 
-test("UI-4 Results: opens on NSG at 0.97, on load and on reload; one short line per group; no quiet-machine wording", async ({page}) => {
-  expect(PAGE_DEFAULTS.results).toEqual({exp: "msmarco1m_nsg", target: "0.97"});
+test("UI-4d Results: opens on NSG at 0.95, on load and on reload; one short line per group; no quiet-machine wording", async ({page}) => {
+  expect(PAGE_DEFAULTS.results).toEqual({exp: "msmarco1m_nsg", target: "0.95"});
   const results = page.getByTestId("page-results");
   const expectDefault = async () => {
     await expect(results).toHaveAttribute("data-exp", "msmarco1m_nsg");
-    await expect(results).toHaveAttribute("data-target", "0.97");
+    await expect(results).toHaveAttribute("data-target", "0.95");
     await expect(page.getByTestId("graph")).toContainText("MS MARCO 1M · NSG");
-    await expect(page.getByTestId("target-0.97")).toHaveAttribute("data-state", "on");
+    await expect(page.getByTestId("target-0.95")).toHaveAttribute("data-state", "on");
   };
   await page.goto("/results");
   await ready(page, "/results");
   await expectDefault();
   // Another choice lasts for the visit only: a reload opens on the default again.
   await chooseGraph(page, "msmarco1m");
-  await page.getByTestId("target-0.95").click();
+  await page.getByTestId("target-0.97").click();
   await expect(results).toHaveAttribute("data-exp", "msmarco1m");
-  await expect(results).toHaveAttribute("data-target", "0.95");
+  await expect(results).toHaveAttribute("data-target", "0.97");
   await page.reload();
   await ready(page, "/results");
   await expectDefault();
@@ -2937,7 +2937,7 @@ test("UI-4 Results: opens on NSG at 0.97, on load and on reload; one short line 
 
 test("UI-4c Live: opens on HNSW at 0.97 on load and reload, apart from Results; Hard and Easy pin #2754 and #4919 from their groups", async ({page}) => {
   expect(PAGE_DEFAULTS.live).toEqual({exp: "msmarco1m", target: "0.97"});
-  expect(PAGE_DEFAULTS.results).toEqual({exp: "msmarco1m_nsg", target: "0.97"});
+  expect(PAGE_DEFAULTS.results).toEqual({exp: "msmarco1m_nsg", target: "0.95"});
   const live = page.getByTestId("page-live");
   const expectDefault = async () => {
     await expect(live).toHaveAttribute("data-exp", "msmarco1m");
@@ -2955,12 +2955,18 @@ test("UI-4c Live: opens on HNSW at 0.97 on load and reload, apart from Results; 
   await expect(live).toHaveAttribute("data-target", "0.95");
   await page.getByTestId("nav-results").click();
   await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", "msmarco1m_nsg");
-  await expect(page.getByTestId("page-results")).toHaveAttribute("data-target", "0.97");
+  await expect(page.getByTestId("page-results")).toHaveAttribute("data-target", "0.95");
   await page.getByTestId("target-0.92").click();
   await page.getByTestId("nav-live").click();
   await expect(live).toHaveAttribute("data-target", "0.95");
   await page.reload();
   await ready(page, "/live");
+  await expectDefault();
+  // UI-4d: after the reload Results opens on its own default (NSG 0.95), Live stays HNSW 0.97.
+  await page.getByTestId("nav-results").click();
+  await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", "msmarco1m_nsg");
+  await expect(page.getByTestId("page-results")).toHaveAttribute("data-target", "0.95");
+  await page.getByTestId("nav-live").click();
   await expectDefault();
 
   const groups = await (await page.request.get("/data/groups/msmarco1m.json")).json();

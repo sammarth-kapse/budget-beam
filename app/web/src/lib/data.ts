@@ -13,7 +13,7 @@ export const SSD_EXPERIMENT = "msmarco1m_vamana_ssd";
 /** What Results and Live search open on, on every load and reload; each page then keeps its own
  * graph and target while the app stays open (Time / Distances is shared). */
 export const PAGE_DEFAULTS = {
-  results: { exp: "msmarco1m_nsg", target: "0.97" },
+  results: { exp: "msmarco1m_nsg", target: "0.95" },
   live: { exp: "msmarco1m", target: "0.97" },
 } as const satisfies Record<string, { exp: string; target: TargetKey }>;
 export type PageScope = keyof typeof PAGE_DEFAULTS;

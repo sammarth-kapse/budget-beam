@@ -1,5 +1,9 @@
 # Budget Beam UI handoff
 
+## December 8, 2026 · UI-4d (Claude Code)
+
+- Results opens on MS MARCO NSG at 0.95 (was 0.97) on every load and reload (`PAGE_DEFAULTS.results`); Live still opens on HNSW 0.97 with the #2754 / #4919 pins; e2e checks both. Checks (Dec 8): production build; `make test` 617 passed, 1 skipped; `make test-app` 188 passed, 5 skipped; e2e 61 passed. app/README.md's defaults and pin lines brought up to date (they still said Results 0.97, Live 0.95 and the pre-UI-4c rule).
+
 ## December 8, 2026 · UI-4c: Live opens at 0.97, pinned first samples, smaller L label (Claude Code)
 
 - Live opens on MS MARCO HNSW at 0.97 on every load and reload (`PAGE_DEFAULTS.live`); Results stays NSG 0.97.
