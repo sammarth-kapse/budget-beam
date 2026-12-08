@@ -14,12 +14,13 @@ export const SSD_EXPERIMENT = "msmarco1m_vamana_ssd";
  * graph and target while the app stays open (Time / Distances is shared). */
 export const PAGE_DEFAULTS = {
   results: { exp: "msmarco1m_nsg", target: "0.97" },
-  live: { exp: "msmarco1m", target: "0.95" },
+  live: { exp: "msmarco1m", target: "0.97" },
 } as const satisfies Record<string, { exp: string; target: TargetKey }>;
 export type PageScope = keyof typeof PAGE_DEFAULTS;
-/** Live search: the sample moved to the top of its Difficulty's list, and selected when that
- * Difficulty is chosen, wherever the list holds it at the graph and target (matched on its
- * text); nothing is added to a list. */
+/** Live search: the sample pinned at the top of its Difficulty's list, and selected when that
+ * Difficulty is chosen, wherever the groups file counts it as a member of that group at the
+ * graph and target (matched on its text). It is pinned from the group, not taken from the
+ * curated samples: the curated list follows it unchanged, without a duplicate. */
 export const LIVE_FIRST_SAMPLE: Partial<Record<string, string>> = {
   hard: "how big is a nether portal?",
   easy: "define pragmatic idealism",

@@ -133,15 +133,19 @@ function LiveExperiment() {
   const curatedText = useMemo(() => new Map(Object.values(curatedTarget?.groups ?? {}).flatMap(group =>
     (group.items ?? []).map(item => [item.test_index, item.text] as const))), [curatedTarget]);
   const queryText = (id: number) => groups?.query_text?.[id] ?? curatedText.get(id);
-  // The sample list of a Difficulty, with its LIVE_FIRST_SAMPLE (when listed here) moved to the top.
+  // The sample list of a Difficulty, with its LIVE_FIRST_SAMPLE (when a group member here) pinned at the top.
   const samplesOf = (d: ResultsGroup) => {
     const g = groupId[d];
     const st = targetGroups?.[g];
     const curatedList = g === "all" ? curatedTarget?.all : curatedTarget?.groups[g];
     const listed = curatedList?.status === "available" ? curatedList.ids
       : curated === "missing" ? st?.members ?? (g === "all" ? allMembers : NO_MEMBERS) : NO_MEMBERS;
+    // Pinned from the group, not the curated samples: only when the groups file counts it as a
+    // member here, and only on top of a list that is shown (none while it loads or is empty).
     const text = LIVE_FIRST_SAMPLE[d];
-    const first = text === undefined || descriptor ? undefined : listed.find(id => sameText(queryText(id), text));
+    const members = st?.status === "available" ? st.members ?? NO_MEMBERS : NO_MEMBERS;
+    const first = text === undefined || descriptor || !listed.length ? undefined
+      : members.find(id => sameText(queryText(id), text));
     return {ids: first === undefined ? listed : [first, ...listed.filter(id => id !== first)], first};
   };
   const ids = samplesOf(difficulty).ids;

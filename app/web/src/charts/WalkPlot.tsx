@@ -4,6 +4,9 @@ import { Swatch } from "@/components/Glyph";
 import { int, STYLE } from "@/lib/data";
 
 const WIDTH = 640, HEIGHT = 300, PADDING = 18;
+// The L label in canvas units (the canvas is drawn at 640 × 300 and scaled to its box: about
+// 1.3× at 1920 px wide, so 21 px text and a 13 px inset show as about 27 px and 16 px).
+const L_FONT = `600 21px "IBM Plex Sans", ui-sans-serif, sans-serif`, L_INSET = 13;
 
 // Both canvases use this same logical viewport and bitmap. The CSS width scales
 // both axes together, including on a high-density presentation display.
@@ -46,16 +49,24 @@ export function paintWalk(canvas: HTMLCanvasElement, scene: Scene, run: WalkRun,
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.scale(2, 2);
-  // The current list size, large and faint in the bottom-right corner, under every node and edge.
+  // The current list size, faint in the bottom-right corner, under every node and edge: the
+  // same inset from the right and bottom edges to the glyphs.
   const list = walkListAt(run, count);
   if (list !== null) {
     ctx.save();
-    ctx.font = `600 52px "IBM Plex Sans", ui-sans-serif, sans-serif`;
+    ctx.font = L_FONT;
     ctx.textAlign = "right";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = "rgba(214, 221, 228, 0.2)";
-    ctx.fillText(`L ${list}`, WIDTH - 14, HEIGHT - 14);
+    // Placed by the glyphs' own box, so the right and bottom insets match exactly.
+    const text = `L ${list}`, m = ctx.measureText(text);
+    const x = WIDTH - L_INSET - m.actualBoundingBoxRight, y = HEIGHT - L_INSET - m.actualBoundingBoxDescent;
+    ctx.fillText(text, x, y);
+    canvas.dataset.lBox = [x - m.actualBoundingBoxLeft, y - m.actualBoundingBoxAscent,
+      x + m.actualBoundingBoxRight, y + m.actualBoundingBoxDescent].map(v => v.toFixed(1)).join(",");
     ctx.restore();
+  } else {
+    delete canvas.dataset.lBox;
   }
   ctx.drawImage(scene.base, 0, 0, WIDTH, HEIGHT);
   ctx.strokeStyle = ctx.fillStyle = color;

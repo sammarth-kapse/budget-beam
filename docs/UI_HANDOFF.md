@@ -1,5 +1,13 @@
 # Budget Beam UI handoff
 
+## December 8, 2026 · UI-4c: Live opens at 0.97, pinned first samples, smaller L label (Claude Code)
+
+- Live opens on MS MARCO HNSW at 0.97 on every load and reload (`PAGE_DEFAULTS.live`); Results stays NSG 0.97.
+- At HNSW 0.97, #2754 ("how big is a nether portal?") is a Hard member in the groups file but not one of the 25 curated Hard samples (which start with #2193, #42, #1441). As decided, Hard now pins it from the group: `LIVE_FIRST_SAMPLE`'s query goes first and is selected wherever the groups file counts it as a member of that group at the graph and target, ahead of the curated list (kept whole and in order, no duplicate: 26 entries for Hard at 0.97). Where it is not a member (HNSW 0.90, 0.98, 0.99; NSG except 0.95; Vamana except 0.92) the curated list shows unchanged and nothing is selected. #4919 follows the same rule in Easy (a member at every target on HNSW and NSG, none on Vamana; at 0.97 it is curated sample 17 and moves up). No pin while the list loads or when it is empty. Group membership, the exports and the curated samples are unchanged.
+- Search walk: the L label is 40% of its UI-4 size (21 px on the 640 × 300 canvas, about 20 px digits at 1920 × 1080 against 11 px caption digits, 1.8×). It is placed by its glyph box, so the right and bottom insets are equal (17 px at 1920, 13 px at 1440). It stays behind nodes and edges in the same faint grey, the same size in both panels, and covers no node at #2754 (checked against the walk's projected points). The canvas carries the label's box in `data-l-box` for the tests.
+- Tests: the Live default (load, reload, apart from Results) is now HNSW 0.97; Hard and Easy pin and select #2754 and #4919 at 0.97 (26 Hard entries); no pin at HNSW 0.98 or NSG 0.97 for Hard, or for Easy when the groups file is served without #4919; the L label in both panels is at most 2.5× the caption's digit height, with equal insets and no node under it, and changes with the step. Live tests written for 0.95 now select it (`gotoLive`).
+- Checks (Dec 8, Playwright with installed Chrome): production build; `make test` 617 passed, 1 skipped; `make test-app` 188 passed, 5 skipped; `npm --prefix app/web run e2e` 61 passed. Live and the search walk viewed at 1920 × 1080 and 1440 × 900 (Hard selects #2754 from 26 entries, Easy #4919; walk at steps 0 and 80). Screenshots: `$BUDGET_BEAM_DATA/app/shots/ui4c/`.
+
 ## December 8, 2026 · UI-4b: Overview description and full-width headline table (Claude Code)
 
 - The Overview description's last two lines now read "The search continues while that gain per unit of work beats a threshold." and "One threshold for every query: search stops wherever more work adds too little recall."

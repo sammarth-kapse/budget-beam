@@ -773,7 +773,7 @@ test("Results: the embedding control keeps its place on every graph, disabled wh
 });
 
 test("Live search: the switch moves the path chart between live time and counted distances", async ({ page }) => {
-  await page.goto("/live");
+  await gotoLive(page);
   await ready(page, "/live");
   await submitIndex(page, 711);
   const chart = page.getByTestId("path-chart");
@@ -798,7 +798,7 @@ test("Live search: the switch moves the path chart between live time and counted
 });
 
 test("Live search: Hard ranked lists, any test query by index, others refused, target keeps the query", async ({ page }) => {
-  await page.goto("/live");
+  await gotoLive(page);
   await ready(page, "/live");
   const d = await doc(page, "msmarco1m");
   const live = page.getByTestId("page-live");
@@ -901,7 +901,7 @@ test("Live search: HNSW and NSG are ready after start, so switching between them
   expect(Object.keys(state.infos)).toEqual(expect.arrayContaining(["msmarco1m", "msmarco1m_nsg"]));
   const loads: string[] = [];
   page.on("request", r => { if (r.url().endsWith("/api/load")) loads.push(r.postData() ?? ""); });
-  await page.goto("/live");
+  await gotoLive(page);
   await ready(page, "/live");
   await page.getByTestId("graph").click();
   await expect(page.getByRole("option")).toHaveText(GRAPH_ORDER);
@@ -920,7 +920,7 @@ test("Live search: the live run only; the band note and method stops quote the t
   const replays: string[] = [];
   page.on("request", r => { if (r.url().includes("/data/replays/")) replays.push(r.url()); });
   // A real live search: one path, no saved run, and every time in words is the table's timed median.
-  await page.goto("/live");
+  await gotoLive(page);
   const answered = page.waitForResponse(r => r.url().includes("/api/query?") && r.url().includes("query=2193"), {timeout: LOAD});
   await submitIndex(page, 2193);
   const live = await (await answered).json();
@@ -1080,7 +1080,7 @@ test("screenshots of every page at 1280 x 720, 1440 x 900 and 1920 x 1080", asyn
 });
 
 test("Live search: typed results require the submitted text identity", async ({page}) => {
-  await page.goto("/live");
+  await gotoLive(page);
   await ready(page, "/live");
   const words = "what is the capital of wisconsin";
   const searches: unknown[] = [];
@@ -1193,7 +1193,7 @@ test("Live search: the decision strip marks the stop, including a stop at the la
   terminal.methods.budget_beam.stop = {...terminal.methods.budget_beam.stop, stop: grid[last], dist: terminal.checkpoints.dist[last]};
   let answer = live;
   await page.route("**/api/query?**", r => r.fulfill({json: answer}));
-  await page.goto("/live");
+  await gotoLive(page);
   await page.getByTestId("mode-dist").click();
   await submitIndex(page, 2193);
   const strip = page.getByTestId("decision-strip");
@@ -1202,7 +1202,7 @@ test("Live search: the decision strip marks the stop, including a stop at the la
   await expect(svg.getByText("stop", {exact: true})).toHaveCount(1);
   expect(await svg.locator('line[aria-label="Evaluated checkpoint"]').count()).toBeGreaterThan(0);
   answer = terminal;
-  await page.reload();
+  await gotoLive(page);
   await page.getByTestId("mode-dist").click();
   await submitIndex(page, 2193);
   await expect(strip).toHaveAttribute("data-stop", String(last));
@@ -1634,7 +1634,7 @@ test("Live search: Hard walk uses one lazy projection, independent controls and 
     }
   });
   await page.emulateMedia({reducedMotion: "reduce"});
-  await page.goto("/live");
+  await gotoLive(page);
   await page.getByLabel("Difficulty").selectOption("hard");
   await ready(page, "/live");
   const sample = page.getByLabel("Sample", {exact: true});
@@ -1842,7 +1842,7 @@ test("Live search: missing match requests calibrated fixed ef and isolates a wro
     expect(Object.fromEntries(query)).toEqual({exp, query: "2193", target: "0.9", methods: "budget_beam,fixed"});
     return route.fulfill({json: fixture("walk_msmarco1m_0.95_2193")});
   });
-  await page.goto("/live");
+  await gotoLive(page);
   await expect(page.getByTestId("page-live")).toHaveAttribute("data-exp", exp);
   await expect(page.getByTestId("live-state")).toHaveAttribute("data-state", "ready");
   await page.getByTestId("target-0.9").click();
@@ -1884,7 +1884,7 @@ test("Live search: draft changes make no query requests and late answers stay hi
     await pending;
     await route.fulfill({json: fixture("live_msmarco1m_0.95_2193")});
   });
-  await page.goto("/live");
+  await gotoLive(page);
   await ready(page, "/live");
   const input = page.getByTestId("query-index"), sample = page.getByLabel("Sample", {exact: true});
   await expect(input).toHaveValue("");
@@ -1946,7 +1946,7 @@ test("Live search: curated order and draws from the selected category by test ID
   const difficulty = page.getByLabel("Difficulty");
   const options = sample.locator('option[value]:not([value=""])');
   const values = () => options.evaluateAll(nodes => nodes.map(option => Number((option as HTMLOptionElement).value)));
-  await page.goto("/live");
+  await gotoLive(page);
   for (const [filter, key] of [["all", "all"], ["later_stop", "later_stop"], ["loss", "more_work_or_lower_recall"],
     ["easy", "easy"], ["typical", "typical_savings"], ["hard", "hard"]]) {
     const list = key === "all" ? curated.all : curated.groups[key];
@@ -2015,7 +2015,7 @@ test("Live search: delayed curated lists follow the active target and graph", as
     await gistDelay;
     await route.fulfill({json: gist}).catch(() => {});
   });
-  await page.goto("/live");
+  await gotoLive(page);
   const sample = page.getByLabel("Sample", {exact: true});
   const difficulty = page.getByLabel("Difficulty");
   await difficulty.selectOption("hard");
@@ -2085,7 +2085,7 @@ test("Live search: a target change reruns the submitted query in place and ignor
     await held.get(t);
     await route.continue();
   });
-  await page.goto("/live");
+  await gotoLive(page);
   await ready(page, "/live");
   const live = page.getByTestId("page-live");
   // An empty page never searches.
@@ -2178,7 +2178,7 @@ test("Live search: Difficulty follows the searched query's membership at the act
     const url = new URL(request.url());
     if (["/api/query", "/api/search"].includes(url.pathname)) requests.push(url.pathname);
   });
-  await page.goto("/live");
+  await gotoLive(page);
   await ready(page, "/live");
   const live = page.getByTestId("page-live");
   const difficulty = page.getByLabel("Difficulty");
@@ -2220,7 +2220,7 @@ test("Live search: Difficulty follows the searched query's membership at the act
 });
 
 test("Live search: ranked and exact passages start at one position with one visible copy", async ({page}) => {
-  await page.goto("/live");
+  await gotoLive(page);
   await ready(page, "/live");
   await page.getByLabel("Difficulty").selectOption("hard");
   await page.getByLabel("Sample", {exact: true}).selectOption("2193");
@@ -2520,9 +2520,20 @@ function firstSampleId(groupFile: {query_text: Record<string, string>}, difficul
   return hit ? Number(hit[0]) : undefined;
 }
 
-/** `ids` with `first` moved to the top (Live search's first sample), others in order. */
+/** `ids` with `first` pinned at the top (Live search's first sample, a group member), others in
+ * order without a duplicate. */
 function firstOf(ids: number[], first: number | undefined) {
-  return first === undefined || !ids.includes(first) ? ids : [first, ...ids.filter(id => id !== first)];
+  return first === undefined ? ids : [first, ...ids.filter(id => id !== first)];
+}
+
+/** Live search at a target (default 0.95, as these tests were written); the page itself opens
+ * on PAGE_DEFAULTS.live. */
+async function gotoLive(page: Page, target = "0.95") {
+  await page.goto("/live");
+  const live = page.getByTestId("page-live");
+  await expect(live).toHaveAttribute("data-target", /./);
+  if (await live.getAttribute("data-target") !== target) await page.getByTestId(`target-${target}`).click();
+  await expect(live).toHaveAttribute("data-target", target);
 }
 
 async function assertNoteWrap(scope: Locator, note: string) {
@@ -2625,7 +2636,7 @@ test("Live search: K1-c SSD note once per page, a late live answer is ignored af
   });
   const replays: string[] = [];
   page.on("request", r => { if (r.url().includes("/data/replays/")) replays.push(new URL(r.url()).pathname); });
-  await page.goto("/live");
+  await gotoLive(page);
   await chooseGraph(page, SSD);
   await ready(page, "/live");
   await expect(page.getByText(note, {exact: true})).toBeVisible();
@@ -2817,7 +2828,7 @@ test("Live search: K1-c SSD uses the active cache check, whole-query timings and
   });
 
   await page.emulateMedia({reducedMotion: "reduce"});
-  await page.goto("/live");
+  await gotoLive(page);
   await chooseGraph(page, SSD);
   const cacheCheck = page.getByTestId("ssd-cache-check");
   await expect(cacheCheck).toContainText("cache bypassed");
@@ -2924,52 +2935,94 @@ test("UI-4 Results: opens on NSG at 0.97, on load and on reload; one short line 
   expect(titles.filter(t => /quiet-machine/i.test(t))).toEqual([]);
 });
 
-test("UI-4 Live: opens on HNSW at 0.95 on load and reload, apart from Results; Hard and Easy open on their first sample", async ({page}) => {
-  expect(PAGE_DEFAULTS.live).toEqual({exp: "msmarco1m", target: "0.95"});
+test("UI-4c Live: opens on HNSW at 0.97 on load and reload, apart from Results; Hard and Easy pin #2754 and #4919 from their groups", async ({page}) => {
+  expect(PAGE_DEFAULTS.live).toEqual({exp: "msmarco1m", target: "0.97"});
+  expect(PAGE_DEFAULTS.results).toEqual({exp: "msmarco1m_nsg", target: "0.97"});
   const live = page.getByTestId("page-live");
+  const expectDefault = async () => {
+    await expect(live).toHaveAttribute("data-exp", "msmarco1m");
+    await expect(live).toHaveAttribute("data-target", "0.97");
+    await expect(page.getByTestId("graph")).toContainText("MS MARCO 1M · HNSW");
+    await expect(page.getByTestId("target-0.97")).toHaveAttribute("data-state", "on");
+  };
   await page.goto("/live");
   await ready(page, "/live");
-  await expect(live).toHaveAttribute("data-exp", "msmarco1m");
-  await expect(live).toHaveAttribute("data-target", "0.95");
-  await expect(page.getByTestId("target-0.95")).toHaveAttribute("data-state", "on");
+  await expectDefault();
   await expect(page.getByTestId("footer")).toHaveCount(0);
   await expect(live).not.toContainText("Live on this laptop: warm caches");
   // Each page keeps its own choice for the visit; a reload opens on the page's default.
-  await page.getByTestId("target-0.97").click();
-  await expect(live).toHaveAttribute("data-target", "0.97");
+  await page.getByTestId("target-0.95").click();
+  await expect(live).toHaveAttribute("data-target", "0.95");
   await page.getByTestId("nav-results").click();
   await expect(page.getByTestId("page-results")).toHaveAttribute("data-exp", "msmarco1m_nsg");
   await expect(page.getByTestId("page-results")).toHaveAttribute("data-target", "0.97");
-  await page.getByTestId("target-0.95").click();
+  await page.getByTestId("target-0.92").click();
   await page.getByTestId("nav-live").click();
-  await expect(live).toHaveAttribute("data-exp", "msmarco1m");
-  await expect(live).toHaveAttribute("data-target", "0.97");
+  await expect(live).toHaveAttribute("data-target", "0.95");
   await page.reload();
   await ready(page, "/live");
-  await expect(live).toHaveAttribute("data-exp", "msmarco1m");
-  await expect(live).toHaveAttribute("data-target", "0.95");
+  await expectDefault();
 
-  const groupFile = fixture("groups_msmarco1m_0.95");
-  const curated = (await (await page.request.get("/data/curated/msmarco1m.json")).json()).targets["0.95"];
+  const groups = await (await page.request.get("/data/groups/msmarco1m.json")).json();
+  const curated = (await (await page.request.get("/data/curated/msmarco1m.json")).json()).targets["0.97"];
   const sample = page.getByLabel("Sample", {exact: true}), difficulty = page.getByLabel("Difficulty");
   const options = sample.locator('option[value]:not([value=""])');
   const values = () => options.evaluateAll(nodes => nodes.map(o => Number((o as HTMLOptionElement).value)));
-  for (const [filter, key] of [["hard", "hard"], ["easy", "easy"]]) {
-    const first = firstSampleId(groupFile, filter)!;
-    expect(groupFile.query_text[first].trim().toLowerCase()).toBe(LIVE_FIRST_SAMPLE[filter]);
-    const ids: number[] = curated.groups[key].ids;
-    expect(ids, `${filter}: the curated list holds its first sample`).toContain(first);
+  // #2754 is a Hard member at 0.97 but not one of the 25 curated Hard samples: it is pinned
+  // before them (26 entries, none removed, their order kept). #4919 is a curated Easy sample:
+  // it moves to the top without a duplicate.
+  expect(groups.targets["0.97"].groups.hard.members).toContain(2754);
+  expect(curated.groups.hard.ids).toHaveLength(25);
+  expect(curated.groups.hard.ids).not.toContain(2754);
+  expect(groups.targets["0.97"].groups.easy.members).toContain(4919);
+  for (const [filter, key, id] of [["hard", "hard", 2754], ["easy", "easy", 4919]] as const) {
+    expect(groups.query_text[id].trim().toLowerCase()).toBe(LIVE_FIRST_SAMPLE[filter]);
     await difficulty.selectOption(filter);
-    await expect(sample).toHaveValue(String(first));
+    await expect(sample).toHaveValue(String(id));
     await expect(options.first()).toHaveText(LIVE_FIRST_SAMPLE[filter]!);
-    await expect.poll(values).toEqual(firstOf(ids, first));
-    await expect(page.getByTestId("query-index")).toHaveValue(groupFile.query_text[first]);
+    await expect.poll(values).toEqual(firstOf(curated.groups[key].ids, id));
+    await expect(page.getByTestId("query-index")).toHaveValue(groups.query_text[id]);
   }
-  expect([firstSampleId(groupFile, "hard"), firstSampleId(groupFile, "easy")]).toEqual([2754, 4919]);
+  await expect.poll(async () => (await values()).length).toBe(curated.groups.easy.ids.length);
+  await difficulty.selectOption("hard");
+  await expect.poll(async () => (await values()).length).toBe(26);
   // Other categories keep their order and select nothing.
   await difficulty.selectOption("typical");
   await expect(sample).toHaveValue("");
   await expect.poll(values).toEqual(curated.groups.typical_savings.ids);
+
+  // No pin where the query is not a member: #2754 is not Hard at 0.98 on HNSW, nor at 0.97 on NSG.
+  for (const [exp, target] of [["msmarco1m", "0.98"], ["msmarco1m_nsg", "0.97"]]) {
+    const g = await (await page.request.get(`/data/groups/${exp}.json`)).json();
+    expect(g.targets[target].groups.hard.members, `${exp} ${target}`).not.toContain(2754);
+    const c = (await (await page.request.get(`/data/curated/${exp}.json`)).json()).targets[target];
+    if (exp !== "msmarco1m") await chooseGraph(page, exp);
+    await page.getByTestId(`target-${target}`).click();
+    await expect(live).toHaveAttribute("data-target", target);
+    await difficulty.selectOption("all");
+    await difficulty.selectOption("hard");
+    await expect.poll(values).toEqual(c.groups.hard.ids);
+    await expect(sample).toHaveValue("");
+  }
+});
+
+test("UI-4c Live: no Easy pin when the groups file does not count #4919 as an Easy member", async ({page}) => {
+  await page.route("**/data/groups/msmarco1m.json", async route => {
+    const data = await (await route.fetch()).json();
+    const easy = data.targets["0.97"].groups.easy;
+    data.targets["0.97"].groups.easy = {...easy, members: easy.members.filter((id: number) => id !== 4919), count: easy.count - 1};
+    await route.fulfill({json: data});
+  });
+  const curated = (await (await page.request.get("/data/curated/msmarco1m.json")).json()).targets["0.97"];
+  await page.goto("/live");
+  await expect(page.getByTestId("page-live")).toHaveAttribute("data-target", "0.97");
+  const sample = page.getByLabel("Sample", {exact: true});
+  await page.getByLabel("Difficulty").selectOption("easy");
+  await expect.poll(() => sample.locator('option[value]:not([value=""])').evaluateAll(nodes =>
+    nodes.map(o => Number((o as HTMLOptionElement).value)))).toEqual(curated.groups.easy.ids);
+  await expect(sample).toHaveValue("");
+  await page.getByLabel("Difficulty").selectOption("hard");
+  await expect(sample).toHaveValue("2754");
 });
 
 /** Each column's text edge against its header's: right edges for numbers, left for the rest. */
@@ -3001,7 +3054,8 @@ test("UI-4 Live: the search walk opens at step 0 with L in the corner; the resul
   for (const size of [{width: 1920, height: 1080}, {width: 1440, height: 900}]) {
     await page.setViewportSize(size);
     await page.goto("/live");
-    await submitIndex(page, 2193);
+    await expect(page.getByTestId("page-live")).toHaveAttribute("data-target", "0.97");
+    await submitIndex(page, 2754);
     const card = page.getByTestId("search-walk");
     await card.getByRole("button", {name: "Search walk"}).click();
     const slider = card.getByRole("slider");
@@ -3024,6 +3078,39 @@ test("UI-4 Live: the search walk opens at step 0 with L in the corner; the resul
       return n;
     });
     expect(lit).toBeGreaterThan(200);
+    // UI-4c: the label's digits are at most 2.5× the caption's digit height (about 1.8× here),
+    // the same in both panels, with equal right and bottom insets (about 16 px at 1920), and no
+    // node of this walk falls under it.
+    const walk = await (await page.request.get("/api/walk?exp=msmarco1m&target=0.97&query=2754&methods=budget_beam,fixed_matched")).json();
+    const projected = [walk.query, ...walk.nodes] as {x: number; y: number}[];
+    const xs = projected.map(p => p.x), ys = projected.map(p => p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const scale = Math.min(604 / (maxX - minX), 264 / (maxY - minY));
+    const points = projected.map(p => [320 + (p.x - (minX + maxX) / 2) * scale, 150 - (p.y - (minY + maxY) / 2) * scale]);
+    const labels: number[] = [];
+    for (const method of ["budget_beam", "fixed_matched"]) {
+      const figure = card.getByTestId(`walk-${method}`);
+      const m = await figure.evaluate(el => {
+        const canvas = el.querySelector("canvas")!, caption = el.querySelector("p")!;
+        const box = canvas.dataset.lBox!.split(",").map(Number), k = canvas.clientWidth / 640;
+        const ctx = document.createElement("canvas").getContext("2d")!, cs = getComputedStyle(caption);
+        ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const digits = ctx.measureText("0123456789");
+        return {box, label: (box[3] - box[1]) * k, caption: digits.actualBoundingBoxAscent + digits.actualBoundingBoxDescent,
+          right: (640 - box[2]) * k, bottom: (300 - box[3]) * k};
+      });
+      expect(m.label / m.caption, `${method} at ${size.width}: label vs caption`).toBeLessThanOrEqual(2.5);
+      expect(m.label / m.caption).toBeGreaterThanOrEqual(1.3);
+      expect(Math.abs(m.right - m.bottom), `${method}: insets ${m.right} / ${m.bottom}`).toBeLessThanOrEqual(1);
+      if (size.width === 1920) {
+        expect(m.right).toBeGreaterThanOrEqual(12);
+        expect(m.right).toBeLessThanOrEqual(20);
+      }
+      const [x0, y0, x1, y1] = m.box;
+      expect(points.filter(([x, y]) => x + 7 > x0 && x - 7 < x1 && y + 7 > y0 && y - 7 < y1), `${method}: nodes under L`).toEqual([]);
+      labels.push(m.label);
+    }
+    expect(Math.abs(labels[0] - labels[1])).toBeLessThan(1);
     const before = await card.getByTestId("walk-budget_beam").locator("canvas").getAttribute("data-list-size");
     await slider.press("End");
     await expect(card.getByTestId("walk-budget_beam").locator("canvas")).not.toHaveAttribute("data-list-size", before!);
