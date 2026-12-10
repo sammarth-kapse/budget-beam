@@ -44,20 +44,12 @@ The full evaluation, including disk, load and unseen-query results, is in the pr
 
 ## How it works
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'-apple-system, Segoe UI, Helvetica, Arial, sans-serif','fontSize':'14px','lineColor':'#8c959f','edgeLabelBackground':'#eaeef2','primaryTextColor':'#1f2328'},'flowchart':{'curve':'basis','nodeSpacing':36,'rankSpacing':42,'padding':14}}}%%
-flowchart LR
-    Q([Query]):::io --> S(Search to the<br/>next checkpoint):::step
-    S --> F(Read 21<br/>features):::step
-    F --> M(Predict recall gain<br/>per extra distance):::model
-    M --> D{Gain ≥ λ ?}:::decision
-    D -->|yes · resume| S
-    D -->|no| R([Return top k]):::io
-    classDef io fill:#24292f,stroke:#8c959f,color:#ffffff
-    classDef step fill:#f6f8fa,stroke:#d0d7de,color:#1f2328
-    classDef model fill:#fff1e6,stroke:#D55E00,color:#1f2328
-    classDef decision fill:#D55E00,stroke:#D55E00,color:#ffffff
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/how-it-works-dark.svg">
+    <img alt="Flowchart: a query is searched to the next checkpoint, 21 features are read, and a model predicts the recall gain per extra distance. If the gain is at least lambda, the search resumes where it paused; otherwise it returns the top k." src="docs/img/how-it-works-light.svg" width="100%">
+  </picture>
+</p>
 
 - **Checkpoints.** The search pauses at 19 list sizes, from `L = 16` up to `L = 1024`. It resumes
   exactly where it paused, so pausing repeats no work.
