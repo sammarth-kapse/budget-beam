@@ -44,13 +44,19 @@ The full evaluation, including disk, load and unseen-query results, is in the pr
 
 ## How it works
 
-```
-search to L = 16 ──► pause ──► features ──► tree model ──► predicted gain per extra distance
-                                                                   │
-                       ┌──── gain ≥ λ: resume where it paused ◄────┤
-                       │                                           │
-                       ▼                                           ▼
-                 next checkpoint                          gain < λ: stop, return top k
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'-apple-system, Segoe UI, Helvetica, Arial, sans-serif','fontSize':'14px','lineColor':'#8c959f','edgeLabelBackground':'#eaeef2','primaryTextColor':'#1f2328'},'flowchart':{'curve':'basis','nodeSpacing':36,'rankSpacing':42,'padding':14}}}%%
+flowchart LR
+    Q([Query]):::io --> S(Search to the<br/>next checkpoint):::step
+    S --> F(Read 21<br/>features):::step
+    F --> M(Predict recall gain<br/>per extra distance):::model
+    M --> D{Gain ≥ λ ?}:::decision
+    D -->|yes · resume| S
+    D -->|no| R([Return top k]):::io
+    classDef io fill:#24292f,stroke:#8c959f,color:#ffffff
+    classDef step fill:#f6f8fa,stroke:#d0d7de,color:#1f2328
+    classDef model fill:#fff1e6,stroke:#D55E00,color:#1f2328
+    classDef decision fill:#D55E00,stroke:#D55E00,color:#ffffff
 ```
 
 - **Checkpoints.** The search pauses at 19 list sizes, from `L = 16` up to `L = 1024`. It resumes
